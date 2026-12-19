@@ -1,10 +1,13 @@
 # AI-assisted development policy
 
-This is the single policy for Claude Code, Cursor and any MCP integration used
-to develop Melofuse. Rules live only here. `.claude/rules/ai-development.md`,
-`.cursor/rules/ai-development.mdc` and `CLAUDE.md` point to this file and must
-not restate or extend it; to change a rule, change this file. The runtime
-Create with AI boundary is a separate matter:
+This is the single detailed policy for Claude Code, Codex, Cursor and any MCP
+integration used to develop Melofuse. The repository's
+`.claude/rules/ai-development.md` and `.cursor/rules/ai-development.mdc` point
+to this file. If present, the private, untracked `AGENTS.md` also points here
+and serves as the canonical local instructions. The private, untracked
+`CLAUDE.md` imports it. Agent instructions may retain concise, safety-critical
+summaries. Change detailed rules in this policy. The runtime Create with AI
+boundary is documented in
 [`ai-data-handling.md`](ai-data-handling.md).
 
 Default: **work autonomously with the product and its integrations; keep
@@ -105,7 +108,7 @@ adds no general ban on top of it.
 | `permissions.disableBypassPermissionsMode` | Enforced | Prevents bypass-permissions mode in this project | A managed policy or user-level settings can still differ |
 | `.cursorignore` | Best-effort | Excludes paths from Cursor indexing and agent context | Terminal and MCP tool calls can bypass it; verify in Cursor (see below) |
 | `.gitignore` | Best-effort | Keeps artifacts out of Git | Does not protect already-tracked files or history |
-| `.claude/rules/ai-development.md`, `.cursor/rules/ai-development.mdc` | Instructions | Point the model to this policy | Not enforcement |
+| Local `AGENTS.md`, `.claude/rules/ai-development.md`, `.cursor/rules/ai-development.mdc` | Instructions | Point the model to this policy | Not enforcement |
 | Account settings, retention, workspace layout | Owner-managed | See [Owner checklist](#owner-verification-checklist) | Not verifiable from the repository |
 
 `Read` deny rules are not a security boundary against Bash or subprocesses.

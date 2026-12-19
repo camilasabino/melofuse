@@ -2,8 +2,9 @@
 
 This document records the conventions the codebase already follows (and should
 keep following) and the size/smell heuristics used when reviewing changes.
-Read it before any architecture, refactoring, or code-review work. Day-to-day
-coding sessions only need the short summary in `CLAUDE.md`.
+Read it before any architecture, refactoring, or code-review work. For
+day-to-day coding sessions, use the short summary in your local, untracked
+`AGENTS.md` if present.
 
 ## Monorepo boundaries
 
