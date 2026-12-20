@@ -105,7 +105,6 @@ adds no general ban on top of it.
 | `.claude/settings.json` `deny` for `railway variables/logs/run/connect/ssh`, `pg_dump`, `printenv` | Enforced, pattern-based | Blocks the obvious production-data commands | Command-prefix matching; trivially bypassed by wrappers or other tools |
 | `deny` for Railway log/variable/credential/trace tools | Enforced | Removes tools that return production secrets/logs | Other MCP servers are not covered |
 | `ask` for Playwright/DevTools script evaluation | Enforced prompt | Forces a human decision before arbitrary page JS | Relies on the human reading the prompt |
-| `permissions.disableBypassPermissionsMode` | Enforced | Prevents bypass-permissions mode in this project | A managed policy or user-level settings can still differ |
 | `.cursorignore` | Best-effort | Excludes paths from Cursor indexing and agent context | Terminal and MCP tool calls can bypass it; verify in Cursor (see below) |
 | `.gitignore` | Best-effort | Keeps artifacts out of Git | Does not protect already-tracked files or history |
 | Local `AGENTS.md`, `.claude/rules/ai-development.md`, `.cursor/rules/ai-development.mdc` | Instructions | Point the model to this policy | Not enforcement |
@@ -113,6 +112,10 @@ adds no general ban on top of it.
 
 `Read` deny rules are not a security boundary against Bash or subprocesses.
 Do not describe them as one.
+
+Use `bypassPermissions` only in trusted local sessions where managed settings
+allow it. Existing `deny` and `ask` rules still apply. Follow the authorization
+requirements in this policy in every permission mode.
 
 ### Optional: Claude Code sandbox
 
