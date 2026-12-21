@@ -26,6 +26,7 @@ export class GetSpotifyPreviewUseCase {
   async execute(command: {
     previewId: string;
     userId: string;
+    supportsInterruption?: boolean;
   }): Promise<SpotifyPreviewStateDto> {
     const now = new Date();
     const record = readableDestination(
@@ -38,6 +39,9 @@ export class GetSpotifyPreviewUseCase {
       now,
     );
 
+    if (preview?.interruption && !command.supportsInterruption) {
+      throw PreviewError.notFound();
+    }
     const destination = record ? await this.destinationView(record) : null;
     if (!preview && !destination) {
       throw PreviewError.notFound();
@@ -46,6 +50,7 @@ export class GetSpotifyPreviewUseCase {
       previewId: command.previewId,
       expiresAt: preview?.expiresAt ?? record?.previewExpiresAt ?? '',
       playlist: preview?.playlist ?? null,
+      interruption: preview?.interruption,
       destination,
     });
   }

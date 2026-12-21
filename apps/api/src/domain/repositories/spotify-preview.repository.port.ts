@@ -7,6 +7,8 @@ export const SPOTIFY_PREVIEW_REPOSITORY = 'SPOTIFY_PREVIEW_REPOSITORY' as const;
 
 export interface SpotifyPreviewRepositoryPort {
   create(preview: SpotifyPreview, ttlMs: number): Promise<void>;
+  stage(preview: SpotifyPreview, ttlMs: number): Promise<void>;
+  completeStaged(preview: SpotifyPreview, ttlMs: number): Promise<boolean>;
   find(previewId: string): Promise<SpotifyPreview | null>;
   findDestination(
     previewId: string,

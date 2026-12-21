@@ -1,3 +1,4 @@
+import { PROVIDER_QUOTA } from '@/domain/repositories/provider-quota.port';
 import {
   Logger,
   UnauthorizedException,
@@ -11,6 +12,9 @@ import { Test } from '@nestjs/testing';
 import type { Server } from 'http';
 import request from 'supertest';
 import {
+  ApiErrorResponseSchema,
+  SPOTIFY_INTERRUPTED_PREVIEW_MEDIA_TYPE,
+  SPOTIFY_INTERRUPTED_RETRY_HEADER,
   SpotifyPreviewSchema,
   SpotifyPreviewStateSchema,
   SpotifyPreviewStreamEventSchema,
@@ -18,6 +22,7 @@ import {
   type SpotifyPreviewStreamEvent,
 } from '@melofuse/contracts';
 import { syntheticJpegBase64 } from '@/domain/playlist/synthetic-playlist-cover';
+import { currentCancellationSignal } from '@/application/services/generation-cancellation';
 import { PublishPlaylistService } from '@/application/services/publish-playlist.service';
 import { SpotifyPublicationRunner } from '@/application/services/spotify-publication.runner';
 import { CreateSpotifyPreviewUseCase } from '@/application/use-cases/create-spotify-preview.use-case';
@@ -38,6 +43,7 @@ import { SPOTIFY_PREVIEW_REPOSITORY } from '@/domain/repositories/spotify-previe
 import { USAGE_STATS_REPOSITORY } from '@/domain/repositories/usage-stats.repository.port';
 import { USER_REPOSITORY } from '@/domain/repositories/user.repository.port';
 import { User } from '@/domain/user/user.entity';
+import { createSpotifyQuotaError } from '@/infrastructure/spotify/spotify-quota-error';
 import { JwtAuthGuard } from '@/infrastructure/auth/jwt-auth.guard';
 import { GlobalExceptionFilter } from '@/presentation/filters/global-exception.filter';
 import { OriginCsrfGuard } from '@/presentation/guards/origin-csrf.guard';
@@ -151,6 +157,7 @@ async function createApp(world: World): Promise<INestApplication> {
       CreateSpotifyPreviewUseCase,
       GetSpotifyPreviewUseCase,
       SaveSpotifyPreviewUseCase,
+      { provide: PROVIDER_QUOTA, useValue: { assertAvailable: jest.fn() } },
       SpotifyPublicationRunner,
       PublishPlaylistService,
       {
@@ -281,6 +288,222 @@ describe('Spotify previews over HTTP', () => {
       world.usageStats.recordMix.mock.calls.length
     );
   }
+
+  describe('interrupted Artist Mix previews', () => {
+    function stopAfterTwo(retryAfterSeconds: number | null = null) {
+      const resolve = world.generation.resolveTrack.getMockImplementation()!;
+      let attempts = 0;
+      world.generation.resolveTrack.mockImplementation(async (...args) => {
+        if (++attempts % 3 === 0) {
+          throw createSpotifyQuotaError({
+            retryAfterSeconds,
+            retryAfterSource: retryAfterSeconds === null ? null : 'melofuse',
+          });
+        }
+        return resolve(...args);
+      });
+    }
+
+    const interruptedMixBody = { ...MIX_BODY, popularity: 'popular' };
+
+    function negotiatedMix() {
+      return post('/api/previews/mix').set(
+        'Accept',
+        SPOTIFY_INTERRUPTED_PREVIEW_MEDIA_TYPE,
+      );
+    }
+
+    it('negotiates the JSON and NDJSON result and keeps legacy clients on the typed error', async () => {
+      stopAfterTwo();
+      const unsupported = await post('/api/previews/mix')
+        .set('Accept', 'application/vnd.melofuse.interrupted-preview.v0+json')
+        .send(interruptedMixBody)
+        .expect(429);
+      expect(unsupported.body).toMatchObject({ code: 'SPOTIFY_RATE_LIMITED' });
+
+      const json = await negotiatedMix().send(interruptedMixBody).expect(201);
+      const preview = SpotifyPreviewSchema.parse(json.body);
+      expect(preview.interruption).toMatchObject({
+        cause: 'rate_limit',
+        requestedTrackCount: 4,
+        deliveredTrackCount: 2,
+      });
+
+      const stream = await negotiatedMix()
+        .set(
+          'Accept',
+          `application/x-ndjson, ${SPOTIFY_INTERRUPTED_PREVIEW_MEDIA_TYPE}`,
+        )
+        .send(interruptedMixBody)
+        .buffer(true)
+        .parse(readNdjson)
+        .expect(200);
+      const terminals = parseEvents(stream.body as string).filter(
+        (event) => event.type !== 'progress',
+      );
+      expect(terminals).toHaveLength(1);
+      expect(terminals[0]).toMatchObject({
+        type: 'result',
+        playlist: {
+          interruption: {
+            code: 'SPOTIFY_RATE_LIMITED',
+            deliveredTrackCount: 2,
+          },
+        },
+      });
+      expect(world.generation.resolveTrack).toHaveBeenCalledTimes(9);
+      expect(spotifyWrites()).toBe(0);
+    });
+
+    it('recovers only for the capable owner and requires confirmation for the exact curated save', async () => {
+      stopAfterTwo();
+      const preview = SpotifyPreviewSchema.parse(
+        (await negotiatedMix().send(interruptedMixBody).expect(201)).body,
+      );
+      const path = `/api/previews/${preview.previewId}`;
+      await get(path).expect(404);
+      await get(path, 'user-2')
+        .set('Accept', SPOTIFY_INTERRUPTED_PREVIEW_MEDIA_TYPE)
+        .expect(404);
+      const recovered = await get(path)
+        .set('Accept', SPOTIFY_INTERRUPTED_PREVIEW_MEDIA_TYPE)
+        .expect('Vary', /Accept/i)
+        .expect(200);
+      expect(SpotifyPreviewStateSchema.parse(recovered.body)).toMatchObject({
+        ...preview,
+        destination: null,
+      });
+
+      const selected = preview.playlist.tracks[1];
+      const trackSelection = [{ position: 2, trackId: selected.id }];
+      const missing = await save(preview.previewId).expect(409);
+      expect(missing.body).toMatchObject({
+        code: 'PREVIEW_INTERRUPTED_CONFIRMATION_REQUIRED',
+      });
+      await save(preview.previewId, 'user-1', {
+        confirmInterruptedTrackCount: 2,
+      }).expect(409);
+      await save(preview.previewId, 'user-1', {
+        trackSelection,
+        confirmInterruptedTrackCount: 2,
+      }).expect(409);
+      expect(spotifyWrites()).toBe(0);
+
+      const saved = await save(preview.previewId, 'user-1', {
+        trackSelection,
+        confirmInterruptedTrackCount: 1,
+      }).expect(200);
+      expect(SpotifyPreviewStateSchema.parse(saved.body)).toMatchObject({
+        interruption: preview.interruption,
+        playlist: { name: 'Late night' },
+        destination: { status: 'published', positions: [2] },
+      });
+      await save(preview.previewId, 'user-1', {
+        trackSelection,
+        confirmInterruptedTrackCount: 1,
+      }).expect(200);
+      expect(world.provider.addTracksToPlaylist).toHaveBeenCalledTimes(1);
+      expect(world.provider.addTracksToPlaylist).toHaveBeenCalledWith(
+        SPOTIFY.id,
+        [selected.uri],
+      );
+      expect(world.playlists.save).toHaveBeenCalledTimes(1);
+      expect(world.usageStats.recordMix).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps a staged preview unreadable when the HTTP client disconnects during persistence', async () => {
+      stopAfterTwo();
+      const stage = world.repository.stage.bind(world.repository);
+      const complete = jest.spyOn(world.repository, 'completeStaged');
+      let staged: string | undefined;
+      let generationSignal: AbortSignal | undefined;
+      let release!: () => void;
+      const pending = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      jest
+        .spyOn(world.repository, 'stage')
+        .mockImplementation(async (preview, ttl) => {
+          generationSignal = currentCancellationSignal();
+          await stage(preview, ttl);
+          staged = preview.id;
+          await pending;
+        });
+      const client = new AbortController();
+      const address = server().address();
+      if (!address || typeof address === 'string') {
+        throw new Error('Expected a loopback address');
+      }
+      const response = fetch(
+        `http://127.0.0.1:${address.port}/api/previews/mix`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Origin: ORIGIN,
+            [USER_HEADER]: 'user-1',
+
+            Accept: SPOTIFY_INTERRUPTED_PREVIEW_MEDIA_TYPE,
+          },
+          body: JSON.stringify(interruptedMixBody),
+          signal: client.signal,
+        },
+      ).catch((error: unknown) => error);
+
+      try {
+        await waitUntil(() => Boolean(staged), 'staged preview');
+        await get(`/api/previews/${staged}`)
+          .set('Accept', SPOTIFY_INTERRUPTED_PREVIEW_MEDIA_TYPE)
+          .expect(404);
+        client.abort();
+        await response;
+        await waitUntil(
+          () => generationSignal?.aborted === true,
+          'generation cancellation',
+        );
+      } finally {
+        release();
+      }
+
+      await get(`/api/previews/${staged}`)
+        .set('Accept', SPOTIFY_INTERRUPTED_PREVIEW_MEDIA_TYPE)
+        .expect(404);
+      expect(complete).not.toHaveBeenCalled();
+      expect(spotifyWrites()).toBe(0);
+    });
+
+    it('retains the preview and blocks confirmed saves and linked retries in its cooldown', async () => {
+      stopAfterTwo(120);
+      const preview = SpotifyPreviewSchema.parse(
+        (await negotiatedMix().send(interruptedMixBody).expect(201)).body,
+      );
+      const trackSelection = preview.playlist.tracks.map(({ id }, index) => ({
+        position: index + 1,
+        trackId: id,
+      }));
+      const blocked = await save(preview.previewId, 'user-1', {
+        trackSelection,
+        confirmInterruptedTrackCount: 2,
+      }).expect(429);
+      expect(blocked.body).toMatchObject({
+        code: 'SPOTIFY_RATE_LIMITED',
+        details: { retryAfterSource: 'melofuse' },
+      });
+      expect(
+        typeof ApiErrorResponseSchema.parse(blocked.body).details
+          ?.retryAfterSeconds,
+      ).toBe('number');
+      await negotiatedMix()
+        .set(SPOTIFY_INTERRUPTED_RETRY_HEADER, preview.previewId)
+        .send(interruptedMixBody)
+        .expect(429);
+      await get(`/api/previews/${preview.previewId}`)
+        .set('Accept', SPOTIFY_INTERRUPTED_PREVIEW_MEDIA_TYPE)
+        .expect(200);
+      expect(world.generation.resolveTrack).toHaveBeenCalledTimes(3);
+      expect(spotifyWrites()).toBe(0);
+    });
+  });
 
   describe('authentication', () => {
     it.each([

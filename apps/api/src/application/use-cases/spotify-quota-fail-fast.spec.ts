@@ -1,7 +1,13 @@
-import { PopularityMode } from '@melofuse/contracts';
+import { emptySelectionFilters, PopularityMode } from '@melofuse/contracts';
 import { Logger } from '@nestjs/common';
 import { __resetSpotifyRateLimitForTests } from '@/infrastructure/spotify/spotify-rate-limit';
 import type { SimulatedSpotifyReply } from '@/infrastructure/spotify/spotify-catalog.fake.testing';
+import { runCancellable } from '@/application/services/generation-cancellation';
+import {
+  GeneratePlaylistUseCase,
+  type PlaylistGenerationRequest,
+} from './generate-playlist.use-case';
+import { createPreviewWorld, OWNER } from './spotify-preview-world.testing';
 import { SpotifyQuotaService } from '@/infrastructure/spotify/spotify-quota.service';
 import {
   createWorld,
@@ -764,5 +770,304 @@ describe('requests already queued when the 429 arrives', () => {
       }),
     });
     expect(world.spotify.requests).toEqual(['search:artist:Zephyrine']);
+  });
+});
+
+describe('negotiated Spotify Artist Mix previews after a catalog interruption', () => {
+  const names = ['Zephyrine', 'Quillon'];
+  const artistFlow = ARTIST_MIX_CHARTS;
+  const withDuration = { targetDurationMinutes: 3 };
+
+  beforeEach(() => {
+    jest.spyOn(Math, 'random').mockReturnValue(0.95);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  function request(
+    world: World,
+  ): Extract<PlaylistGenerationRequest, { kind: 'artist_mix' }> {
+    return {
+      kind: 'artist_mix' as const,
+      artistIds: names.map(world.artistId),
+      artists: names.map(world.snapshot),
+      tracksPerSeed: 3,
+      popularity: PopularityMode.POPULAR,
+      orderMode: 'title' as const,
+      filters: emptySelectionFilters(),
+      name: '',
+      description: '',
+    };
+  }
+
+  function setup(flow = artistFlow) {
+    const world = start(flow);
+    const previewWorld = createPreviewWorld();
+    const generate = new GeneratePlaylistUseCase(
+      world.artistMix,
+      world.genreMix,
+      world.discover,
+    );
+    const create = previewWorld.create(generate);
+    const run = (body = request(world)) =>
+      create.execute(
+        { userId: OWNER.id, request: body },
+        { supportsInterruption: true },
+      );
+    return { world, run, ...previewWorld };
+  }
+
+  it.each([
+    [QUOTA_EXCEEDED, 'SPOTIFY_QUOTA_EXCEEDED', RETRY_AFTER_SECONDS, 'spotify'],
+    [
+      { status: 429 },
+      'SPOTIFY_RATE_LIMITED',
+      DEFAULT_COOLDOWN_SECONDS,
+      'melofuse',
+    ],
+  ])(
+    'finalizes only accepted tracks and preserves Retry-After from a simulated Spotify 429',
+    async (reply, code, wait, source) => {
+      const healthy = start(artistFlow);
+      await settle(artistFlow.run(healthy));
+      const { world, run } = setup();
+      let sent = 0;
+      world.spotify.on(() => sent++ === 4, reply, 1);
+
+      const result = await settle(run());
+      expect(result.status).toBe('fulfilled');
+      if (result.status !== 'fulfilled') {
+        throw result.reason;
+      }
+      expect(result.value.interruption).toMatchObject({
+        provider: 'spotify',
+        code,
+        cause: 'rate_limit',
+        requestedTrackCount: 6,
+        deliveredTrackCount: 4,
+        retryAfterSeconds: wait,
+        retryAfterSource: source,
+      });
+      expect(
+        result.value.playlist.tracks.map(({ artistId }) => artistId),
+      ).toEqual([
+        world.artistId(names[0]),
+        world.artistId(names[0]),
+        world.artistId(names[0]),
+        world.artistId(names[1]),
+      ]);
+      expect(world.spotify.requests).toEqual(
+        healthy.spotify.requests.slice(0, 5),
+      );
+      expect(world.spotify.getAccessToken).toHaveBeenCalledTimes(5);
+      expect(world.discovery.getTopTracksForArtist).toHaveBeenCalledTimes(2);
+      expect(world.catalog.searchTracks).not.toHaveBeenCalled();
+    },
+  );
+
+  it('can deliver two of fifty with full artist coverage after deductions and exclusions', async () => {
+    const { world, run } = setup({
+      ...artistFlow,
+      input: () => ({
+        artistCharts: {
+          Zephyrine: ['Amber Lantern', 'Amber Lantern - Live', 'Amber Harbour'],
+          Quillon: songs('Cobalt'),
+        },
+      }),
+    });
+    world.spotify.on(
+      'search:track:track:"Cobalt Harbour" artist:"Quillon"',
+      QUOTA_EXCEEDED,
+      1,
+    );
+
+    const result = await settle(
+      run({
+        ...request(world),
+        tracksPerSeed: 25,
+        exclusions: {
+          artists: [],
+          tracks: [{ title: 'Amber Harbour', artist: 'Zephyrine' }],
+        },
+      }),
+    );
+    if (result.status !== 'fulfilled') {
+      throw result.reason;
+    }
+    expect(result.value.interruption).toMatchObject({
+      requestedTrackCount: 50,
+      deliveredTrackCount: 2,
+    });
+    expect(result.value.playlist.tracks.map(({ name }) => name)).toEqual([
+      'Amber Lantern',
+      'Cobalt Lantern',
+    ]);
+    expect(world.spotify.requests.at(-1)).toBe(
+      'search:track:track:"Cobalt Harbour" artist:"Quillon"',
+    );
+  });
+
+  it('uses cached accepted tracks and stops before sending a request in a cooldown armed by another request', async () => {
+    const { world, run } = setup();
+    for (const artist of names) {
+      const cached = artist === names[0] ? songs('Amber') : ['Cobalt Lantern'];
+      for (const title of cached) {
+        await settle(
+          world.catalog.resolveTrack(artist, title, {
+            artistId: world.artistId(artist),
+          }),
+        );
+      }
+    }
+    const before = world.spotify.requests.length;
+    const resolve = world.resolveTrack.getMockImplementation()!;
+    world.spotify.on('search:artist:probe', QUOTA_EXCEEDED, 1);
+    world.resolveTrack.mockImplementation(async (artist, title, options) => {
+      if (title === 'Cobalt Harbour') {
+        await world.catalog.searchArtists('probe', 1).catch(() => null);
+      }
+      return resolve(artist, title, options);
+    });
+
+    await expect(settle(run())).resolves.toMatchObject({
+      status: 'fulfilled',
+      value: {
+        interruption: {
+          cause: 'cooldown',
+          code: 'SPOTIFY_QUOTA_EXCEEDED',
+          deliveredTrackCount: 4,
+          retryAfterSource: 'spotify',
+        },
+      },
+    });
+    expect(world.spotify.requests.slice(before)).toEqual([
+      'search:artist:probe',
+    ]);
+  });
+
+  it.each([
+    ['the last artist has no accepted song', 3, {}],
+    ['duration selection removes the last artist', 4, withDuration],
+    [
+      'a selected identity was dropped during preparation',
+      4,
+      { artistIds: ['missing'] },
+    ],
+  ])(
+    'keeps the typed failure when %s',
+    async (_description, position, overrides) => {
+      const { world, run, repository } = setup();
+      const stage = jest.spyOn(repository, 'stage');
+      const defaultRequest = request(world);
+      const body = {
+        ...defaultRequest,
+        ...overrides,
+        artistIds: [
+          ...defaultRequest.artistIds,
+          ...('artistIds' in overrides ? (overrides.artistIds ?? []) : []),
+        ],
+      };
+      if ('artistIds' in overrides) {
+        world.catalog.getArtistsByIds.mockResolvedValueOnce([]);
+      }
+      let sent = 0;
+      world.spotify.on(() => sent++ === position, QUOTA_EXCEEDED, 1);
+
+      await expect(settle(run(body))).resolves.toMatchObject({
+        status: 'rejected',
+        reason: { code: 'SPOTIFY_QUOTA_EXCEEDED' },
+      });
+      expect(stage).not.toHaveBeenCalled();
+    },
+  );
+
+  it('rejects two finalized songs if trimming to the duration leaves an artist unrepresented', async () => {
+    const third = 'Rook';
+    const { world, run, repository } = setup({
+      ...artistFlow,
+      input: () => ({
+        artistCharts: {
+          ...artistFlow.input().artistCharts,
+          [third]: songs('Dawn'),
+        },
+      }),
+    });
+    const selected = [...names, third];
+    const stage = jest.spyOn(repository, 'stage');
+    let sent = 0;
+    world.spotify.on(() => sent++ === 5, QUOTA_EXCEEDED, 1);
+
+    await expect(
+      settle(
+        run({
+          ...request(world),
+          artistIds: selected.map(world.artistId),
+          artists: selected.map(world.snapshot),
+          tracksPerSeed: 2,
+          targetDurationMinutes: 7,
+        }),
+      ),
+    ).resolves.toMatchObject({
+      status: 'rejected',
+      reason: { code: 'SPOTIFY_QUOTA_EXCEEDED' },
+    });
+    expect(world.spotify.requests).toHaveLength(6);
+    expect(world.discovery.getTopTracksForArtist).toHaveBeenCalledTimes(3);
+    expect(stage).not.toHaveBeenCalled();
+  });
+
+  it('recovers the preview if the client leaves after the terminal authorization', async () => {
+    const { world, run, repository, get } = setup();
+    const cancel = new AbortController();
+    const complete = repository.completeStaged.bind(repository);
+    jest
+      .spyOn(repository, 'completeStaged')
+      .mockImplementation((preview, ttl) => {
+        cancel.abort();
+        return complete(preview, ttl);
+      });
+    let sent = 0;
+    world.spotify.on(() => sent++ === 4, QUOTA_EXCEEDED, 1);
+
+    const result = await settle(runCancellable(cancel.signal, () => run()));
+    if (result.status !== 'fulfilled') {
+      throw result.reason;
+    }
+    await expect(
+      get.execute({
+        previewId: result.value.previewId,
+        userId: OWNER.id,
+        supportsInterruption: true,
+      }),
+    ).resolves.toMatchObject({ interruption: result.value.interruption });
+  });
+
+  it('does not commit if cancellation wins over the late Spotify rate limit', async () => {
+    const { world, run, repository } = setup();
+    const cancel = new AbortController();
+    const stage = jest.spyOn(repository, 'stage');
+    let sent = 0;
+    world.spotify.on(
+      () => {
+        if (sent++ !== 4) {
+          return false;
+        }
+        cancel.abort();
+        return true;
+      },
+      QUOTA_EXCEEDED,
+      1,
+    );
+
+    await expect(
+      settle(runCancellable(cancel.signal, () => run())),
+    ).resolves.toMatchObject({
+      status: 'rejected',
+    });
+    expect(world.spotify.calls).toHaveLength(5);
+    expect(stage).not.toHaveBeenCalled();
+    expect(() => new SpotifyQuotaService().assertAvailable()).toThrow();
   });
 });

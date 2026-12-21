@@ -1122,6 +1122,19 @@ export const en = {
   'previewExpiry.aiGuestNoTransferHint': 'It can no longer be fine-tuned.',
   'spotifyPreview.readyAnnouncement':
     'Your Fuselist is ready, not saved yet',
+  'spotifyPreview.interrupted.title': 'Generation interrupted',
+  'spotifyPreview.interrupted.rateLimit': 'Found {count} of {requested} songs before Spotify limited our requests.',
+  'spotifyPreview.interrupted.cooldown': 'Found {count} of {requested} songs. We paused requests to Spotify after reaching the limit.',
+  'spotifyPreview.interrupted.spotifyWait': 'Spotify asked us to wait {wait} before trying again.',
+  'spotifyPreview.interrupted.estimatedWait': 'We estimate {wait}, but it could take longer.',
+  'spotifyPreview.interrupted.saveTitle': 'Save {count} songs to Spotify?',
+  'spotifyPreview.interrupted.saveTitleOne': 'Save 1 song to Spotify?',
+  'spotifyPreview.interrupted.saveBody': 'This Fuselist was interrupted. We’ll save the {count} songs you selected.',
+  'spotifyPreview.interrupted.saveBodyOne': 'This Fuselist was interrupted. We’ll save the song you selected.',
+  'spotifyPreview.interrupted.saveConfirm': 'Save {count} songs',
+  'spotifyPreview.interrupted.saveConfirmOne': 'Save 1 song',
+  'spotifyPreview.interrupted.keepReviewing': 'Keep reviewing',
+  'spotifyPreview.interrupted.confirmationRequired': 'Confirm the songs you want to save from this interrupted Fuselist.',
   'spotifyPreview.titleRequired':
     'Add a title to save this playlist.',
   'spotifyPreview.recreateNote':

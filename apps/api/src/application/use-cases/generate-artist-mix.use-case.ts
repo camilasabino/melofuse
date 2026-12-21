@@ -46,6 +46,8 @@ import {
   AcceptedTrackPool,
   type TrackAcceptance,
 } from '@/domain/services/accepted-track-pool';
+import { throwIfGenerationCancelled } from '@/application/services/generation-cancellation';
+import { SpotifyQuotaStopError } from '@/domain/errors/spotify-quota-stop.error';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { DiscoveryProviderError } from '@/domain/errors/discovery-provider.error';
 import { CatalogWorkBudgetExhaustedError } from '@/domain/errors/catalog-work-budget.error';
@@ -156,6 +158,7 @@ export class GenerateArtistMixUseCase {
       onProgress?: ProgressReporter;
       acceptTrack?: TrackAcceptance;
       workPolicy?: ArtistMixWorkPolicy;
+      onSpotifyStop?: (error: SpotifyQuotaStopError) => void;
     },
   ): Promise<GeneratedPlaylist> {
     const input = GenerateArtistMixSchema.parse(raw);
@@ -165,7 +168,7 @@ export class GenerateArtistMixUseCase {
     this.discoveryCatalog.assertAvailable();
 
     const catalog = this.catalogs.forMarket(input.market);
-    const artists = await this.resolveArtists(
+    const { artists, allResolved } = await this.resolveArtists(
       catalog,
       input.artistIds,
       input.artists,
@@ -194,7 +197,7 @@ export class GenerateArtistMixUseCase {
 
     const trackFilters = trackSelectionFilters(input.filters);
     const releaseSpan = closedReleaseSpan(trackFilters.releaseRange);
-    const tracksByArtist = await this.fetchTracksForMix(
+    const { collected, interruption } = await this.fetchTracksForMix(
       catalog,
       artists,
       input.tracksPerSeed,
@@ -211,22 +214,30 @@ export class GenerateArtistMixUseCase {
         releaseSpan,
       },
       options?.workPolicy,
+      allResolved && options?.onSpotifyStop !== undefined,
     );
 
     const { tracks } = this.generation.generate(
-      tracksByArtist,
+      collected,
       input.tracksPerSeed,
       input.orderMode,
       input.maxTracks,
     );
 
     if (tracks.length === 0) {
+      if (interruption) {
+        throw interruption;
+      }
       this.quota.assertAvailable();
       throw BusinessRuleError.noTracksFound({
         names: artists.map((a) => a.name),
         popularity: input.popularity,
         source: 'artists',
       });
+    }
+
+    if (interruption) {
+      options?.onSpotifyStop?.(interruption);
     }
 
     const seeds: PlaylistSeedDto[] =
@@ -274,7 +285,7 @@ export class GenerateArtistMixUseCase {
     artistIds: string[],
     snapshots?: Array<{ id: string; name: string; imageUrl?: string | null }>,
     tracker?: GenerationProgressTracker,
-  ): Promise<Artist[]> {
+  ): Promise<{ artists: Artist[]; allResolved: boolean }> {
     const fromClient = new Map(
       (snapshots ?? []).map((s) => [s.id, s] as const),
     );
@@ -294,6 +305,7 @@ export class GenerateArtistMixUseCase {
     const artists: Artist[] = [];
     const seen = new Set<string>();
     let index = 0;
+    let allResolved = true;
 
     for (const id of artistIds) {
       index += 1;
@@ -302,6 +314,7 @@ export class GenerateArtistMixUseCase {
         : this.resolveKnownArtist(id, fromClient, fetchedById);
 
       if (!resolved) {
+        allResolved = false;
         tracker?.report('resolving_seeds', index, artistIds.length);
         continue;
       }
@@ -319,7 +332,7 @@ export class GenerateArtistMixUseCase {
     if (artists.length === 0) {
       throw BusinessRuleError.emptyArtistSelection();
     }
-    return artists;
+    return { artists, allResolved };
   }
 
   private async resolvePendingArtist(
@@ -382,17 +395,23 @@ export class GenerateArtistMixUseCase {
     maxTracks?: number,
     acceptance: ArtistSourceAcceptance = UNFILTERED_ARTIST_SOURCE_ACCEPTANCE,
     workPolicy?: ArtistMixWorkPolicy,
-  ): Promise<Map<string, Track[]>> {
+    allowInterruption = false,
+  ): Promise<{
+    collected: Map<string, Track[]>;
+    interruption?: SpotifyQuotaStopError;
+  }> {
     if (workPolicy === ARTIST_MIX_WORK_POLICY.COVERAGE_FIRST_BOUNDED) {
-      return this.fetchTracksCoverageFirst(
-        catalog,
-        artists,
-        tracksPerSeed,
-        mode,
-        tracker,
-        maxTracks,
-        acceptance,
-      );
+      return {
+        collected: await this.fetchTracksCoverageFirst(
+          catalog,
+          artists,
+          tracksPerSeed,
+          mode,
+          tracker,
+          maxTracks,
+          acceptance,
+        ),
+      };
     }
 
     const totalNeeded = Math.min(
@@ -417,6 +436,44 @@ export class GenerateArtistMixUseCase {
     };
     reportMatched();
 
+    try {
+      await this.collectSequentially({
+        catalog,
+        sources,
+        tracksPerSeed,
+        mode,
+        fetchCeiling,
+        totalNeeded,
+        reportMatched,
+      });
+    } catch (error) {
+      if (!allowInterruption || !(error instanceof SpotifyQuotaStopError)) {
+        throw error;
+      }
+      throwIfGenerationCancelled();
+      return { collected: tracksByArtist(sources), interruption: error };
+    }
+
+    return { collected: tracksByArtist(sources) };
+  }
+
+  private async collectSequentially({
+    catalog,
+    sources,
+    tracksPerSeed,
+    mode,
+    fetchCeiling,
+    totalNeeded,
+    reportMatched,
+  }: {
+    catalog: CatalogProviderPort;
+    sources: ArtistTrackSource[];
+    tracksPerSeed: number;
+    mode: PopularityModeValue;
+    fetchCeiling: number;
+    totalNeeded: number;
+    reportMatched: () => void;
+  }): Promise<void> {
     for (const source of sources) {
       this.quota.assertAvailable();
       await this.fillArtistSource(
@@ -467,13 +524,6 @@ export class GenerateArtistMixUseCase {
       );
       reportMatched();
     }
-
-    return new Map(
-      sources.map((source) => [
-        source.artist.id.getValue(),
-        source.pool.tracks,
-      ]),
-    );
   }
 
   private async fetchTracksCoverageFirst(

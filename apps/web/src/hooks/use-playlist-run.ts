@@ -1,3 +1,4 @@
+import type { InterruptedPreviewConfirmation } from '@/lib/spotify-preview-interruption'
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { PlaylistTransferDto } from '@melofuse/contracts'
@@ -29,7 +30,7 @@ export type PlaylistRunFailure = { error: unknown }
 export type SpotifyPreviewActions = {
   setTitle: (title: string) => void
   setCoverOption: (coverOption: boolean) => void
-  save: () => void
+  save: (confirmation?: InterruptedPreviewConfirmation) => void
   checkStatus: () => void
 }
 
@@ -113,7 +114,7 @@ export function usePlaylistRun(feature: PlaylistRunFeature): PlaylistRunView {
         actOnRun((id) => usePlaylistRunStore.getState().setTitle(id, title)),
       setCoverOption: (coverOption) =>
         actOnRun((id) => usePlaylistRunStore.getState().setCoverOption(id, coverOption)),
-      save: () => void savePlaylistPreview(queryClient),
+      save: (confirmation) => void savePlaylistPreview(queryClient, confirmation),
       checkStatus: () => void checkPlaylistPreviewStatus(queryClient),
     },
     pendingReplacement: pendingSpec ? (current?.spec.feature ?? null) : null,

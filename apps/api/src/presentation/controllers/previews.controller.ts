@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   HttpStatus,
   Param,
@@ -16,13 +17,14 @@ import {
   GenerateMixRequestSchema,
   SaveToSpotifyRequestSchema,
   SpotifyPreviewIdSchema,
+  SPOTIFY_INTERRUPTED_PREVIEW_MEDIA_TYPE,
+  SPOTIFY_INTERRUPTED_RETRY_HEADER,
   type SpotifyPreviewDto,
   type SpotifyPreviewStateDto,
 } from '@melofuse/contracts';
 import type { Request, Response } from 'express';
 import type { z } from 'zod';
 import { JwtAuthGuard } from '@/infrastructure/auth/jwt-auth.guard';
-import type { ProgressReporter } from '@/application/services/generation-progress.tracker';
 import { CreateSpotifyPreviewUseCase } from '@/application/use-cases/create-spotify-preview.use-case';
 import { GetSpotifyPreviewUseCase } from '@/application/use-cases/get-spotify-preview.use-case';
 import { SaveSpotifyPreviewUseCase } from '@/application/use-cases/save-spotify-preview.use-case';
@@ -85,10 +87,14 @@ export class PreviewsController {
   find(
     @CurrentUser() user: User,
     @Param('previewId') previewId: string,
+    @Res({ passthrough: true }) res: Response,
+    @Headers('accept') accept?: string,
   ): Promise<SpotifyPreviewStateDto> {
+    res.vary('Accept');
     return this.getPreview.execute({
       previewId: requirePreviewId(previewId),
       userId: user.id,
+      supportsInterruption: acceptsInterruptedPreview(accept),
     });
   }
 
@@ -108,6 +114,7 @@ export class PreviewsController {
       coverImageBase64: body.coverImageBase64,
       persistToLibrary: body.persistToLibrary,
       trackSelection: body.trackSelection,
+      confirmInterruptedTrackCount: body.confirmInterruptedTrackCount,
     });
   }
 
@@ -117,26 +124,48 @@ export class PreviewsController {
     req: Request,
     res: Response,
   ): Promise<SpotifyPreviewDto | void> {
+    const supportsInterruption =
+      request.kind === 'artist_mix' &&
+      acceptsInterruptedPreview(req.get('Accept'));
+    const retry = SpotifyPreviewIdSchema.safeParse(
+      req.get(SPOTIFY_INTERRUPTED_RETRY_HEADER),
+    );
+    const retryPreviewId =
+      supportsInterruption && retry.success ? retry.data : undefined;
+
     return cancelOnClientDisconnect(res, async () => {
       if (!acceptsNdjson(req)) {
-        return this.generate(userId, request);
+        return this.createPreview.execute(
+          { userId, request },
+          {
+            supportsInterruption,
+            retryPreviewId,
+          },
+        );
       }
       await writeNdjsonGeneration(res, (onProgress) =>
-        this.generate(userId, request, onProgress),
+        this.createPreview.execute(
+          { userId, request },
+          {
+            onProgress,
+            supportsInterruption,
+            retryPreviewId,
+          },
+        ),
       );
     });
   }
+}
 
-  private generate(
-    userId: string,
-    request: MixRequest | DiscoverRequest,
-    onProgress?: ProgressReporter,
-  ): Promise<SpotifyPreviewDto> {
-    return this.createPreview.execute(
-      { userId, request },
-      onProgress ? { onProgress } : undefined,
-    );
-  }
+function acceptsInterruptedPreview(accept: string | undefined): boolean {
+  return (
+    accept
+      ?.split(',')
+      .some(
+        (mediaType) =>
+          mediaType.trim() === SPOTIFY_INTERRUPTED_PREVIEW_MEDIA_TYPE,
+      ) ?? false
+  );
 }
 
 function requirePreviewId(previewId: string): string {

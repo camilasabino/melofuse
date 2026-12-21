@@ -23,6 +23,7 @@ import {
   type SettledSpotifyDestination,
   type SpotifySaveState,
 } from '@/stores/playlist-run-store'
+import type { InterruptedPreviewConfirmation } from '@/lib/spotify-preview-interruption'
 import type { SpotifyGenerationOutcome } from '@/lib/playlist-generation'
 import type { StoredSpotifyPreview } from '@/lib/spotify-preview-storage'
 
@@ -185,6 +186,9 @@ async function buildSaveInput(
     persistToLibrary: readPersistToLibraryPreference(),
     coverImageBase64,
     trackSelection: started.trackSelection,
+    ...(started.confirmInterruptedTrackCount !== undefined
+      ? { confirmInterruptedTrackCount: started.confirmInterruptedTrackCount }
+      : {}),
   }
 }
 
@@ -208,13 +212,16 @@ function handleSaveFailure(
   })
 }
 
-export async function savePlaylistPreview(queryClient: QueryClient): Promise<void> {
+export async function savePlaylistPreview(
+  queryClient: QueryClient,
+  confirmation?: InterruptedPreviewConfirmation,
+): Promise<void> {
   const store = usePlaylistRunStore.getState()
   const { run } = store
   if (!run || run.status.phase !== 'succeeded' || run.status.outcome.mode !== 'spotify') {
     return
   }
-  const started = store.beginSave(run.id)
+  const started = store.beginSave(run.id, confirmation)
   if (!started) {
     return
   }
@@ -319,6 +326,7 @@ export async function restoreSpotifyPreview(
       previewId: state.previewId,
       expiresAt: state.expiresAt,
       playlist: state.playlist,
+      ...(state.interruption ? { interruption: state.interruption } : {}),
     },
   }
   const { destination } = state

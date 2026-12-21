@@ -80,6 +80,49 @@ describe("Spotify preview contracts", () => {
     expect(parsed.playlist).not.toHaveProperty("transfer");
   });
 
+  it("keeps the interruption tied to the original Artist Mix and its full snapshot", () => {
+    const preview = {
+      previewId: PREVIEW_ID,
+      expiresAt: EXPIRES_AT,
+      playlist: {
+        ...PLAYLIST,
+        generation: { ...PLAYLIST.generation, tracksPerSeed: 4 },
+        tracks: [...PLAYLIST.tracks, { ...PLAYLIST.tracks[0], id: "track-2" }],
+      },
+      interruption: {
+        provider: "spotify",
+        cause: "cooldown",
+        code: "SPOTIFY_RATE_LIMITED",
+        requestedTrackCount: 4,
+        deliveredTrackCount: 2,
+        observedAt: "2026-10-30T12:00:00.000Z",
+        retryAfterSource: "melofuse",
+        retryAfterSeconds: 20,
+      },
+    };
+    expect(SpotifyPreviewSchema.parse(preview)).toEqual(preview);
+    expect(
+      SpotifyPreviewStateSchema.safeParse({
+        ...preview,
+        playlist: null,
+        destination: null,
+      }).success,
+    ).toBe(false);
+    for (const counts of [
+      { requestedTrackCount: 2 },
+      { requestedTrackCount: 5 },
+      { deliveredTrackCount: 1 },
+      { deliveredTrackCount: 3 },
+    ]) {
+      expect(
+        SpotifyPreviewSchema.safeParse({
+          ...preview,
+          interruption: { ...preview.interruption, ...counts },
+        }).success,
+      ).toBe(false);
+    }
+  });
+
   it("rejects unknown preview fields", () => {
     expect(
       SpotifyPreviewSchema.safeParse({
@@ -307,6 +350,7 @@ describe("Spotify preview error codes", () => {
     expect(SPOTIFY_PREVIEW_ERROR_CODES).toEqual([
       "PREVIEW_NOT_FOUND",
       "PREVIEW_SAVE_IN_PROGRESS",
+      "PREVIEW_INTERRUPTED_CONFIRMATION_REQUIRED",
     ]);
   });
 

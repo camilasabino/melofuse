@@ -89,6 +89,47 @@ describeWithRedis('RedisSpotifyPreviewRepository against real Redis', () => {
     await expect(repository.find(preview.id)).resolves.toBeNull();
   });
 
+  it('promotes an interrupted preview once while retaining its existing expiry and owner index', async () => {
+    const cache = new RedisCacheService(connection, 'fail-closed');
+    const writer = new RedisSpotifyPreviewRepository(cache);
+    const ownerUserId = randomUUID();
+    const preview = createSpotifyPreview(
+      {
+        ownerUserId,
+        playlist: previewPlaylist(),
+        interruption: {
+          provider: 'spotify',
+          cause: 'cooldown',
+          code: 'SPOTIFY_RATE_LIMITED',
+          requestedTrackCount: 4,
+          deliveredTrackCount: 3,
+          observedAt: new Date().toISOString(),
+          retryAfterSeconds: 120,
+          retryAfterSource: 'spotify',
+        },
+      },
+      new Date(),
+    );
+    await writer.stage(preview, 2_000);
+    await expect(repository.find(preview.id)).resolves.toBeNull();
+
+    const key = `melofuse:preview:spotify:v1:${preview.id}`;
+    const redis = connection.readyClient()!;
+    expect(JSON.parse((await redis.get(key))!) as unknown).toMatchObject({
+      version: 0,
+    });
+    await expect(writer.completeStaged(preview, 1_000)).resolves.toBe(true);
+    await expect(writer.completeStaged(preview, 2_000)).resolves.toBe(false);
+    await expect(repository.find(preview.id)).resolves.toEqual(preview);
+    expect(await redis.pttl(key)).toBeLessThanOrEqual(1_000);
+    expect(JSON.parse((await redis.get(key))!) as unknown).toMatchObject({
+      version: 3,
+    });
+
+    await cache.purgeOwner(ownerUserId);
+    await expect(repository.find(preview.id)).resolves.toBeNull();
+  });
+
   it('keeps the destination alive after the preview has expired', async () => {
     const preview = newPreview();
     await repository.create(preview, 1_000);

@@ -284,6 +284,7 @@ export class SpotifyApiClient {
         retryAfterSource: wait.source,
       });
       return createSpotifyQuotaError({
+        cause: ax.code === 'ERR_SPOTIFY_COOLDOWN' ? 'cooldown' : 'rate_limit',
         retryAfterSeconds: wait.seconds,
         retryAfterSource: wait.source,
         reason: reason ?? 'rate_limit',

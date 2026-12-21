@@ -30,12 +30,16 @@ import {
   SpotifySavePanel,
 } from '@/components/spotify-destination/spotify-save-panel'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import type { SpotifyPreviewActions } from '@/hooks/use-playlist-run'
+import { useIsWaiting } from '@/hooks/use-retry-wait'
 import { useGenerationFill } from '@/hooks/use-generation-feedback'
 import { useT } from '@/i18n/use-t'
 import type { MessageKey } from '@/i18n/messages'
+import { formatWaitLabel, getApiErrorMessage } from '@/lib/api-error'
+import { interruptionRetryAt } from '@/lib/spotify-preview-interruption'
 import { readPersistToLibraryPreference } from '@/lib/persist-to-library-preference'
 import { LASTFM_URL } from '@/lib/lastfm'
 import type { SpotifyGenerationOutcome } from '@/lib/playlist-generation'
@@ -253,10 +257,25 @@ export function SpotifyPreviewResult({
 }: SpotifyPreviewResultProps) {
   const t = useT()
   const coverToggleId = useId()
+  const interruptionNoticeId = useId()
   const headingRef = useRef<HTMLHeadingElement>(null)
   const arrivalFocus = useRef(focusOnArrival)
   const [saveRequested, setSaveRequested] = useState(false)
-  const { playlist } = outcome.preview
+  const [reviewedPreviewId, setReviewedPreviewId] = useState<string | null>(null)
+  const { playlist, interruption, previewId } = outcome.preview
+  const retryAt = interruptionRetryAt(interruption)
+  const waitingForSpotify = useIsWaiting(retryAt)
+  const waitLabel = waitingForSpotify && retryAt
+    ? formatWaitLabel(t, Math.ceil((retryAt - Date.now()) / 1_000))
+    : null
+  const interruptionWait = waitLabel && interruption?.retryAfterSource
+    ? t(
+        interruption.retryAfterSource === 'spotify'
+          ? 'spotifyPreview.interrupted.spotifyWait'
+          : 'spotifyPreview.interrupted.estimatedWait',
+        { wait: waitLabel },
+      )
+    : null
   const { save } = session
   const editing = destinationEditing(playlist, save, localEditing)
   const trackCount = playlist?.tracks.length ?? 0
@@ -282,8 +301,18 @@ export function SpotifyPreviewResult({
   }, [isUnsaved])
 
   function requestSave(): void {
+    if (interruption) {
+      setReviewedPreviewId(previewId)
+    } else {
+      setSaveRequested(true)
+      actions.save()
+    }
+  }
+
+  function confirmInterruptedSave(): void {
+    setReviewedPreviewId(null)
     setSaveRequested(true)
-    actions.save()
+    actions.save({ previewId, trackCount: keptTracks.length })
   }
 
   function requestStatusCheck(): void {
@@ -292,6 +321,12 @@ export function SpotifyPreviewResult({
   }
 
   const announcement = sessionAnnouncement(session, playlist, meta, t)
+  const interruptedStatus = interruption && isUnsaved
+  const saveRetryAt = save.phase === 'failed'
+    ? Math.max(retryAt ?? 0, save.retryAt ?? 0) || null
+    : retryAt
+  const confirmCount = { count: keptTracks.length }
+  const singular = keptTracks.length === 1
 
   if (save.phase === 'expired') {
     return (
@@ -336,7 +371,7 @@ export function SpotifyPreviewResult({
 
   return (
     <>
-      <output className="sr-only">{announcement}</output>
+      {interruptedStatus ? null : <output className="sr-only">{announcement}</output>}
       <PreviewStage
         identity={
           <div className="space-y-5">
@@ -354,10 +389,28 @@ export function SpotifyPreviewResult({
               }
               isLocked={!isUnsaved}
               headingRef={headingRef}
+              headingDescriptionId={interruptedStatus ? interruptionNoticeId : undefined}
             >
               <div>
                 <p className="text-sm text-ink-secondary">{meta}</p>
-                {isUnsaved ? (
+                {interruptedStatus ? (
+                  <div
+                    id={interruptionNoticeId}
+                    role="status"
+                    className="mt-2 space-y-1 text-sm leading-relaxed text-ink-secondary"
+                  >
+                    <p className="font-semibold text-ink">{t('spotifyPreview.interrupted.title')}</p>
+                    <p>
+                      {t(interruption.cause === 'cooldown'
+                        ? 'spotifyPreview.interrupted.cooldown'
+                        : 'spotifyPreview.interrupted.rateLimit', {
+                        count: interruption.deliveredTrackCount,
+                        requested: interruption.requestedTrackCount,
+                      })}
+                    </p>
+                    {interruptionWait ? <p>{interruptionWait}</p> : null}
+                  </div>
+                ) : isUnsaved ? (
                   <FillStatusMessages
                     trackCount={trackCount}
                     requestedTrackCount={requestedTrackCount}
@@ -369,7 +422,9 @@ export function SpotifyPreviewResult({
             </PlaylistTitleField>
             {session.generationError ? (
               <p role="alert" className="text-sm leading-relaxed text-danger">
-                {t('spotifyPreview.regenerationFailed')}
+                {interruption
+                  ? getApiErrorMessage(session.generationError, t, 'spotifyPreview.regenerationFailed')
+                  : t('spotifyPreview.regenerationFailed')}
               </p>
             ) : null}
             {playlist ? (
@@ -392,7 +447,7 @@ export function SpotifyPreviewResult({
                 isBusy={save.phase === 'saving'}
                 failure={save.phase === 'failed' ? { error: save.error } : null}
                 persistToLibrary={readPersistToLibraryPreference()}
-                retryAt={save.phase === 'failed' ? save.retryAt : null}
+                retryAt={saveRetryAt}
                 disabledReason={
                   isValidTitle(session.title)
                     ? null
@@ -436,6 +491,16 @@ export function SpotifyPreviewResult({
                 {t('create.coverFailed')}
               </p>
             ) : null}
+            {interruptedStatus ? (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={waitingForSpotify}
+                onClick={onGenerateAgain}
+              >
+                {t('spotifyPreview.generateAgain')}
+              </Button>
+            ) : null}
             {inFlight ? null : (
               <ResultFlowActions
                 onCreateAnother={onCreateAnother}
@@ -451,6 +516,18 @@ export function SpotifyPreviewResult({
           </>
         }
       />
+      {interruption && isUnsaved ? (
+        <ConfirmDialog
+          open={reviewedPreviewId === previewId}
+          title={t(singular ? 'spotifyPreview.interrupted.saveTitleOne' : 'spotifyPreview.interrupted.saveTitle', confirmCount)}
+          description={t(singular ? 'spotifyPreview.interrupted.saveBodyOne' : 'spotifyPreview.interrupted.saveBody', confirmCount)}
+          confirmLabel={t(singular ? 'spotifyPreview.interrupted.saveConfirmOne' : 'spotifyPreview.interrupted.saveConfirm', confirmCount)}
+          cancelLabel={t('spotifyPreview.interrupted.keepReviewing')}
+          preferCancelFocus
+          onConfirm={confirmInterruptedSave}
+          onCancel={() => setReviewedPreviewId(null)}
+        />
+      ) : null}
     </>
   )
 }

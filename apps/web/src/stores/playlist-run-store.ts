@@ -1,3 +1,4 @@
+import { interruptionRetryAt, type InterruptedPreviewConfirmation } from '@/lib/spotify-preview-interruption'
 import { create } from 'zustand'
 import {
   PLAYLIST_NAME_MAX_LENGTH,
@@ -86,6 +87,7 @@ export type SaveStart = {
   title: string
   coverOption: boolean
   trackSelection: TrackSelection
+  confirmInterruptedTrackCount?: number
   signal: AbortSignal
 }
 
@@ -122,7 +124,7 @@ type PlaylistRunState = {
   setTitle: (id: number, title: string) => void
   setCoverOption: (id: number, coverOption: boolean) => void
   markCoverRenderFailed: (id: number) => void
-  beginSave: (id: number) => SaveStart | null
+  beginSave: (id: number, confirmation?: InterruptedPreviewConfirmation) => SaveStart | null
   beginReconcile: (id: number) => AbortSignal | null
   pauseReconcile: (id: number) => void
   settleSave: (
@@ -442,7 +444,7 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
     markCoverRenderFailed: (id) => {
       updateSession(id, isSaveInFlight, () => ({ coverRenderFailed: true }), false)
     },
-    beginSave: (id) => {
+    beginSave: (id, confirmation) => {
       const run = asSpotifyRun(get().run, id)
       if (
         !run ||
@@ -455,6 +457,17 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
       }
       const { spotify, outcome, curation } = run.status
       const { tracks } = run.status.outcome.preview.playlist
+      const trackSelection = trackSelectionOf(tracks, curation)
+      const { interruption, previewId } = outcome.preview
+      if (
+        interruption && (
+          confirmation?.previewId !== previewId ||
+          confirmation.trackCount !== trackSelection.length ||
+          (interruptionRetryAt(interruption) ?? 0) > Date.now()
+        )
+      ) {
+        return null
+      }
       const controller = new AbortController()
       set({
         saveController: controller,
@@ -469,7 +482,8 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
         previewId: outcome.preview.previewId,
         title: spotify.title,
         coverOption: spotify.coverOption,
-        trackSelection: trackSelectionOf(tracks, curation),
+        trackSelection,
+        ...(interruption ? { confirmInterruptedTrackCount: trackSelection.length } : {}),
         signal: controller.signal,
       }
     },

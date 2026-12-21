@@ -9,6 +9,8 @@ import {
   GeneratedPlaylistStreamEventSchema,
   RecipeArtworkSchema,
   PlaylistTransferSchema,
+  SPOTIFY_INTERRUPTED_PREVIEW_MEDIA_TYPE,
+  SPOTIFY_INTERRUPTED_RETRY_HEADER,
   SpotifyPreviewSchema,
   SpotifyPreviewStateSchema,
   SpotifyPreviewStreamEventSchema,
@@ -426,13 +428,24 @@ export const api = {
     return parsed.data;
   },
 
-  createMixPreview: (input: GenerateMixRequest, options?: GenerationOptions) =>
+  createMixPreview: (
+    input: GenerateMixRequest,
+    options?: GenerationOptions & { retryPreviewId?: string },
+  ) =>
     requestGeneration(
       "/api/previews/mix",
       input,
       SPOTIFY_PREVIEW_GENERATION,
       options?.onProgress,
       options?.signal,
+      input.kind === "artist_mix"
+        ? {
+            Accept: `application/x-ndjson, ${SPOTIFY_INTERRUPTED_PREVIEW_MEDIA_TYPE}`,
+            ...(options?.retryPreviewId
+              ? { [SPOTIFY_INTERRUPTED_RETRY_HEADER]: options.retryPreviewId }
+              : {}),
+          }
+        : undefined,
     ),
 
   createDiscoverPreview: (
@@ -452,6 +465,7 @@ export const api = {
     options: { signal?: AbortSignal } = {},
   ) =>
     requestSpotifyPreviewState(previewPath(previewId), {
+      headers: { Accept: `application/json, ${SPOTIFY_INTERRUPTED_PREVIEW_MEDIA_TYPE}` },
       signal: options.signal,
     }),
 

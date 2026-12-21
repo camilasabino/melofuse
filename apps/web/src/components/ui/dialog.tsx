@@ -17,6 +17,7 @@ type DialogProps = Readonly<{
   children: ReactNode
   className?: string
   initialFocusRef?: RefObject<HTMLElement | null>
+  descriptionId?: string
   dismissible?: boolean
 }>
 
@@ -30,6 +31,7 @@ export function Dialog({
   children,
   className,
   initialFocusRef,
+  descriptionId,
   dismissible = true,
 }: DialogProps) {
   const titleId = useId()
@@ -80,6 +82,7 @@ export function Dialog({
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
+      aria-describedby={descriptionId}
       className={cn(
         'melofuse-dialog w-[calc(100%-2rem)] max-w-md rounded-panel border border-line-strong bg-raised p-6 text-ink shadow-popover open:animate-fade-up',
         className,
@@ -132,6 +135,7 @@ export type ConfirmDialogProps = Readonly<{
   cancelLabel?: string
   workingLabel?: string
   danger?: boolean
+  preferCancelFocus?: boolean
   busy?: boolean
   onConfirm: () => void
   onCancel: () => void
@@ -147,10 +151,12 @@ export function ConfirmDialog({
   cancelLabel,
   workingLabel,
   danger = false,
+  preferCancelFocus = danger,
   busy = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const descriptionId = useId()
   const cancelRef = useRef<HTMLButtonElement>(null)
   const confirmRef = useRef<HTMLButtonElement>(null)
 
@@ -158,7 +164,8 @@ export function ConfirmDialog({
     <Dialog
       open={open}
       dismissible={!busy}
-      initialFocusRef={danger && cancelLabel ? cancelRef : confirmRef}
+      initialFocusRef={preferCancelFocus && cancelLabel ? cancelRef : confirmRef}
+      descriptionId={descriptionId}
       onClose={() => {
         if (busy) {
           return
@@ -167,7 +174,7 @@ export function ConfirmDialog({
       }}
       title={title}
     >
-      <p className="leading-relaxed text-ink-secondary">{description}</p>
+      <p id={descriptionId} className="leading-relaxed text-ink-secondary">{description}</p>
       {details ? (
         <p className="mt-2 text-sm leading-relaxed text-ink-secondary">{details}</p>
       ) : null}

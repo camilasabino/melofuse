@@ -23,6 +23,8 @@ import {
   asFallback,
   measureGeneration,
   recordDeliveredTracks,
+  recordGenerationInterruption,
+  recordInterruptedPreviewAction,
   recordProviderRequest,
 } from './generation-metrics';
 import { runWithRequestId } from './request-correlation';
@@ -591,6 +593,56 @@ describe('Spotify instrumentation', () => {
         },
       }),
     ]);
+  });
+
+  it('reports interruption, acceptance, retry and save with counts and without identifiers', async () => {
+    await runWithRequestId('private-request-id', () =>
+      measureGeneration('artist_mix', () => {
+        deliver('private-track-1', 'private-track-2');
+        recordGenerationInterruption(
+          {
+            provider: 'spotify',
+            code: 'SPOTIFY_RATE_LIMITED',
+            cause: 'cooldown',
+            requestedTrackCount: 20,
+            deliveredTrackCount: 2,
+            retryAfterSeconds: 120,
+            retryAfterSource: 'spotify',
+            observedAt: '2026-12-21T12:00:00.000Z',
+          },
+          2,
+        );
+        return Promise.resolve();
+      }),
+    );
+    recordInterruptedPreviewAction('accepted', 1);
+    recordInterruptedPreviewAction('saved', 1);
+    recordInterruptedPreviewAction('manual_retry', 2);
+
+    expect(metrics()).toMatchObject([
+      {
+        outcome: 'interrupted',
+        provider: 'spotify',
+        cause: 'cooldown',
+        errorCode: 'SPOTIFY_RATE_LIMITED',
+        requestedTrackCount: 20,
+        tracksDelivered: 2,
+        coveredArtistCount: 2,
+      },
+    ]);
+    expect(lines.slice(1).map((line) => JSON.parse(line) as unknown)).toEqual(
+      [
+        ['accepted', 1],
+        ['saved', 1],
+        ['manual_retry', 2],
+      ].map(([action, trackCount]) => ({
+        event: 'generation.interrupted_preview',
+        action,
+        trackCount,
+      })),
+    );
+    expect(lines.join(' ')).not.toContain('private-');
+    expect(lines.join(' ')).not.toContain('delivered-artist');
   });
 
   it('never writes queries, results or tokens', async () => {

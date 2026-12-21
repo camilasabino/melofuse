@@ -2,7 +2,7 @@ import type {
   SpotifyThrottleDetails,
   SpotifyWaitSource,
 } from '@melofuse/contracts';
-import { BusinessRuleError } from '@/domain/errors/business-rule.error';
+import { SpotifyQuotaStopError } from '@/domain/errors/spotify-quota-stop.error';
 
 export function formatSpotifyWaitLabel(
   seconds: number | null | undefined,
@@ -33,7 +33,8 @@ export function createSpotifyQuotaError(options: {
   retryAfterSeconds: number | null;
   retryAfterSource: SpotifyWaitSource | null;
   reason?: string | null;
-}): BusinessRuleError {
+  cause?: SpotifyQuotaStopError['causeType'];
+}): SpotifyQuotaStopError {
   const quotaExceeded = options.reason === 'QUOTA_EXCEEDED';
   const retryAfterSeconds =
     options.retryAfterSeconds != null && options.retryAfterSeconds > 0
@@ -46,11 +47,12 @@ export function createSpotifyQuotaError(options: {
     reason: options.reason ?? (quotaExceeded ? 'QUOTA_EXCEEDED' : 'rate_limit'),
   };
   const wait = describeWait(retryAfterSeconds, details.retryAfterSource);
-  return new BusinessRuleError(
+  return new SpotifyQuotaStopError(
     quotaExceeded
       ? `Spotify developer quota exceeded. ${wait}`
       : `Spotify rate limit. ${wait}`,
     quotaExceeded ? 'SPOTIFY_QUOTA_EXCEEDED' : 'SPOTIFY_RATE_LIMITED',
     details,
+    options.cause ?? 'rate_limit',
   );
 }

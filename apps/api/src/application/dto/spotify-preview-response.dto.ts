@@ -1,6 +1,7 @@
 import type {
   SpotifyDestinationDto,
   SpotifyPreviewDto,
+  SpotifyPreviewInterruption,
   SpotifyPreviewStateDto,
 } from '@melofuse/contracts';
 import type {
@@ -31,6 +32,7 @@ export function toSpotifyPreviewResponse(
     previewId: preview.id,
     expiresAt: preview.expiresAt,
     playlist: toSpotifyPreviewPlaylistResponse(preview.playlist),
+    ...(preview.interruption ? { interruption: preview.interruption } : {}),
   };
 }
 
@@ -38,6 +40,7 @@ export function toSpotifyPreviewStateResponse(view: {
   previewId: string;
   expiresAt: string;
   playlist: SpotifyPreviewPlaylist | null;
+  interruption?: SpotifyPreviewInterruption;
   destination: SpotifyDestination | null;
 }): SpotifyPreviewStateDto {
   return {
@@ -46,6 +49,7 @@ export function toSpotifyPreviewStateResponse(view: {
     playlist: view.playlist
       ? toSpotifyPreviewPlaylistResponse(view.playlist)
       : null,
+    ...(view.interruption ? { interruption: view.interruption } : {}),
     destination: view.destination
       ? toSpotifyDestinationResponse(view.destination)
       : null,

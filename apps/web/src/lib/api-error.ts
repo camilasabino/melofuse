@@ -280,6 +280,7 @@ const STATIC_ERROR_MESSAGES: Record<string, MessageKey> = {
   [SPOTIFY_OUTCOME_UNKNOWN]: 'errors.spotifyOutcomeUnknown',
   [INVALID_GENERATION_RESPONSE]: 'errors.invalidGenerationResponse',
   [PREVIEW_NOT_FOUND]: 'spotifyPreview.expired',
+  PREVIEW_INTERRUPTED_CONFIRMATION_REQUIRED: 'spotifyPreview.interrupted.confirmationRequired',
   TRANSFER_TOKEN_INVALID: 'transfer.errorInvalid',
   TRANSFER_TOKEN_EXPIRED: 'transfer.errorExpired',
   TRANSFER_PLAYLIST_REJECTED: 'transfer.errorRejected',

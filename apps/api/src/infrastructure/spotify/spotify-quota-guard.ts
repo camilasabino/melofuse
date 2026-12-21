@@ -15,6 +15,7 @@ export function throwIfSpotifyQuotaBlocked(): void {
     return;
   }
   throw createSpotifyQuotaError({
+    cause: 'cooldown',
     retryAfterSeconds: getSpotifyQuotaRetryAfterSeconds(),
     retryAfterSource: getSpotifyQuotaWaitSource(),
     reason: getSpotifyQuotaReason() ?? 'QUOTA_EXCEEDED',

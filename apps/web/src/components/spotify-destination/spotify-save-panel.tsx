@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Upload } from 'lucide-react'
 import { SpotifyLimitExplanation } from '@/components/brand/spotify-limit-explanation'
 import { Button } from '@/components/ui/button'
 import { useConnectSpotify } from '@/hooks/use-connect-spotify'
+import { useIsWaiting } from '@/hooks/use-retry-wait'
 import { useT } from '@/i18n/use-t'
 import { ApiError, getApiErrorMessage, isSpotifyRateLimited } from '@/lib/api'
 
@@ -27,25 +28,6 @@ function needsSpotifyReconnect(error: unknown): boolean {
     error instanceof ApiError &&
     (error.code === 'SPOTIFY_REAUTH_REQUIRED' || error.status === 401)
   )
-}
-
-function useIsWaiting(retryAt: number | null | undefined): boolean {
-  const [now, setNow] = useState(() => Date.now())
-
-  useEffect(() => {
-    if (!retryAt) {
-      return
-    }
-    const remaining = retryAt - Date.now()
-    if (remaining <= 0) {
-      setNow(Date.now())
-      return
-    }
-    const timer = window.setTimeout(() => setNow(Date.now()), remaining)
-    return () => window.clearTimeout(timer)
-  }, [retryAt])
-
-  return retryAt != null && now < retryAt
 }
 
 export function SpotifySavePanel({

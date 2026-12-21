@@ -1,3 +1,5 @@
+import type { SpotifyPreviewInterruption } from '@melofuse/contracts';
+import { SpotifyQuotaStopError } from '@/domain/errors/spotify-quota-stop.error';
 import { PreviewError } from '@/domain/errors/preview.error';
 import {
   isPreviewLive,
@@ -28,4 +30,31 @@ export function readableLivePreview(
     throw PreviewError.notFound();
   }
   return preview;
+}
+
+export function assertInterruptedPreviewCooldown(
+  interruption: SpotifyPreviewInterruption,
+): void {
+  if (interruption.retryAfterSeconds === null) {
+    return;
+  }
+  const retryAt =
+    Date.parse(interruption.observedAt) +
+    interruption.retryAfterSeconds * 1_000;
+  const remaining = Math.ceil((retryAt - Date.now()) / 1_000);
+  if (remaining > 0) {
+    throw new SpotifyQuotaStopError(
+      'Spotify requests are paused. Try again later.',
+      interruption.code,
+      {
+        retryAfterSeconds: remaining,
+        retryAfterSource: interruption.retryAfterSource,
+        reason:
+          interruption.code === 'SPOTIFY_QUOTA_EXCEEDED'
+            ? 'QUOTA_EXCEEDED'
+            : 'rate_limit',
+      },
+      'cooldown',
+    );
+  }
 }
