@@ -114,7 +114,7 @@ test.describe('Spotify Mix preview and save', () => {
     await expect(page.getByRole('progressbar')).toBeVisible()
     await expect(saveButton(page)).toHaveCount(0)
 
-    await pending!.continue()
+    await pending!.fallback()
     await expect(page.getByRole('heading', { name: 'Melofuse · Mix · Jazz' })).toBeFocused()
     await expect(saveButton(page)).toBeEnabled()
   })
@@ -131,7 +131,7 @@ test.describe('Spotify Mix preview and save', () => {
       }
     })
     await page.route(RESULT_MODULE, (route) =>
-      reloads ? route.continue() : route.fulfill({ status: 404 }),
+      reloads ? route.fallback() : route.fulfill({ status: 404 }),
     )
 
     const missing = page.waitForResponse(RESULT_MODULE)
