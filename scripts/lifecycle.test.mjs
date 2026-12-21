@@ -340,7 +340,7 @@ exit 0
     const written = spawnSync(
       'bash',
       ['-c', 'source "$1"; write_pid_file "$2" "$3"', 'bash', path.join(harness.temp, 'scripts', '_common.sh'), file, String(pid)],
-      { encoding: 'utf8' },
+      { cwd: harness.temp, env: { PATH: '/usr/bin:/bin' }, encoding: 'utf8' },
     );
     assert.equal(written.status, 0, written.stderr);
     return file;

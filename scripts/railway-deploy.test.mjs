@@ -481,6 +481,8 @@ describe('polling', () => {
 
 describe('deploy runner', () => {
   const line = history.map((commit) => commit.sha)
+  const githubOrigin = 'https://api.github.com'
+  const railwayOrigin = 'https://backboard.railway.com'
 
   function harness(options) {
     const events = []
@@ -490,9 +492,10 @@ describe('deploy runner', () => {
     const phase = { name: 'initial', held: 'BUILDING' }
 
     const fetch = async (url, init = {}) => {
-      calls.push({ url, body: init.body, headers: init.headers })
+      const { origin } = new URL(url)
+      calls.push({ origin, body: init.body, headers: init.headers })
 
-      if (String(url).includes('api.github.com')) {
+      if (origin === githubOrigin) {
         if (options.githubStatus) {
           return json(options.githubStatus, {})
         }
@@ -504,6 +507,7 @@ describe('deploy runner', () => {
         })
       }
 
+      assert.equal(origin, railwayOrigin, 'unexpected deploy request origin')
       const body = JSON.parse(init.body)
 
       if (body.query.includes('serviceInstanceDeployV2')) {
@@ -586,8 +590,20 @@ describe('deploy runner', () => {
         log: (event) => events.push(event),
       })
 
-    return { calls, events, run, mutations: () => mutations }
+    return { calls, events, fetch, run, mutations: () => mutations }
   }
+
+  test('rejects requests outside the two expected origins', async () => {
+    const deploy = harness({})
+    for (const url of [
+      'https://api.github.com.invalid/',
+      'https://example.invalid/?next=https://api.github.com',
+      'http://api.github.com/',
+      'https://backboard.railway.com.invalid/graphql/v2',
+    ]) {
+      await assert.rejects(deploy.fetch(url), /unexpected deploy request origin/)
+    }
+  })
 
   test('does not call GitHub or Railway while the flag is off', async () => {
     const deploy = harness({})
@@ -605,7 +621,7 @@ describe('deploy runner', () => {
     assert.equal(result.action, 'ready')
     assert.equal(result.exitCode, 0)
     assert.equal(
-      deploy.calls.some((call) => String(call.url).includes('backboard.railway.com')),
+      deploy.calls.some((call) => call.origin === railwayOrigin),
       false,
     )
     assert.equal(JSON.stringify(result).includes('project-token-secret'), false)
@@ -618,9 +634,7 @@ describe('deploy runner', () => {
 
       assert.equal(result.reason, 'ci-not-green')
       assert.equal(
-        deploy.calls.some((call) =>
-          String(call.url).includes('backboard.railway.com'),
-        ),
+        deploy.calls.some((call) => call.origin === railwayOrigin),
         false,
       )
     }

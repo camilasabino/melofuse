@@ -1,11 +1,13 @@
 import { JwtService } from '@nestjs/jwt';
-import type { Response } from 'express';
+import express, { type Response } from 'express';
+import request from 'supertest';
 import { ConfigService } from '@nestjs/config';
 import { AuthService, SESSION_TTL_SECONDS } from './auth.service';
 import { SpotifyAccessPolicy } from '@/domain/access/spotify-access.policy';
 import { sessionJwtOptions } from '@/modules/auth.module';
 import type { UserRepositoryPort } from '@/domain/repositories/user.repository.port';
 import { User } from '@/domain/user/user.entity';
+import { LoopbackServers } from '@/presentation/http/loopback.testing';
 
 describe('AuthService cookie options', () => {
   const users: UserRepositoryPort = {
@@ -38,6 +40,49 @@ describe('AuthService cookie options', () => {
       path: '/',
       maxAge: 1000,
     });
+  });
+
+  it('serializes the OAuth state and session cookies with secure host-only attributes', async () => {
+    const auth = service();
+    const app = express();
+    app.get('/cookies', (_req, res) => {
+      auth.setOAuthStateCookie(res, 'synthetic-state');
+      auth.setSessionCookie(res, 'synthetic-session');
+      res.sendStatus(204);
+    });
+
+    const servers = new LoopbackServers();
+    try {
+      const server = await servers.serve(app);
+      const response = await request(server).get('/cookies').expect(204);
+      const cookies = [response.headers['set-cookie']].flat();
+      expect(cookies).toHaveLength(2);
+
+      for (const [pair, maxAge] of [
+        ['oauth_state=synthetic-state', 600],
+        ['melofuse_session=synthetic-session', 604800],
+      ] as const) {
+        const cookie = cookies.find((value) => value.split(';')[0] === pair);
+        const attributes = cookie
+          ?.split(';')
+          .slice(1)
+          .map((value) => value.trim());
+        expect(attributes).toEqual(
+          expect.arrayContaining([
+            'Secure',
+            'HttpOnly',
+            'SameSite=Lax',
+            'Path=/',
+            `Max-Age=${maxAge}`,
+          ]),
+        );
+        expect(
+          attributes?.map((value) => value.split('=')[0].toLowerCase()),
+        ).not.toContain('domain');
+      }
+    } finally {
+      await servers.closeAll();
+    }
   });
 
   it('sets and clears session cookies with matching flags', () => {

@@ -5,9 +5,12 @@ import { en } from '@/i18n/locales/en'
 import { es } from '@/i18n/locales/es'
 import { pt } from '@/i18n/locales/pt'
 
-const bootScript = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
-  .map((match) => match[1])
-  .find((source) => source.includes('WATCHDOG_MS'))!
+const documentTemplate = new DOMParser().parseFromString(html, 'text/html')
+const bootScripts = [
+  ...documentTemplate.querySelectorAll<HTMLScriptElement>('script:not([src])'),
+].filter((script) => script.text.includes('WATCHDOG_MS'))
+expect(bootScripts).toHaveLength(1)
+const bootScript = bootScripts[0].text
 
 function runBootScript() {
   new Function(bootScript)()
