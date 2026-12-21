@@ -10,6 +10,7 @@ import {
 } from '@/lib/api'
 import { RootErrorBoundary } from '@/components/recovery/root-error-boundary'
 import { RouterErrorFallback } from '@/components/recovery/route-recovery'
+import { LocaleBoot } from '@/i18n/locale-boot'
 import App from './App.tsx'
 import './index.css'
 
@@ -40,9 +41,11 @@ const router = createBrowserRouter([
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <RootErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
+      <LocaleBoot>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+      </LocaleBoot>
     </RootErrorBoundary>
   </StrictMode>,
 )

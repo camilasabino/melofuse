@@ -4,7 +4,8 @@ import {
   type AiRefinementClarificationDto,
 } from '@melofuse/contracts'
 import { genreLabel } from '@/components/genres/genre-labels'
-import { LOCALES, messages, type Locale, type MessageKey } from '@/i18n/messages'
+import { messages } from '@/i18n/all-messages'
+import { LOCALES, type Locale, type MessageKey } from '@/i18n/messages'
 import { ApiError } from '@/lib/api-error'
 import { clarificationMessage } from './ai-copy'
 import {

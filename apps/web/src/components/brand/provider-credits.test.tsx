@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { LastFmArtistLink } from '@/components/brand/lastfm-link'
 import { ProviderCredits } from '@/components/brand/provider-credits'
-import { messages, LOCALES } from '@/i18n/messages'
+import { messages } from '@/i18n/all-messages'
+import { LOCALES } from '@/i18n/messages'
 import { useLocaleStore } from '@/i18n/use-locale'
 import {
   LASTFM_URL,

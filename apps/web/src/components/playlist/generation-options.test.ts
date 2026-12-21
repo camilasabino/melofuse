@@ -1,5 +1,6 @@
 import type { PlaylistGeneration } from "@melofuse/contracts";
-import { messages, type MessageKey } from "@/i18n/messages";
+import { messages } from "@/i18n/all-messages";
+import type { MessageKey } from "@/i18n/messages";
 import {
   buildRecipeSummary,
   selectionFilterLabels,

@@ -4,6 +4,7 @@ import { configDefaults, defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { assertProductionApiUrl } from './config/api-url.ts'
+import { localePreloadPlugin } from './config/locale-preload.ts'
 import { routeDocumentsPlugin } from './config/route-documents.ts'
 import * as appRoutes from './src/lib/app-routes.ts'
 import { INDEXABLE_PATHS, publicPage } from './src/lib/site-metadata.ts'
@@ -27,7 +28,12 @@ export default defineConfig(({ command, mode }) => {
     envDir: isVitest
       ? path.resolve(__dirname, 'src/test/empty-env')
       : __dirname,
-    plugins: [react(), tailwindcss(), routeDocumentsPlugin(routeDocuments)],
+    plugins: [
+      react(),
+      tailwindcss(),
+      localePreloadPlugin(),
+      routeDocumentsPlugin(routeDocuments),
+    ],
     build: {
       assetsInlineLimit: (filePath: string) =>
         filePath.includes('/assets/spotify/') ? false : undefined,

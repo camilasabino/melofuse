@@ -1,5 +1,10 @@
 import '@testing-library/jest-dom/vitest'
+import { loadLocale } from '@/i18n/catalog'
 import { usePlaylistRunStore } from '@/stores/playlist-run-store'
+
+beforeAll(async () => {
+  await Promise.all([loadLocale('es'), loadLocale('pt')])
+})
 
 HTMLDialogElement.prototype.showModal ??= function showModal(
   this: HTMLDialogElement,

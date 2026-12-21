@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DiscoverPlaylistForm } from '@/components/playlist/discover-playlist-form'
 import { MixPlaylistForm } from '@/components/playlist/mix-playlist-form'
-import { messages } from '@/i18n/messages'
+import { messages } from '@/i18n/all-messages'
 import { usePlaylistRunStore } from '@/stores/playlist-run-store'
 import {
   jsonResponse,

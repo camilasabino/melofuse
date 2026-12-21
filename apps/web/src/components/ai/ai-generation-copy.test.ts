@@ -3,7 +3,8 @@ import {
   AI_MOOD_NOT_APPLIED_REASONS,
   type AiGenerationUnmetConstraint,
 } from '@melofuse/contracts'
-import { LOCALES, messages, type Locale, type MessageKey } from '@/i18n/messages'
+import { messages } from '@/i18n/all-messages'
+import { LOCALES, type Locale, type MessageKey } from '@/i18n/messages'
 import { MOOD_NOT_APPLIED_REASON_KEYS } from './ai-copy'
 import { generationFailureView, unmetConstraintView } from './ai-generation-copy'
 

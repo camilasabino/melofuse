@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MixPlaylistForm } from '@/components/playlist/mix-playlist-form'
-import { messages } from '@/i18n/messages'
+import { messages } from '@/i18n/all-messages'
 import { useLocaleStore } from '@/i18n/use-locale'
 import { renderPlaylistCoverBase64 } from '@/lib/playlist-cover'
 import { usePlaylistRunStore } from '@/stores/playlist-run-store'

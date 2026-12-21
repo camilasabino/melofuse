@@ -1,5 +1,10 @@
 import { create } from 'zustand'
 import { applyRouteMetadata, DOCUMENT_TITLE } from '@/lib/site-metadata'
+import {
+  ensureLocaleReady,
+  getLoadedDictionary,
+  loadLocale,
+} from './catalog'
 import { isLocale, type Locale } from './messages'
 
 export { DOCUMENT_TITLE }
@@ -7,6 +12,8 @@ export { DOCUMENT_TITLE }
 const STORAGE_KEY = 'melofuse.locale'
 
 const LOCALE_QUERY_PARAM = 'lang'
+
+let switchGeneration = 0
 
 function readStoredLocale(): Locale | null {
   try {
@@ -64,18 +71,55 @@ function syncDocumentLocale(locale: Locale) {
   applyRouteMetadata(window.location.pathname, locale)
 }
 
+function commitLocale(locale: Locale) {
+  persistLocale(locale)
+  syncDocumentLocale(locale)
+  useLocaleStore.setState({ locale })
+}
+
+async function applyLocale(locale: Locale, generation: number) {
+  try {
+    await loadLocale(locale)
+  } catch {
+    return
+  }
+  if (generation !== switchGeneration) {
+    return
+  }
+  commitLocale(locale)
+}
+
 type LocaleState = {
   locale: Locale
   setLocale: (locale: Locale) => void
 }
 
-export const useLocaleStore = create<LocaleState>((set) => ({
+export const useLocaleStore = create<LocaleState>(() => ({
   locale: detectLocale(),
   setLocale: (locale) => {
-    persistLocale(locale)
-    syncDocumentLocale(locale)
-    set({ locale })
+    const generation = ++switchGeneration
+    if (getLoadedDictionary(locale)) {
+      commitLocale(locale)
+      return
+    }
+    void applyLocale(locale, generation)
   },
 }))
 
+export async function prepareLocale() {
+  const requested = useLocaleStore.getState().locale
+  const generation = ++switchGeneration
+  const ready = await ensureLocaleReady(requested)
+  if (generation !== switchGeneration) {
+    return
+  }
+  if (ready !== requested) {
+    syncDocumentLocale(ready)
+    useLocaleStore.setState({ locale: ready })
+    return
+  }
+  syncDocumentLocale(ready)
+}
+
 syncDocumentLocale(useLocaleStore.getState().locale)
+void loadLocale(useLocaleStore.getState().locale)
