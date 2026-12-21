@@ -76,6 +76,21 @@ describe('validateEnvironment', () => {
     );
   });
 
+  it.each([undefined, 'response-to-start', 'start-to-start'])(
+    'accepts SPOTIFY_CATALOG_PACING=%s',
+    (value) => {
+      const env = { ...PRODUCTION, SPOTIFY_CATALOG_PACING: value };
+      expect(validateEnvironment(env)).toEqual(env);
+    },
+  );
+
+  it('rejects an unknown SPOTIFY_CATALOG_PACING', () => {
+    expectInvalid(
+      { SPOTIFY_CATALOG_PACING: 'start' },
+      'SPOTIFY_CATALOG_PACING must be "response-to-start" or "start-to-start"',
+    );
+  });
+
   it.each([
     'http://melofuse.example.dev',
     'https://melofuse.example.dev/',

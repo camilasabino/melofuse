@@ -926,6 +926,7 @@ PR runs only exercise `ci.yml`, which has no access to either.
 | `SPOTIFY_REDIRECT_URI` | Yes | `https://api.melofuse.app/api/auth/spotify/callback` |
 | `SPOTIFY_SCOPES` | Yes | `playlist-read-private playlist-modify-public playlist-modify-private ugc-image-upload user-read-playback-state user-modify-playback-state` |
 | `SPOTIFY_CATALOG_MARKET` | Yes | ISO 3166-1 alpha-2, for example `AR` |
+| `SPOTIFY_CATALOG_PACING` | No | Unset (`response-to-start`: 400 ms after each catalog response). `start-to-start` keeps one request in flight and spaces starts by 400 ms. Production stays unset until a separate activation |
 | `TRUST_PROXY` | Yes | `1` (Express proxy trust; see section 5) |
 | `CLIENT_IP_SOURCE` | Yes | `railway-x-forwarded-for` (anonymous client identity; see section 5) |
 | `RATE_LIMIT_OVERRIDES` | No | Unset (code defaults) |
