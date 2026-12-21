@@ -14,6 +14,7 @@ export type PreviewSaveOutcome =
   | 'superseded'
   | 'interrupted'
   | `publish_incomplete:${string}`
+  | 'confirmation_required'
   | 'in_progress'
   | 'not_found'
   | 'quota_rejected'
@@ -37,23 +38,26 @@ export function logPreviewCreated(fields: {
 
 export function logPreviewSave(
   outcome: PreviewSaveOutcome,
-  fields: { kind?: PlaylistKind; trackCount?: number } = {},
+  {
+    interrupted,
+    ...fields
+  }: { kind?: PlaylistKind; trackCount?: number; interrupted?: boolean } = {},
 ): void {
   logger.log(
     JSON.stringify({
       event: PREVIEW_SAVE_EVENT,
-      requestId: currentRequestId(),
+      ...(!interrupted ? { requestId: currentRequestId() } : {}),
       outcome,
       ...fields,
     }),
   );
 }
 
-export function logPreviewDiagnostic(event: string): void {
+export function logPreviewDiagnostic(event: string, interrupted = false): void {
   logger.warn(
     JSON.stringify({
       event: 'preview.diagnostic',
-      requestId: currentRequestId(),
+      ...(!interrupted ? { requestId: currentRequestId() } : {}),
       diagnostic: event,
     }),
   );
@@ -70,7 +74,14 @@ export function saveOutcomeOf(
 
 export function saveFailureOutcome(error: unknown): PreviewSaveOutcome {
   if (error instanceof PreviewError) {
-    return error.code === 'PREVIEW_NOT_FOUND' ? 'not_found' : 'in_progress';
+    switch (error.code) {
+      case 'PREVIEW_NOT_FOUND':
+        return 'not_found';
+      case 'PREVIEW_INTERRUPTED_CONFIRMATION_REQUIRED':
+        return 'confirmation_required';
+      default:
+        return 'in_progress';
+    }
   }
   if (isRateLimited(error)) {
     return 'quota_rejected';

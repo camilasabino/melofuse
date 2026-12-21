@@ -4,7 +4,7 @@ import {
   type GenerateMixRequest,
   type GeneratedPlaylistDto,
 } from '@/lib/api'
-import type { SpotifyPreviewPlaylistDto } from '@melofuse/contracts'
+import type { SpotifyPreviewInterruption, SpotifyPreviewPlaylistDto } from '@melofuse/contracts'
 import type { AppMode } from '@/lib/capabilities'
 import type { GenerationProgressHandler } from '@/lib/generation-stream'
 
@@ -12,6 +12,7 @@ export type SpotifyPreviewResult = {
   previewId: string
   expiresAt: string
   playlist: SpotifyPreviewPlaylistDto | null
+  interruption?: SpotifyPreviewInterruption
 }
 
 export type SpotifyGenerationOutcome = {
@@ -38,9 +39,10 @@ export async function runMixGeneration({
   request,
   onProgress,
   signal,
-}: GenerationRun<GenerateMixRequest>): Promise<GenerationOutcome> {
+  retryPreviewId,
+}: GenerationRun<GenerateMixRequest> & { retryPreviewId?: string }): Promise<GenerationOutcome> {
   if (mode === 'spotify') {
-    const preview = await api.createMixPreview(request, { onProgress, signal })
+    const preview = await api.createMixPreview(request, { onProgress, signal, ...(retryPreviewId ? { retryPreviewId } : {}) })
     return { mode, preview }
   }
   const playlist = await api.generateMix(request, { onProgress, signal })

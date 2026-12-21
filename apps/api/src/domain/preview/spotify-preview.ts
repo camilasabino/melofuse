@@ -2,12 +2,14 @@ import { randomBytes } from 'node:crypto';
 import type {
   PlaylistGeneration,
   PlaylistSeedDto,
+  SpotifyPreviewInterruption,
   TrackDto,
 } from '@melofuse/contracts';
 import type { SpotifyDestination } from '@/domain/publication/spotify-destination';
 import { SPOTIFY_PREVIEW_TTL_MS } from './spotify-preview.policy';
 
 export const SPOTIFY_PREVIEW_RECORD_VERSION = 2;
+export const INTERRUPTED_SPOTIFY_PREVIEW_RECORD_VERSION = 3;
 
 const PREVIEW_ID_BYTES = 16;
 
@@ -20,14 +22,25 @@ export interface SpotifyPreviewPlaylist {
   coverArtwork?: { imageUrl: string; spotifyUrl: string };
 }
 
-export interface SpotifyPreview {
-  version: typeof SPOTIFY_PREVIEW_RECORD_VERSION;
+interface SpotifyPreviewData {
   id: string;
   ownerUserId: string;
   playlist: SpotifyPreviewPlaylist;
   createdAt: string;
   expiresAt: string;
 }
+
+export type InterruptedSpotifyPreview = SpotifyPreviewData & {
+  version: typeof INTERRUPTED_SPOTIFY_PREVIEW_RECORD_VERSION;
+  interruption: SpotifyPreviewInterruption;
+};
+
+export type SpotifyPreview =
+  | (SpotifyPreviewData & {
+      version: typeof SPOTIFY_PREVIEW_RECORD_VERSION;
+      interruption?: undefined;
+    })
+  | InterruptedSpotifyPreview;
 
 export interface SpotifyPreviewDestinationRecord {
   version: typeof SPOTIFY_PREVIEW_RECORD_VERSION;
@@ -43,17 +56,27 @@ export function generatePreviewId(): string {
 }
 
 export function createSpotifyPreview(
-  input: { ownerUserId: string; playlist: SpotifyPreviewPlaylist },
+  input: {
+    ownerUserId: string;
+    playlist: SpotifyPreviewPlaylist;
+    interruption?: SpotifyPreviewInterruption;
+  },
   now: Date,
 ): SpotifyPreview {
-  return {
-    version: SPOTIFY_PREVIEW_RECORD_VERSION,
+  const preview = {
     id: generatePreviewId(),
     ownerUserId: input.ownerUserId,
     playlist: input.playlist,
     createdAt: now.toISOString(),
     expiresAt: new Date(now.getTime() + SPOTIFY_PREVIEW_TTL_MS).toISOString(),
   };
+  return input.interruption
+    ? {
+        ...preview,
+        version: INTERRUPTED_SPOTIFY_PREVIEW_RECORD_VERSION,
+        interruption: input.interruption,
+      }
+    : { ...preview, version: SPOTIFY_PREVIEW_RECORD_VERSION };
 }
 
 export function isReadableBy(

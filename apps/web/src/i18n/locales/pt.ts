@@ -1129,6 +1129,19 @@ export const pt: Record<MessageKey, string> = {
   'previewExpiry.aiGuestNoTransferHint': 'Não dá mais para afinar.',
   'spotifyPreview.readyAnnouncement':
     'Sua Fuselist está pronta, ainda não salva',
+  'spotifyPreview.interrupted.title': 'Geração interrompida',
+  'spotifyPreview.interrupted.rateLimit': 'Encontramos {count} de {requested} músicas antes de o Spotify limitar nossas solicitações.',
+  'spotifyPreview.interrupted.cooldown': 'Encontramos {count} de {requested} músicas. Pausamos as solicitações ao Spotify depois de atingir o limite.',
+  'spotifyPreview.interrupted.spotifyWait': 'O Spotify pediu para esperarmos {wait} antes de tentar de novo.',
+  'spotifyPreview.interrupted.estimatedWait': 'Estimamos {wait}, mas pode demorar mais.',
+  'spotifyPreview.interrupted.saveTitle': 'Salvar {count} músicas no Spotify?',
+  'spotifyPreview.interrupted.saveTitleOne': 'Salvar 1 música no Spotify?',
+  'spotifyPreview.interrupted.saveBody': 'A geração desta Fuselist foi interrompida. Vamos salvar as {count} músicas que você selecionou.',
+  'spotifyPreview.interrupted.saveBodyOne': 'A geração desta Fuselist foi interrompida. Vamos salvar a música que você selecionou.',
+  'spotifyPreview.interrupted.saveConfirm': 'Salvar {count} músicas',
+  'spotifyPreview.interrupted.saveConfirmOne': 'Salvar 1 música',
+  'spotifyPreview.interrupted.keepReviewing': 'Continuar revisando',
+  'spotifyPreview.interrupted.confirmationRequired': 'Confirme as músicas que você quer salvar desta Fuselist interrompida.',
   'spotifyPreview.titleRequired':
     'Adicione um título para salvar esta playlist.',
   'spotifyPreview.recreateNote':

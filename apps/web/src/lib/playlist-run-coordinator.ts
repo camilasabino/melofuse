@@ -1,3 +1,4 @@
+import { interruptionRetryAt } from '@/lib/spotify-preview-interruption'
 import { canRetryGeneration } from '@/lib/generation-failure'
 import {
   runDiscoverGeneration,
@@ -6,6 +7,7 @@ import {
 } from '@/lib/playlist-generation'
 import {
   hasUnsavedPreview,
+  isUnsavedSave,
   isRunBusy,
   usePlaylistRunStore,
   type PlaylistRunSpec,
@@ -18,10 +20,11 @@ function runGeneration(
   spec: PlaylistRunSpec,
   onProgress: GenerationProgressHandler,
   signal: AbortSignal,
+  retryPreviewId?: string,
 ): Promise<GenerationOutcome> {
   const { mode } = spec
   if (spec.feature === 'mix') {
-    return runMixGeneration({ mode, request: spec.request, onProgress, signal })
+    return runMixGeneration({ mode, request: spec.request, onProgress, signal, retryPreviewId })
   }
   return runDiscoverGeneration({ mode, request: spec.request, onProgress, signal })
 }
@@ -30,12 +33,14 @@ async function executeRun(
   spec: PlaylistRunSpec,
   id: number,
   signal: AbortSignal,
+  retryPreviewId?: string,
 ): Promise<void> {
   try {
     const outcome = await runGeneration(
       spec,
       (progress) => usePlaylistRunStore.getState().reportProgress(id, progress),
       signal,
+      retryPreviewId,
     )
     usePlaylistRunStore.getState().succeed(id, outcome)
   } catch (error) {
@@ -57,17 +62,31 @@ export function startPlaylistRun(
   spec: PlaylistRunSpec,
   options: { confirmedReplacement?: boolean } = {},
 ): StartResult {
-  if (isRunBusy(usePlaylistRunStore.getState().run)) {
+  const { run } = usePlaylistRunStore.getState()
+  if (isRunBusy(run)) {
     return 'blocked'
   }
   if (!options.confirmedReplacement && replacesUnsavedPreview(spec)) {
     return 'needs_confirmation'
   }
+  const previous =
+    spec.mode === 'spotify' &&
+    spec.request.kind === 'artist_mix' &&
+    run?.status.phase === 'succeeded' &&
+    run.status.outcome.mode === 'spotify' &&
+    run.status.spotify &&
+    isUnsavedSave(run.status.spotify.save) &&
+    run.status.outcome.preview.interruption
+      ? run.status.outcome.preview
+      : null
+  if (previous && (interruptionRetryAt(previous.interruption) ?? 0) > Date.now()) {
+    return 'blocked'
+  }
   const started = usePlaylistRunStore.getState().begin(spec)
   if (!started) {
     return 'blocked'
   }
-  void executeRun(spec, started.id, started.signal)
+  void executeRun(spec, started.id, started.signal, previous?.previewId)
   return 'started'
 }
 
@@ -81,7 +100,11 @@ export function rerunPlaylistRun(): boolean {
   }
   if (run.status.phase === 'succeeded') {
     const session = run.status.spotify
-    if (session && session.save.phase !== 'expired') {
+    const canRetryInterruption = session &&
+      isUnsavedSave(session.save) &&
+      run.status.outcome.mode === 'spotify' &&
+      run.status.outcome.preview.interruption
+    if (session && session.save.phase !== 'expired' && !canRetryInterruption) {
       return false
     }
   }

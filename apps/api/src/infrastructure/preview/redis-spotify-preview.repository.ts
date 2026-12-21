@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
   SPOTIFY_PREVIEW_RECORD_VERSION,
+  INTERRUPTED_SPOTIFY_PREVIEW_RECORD_VERSION,
   type SpotifyPreview,
   type SpotifyPreviewDestinationRecord,
 } from '@/domain/preview/spotify-preview';
@@ -15,6 +16,7 @@ import {
 export const PREVIEW_KEY_PREFIX = 'melofuse:preview:spotify:v1';
 const DESTINATION_KEY_SUFFIX = 'destination';
 const CLAIM_KEY_SUFFIX = 'claim';
+const STAGED_PREVIEW_RECORD_VERSION = 0;
 const COORDINATED: CacheWriteOptions = { coordination: true };
 
 @Injectable()
@@ -30,12 +32,39 @@ export class RedisSpotifyPreviewRepository implements SpotifyPreviewRepositoryPo
     });
   }
 
-  async find(previewId: string): Promise<SpotifyPreview | null> {
-    const preview = await this.cache.getJson<SpotifyPreview>(
-      previewKey(previewId),
+  stage(preview: SpotifyPreview, ttlMs: number): Promise<void> {
+    return this.cache.setJson(
+      previewKey(preview.id),
+      { ...preview, version: STAGED_PREVIEW_RECORD_VERSION, stage: 'pending' },
+      ttlMs,
+      {
+        ...COORDINATED,
+        owner: preview.ownerUserId,
+      },
+    );
+  }
+
+  completeStaged(preview: SpotifyPreview, ttlMs: number): Promise<boolean> {
+    return this.cache.setJsonIfFields(
+      previewKey(preview.id),
+      preview,
+      ttlMs,
+      { stage: 'pending' },
       COORDINATED,
     );
-    return preview?.version === SPOTIFY_PREVIEW_RECORD_VERSION ? preview : null;
+  }
+
+  async find(previewId: string): Promise<SpotifyPreview | null> {
+    const preview = await this.cache.getJson<
+      SpotifyPreview & { stage?: 'pending' }
+    >(previewKey(previewId), COORDINATED);
+    if (preview?.stage === 'pending') {
+      return null;
+    }
+    return preview?.version === SPOTIFY_PREVIEW_RECORD_VERSION ||
+      preview?.version === INTERRUPTED_SPOTIFY_PREVIEW_RECORD_VERSION
+      ? preview
+      : null;
   }
 
   async findDestination(

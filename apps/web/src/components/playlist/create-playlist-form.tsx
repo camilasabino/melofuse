@@ -72,6 +72,8 @@ import {
 import { useGenerationSettingsCollapse } from '@/hooks/use-generation-settings-collapse'
 import { usePlaylistRun } from '@/hooks/use-playlist-run'
 import { useRecipeArtwork } from '@/hooks/use-recipe-artwork'
+import { useIsWaiting } from '@/hooks/use-retry-wait'
+import { interruptionRetryAt } from '@/lib/spotify-preview-interruption'
 import { useRecipeReuse } from '@/hooks/use-recipe-reuse'
 import { useUnsavedWork } from '@/hooks/use-unsaved-work'
 import { formatSongCount } from '@/lib/song-count'
@@ -584,6 +586,11 @@ export function MixPlaylistForm() {
   const formCopy = generationFormCopy(capabilities.mode, 'mix')
   const mixKind = mode === 'artists' ? 'artist_mix' : 'genre_mix'
   const { result, progress, failure } = playlistRun
+  const waitingToRegenerate = useIsWaiting(
+    mode === 'artists' && capabilities.mode === 'spotify' && result?.mode === 'spotify'
+      ? interruptionRetryAt(result.preview.interruption)
+      : null,
+  )
   const submittedMode = playlistRun.run?.spec.mode ?? capabilities.mode
   const workingCopy = generationFormCopy(submittedMode, 'mix')
   const isGenerating = playlistRun.isActive
@@ -641,7 +648,9 @@ export function MixPlaylistForm() {
   if (capabilities.isResolved) {
     disabledReason = playlistRun.busyFeature
       ? t(PLAYLIST_RUN_COPY[playlistRun.busyFeature].busy)
-      : mixDisabledReason(mode, artists.length, genres.length, t)
+      : waitingToRegenerate
+        ? t('errors.spotifyLimit.unknown')
+        : mixDisabledReason(mode, artists.length, genres.length, t)
   }
 
   const recipe = (

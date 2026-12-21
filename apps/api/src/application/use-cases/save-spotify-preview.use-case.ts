@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { SpotifyPreviewStateDto } from '@melofuse/contracts';
+import {
+  PROVIDER_QUOTA,
+  type ProviderQuotaPort,
+} from '@/domain/repositories/provider-quota.port';
+import { recordInterruptedPreviewAction } from '@/application/services/generation-metrics';
 import { PreviewError } from '@/domain/errors/preview.error';
 import { Playlist } from '@/domain/playlist/playlist.entity';
 import {
@@ -27,6 +32,7 @@ import {
 import { fromTrackResponse } from '@/application/dto/playlist-response.dto';
 import { toSpotifyPreviewStateResponse } from '@/application/dto/spotify-preview-response.dto';
 import {
+  assertInterruptedPreviewCooldown,
   readableDestination,
   readableLivePreview,
 } from '@/application/services/spotify-preview-access';
@@ -50,6 +56,7 @@ export interface SaveSpotifyPreviewCommand {
   coverImageBase64?: string;
   persistToLibrary: boolean;
   trackSelection?: TrackOccurrenceRef[];
+  confirmInterruptedTrackCount?: number;
 }
 
 @Injectable()
@@ -58,6 +65,7 @@ export class SaveSpotifyPreviewUseCase {
     @Inject(SPOTIFY_PREVIEW_REPOSITORY)
     private readonly previews: SpotifyPreviewRepositoryPort,
     private readonly runner: SpotifyPublicationRunner,
+    @Inject(PROVIDER_QUOTA) private readonly providerQuota: ProviderQuotaPort,
   ) {}
 
   async execute(
@@ -71,30 +79,55 @@ export class SaveSpotifyPreviewUseCase {
         store,
         coverImageBase64: command.coverImageBase64,
         persistToLibrary: command.persistToLibrary,
-        loadPlaylist: (user) =>
-          store.playlistFor(user, command.name, command.trackSelection),
+        loadPlaylist: (user) => {
+          const selected = store.playlistFor(user);
+          const interruption = store.preview?.interruption;
+          if (interruption) {
+            recordInterruptedPreviewAction(
+              'accepted',
+              selected.playlist.trackCount,
+            );
+            assertInterruptedPreviewCooldown(interruption);
+            this.providerQuota.assertAvailable();
+          }
+          return selected;
+        },
         inProgressError: () => PreviewError.saveInProgress(),
-        onOutcome: (event) =>
+        onOutcome: (event) => {
+          if (
+            store.preview?.interruption &&
+            event.outcome === 'published' &&
+            event.trackCount !== undefined
+          ) {
+            recordInterruptedPreviewAction('saved', event.trackCount);
+          }
           logPreviewSave(saveOutcomeOf(event), {
             kind: event.playlistKind,
             trackCount: event.trackCount,
-          }),
-        onDiagnostic: (event) => logPreviewDiagnostic(event),
+            interrupted: Boolean(store.preview?.interruption),
+          });
+        },
+        onDiagnostic: (event) =>
+          logPreviewDiagnostic(event, Boolean(store.preview?.interruption)),
       }));
     } catch (error) {
-      logPreviewSave(saveFailureOutcome(error));
+      logPreviewSave(saveFailureOutcome(error), {
+        interrupted: Boolean(store.preview?.interruption),
+      });
       throw error;
     }
 
+    const preview = await this.livePreview(store, command);
     return toSpotifyPreviewStateResponse({
       previewId: command.previewId,
       expiresAt: store.previewExpiresAt,
-      playlist: await this.livePlaylist(store, command),
+      playlist: preview?.playlist ?? null,
+      interruption: preview?.interruption,
       destination: destination ?? (await store.currentDestination()),
     });
   }
 
-  private async livePlaylist(
+  private async livePreview(
     store: SpotifyPreviewDestinationStore,
     command: SaveSpotifyPreviewCommand,
   ) {
@@ -105,7 +138,7 @@ export class SaveSpotifyPreviewUseCase {
         command.userId,
         new Date(),
       );
-    return preview?.playlist ?? null;
+    return preview;
   }
 }
 
@@ -118,7 +151,7 @@ class SpotifyPreviewDestinationStore implements DestinationStore {
 
   constructor(
     private readonly previews: SpotifyPreviewRepositoryPort,
-    private readonly command: { previewId: string; userId: string },
+    private readonly command: SaveSpotifyPreviewCommand,
   ) {}
 
   get preview(): SpotifyPreview | null {
@@ -158,16 +191,19 @@ class SpotifyPreviewDestinationStore implements DestinationStore {
     return record?.destination ?? null;
   }
 
-  playlistFor(
-    user: User,
-    name: string,
-    trackSelection: TrackOccurrenceRef[] | undefined,
-  ): SelectedPublicationPlaylist {
+  playlistFor(user: User): SelectedPublicationPlaylist {
     if (!this.loaded) {
       throw PreviewError.notFound();
     }
-    const { playlist } = this.loaded;
+    const { playlist, interruption } = this.loaded;
+    const { name, trackSelection, confirmInterruptedTrackCount } = this.command;
     const { tracks, positions } = selectTracks(playlist.tracks, trackSelection);
+    if (
+      interruption &&
+      (!trackSelection || confirmInterruptedTrackCount !== tracks.length)
+    ) {
+      throw PreviewError.confirmationRequired();
+    }
     const created = Playlist.create({
       id: randomUUID(),
       userId: user.id,
@@ -244,7 +280,10 @@ class SpotifyPreviewDestinationStore implements DestinationStore {
     try {
       await this.previews.create(renamed, ttlMs);
     } catch {
-      logPreviewDiagnostic('state_not_persisted');
+      logPreviewDiagnostic(
+        'state_not_persisted',
+        Boolean(preview.interruption),
+      );
     }
   }
 

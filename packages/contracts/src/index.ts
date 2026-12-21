@@ -723,6 +723,7 @@ export const SPOTIFY_PUBLISH_INCOMPLETE_REASONS = [
 export const SPOTIFY_PREVIEW_ERROR_CODES = [
   "PREVIEW_NOT_FOUND",
   "PREVIEW_SAVE_IN_PROGRESS",
+  "PREVIEW_INTERRUPTED_CONFIRMATION_REQUIRED",
 ] as const;
 
 export const SpotifyPreviewIdSchema = z
@@ -730,15 +731,62 @@ export const SpotifyPreviewIdSchema = z
   .length(SPOTIFY_PREVIEW_ID_LENGTH)
   .regex(/^[A-Za-z0-9_-]+$/);
 
+export const SPOTIFY_INTERRUPTED_PREVIEW_MEDIA_TYPE =
+  "application/vnd.melofuse.interrupted-preview.v1+json";
+export const SPOTIFY_INTERRUPTED_RETRY_HEADER = "X-Melofuse-Retry-Preview";
+
+const MIN_INTERRUPTED_MIX_TRACKS = 2;
+export const SpotifyPreviewInterruptionSchema = z
+  .strictObject({
+    provider: z.literal("spotify"),
+    cause: z.enum(["rate_limit", "cooldown"]),
+    code: z.enum(["SPOTIFY_RATE_LIMITED", "SPOTIFY_QUOTA_EXCEEDED"]),
+    requestedTrackCount: z.number().int().max(MAX_TRACKS),
+    deliveredTrackCount: z.number().int().min(MIN_INTERRUPTED_MIX_TRACKS),
+    retryAfterSeconds: z.number().int().positive().nullable(),
+    retryAfterSource: SpotifyWaitSourceSchema.nullable(),
+    observedAt: z.iso.datetime(),
+  })
+  .refine(
+    ({ requestedTrackCount, deliveredTrackCount }) =>
+      deliveredTrackCount < requestedTrackCount,
+  );
+
+export type SpotifyPreviewInterruption = z.infer<
+  typeof SpotifyPreviewInterruptionSchema
+>;
+
 export const SpotifyPreviewPlaylistSchema = GeneratedPlaylistSchema.omit({
   transfer: true,
 });
 
-export const SpotifyPreviewSchema = z.strictObject({
-  previewId: SpotifyPreviewIdSchema,
-  expiresAt: z.iso.datetime(),
-  playlist: SpotifyPreviewPlaylistSchema,
-});
+function matchesInterruptedSnapshot({
+  playlist,
+  interruption,
+}: {
+  playlist: z.output<typeof SpotifyPreviewPlaylistSchema> | null;
+  interruption?: SpotifyPreviewInterruption;
+}): boolean {
+  if (!interruption) {
+    return true;
+  }
+  const recipe = playlist?.generation;
+  return (
+    recipe?.kind === "artist_mix" &&
+    interruption.deliveredTrackCount === playlist?.tracks.length &&
+    interruption.requestedTrackCount ===
+      recipe.tracksPerSeed * recipe.seeds.length
+  );
+}
+
+export const SpotifyPreviewSchema = z
+  .strictObject({
+    previewId: SpotifyPreviewIdSchema,
+    expiresAt: z.iso.datetime(),
+    playlist: SpotifyPreviewPlaylistSchema,
+    interruption: SpotifyPreviewInterruptionSchema.optional(),
+  })
+  .refine(matchesInterruptedSnapshot);
 
 export const SpotifyPreviewStreamEventSchema = z.discriminatedUnion("type", [
   GenerationProgressEventSchema,
@@ -771,18 +819,27 @@ export const SpotifyDestinationSchema = z.discriminatedUnion("status", [
   }),
 ]);
 
-export const SpotifyPreviewStateSchema = z.strictObject({
-  previewId: SpotifyPreviewIdSchema,
-  expiresAt: z.iso.datetime(),
-  playlist: SpotifyPreviewPlaylistSchema.nullable(),
-  destination: SpotifyDestinationSchema.nullable(),
-});
+export const SpotifyPreviewStateSchema = z
+  .strictObject({
+    previewId: SpotifyPreviewIdSchema,
+    expiresAt: z.iso.datetime(),
+    playlist: SpotifyPreviewPlaylistSchema.nullable(),
+    interruption: SpotifyPreviewInterruptionSchema.optional(),
+    destination: SpotifyDestinationSchema.nullable(),
+  })
+  .refine(matchesInterruptedSnapshot);
 
 export const SaveToSpotifyRequestSchema = z.strictObject({
   name: PlaylistNameSchema,
   coverImageBase64: z.string().min(1).max(400_000).optional(),
   persistToLibrary: z.boolean().default(true),
   trackSelection: TrackSelectionSchema.optional(),
+  confirmInterruptedTrackCount: z
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_TRACKS)
+    .optional(),
 });
 
 export const AI_PROMPT_MAX_LENGTH = 2_000;

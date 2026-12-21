@@ -21,6 +21,7 @@ type PlaylistTitleFieldProps = Readonly<{
   onTitleChange: (title: string | null) => void
   isLocked: boolean
   headingRef: RefObject<HTMLHeadingElement | null>
+  headingDescriptionId?: string
   children: ReactNode
 }>
 
@@ -31,6 +32,7 @@ export function PlaylistTitleField({
   onTitleChange,
   isLocked,
   headingRef,
+  headingDescriptionId,
   children,
 }: PlaylistTitleFieldProps) {
   const t = useT()
@@ -98,6 +100,7 @@ export function PlaylistTitleField({
       <h2
         id={titleId}
         ref={headingRef}
+        aria-describedby={headingDescriptionId}
         tabIndex={-1}
         className="type-title break-words text-ink outline-none"
       >

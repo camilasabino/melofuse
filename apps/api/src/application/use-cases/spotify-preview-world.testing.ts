@@ -108,12 +108,14 @@ export function createPreviewWorld(
     providers,
   );
   const get = new GetSpotifyPreviewUseCase(repository);
-  const save = new SaveSpotifyPreviewUseCase(repository, runner);
+  const providerQuota = { assertAvailable: jest.fn() };
+  const save = new SaveSpotifyPreviewUseCase(repository, runner, providerQuota);
 
   return {
     repository,
     publish,
     quota,
+    providerQuota,
     usageStats,
     users,
     providers,

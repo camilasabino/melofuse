@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { Logger } from '@nestjs/common';
+import type { SpotifyPreviewInterruption } from '@melofuse/contracts';
 import type { ArtistRejectionCause } from '@/domain/artist/artist-name-match';
 import { isGenerationCancelled } from './generation-cancellation';
 import type { Track } from '@/domain/track/track.entity';
@@ -62,6 +63,10 @@ type GenerationCounters = {
   resolutions: Resolutions;
   spend: GenerationSpend;
   delivered: DeliveredTrack[];
+  interruption?: {
+    stop: SpotifyPreviewInterruption;
+    coveredArtistCount: number;
+  };
 };
 
 const UNKNOWN_ERROR_CODE = 'UNKNOWN';
@@ -90,18 +95,31 @@ export async function measureGeneration<T>(
   };
   const startedAt = Date.now();
   const emit = (errorCode: string | null) => {
-    const outcome = generationOutcome(errorCode);
+    const interruption = counters.interruption;
+    const outcome = interruption ? 'interrupted' : generationOutcome(errorCode);
     logger.log(
       JSON.stringify({
         event: GENERATION_METRICS_EVENT,
-        requestId: currentRequestId(),
+        ...(!interruption ? { requestId: currentRequestId() } : {}),
         kind,
         outcome,
         ...(outcome === 'failure' && errorCode !== null
           ? { errorCode: safeErrorCode(errorCode) }
           : {}),
         durationMs: Math.max(0, Date.now() - startedAt),
-        ...measurements(counters, outcome === 'success'),
+        ...(interruption
+          ? {
+              provider: interruption.stop.provider,
+              cause: interruption.stop.cause,
+              errorCode: interruption.stop.code,
+              requestedTrackCount: interruption.stop.requestedTrackCount,
+              coveredArtistCount: interruption.coveredArtistCount,
+            }
+          : {}),
+        ...measurements(
+          counters,
+          outcome === 'success' || outcome === 'interrupted',
+        ),
       }),
     );
   };
@@ -174,6 +192,29 @@ export async function captureSpotifyCall<T>(run: () => Promise<T>): Promise<{
 
 export function recordCachedSource(source: CatalogYield): void {
   scope.getStore()?.spend.addSource(source, null);
+}
+
+export function recordGenerationInterruption(
+  stop: SpotifyPreviewInterruption,
+  coveredArtistCount: number,
+): void {
+  const counters = scope.getStore();
+  if (counters) {
+    counters.interruption = { stop, coveredArtistCount };
+  }
+}
+
+export function recordInterruptedPreviewAction(
+  action: 'manual_retry' | 'accepted' | 'saved',
+  trackCount: number,
+): void {
+  logger.log(
+    JSON.stringify({
+      event: 'generation.interrupted_preview',
+      action,
+      trackCount,
+    }),
+  );
 }
 
 export function recordDeliveredTracks(tracks: readonly Track[]): void {

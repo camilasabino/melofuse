@@ -1,5 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { SpotifyPreviewDto } from '@melofuse/contracts';
+import type {
+  SpotifyPreviewDto,
+  SpotifyPreviewInterruption,
+} from '@melofuse/contracts';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { CoordinationUnavailableError } from '@/domain/errors/coordination-unavailable.error';
 import {
@@ -18,11 +21,30 @@ import { toTrackResponse } from '@/application/dto/playlist-response.dto';
 import { throwIfGenerationCancelled } from '@/application/services/generation-cancellation';
 import { toSpotifyPreviewResponse } from '@/application/dto/spotify-preview-response.dto';
 import type { ProgressReporter } from '@/application/services/generation-progress.tracker';
+import {
+  measureGeneration,
+  recordGenerationInterruption,
+  recordInterruptedPreviewAction,
+} from '@/application/services/generation-metrics';
+import {
+  assertInterruptedPreviewCooldown,
+  readableLivePreview,
+} from '@/application/services/spotify-preview-access';
 import { logPreviewCreated } from '@/application/services/spotify-preview-observability';
 import {
   GeneratePlaylistUseCase,
   type PlaylistGenerationRequest,
 } from './generate-playlist.use-case';
+
+type SpotifyPreviewInput = {
+  userId: string;
+  request: PlaylistGenerationRequest;
+};
+type SpotifyPreviewOptions = {
+  onProgress?: ProgressReporter;
+  supportsInterruption?: boolean;
+  retryPreviewId?: string;
+};
 
 @Injectable()
 export class CreateSpotifyPreviewUseCase {
@@ -32,13 +54,41 @@ export class CreateSpotifyPreviewUseCase {
     private readonly previews: SpotifyPreviewRepositoryPort,
   ) {}
 
-  async execute(
-    input: { userId: string; request: PlaylistGenerationRequest },
-    options?: { onProgress?: ProgressReporter },
+  execute(
+    input: SpotifyPreviewInput,
+    options?: SpotifyPreviewOptions,
   ): Promise<SpotifyPreviewDto> {
+    if (input.request.kind !== 'artist_mix' || !options?.supportsInterruption) {
+      return this.create(input, options?.onProgress);
+    }
+    return measureGeneration('artist_mix', async () => {
+      if (options.retryPreviewId) {
+        await this.recordManualRetry(input.userId, options.retryPreviewId);
+      }
+      return this.create(input, options.onProgress, true);
+    });
+  }
+
+  private async create(
+    input: SpotifyPreviewInput,
+    onProgress?: ProgressReporter,
+    supportsInterruption = false,
+  ): Promise<SpotifyPreviewDto> {
+    let interruption: SpotifyPreviewInterruption | undefined;
     const generated = await this.generator.execute(
       input.request,
-      options?.onProgress ? { onProgress: options.onProgress } : undefined,
+      onProgress || supportsInterruption
+        ? {
+            onProgress,
+            ...(supportsInterruption
+              ? {
+                  onInterruption: (value) => {
+                    interruption = value;
+                  },
+                }
+              : {}),
+          }
+        : undefined,
     );
     if (generated.tracks.length === 0) {
       throw BusinessRuleError.noTracksFound();
@@ -47,6 +97,7 @@ export class CreateSpotifyPreviewUseCase {
     const preview = createSpotifyPreview(
       {
         ownerUserId: input.userId,
+        interruption,
         playlist: {
           name: generated.name,
           description: generated.description,
@@ -63,12 +114,53 @@ export class CreateSpotifyPreviewUseCase {
     assertWithinSizeCap(preview);
 
     throwIfGenerationCancelled();
-    await this.previews.create(preview, SPOTIFY_PREVIEW_TTL_MS);
-    logPreviewCreated({
-      kind: generated.generation.kind,
-      trackCount: generated.tracks.length,
-    });
+    if (supportsInterruption) {
+      await this.completeStaged(preview);
+    } else {
+      await this.previews.create(preview, SPOTIFY_PREVIEW_TTL_MS);
+    }
+
+    if (preview.interruption) {
+      recordGenerationInterruption(
+        preview.interruption,
+        preview.playlist.seeds.length,
+      );
+    } else {
+      logPreviewCreated({
+        kind: generated.generation.kind,
+        trackCount: generated.tracks.length,
+      });
+    }
     return toSpotifyPreviewResponse(preview);
+  }
+
+  private async completeStaged(preview: SpotifyPreview): Promise<void> {
+    await this.previews.stage(preview, SPOTIFY_PREVIEW_TTL_MS);
+    const ttlMs = Date.parse(preview.expiresAt) - Date.now();
+    // The staged record is unreadable. This check authorizes the atomic promotion.
+    throwIfGenerationCancelled();
+    if (ttlMs <= 0 || !(await this.previews.completeStaged(preview, ttlMs))) {
+      throw new CoordinationUnavailableError();
+    }
+  }
+
+  private async recordManualRetry(
+    userId: string,
+    previewId: string,
+  ): Promise<void> {
+    const retry = await this.previews.find(previewId);
+    throwIfGenerationCancelled();
+    const preview =
+      retry?.ownerUserId === userId
+        ? readableLivePreview(retry, userId, new Date())
+        : null;
+    if (preview?.interruption) {
+      recordInterruptedPreviewAction(
+        'manual_retry',
+        preview.interruption.deliveredTrackCount,
+      );
+      assertInterruptedPreviewCooldown(preview.interruption);
+    }
   }
 }
 
