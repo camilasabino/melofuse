@@ -1,6 +1,6 @@
 import { useId, type FormEvent, type KeyboardEvent, type RefObject } from 'react'
 import { AI_PROMPT_MAX_LENGTH } from '@melofuse/contracts'
-import { GenerationProgressBar } from '@/components/playlist/generation-result-panel'
+import { GenerationProgressBar } from '@/components/playlist/generation-progress-bar'
 import { Button } from '@/components/ui/button'
 import { SelectableChip } from '@/components/ui/chip'
 import { FieldError } from '@/components/ui/feedback'

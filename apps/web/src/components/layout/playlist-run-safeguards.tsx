@@ -1,6 +1,6 @@
 import { useIsMutating } from '@tanstack/react-query'
 import { useBlocker } from 'react-router-dom'
-import { GUEST_TRANSFER_MUTATION_KEY } from '@/components/playlist/generation-result-helpers'
+import { GUEST_TRANSFER_MUTATION_KEY } from '@/lib/guest-transfer-mutation'
 import { ConfirmDialog } from '@/components/ui/dialog'
 import { useGuestResultPersistence } from '@/hooks/use-guest-result-persistence'
 import { useSpotifyPreviewLifecycle } from '@/hooks/use-spotify-preview-lifecycle'

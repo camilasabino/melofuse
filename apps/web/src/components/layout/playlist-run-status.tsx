@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { X } from 'lucide-react'
-import { GenerationProgressBar } from '@/components/playlist/generation-result-panel'
+import { GenerationProgressBar } from '@/components/playlist/generation-progress-bar'
 import { describeRun } from '@/components/playlist/playlist-run-presentation'
 import { PLAYLIST_RUN_COPY } from '@/components/playlist/playlist-run-copy'
 import { buttonVariants } from '@/components/ui/button'

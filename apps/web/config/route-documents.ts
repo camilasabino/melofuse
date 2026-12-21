@@ -24,6 +24,7 @@ const OG_URL = /\s*<meta property="og:url" content="[^"]*" \/>/
 export function renderRouteDocuments(
   template: string,
   routes: RouteDocuments,
+  preloads: ReadonlyMap<string, string> = new Map(),
 ): Map<string, string> {
   const documents = new Map<string, string>()
 
@@ -33,14 +34,23 @@ export function renderRouteDocuments(
 
   const unindexed = privateDocument(template)
   for (const path of routes.privatePaths) {
-    documents.set(fileNameFor(path), unindexed)
+    const url = preloads.get(path)
+    const html = url
+      ? replaceRequired(unindexed, /<\/head>/, () =>
+          `<link rel="modulepreload" crossorigin href="${escapeHtml(url)}">\n  </head>`,
+        )
+      : unindexed
+    documents.set(fileNameFor(path), html)
   }
   documents.set(NOT_FOUND_DOCUMENT, unindexed)
 
   return documents
 }
 
-export function routeDocumentsPlugin(routes: RouteDocuments): Plugin {
+export function routeDocumentsPlugin(
+  routes: RouteDocuments,
+  formPaths: readonly string[],
+): Plugin {
   return {
     name: 'melofuse-route-documents',
     apply: 'build',
@@ -53,7 +63,23 @@ export function routeDocumentsPlugin(routes: RouteDocuments): Plugin {
           throw new Error(`${ENTRY_DOCUMENT} is missing from the build output.`)
         }
 
-        const documents = renderRouteDocuments(String(entry.source), routes)
+        // Start the shared form chunk alongside the entry on direct form visits.
+        const preloads = new Map<string, string>()
+        for (const item of Object.values(bundle)) {
+          if (item.type !== 'chunk' || item.isEntry) {
+            continue
+          }
+          const hasForm = Object.keys(item.modules).some((id) =>
+            id.replaceAll('\\', '/').endsWith('/playlist/generation-form-shared.tsx'),
+          )
+          if (hasForm) {
+            for (const path of formPaths) {
+              preloads.set(path, `/${item.fileName}`)
+            }
+          }
+        }
+
+        const documents = renderRouteDocuments(String(entry.source), routes, preloads)
         for (const [fileName, source] of documents) {
           if (fileName === ENTRY_DOCUMENT) {
             entry.source = source

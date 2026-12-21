@@ -7,6 +7,7 @@ import type {
   GenerationProgress,
   SpotifyPreviewDto,
 } from "@melofuse/contracts";
+import { loadGenerationResult } from "./load-generation-result";
 import { GenerationResultPanel } from "./generation-result-panel";
 import { GenerationSubmitBar } from "./generation-form-shared";
 import {
@@ -18,6 +19,10 @@ import {
   jazzTrack,
   PREVIEW_ID,
 } from "@/test/playlist-fixtures";
+
+beforeAll(async () => {
+  await loadGenerationResult();
+});
 
 type PanelProps = Parameters<typeof GenerationResultPanel>[0];
 
