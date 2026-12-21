@@ -118,7 +118,7 @@ const RESTRICTED: Env = {
 
 const originalEnv = { ...process.env };
 const originalAdapter = axios.defaults.adapter;
-const outbound: string[] = [];
+const outbound: Pick<URL, 'host' | 'pathname'>[] = [];
 
 function fakeBody(host: string, path: string, config: { params?: unknown }) {
   if (host === 'accounts.spotify.com' && path === '/api/token') {
@@ -191,9 +191,9 @@ function fakeBody(host: string, path: string, config: { params?: unknown }) {
 }
 
 function recordingAdapter(config: InternalAxiosRequestConfig) {
-  const url = new URL(axios.getUri(config));
-  outbound.push(url.host + url.pathname);
-  const data = fakeBody(url.host, url.pathname, config);
+  const { host, pathname } = new URL(axios.getUri(config));
+  outbound.push({ host, pathname });
+  const data = fakeBody(host, pathname, config);
   const response = {
     data,
     status: data === null ? 400 : 200,
@@ -210,14 +210,14 @@ function recordingAdapter(config: InternalAxiosRequestConfig) {
   return Promise.resolve(response);
 }
 
-function lastFmCalls(): string[] {
-  return outbound.filter((call) => call.startsWith(LASTFM_HOST));
+function lastFmCalls() {
+  return outbound.filter(({ host }) => host === LASTFM_HOST);
 }
 
 function spotifyCalls(): string[] {
-  return outbound.filter((call) =>
-    SPOTIFY_HOSTS.some((host) => call.startsWith(host)),
-  );
+  return outbound
+    .filter(({ host }) => SPOTIFY_HOSTS.includes(host))
+    .map(({ host, pathname }) => host + pathname);
 }
 
 const disconnectedRedis = { isReady: () => false, readyClient: () => null };
@@ -302,6 +302,22 @@ describe('Spotify public access containment', () => {
   afterAll(() => {
     axios.defaults.adapter = originalAdapter;
     jest.restoreAllMocks();
+  });
+
+  it('classifies outbound calls by exact host', async () => {
+    for (const url of [
+      'https://api.spotify.com/v1/me',
+      `https://${LASTFM_HOST}/2.0/`,
+      'https://api.spotify.com.invalid/v1/me',
+      `https://${LASTFM_HOST}.invalid/2.0/`,
+      'https://example.invalid/api.spotify.com',
+    ]) {
+      await axios.get(url, { adapter: recordingAdapter });
+    }
+
+    expect(outbound).toHaveLength(5);
+    expect(spotifyCalls()).toEqual(['api.spotify.com/v1/me']);
+    expect(lastFmCalls()).toEqual([{ host: LASTFM_HOST, pathname: '/2.0/' }]);
   });
 
   async function boot(

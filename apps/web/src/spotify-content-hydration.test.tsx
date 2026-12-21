@@ -13,6 +13,11 @@ import { activePlaylist, emptyLibraryPage } from "@/test/playlist-fixtures";
 const ARTIST_URL = "https://i.scdn.co/image/sade";
 const LOCAL_COVER = "http://127.0.0.1:3000/api/playlists/playlist-1/cover";
 
+function isSpotifyRequest(input: RequestInfo | URL) {
+  const { hostname } = new URL(input instanceof Request ? input.url : input);
+  return hostname === "spotify.com" || hostname.endsWith(".spotify.com");
+}
+
 const libraryPage = () =>
   jsonResponse({ ...emptyLibraryPage, playlists: [activePlaylist], total: 1 });
 
@@ -55,8 +60,18 @@ function render(
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Library covers", () => {
+  it.each([
+    ["https://spotify.com/", true],
+    ["https://api.spotify.com/v1/me", true],
+    ["https://spotify.com.invalid/", false],
+    ["https://notspotify.com/", false],
+    ["https://example.invalid/?cover=https://spotify.com/", false],
+  ])("classifies %s by hostname", (url, expected) => {
+    expect(isSpotifyRequest(url)).toBe(expected);
+  });
+
   it("renders the stored cover without asking Spotify", async () => {
-    const { container, calls } = render("library", {
+    const { container, calls, fetchMock } = render("library", {
       "GET /api/playlists": () =>
         jsonResponse({
           ...emptyLibraryPage,
@@ -73,7 +88,9 @@ describe("Library covers", () => {
     expect(calls.filter((call) => call.url.includes("/covers"))).toHaveLength(
       0,
     );
-    expect(calls.some((call) => call.url.includes("spotify.com"))).toBe(false);
+    expect(fetchMock.mock.calls.some(([input]) => isSpotifyRequest(input))).toBe(
+      false,
+    );
     expect(calls.some((call) => call.url.includes("/api/catalog/artwork"))).toBe(
       false,
     );
