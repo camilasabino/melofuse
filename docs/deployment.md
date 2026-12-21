@@ -250,7 +250,7 @@ pinned as a root devDependency) declares:
 |---|---|
 | `postgres` | Railway PostgreSQL database (`postgres()` helper) |
 | `redis` | Railway Redis database (`redis()` helper) |
-| `api` | Source `github("camilasabino/melofuse", { branch: "main" })`, repository root as build context; builder `RAILPACK`; build `npm run build:api`; watch patterns `apps/api/**`, `packages/contracts/**`, `package.json`, `package-lock.json`, `.nvmrc`, excluding `apps/api/README.md` and `packages/contracts/README.md`; pre-deploy `npm run prisma:deploy -w @melofuse/api`; start `npm run start:prod -w @melofuse/api`; health check `/api/health`, timeout 120 s; 1 replica; restart policy omitted (Railway stores the default as `null`; 5 retries); `RAILPACK_NODE_NPM_INSTALL=npm ci`; `PORT=8080`; non-secret variables; `DATABASE_URL`/`REDIS_URL` as typed references to the databases; secrets as `preserve()`; access gates `GUEST_SPOTIFY_ACCESS_ENABLED=false`, `GUEST_TRANSFER_ENABLED=false`, `SPOTIFY_ALLOWED_USER_IDS` as `preserve()` (section 21); AI integration: `AI_SERVICE_URL=http://ai.railway.internal:8000`, `AI_SERVICE_TOKEN` as `preserve()` |
+| `api` | Source `github("camilasabino/melofuse", { branch: "main" })`, repository root as build context; builder `RAILPACK`; build `npm run build:api`; watch patterns `apps/api/**`, `packages/contracts/**`, `package.json`, `package-lock.json`, `.nvmrc`, excluding `apps/api/README.md` and `packages/contracts/README.md`; pre-deploy `npm run prisma:deploy -w @melofuse/api`; start `npm run start:prod -w @melofuse/api`; health check `/api/health`, timeout 120 s; 1 replica; restart policy omitted (Railway stores the default as `null`; 5 retries); `RAILPACK_NODE_NPM_INSTALL=npm ci`; `PORT=8080`; non-secret variables; `DATABASE_URL`/`REDIS_URL` as typed references to the databases; secrets as `preserve()`; dashboard-owned `LASTFM_ENABLED` and `SPOTIFY_CATALOG_PACING` as `preserve()`; access gates `GUEST_SPOTIFY_ACCESS_ENABLED=false`, `GUEST_TRANSFER_ENABLED=false`, `SPOTIFY_ALLOWED_USER_IDS` as `preserve()` (section 21); AI integration: `AI_SERVICE_URL=http://ai.railway.internal:8000`, `AI_SERVICE_TOKEN` as `preserve()` |
 | `ai` | Source `github("camilasabino/melofuse", { branch: "main", rootDirectory: "apps/ai" })` with no `checkSuites`; builder `RAILPACK`; watch patterns `apps/ai/**`, excluding `apps/ai/README.md`; start `python -m app.server`; health check `/health`; region `sfo` with 1 replica; draining 30 s; non-secret variables `AI_SERVICE_ENV`, `PORT`, `AI_PROVIDER`, `AI_MODEL`; `AI_PROVIDER_API_KEY`, `AI_SERVICE_TOKEN`, and the telemetry variables of section 19.9 as `preserve()` |
 
 `PORT=8080` is set explicitly; when adding the custom domain in the
@@ -275,10 +275,11 @@ configuration (see the sections referenced):
   through the same API, see
   [PostgreSQL](#7-postgresql-prisma-migrations-and-backups).
 - Secret and dashboard-owned values (`SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`,
-  `JWT_SECRET`, `LASTFM_API_KEY` and `AI_SERVICE_TOKEN` on `api`;
+  `JWT_SECRET`, `LASTFM_API_KEY`, `LASTFM_ENABLED`, `SPOTIFY_CATALOG_PACING`
+  and `AI_SERVICE_TOKEN` on `api`;
   `AI_PROVIDER_API_KEY`, `AI_SERVICE_TOKEN`, and the telemetry variables of
   section 19.9 on `ai`): declared with `preserve()`, so IaC never writes,
-  deletes, or prints them.
+  deletes, or prints them. An unset `preserve()` key stays unset.
 - The absence of a public domain and TCP proxy on `ai`. Undeclared
   networking is left unmanaged by `plan`/`apply`, and empty
   `serviceDomains`/`customDomains` maps do not enforce anything either (a
@@ -926,7 +927,7 @@ PR runs only exercise `ci.yml`, which has no access to either.
 | `SPOTIFY_REDIRECT_URI` | Yes | `https://api.melofuse.app/api/auth/spotify/callback` |
 | `SPOTIFY_SCOPES` | Yes | `playlist-read-private playlist-modify-public playlist-modify-private ugc-image-upload user-read-playback-state user-modify-playback-state` |
 | `SPOTIFY_CATALOG_MARKET` | Yes | ISO 3166-1 alpha-2, for example `AR` |
-| `SPOTIFY_CATALOG_PACING` | No | Unset (`response-to-start`: 400 ms after each catalog response). `start-to-start` keeps one request in flight and spaces starts by 400 ms. Production stays unset until a separate activation |
+| `SPOTIFY_CATALOG_PACING` | No, `preserve()` | Unset (`response-to-start`: 400 ms after each catalog response). `start-to-start` keeps one request in flight and spaces starts by 400 ms. Production stays unset until a separate activation. Set, change, or delete the value in Railway; IaC keeps the live state, including absence. Rollback: unset the variable, or set `response-to-start` |
 | `TRUST_PROXY` | Yes | `1` (Express proxy trust; see section 5) |
 | `CLIENT_IP_SOURCE` | Yes | `railway-x-forwarded-for` (anonymous client identity; see section 5) |
 | `RATE_LIMIT_OVERRIDES` | No | Unset (code defaults) |
