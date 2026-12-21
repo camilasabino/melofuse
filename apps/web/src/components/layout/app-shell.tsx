@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { AI_SESSION_QUERY_KEY } from '@/hooks/use-ai-session'
+import { AI_SESSION_QUERY_KEY } from '@/lib/ai-session-query'
 import { useAuth } from '@/hooks/use-auth'
 import { ApiError } from '@/lib/api'
 import { useCapabilities } from '@/hooks/use-capabilities'

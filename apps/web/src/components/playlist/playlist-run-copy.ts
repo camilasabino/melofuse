@@ -1,5 +1,8 @@
+import type { GenerationProgress } from '@melofuse/contracts'
+
 import type { MessageKey } from '@/i18n/messages'
 import { DISCOVER_PATH, MIX_PATH } from '@/lib/app-routes'
+import type { AppMode } from '@/lib/capabilities'
 import type { PlaylistRunFeature } from '@/stores/playlist-run-store'
 
 type PlaylistRunCopy = {
@@ -43,4 +46,44 @@ export const PLAYLIST_RUN_COPY: Record<PlaylistRunFeature, PlaylistRunCopy> = {
     expired: 'runStatus.expired.discover',
     busy: 'runStatus.busy.discover',
   },
+}
+
+export function phaseMessageKey(phase: GenerationProgress['phase']): MessageKey {
+  switch (phase) {
+    case 'resolving_seeds':
+      return 'create.progressResolving'
+    case 'matching_tracks':
+      return 'create.progressMatching'
+  }
+}
+
+export type GenerationFormCopy = {
+  generate: MessageKey
+  generating: MessageKey
+  generateNew: MessageKey
+  workingTitle: MessageKey
+  workingHint: MessageKey
+}
+
+export function generationFormCopy(
+  mode: AppMode,
+  kind: 'mix' | 'discover',
+): GenerationFormCopy {
+  if (mode === 'guest') {
+    return {
+      generate: 'create.generateGuest',
+      generating: 'create.generatingGuest',
+      generateNew: 'create.generateNewGuest',
+      workingTitle: 'create.workingGuest',
+      workingHint:
+        kind === 'mix' ? 'create.workingHintGuest' : 'discover.workingHintGuest',
+    }
+  }
+  return {
+    generate: 'spotifyPreview.generate',
+    generating: 'spotifyPreview.generating',
+    generateNew: 'spotifyPreview.generateNew',
+    workingTitle: 'spotifyPreview.working',
+    workingHint: kind === 'mix' ? 'create.workingHint' : 'discover.workingHint',
+  }
 }

@@ -12,7 +12,6 @@ import {
   ResultFlowActions,
 } from '@/components/playlist/generation-result-parts'
 import { resultMeta } from '@/components/playlist/generation-result-helpers'
-import { CoverToggle } from '@/components/playlist/generation-form-shared'
 import {
   CuratedTracks,
   type TrackEditing,
@@ -31,6 +30,8 @@ import {
   SpotifySavePanel,
 } from '@/components/spotify-destination/spotify-save-panel'
 import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import type { SpotifyPreviewActions } from '@/hooks/use-playlist-run'
 import { useGenerationFill } from '@/hooks/use-generation-feedback'
 import { useT } from '@/i18n/use-t'
@@ -45,6 +46,40 @@ import {
   type SpotifySession,
 } from '@/stores/playlist-run-store'
 import { toSpotifyUrl } from '@/lib/utils'
+
+function CoverToggle({
+  id,
+  checked,
+  onCheckedChange,
+  hint,
+  disabled = false,
+}: Readonly<{
+  id: string
+  checked: boolean
+  onCheckedChange: (checked: boolean) => void
+  hint: string
+  disabled?: boolean
+}>) {
+  const t = useT()
+  const hintId = `${id}-hint`
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <div className="min-w-0">
+        <Label htmlFor={id}>{t('create.generateCover')}</Label>
+        <p id={hintId} className="type-caption mt-1 text-ink-muted">
+          {hint}
+        </p>
+      </div>
+      <Switch
+        id={id}
+        checked={checked}
+        onCheckedChange={onCheckedChange}
+        disabled={disabled}
+        aria-describedby={hintId}
+      />
+    </div>
+  )
+}
 
 const COVER_HINT_KEYS = {
   artist_mix: 'create.coverHintArtists',

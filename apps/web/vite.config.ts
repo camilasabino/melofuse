@@ -32,9 +32,25 @@ export default defineConfig(({ command, mode }) => {
       react(),
       tailwindcss(),
       localePreloadPlugin(),
-      routeDocumentsPlugin(routeDocuments),
+      routeDocumentsPlugin(routeDocuments, [
+        appRoutes.MIX_PATH,
+        appRoutes.DISCOVER_PATH,
+      ]),
     ],
     build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            // Keep the entry independent. Pairwise sharing keeps form code with
+            // Mix/Discover and playback with AI/results. Group wider overlaps
+            // to avoid a request per small shared control on direct visits.
+            groups: [
+              { name: 'core', test: /[\\/]index\.html$/, priority: 1 },
+              { name: 'controls', minShareCount: 3 },
+            ],
+          },
+        },
+      },
       assetsInlineLimit: (filePath: string) =>
         filePath.includes('/assets/spotify/') ? false : undefined,
     },

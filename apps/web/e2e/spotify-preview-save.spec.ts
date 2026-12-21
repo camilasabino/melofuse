@@ -20,6 +20,7 @@ import {
   publishedDestination,
 } from './fixtures/playlists'
 
+const RESULT_MODULE = '**/src/components/playlist/ready-result.tsx*'
 const SAVE_URL = `**/api/previews/${PREVIEW_ID}/save`
 const STATE_URL = `**/api/previews/${PREVIEW_ID}`
 const MIX_URL = '**/api/previews/mix'
@@ -91,6 +92,58 @@ test.describe('Spotify Mix preview and save', () => {
     await mockGenres(page)
     await mockEmptyLibrary(page)
     await mockEmptyUsageStats(page)
+  })
+
+  test('starts loading results with generation and keeps focus when the module arrives late', async ({
+    page,
+  }) => {
+    const stream = previewStream(page)
+    let pending: Route | undefined
+    await page.route(RESULT_MODULE, (route) => {
+      pending = route
+    })
+
+    await chooseJazz(page)
+    expect(pending).toBeUndefined()
+    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await expect(page.getByText('Melofusing your songs')).toBeVisible()
+    await expect.poll(() => Boolean(pending)).toBe(true)
+
+    stream.release()
+    await page.waitForFunction((key) => sessionStorage.getItem(key) !== null, STORAGE_KEY)
+    await expect(page.getByRole('progressbar')).toBeVisible()
+    await expect(saveButton(page)).toHaveCount(0)
+
+    await pending!.continue()
+    await expect(page.getByRole('heading', { name: 'Melofuse · Mix · Jazz' })).toBeFocused()
+    await expect(saveButton(page)).toBeEnabled()
+  })
+
+  test('recovers a stale result module without generating twice', async ({ page }) => {
+    const { generations } = trackRequests(page)
+    const stream = previewStream(page)
+    await page.route(STATE_URL, (route) => fulfillState(route, null))
+    await chooseJazz(page)
+    let reloads = 0
+    page.on('request', (request) => {
+      if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+        reloads += 1
+      }
+    })
+    await page.route(RESULT_MODULE, (route) =>
+      reloads ? route.continue() : route.fulfill({ status: 404 }),
+    )
+
+    const missing = page.waitForResponse(RESULT_MODULE)
+    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    expect((await missing).status()).toBe(404)
+    await expect(page.getByText('Melofusing your songs')).toBeVisible()
+
+    expect(reloads).toBe(0)
+    stream.release()
+    await expect(saveButton(page)).toBeEnabled()
+    expect(reloads).toBe(1)
+    expect(generations).toHaveLength(1)
   })
 
   test('generates a preview without saving, then saves once with the edited title', async ({

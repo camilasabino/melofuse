@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { X } from 'lucide-react'
-import { GenerationProgressBar } from '@/components/playlist/generation-result-panel'
+import { GenerationProgressBar } from '@/components/playlist/generation-progress-bar'
 import { PLAYLIST_RUN_COPY } from '@/components/playlist/playlist-run-copy'
 import { describeRun } from '@/components/playlist/playlist-run-presentation'
 import { buttonVariants } from '@/components/ui/button'

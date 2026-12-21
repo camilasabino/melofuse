@@ -17,7 +17,6 @@ import { REGION_LABEL_KEYS, type GenreLabelSource } from '@/components/genres/ge
 import { releaseRangeLabel } from '@/components/playlist/release-decades'
 import type { MessageKey } from '@/i18n/messages'
 import type { useT } from '@/i18n/use-t'
-import type { AppMode } from '@/lib/capabilities'
 import type { GenerationOutcome } from '@/lib/playlist-generation'
 import { formatSongCount } from '@/lib/song-count'
 import { isUnsavedSave, type SpotifySession } from '@/stores/playlist-run-store'
@@ -169,35 +168,4 @@ export function recreateNote(
   return isUnsavedSave(session.save)
     ? t('spotifyPreview.recreateNote')
     : t('create.recreateNote')
-}
-
-export type GenerationFormCopy = {
-  generate: MessageKey
-  generating: MessageKey
-  generateNew: MessageKey
-  workingTitle: MessageKey
-  workingHint: MessageKey
-}
-
-export function generationFormCopy(
-  mode: AppMode,
-  kind: 'mix' | 'discover',
-): GenerationFormCopy {
-  if (mode === 'guest') {
-    return {
-      generate: 'create.generateGuest',
-      generating: 'create.generatingGuest',
-      generateNew: 'create.generateNewGuest',
-      workingTitle: 'create.workingGuest',
-      workingHint:
-        kind === 'mix' ? 'create.workingHintGuest' : 'discover.workingHintGuest',
-    }
-  }
-  return {
-    generate: 'spotifyPreview.generate',
-    generating: 'spotifyPreview.generating',
-    generateNew: 'spotifyPreview.generateNew',
-    workingTitle: 'spotifyPreview.working',
-    workingHint: kind === 'mix' ? 'create.workingHint' : 'discover.workingHint',
-  }
 }

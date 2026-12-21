@@ -5,7 +5,7 @@ import type {
   PlaylistTransferDto,
   PlaylistTransferOfferDto,
 } from '@melofuse/contracts'
-import { GUEST_TRANSFER_MUTATION_KEY } from '@/components/playlist/generation-result-helpers'
+import { GUEST_TRANSFER_MUTATION_KEY } from '@/lib/guest-transfer-mutation'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
   api,

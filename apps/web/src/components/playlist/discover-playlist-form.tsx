@@ -36,13 +36,12 @@ import {
   OrderControl,
 } from '@/components/playlist/generation-form-shared'
 import { runFailureView } from '@/components/playlist/generation-result-helpers'
-import { PLAYLIST_RUN_COPY } from '@/components/playlist/playlist-run-copy'
+import { generationFormCopy, PLAYLIST_RUN_COPY } from '@/components/playlist/playlist-run-copy'
 import { ReplacePreviewDialog } from '@/components/playlist/replace-preview-dialog'
 import { ResultFilterFields } from '@/components/playlist/result-filter-fields'
 import {
   buildGenerationSummary,
   buildRecipeSummary,
-  generationFormCopy,
   recreateNote,
 } from '@/components/playlist/generation-options'
 import { PageContainer } from '@/components/ui/page-container'

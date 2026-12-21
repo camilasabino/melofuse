@@ -1,55 +1,28 @@
-import { useId } from 'react'
-import { Clock, RotateCcw } from 'lucide-react'
-import { PlaylistCoverFallback } from '@/components/playlist/playlist-cover-fallback'
-import type {
-  GeneratedPlaylistDto,
-  GenerationProgress,
-  PlaylistTransferDto,
-} from '@melofuse/contracts'
-import { ProviderCredits } from '@/components/brand/provider-credits'
+import { useEffect, useId, useState } from 'react'
+import { RotateCcw } from 'lucide-react'
+
+import type { GenerationProgress, PlaylistTransferDto } from '@melofuse/contracts'
+
 import { SpotifyLimitExplanation } from '@/components/brand/spotify-limit-explanation'
-import { SpotifyArtwork } from '@/components/brand/spotify-artwork'
-import {
-  CuratedTracks,
-  type TrackEditing,
-} from '@/components/playlist/curated-tracks'
-import { GeneratedTrackList } from '@/components/playlist/generated-track-list'
-import {
-  UNCURATED,
-  curatedTracks,
-  curationKey,
-  keptPositions,
-  type TrackCuration,
-} from '@/components/playlist/track-curation'
-import { PreviewRecipe } from '@/components/playlist/preview-recipe'
-import { PreviewStage } from '@/components/playlist/preview-stage'
-import { StatusBadge } from '@/components/ui/feedback'
-import {
-  guestArtwork,
-  phaseMessageKey,
-  type GuestArtwork,
-  type RunFailureRecovery,
-  type RunFailureView,
-} from '@/components/playlist/generation-result-helpers'
-import {
-  FillStatusMessages,
-  ResultFlowActions,
-} from '@/components/playlist/generation-result-parts'
-import { resultMeta } from '@/components/playlist/generation-result-helpers'
-import {
-  SpotifyPreviewResult,
-  type SpotifyPreviewResultProps,
-} from '@/components/playlist/spotify-preview-result'
-import { TransferAction } from '@/components/playlist/transfer-action'
 import { Button } from '@/components/ui/button'
 import { useConnectSpotify } from '@/hooks/use-connect-spotify'
-import { useGenerationFill } from '@/hooks/use-generation-feedback'
-import { useT } from '@/i18n/use-t'
 import type { MessageKey } from '@/i18n/messages'
+import { useT } from '@/i18n/use-t'
 import type { AppMode } from '@/lib/capabilities'
-import { LASTFM_URL } from '@/lib/lastfm'
 import type { GenerationOutcome } from '@/lib/playlist-generation'
-import { cn, focusRing } from '@/lib/utils'
+import { cn } from '@/lib/utils'
+
+import type { TrackEditing } from './curated-tracks'
+import { GenerationProgressBar } from './generation-progress-bar'
+import type { RunFailureRecovery, RunFailureView } from './generation-result-helpers'
+import {
+  loadedGenerationResult,
+  loadGenerationResult,
+  preloadGenerationResult,
+} from './load-generation-result'
+import { phaseMessageKey } from './playlist-run-copy'
+import type { SpotifyPreviewResultProps } from './spotify-preview-result'
+import type { TrackCuration } from './track-curation'
 
 function songProgressLabel(
   progress: GenerationProgress,
@@ -75,31 +48,6 @@ function progressAnnouncement(
   const label = t(phaseMessageKey(progress.phase))
   const count = songProgressLabel(progress, t)
   return count ? `${label}, ${count}` : label
-}
-
-export function GenerationProgressBar({
-  progress,
-  progressLabel,
-}: Readonly<{
-  progress: GenerationProgress | null
-  progressLabel: string
-}>) {
-  const percent = progress?.percent ?? 0
-  return (
-    <progress
-      className={cn(
-        'generation-progress h-1.5 w-full overflow-hidden rounded-full',
-        !progress && 'generation-progress--indeterminate',
-      )}
-      max={100}
-      value={progress ? percent : undefined}
-      aria-label={progressLabel}
-    />
-  )
-}
-
-function readyKey(mode: AppMode): MessageKey {
-  return mode === 'guest' ? 'create.readyGuest' : 'create.ready'
 }
 
 function failedTitleKey(mode: AppMode): MessageKey {
@@ -206,130 +154,37 @@ function GenerationErrorState({
   )
 }
 
-export function GuestCover({
-  artwork,
-  fallbackId,
-}: Readonly<{ artwork: GuestArtwork | null; fallbackId: string }>) {
-  const t = useT()
-  if (artwork) {
-    return (
-      <a
-        href={artwork.spotifyUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={t('guestResult.openArtworkInSpotify')}
-        title={t('guestResult.openArtworkInSpotify')}
-        className={cn('shrink-0 rounded-[4px] lg:rounded-[8px]', focusRing)}
-      >
-        <SpotifyArtwork src={artwork.imageUrl} className="size-20 sm:size-24" />
-      </a>
-    )
-  }
-  return (
-    <PlaylistCoverFallback id={fallbackId} className="size-20 sm:size-24" />
-  )
-}
-
-function GuestReadyResult({
+function GenerationStatus({
   titleId,
-  readyLabel,
-  playlist,
-  editing,
-  requestedTrackCount,
-  preparedTransfer,
-  onTransferPrepared,
-  onRegenerate,
-  onAdjust,
-  onCreateAnother,
-}: Readonly<{
-  titleId: string
-  readyLabel: string
-  playlist: GeneratedPlaylistDto
-  editing: TrackEditing | null
-  requestedTrackCount: number
-  preparedTransfer: PlaylistTransferDto | null
-  onTransferPrepared?: (transfer: PlaylistTransferDto, preparedFor: TrackCuration) => void
-  onRegenerate: () => void
-  onAdjust: () => void
-  onCreateAnother: () => void
-}>) {
+  mode,
+  progress,
+  workingTitleKey,
+  workingHintKey,
+  requestStarted = false,
+  failure,
+  onRetry,
+}: PanelContentProps) {
   const t = useT()
-  const trackCount = playlist.tracks.length
-  const curation = editing?.curation ?? UNCURATED
-  const keptTracks = curatedTracks(playlist.tracks, curation).map(({ track }) => track)
-  const transferPositions = keptPositions(playlist.tracks, curation)
-  const { isNearCompleteFill, isShortFill } = useGenerationFill(
-    trackCount,
-    requestedTrackCount,
-  )
-  const artwork = guestArtwork(playlist.coverArtwork)
 
   return (
-    <PreviewStage
-      identity={
-        <div className="space-y-5">
-          <div className="flex items-start gap-4">
-            <GuestCover artwork={artwork} fallbackId={playlist.name} />
-            <div className="min-w-0 space-y-2">
-              <StatusBadge tone="neutral" icon={Clock}>
-                {readyLabel}
-              </StatusBadge>
-              <h2 id={titleId} className="type-title break-words text-ink">
-                {playlist.name}
-              </h2>
-              {playlist.description ? (
-                <p className="break-words text-sm text-ink-secondary">
-                  {playlist.description}
-                </p>
-              ) : null}
-              <p className="text-sm text-ink-secondary">
-                {resultMeta(keptTracks, t)}
-              </p>
-              <FillStatusMessages
-                trackCount={trackCount}
-                requestedTrackCount={requestedTrackCount}
-                isNearCompleteFill={isNearCompleteFill}
-                isShortFill={isShortFill}
-              />
-            </div>
-          </div>
-          <PreviewRecipe generation={playlist.generation} />
-        </div>
-      }
-      actions={
-        <>
-          <p className="text-sm leading-relaxed text-ink-secondary">
-            {t('guestResult.temporary')}
-          </p>
-          {playlist.transfer ? (
-            <TransferAction
-              key={`${playlist.transfer.token}:${curationKey(curation)}`}
-              offer={playlist.transfer}
-              trackPositions={
-                curation.removed.length > 0 ? transferPositions : undefined
-              }
-              preparedTransfer={preparedTransfer}
-              onPrepared={(transfer) => onTransferPrepared?.(transfer, curation)}
-              onRegenerate={onRegenerate}
-            />
-          ) : null}
-          <ResultFlowActions
-            onCreateAnother={onCreateAnother}
-            onAdjust={onAdjust}
-          />
-        </>
-      }
-      music={
-        <>
-          <CuratedTracks tracks={playlist.tracks} editing={editing}>
-            {({ tracks, rowAction }) => (
-              <GeneratedTrackList tracks={tracks} rowAction={rowAction} />
-            )}
-          </CuratedTracks>
-          <ProviderCredits spotify lastFmHref={LASTFM_URL} />
-        </>
-      }
-    />
+    <>
+      <h2 id={titleId} className="type-heading text-ink">
+        {t(failure ? failedTitleKey(mode) : workingTitleKey)}
+      </h2>
+      <output className="sr-only">
+        {failure ? '' : progressAnnouncement(progress, workingHintKey, t)}
+      </output>
+      {failure ? (
+        <GenerationErrorState failure={failure} onRetry={onRetry} />
+      ) : (
+        <GeneratingState
+          mode={mode}
+          progress={progress}
+          workingHintKey={workingHintKey}
+          requestStarted={requestStarted}
+        />
+      )}
+    </>
   )
 }
 
@@ -337,77 +192,7 @@ export type SpotifyPanelBinding = Readonly<
   Pick<SpotifyPreviewResultProps, 'session' | 'actions' | 'focusOnArrival'>
 >
 
-function guestAnnouncementMeta(
-  playlist: GeneratedPlaylistDto,
-  editing: TrackEditing | null,
-  t: ReturnType<typeof useT>,
-): string {
-  const kept = curatedTracks(playlist.tracks, editing?.curation ?? UNCURATED)
-  return resultMeta(
-    kept.map(({ track }) => track),
-    t,
-  )
-}
-
-function GuestResultBody({
-  titleId,
-  readyLabel,
-  outcome,
-  editing,
-  requestedTrackCount,
-  preparedTransfer,
-  onTransferPrepared,
-  onRetry,
-  onAdjust,
-  onCreateAnother,
-}: Readonly<{
-  titleId: string
-  readyLabel: string
-  outcome: GenerationOutcome & { mode: 'guest' }
-  editing: TrackEditing | null
-  requestedTrackCount: number
-  preparedTransfer: PlaylistTransferDto | null
-  onTransferPrepared?: (transfer: PlaylistTransferDto, preparedFor: TrackCuration) => void
-  onRetry: () => void
-  onAdjust: () => void
-  onCreateAnother: () => void
-}>) {
-  return (
-    <GuestReadyResult
-      titleId={titleId}
-      readyLabel={readyLabel}
-      playlist={outcome.playlist}
-      editing={editing}
-      requestedTrackCount={requestedTrackCount}
-      preparedTransfer={preparedTransfer}
-      onTransferPrepared={onTransferPrepared}
-      onRegenerate={onRetry}
-      onAdjust={onAdjust}
-      onCreateAnother={onCreateAnother}
-    />
-  )
-}
-
-export function GenerationResultPanel({
-  mode,
-  isGenerating,
-  result,
-  progress,
-  failure,
-  requestedTrackCount,
-  workingTitleKey,
-  workingHintKey,
-  requestStarted = false,
-  preparedTransfer = null,
-  onTransferPrepared,
-  editing = null,
-  spotify = null,
-  copied,
-  onCopy,
-  onRetry,
-  onAdjust,
-  onCreateAnother,
-}: Readonly<{
+export type GenerationResultProps = Readonly<{
   mode: AppMode
   isGenerating: boolean
   result: GenerationOutcome | null
@@ -426,37 +211,52 @@ export function GenerationResultPanel({
   onRetry: () => void
   onAdjust: () => void
   onCreateAnother: () => void
-}>) {
-  const t = useT()
+}>
+
+export type PanelContentProps = GenerationResultProps & { titleId: string }
+
+function DeferredResult(props: PanelContentProps) {
+  // The run is marked seen on arrival, even if its UI is still downloading.
+  const [focusOnArrival] = useState(props.spotify?.focusOnArrival ?? false)
+  const [panel, setPanel] = useState(loadedGenerationResult)
+  const [failure, setFailure] = useState<unknown>(null)
+
+  useEffect(() => {
+    if (!panel) {
+      void loadGenerationResult().then(setPanel, setFailure)
+    }
+  }, [panel])
+
+  if (failure) {
+    throw failure
+  }
+  if (!panel) {
+    return <GenerationStatus {...props} />
+  }
+
+  return (
+    <panel.ReadyResult
+      {...props}
+      spotify={props.spotify ? { ...props.spotify, focusOnArrival } : null}
+    />
+  )
+}
+
+export function GenerationResultPanel(props: GenerationResultProps) {
   const titleId = useId()
+  const { isGenerating, failure, result } = props
+
+  useEffect(() => {
+    if (isGenerating) {
+      preloadGenerationResult()
+    }
+  }, [isGenerating])
 
   if (!isGenerating && !result && !failure) {
     return null
   }
 
   const showError = !isGenerating && failure != null
-  const showResult = !isGenerating && !showError && result != null
-  const spotifyResult =
-    showResult && result.mode === 'spotify' && spotify !== null ? result : null
-  const guestResult = showResult && result.mode === 'guest' ? result : null
-  const readyLabel = t(readyKey(result?.mode ?? mode))
-  let title = readyLabel
-  if (guestResult) {
-    title = guestResult.playlist.name
-  }
-  if (isGenerating) {
-    title = t(workingTitleKey)
-  } else if (showError) {
-    title = t(failedTitleKey(mode))
-  }
-
-  let announcement = ''
-  if (isGenerating) {
-    announcement = progressAnnouncement(progress, workingHintKey, t)
-  } else if (guestResult) {
-    announcement = `${readyLabel}: ${guestResult.playlist.name}. ${guestAnnouncementMeta(guestResult.playlist, editing, t)}`
-  }
-
   return (
     <section
       aria-labelledby={titleId}
@@ -468,56 +268,15 @@ export function GenerationResultPanel({
         isGenerating && 'border-divider',
       )}
     >
-      {spotifyResult && spotify ? (
-        <SpotifyPreviewResult
+      {isGenerating || showError ? (
+        <GenerationStatus
+          {...props}
           titleId={titleId}
-          outcome={spotifyResult}
-          session={spotify.session}
-          actions={spotify.actions}
-          editing={editing}
-          requestedTrackCount={requestedTrackCount}
-          focusOnArrival={spotify.focusOnArrival}
-          copied={copied}
-          onCopy={onCopy}
-          onGenerateAgain={onRetry}
-          onAdjust={onAdjust}
-          onCreateAnother={onCreateAnother}
+          failure={showError ? failure : null}
         />
-      ) : guestResult ? (
-        <output className="sr-only">{announcement}</output>
       ) : (
-        <>
-          <h2 id={titleId} className="type-heading text-ink">
-            {title}
-          </h2>
-          <output className="sr-only">{announcement}</output>
-        </>
+        <DeferredResult {...props} titleId={titleId} />
       )}
-      {isGenerating ? (
-        <GeneratingState
-          mode={mode}
-          progress={progress}
-          workingHintKey={workingHintKey}
-          requestStarted={requestStarted}
-        />
-      ) : null}
-      {showError ? (
-        <GenerationErrorState failure={failure} onRetry={onRetry} />
-      ) : null}
-      {guestResult ? (
-        <GuestResultBody
-          titleId={titleId}
-          readyLabel={readyLabel}
-          outcome={guestResult}
-          editing={editing}
-          requestedTrackCount={requestedTrackCount}
-          preparedTransfer={preparedTransfer}
-          onTransferPrepared={onTransferPrepared}
-          onRetry={onRetry}
-          onAdjust={onAdjust}
-          onCreateAnother={onCreateAnother}
-        />
-      ) : null}
     </section>
   )
 }

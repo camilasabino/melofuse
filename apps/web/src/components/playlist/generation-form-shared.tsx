@@ -9,9 +9,7 @@ import {
 } from '@/components/playlist/generation-options'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/feedback'
-import { Label } from '@/components/ui/label'
 import { SegmentedControl } from '@/components/ui/segmented-control'
-import { Switch } from '@/components/ui/switch'
 import { useT } from '@/i18n/use-t'
 import { cn, focusRing } from '@/lib/utils'
 
@@ -107,40 +105,6 @@ export function CoverErrorNotice({ message }: Readonly<{ message: string | null 
     return null
   }
   return <FieldError>{message}</FieldError>
-}
-
-export function CoverToggle({
-  id,
-  checked,
-  onCheckedChange,
-  hint,
-  disabled = false,
-}: Readonly<{
-  id: string
-  checked: boolean
-  onCheckedChange: (checked: boolean) => void
-  hint: string
-  disabled?: boolean
-}>) {
-  const t = useT()
-  const hintId = `${id}-hint`
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <div className="min-w-0">
-        <Label htmlFor={id}>{t('create.generateCover')}</Label>
-        <p id={hintId} className="type-caption mt-1 text-ink-muted">
-          {hint}
-        </p>
-      </div>
-      <Switch
-        id={id}
-        checked={checked}
-        onCheckedChange={onCheckedChange}
-        disabled={disabled}
-        aria-describedby={hintId}
-      />
-    </div>
-  )
 }
 
 export function GenerationSubmitBar({

@@ -1,7 +1,7 @@
 import type { RefObject } from 'react'
 import type { GenerationProgress } from '@melofuse/contracts'
-import { phaseMessageKey } from '@/components/playlist/generation-result-helpers'
-import { GenerationProgressBar } from '@/components/playlist/generation-result-panel'
+import { phaseMessageKey } from '@/components/playlist/playlist-run-copy'
+import { GenerationProgressBar } from '@/components/playlist/generation-progress-bar'
 import { Button } from '@/components/ui/button'
 import { useT } from '@/i18n/use-t'
 

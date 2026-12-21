@@ -12,6 +12,7 @@ import { SpotifyOnlyRoute } from '@/components/layout/spotify-only-route'
 import { ConnectTermsDialog } from '@/components/layout/connect-terms-dialog'
 import { LegacyRouteRedirect } from '@/components/layout/legacy-route-redirect'
 import { TermsRoute } from '@/components/layout/terms-route'
+import { preloadStoredResult } from '@/components/playlist/load-generation-result'
 import { Spinner } from '@/components/ui/spinner'
 import { isAiCreationEnabled } from '@/lib/ai-creation'
 import {
@@ -36,16 +37,16 @@ const LandingPage = lazyRoute(() =>
     default: module.LandingPage,
   })),
 )
-const MixPlaylistPage = lazyRoute(() =>
-  import('@/pages/mix-playlist-page').then((module) => ({
-    default: module.MixPlaylistPage,
-  })),
-)
-const DiscoverPlaylistPage = lazyRoute(() =>
-  import('@/pages/discover-playlist-page').then((module) => ({
-    default: module.DiscoverPlaylistPage,
-  })),
-)
+const MixPlaylistPage = lazyRoute(async () => {
+  preloadStoredResult('mix')
+  const page = await import('@/pages/mix-playlist-page')
+  return { default: page.MixPlaylistPage }
+})
+const DiscoverPlaylistPage = lazyRoute(async () => {
+  preloadStoredResult('discover')
+  const page = await import('@/pages/discover-playlist-page')
+  return { default: page.DiscoverPlaylistPage }
+})
 const AiPlaylistPage = lazyRoute(() =>
   import('@/pages/ai-playlist-page').then((module) => ({
     default: module.AiPlaylistPage,

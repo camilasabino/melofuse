@@ -31,6 +31,7 @@ import {
   trackSelectionOf,
   type TrackCuration,
 } from "@/components/playlist/track-curation";
+import { aiSessionQueryKey } from "@/lib/ai-session-query";
 import { publishAiPlaylist } from "@/lib/ai-publish";
 import { cancelAiAttempt } from "@/lib/ai-attempt-cancellation";
 import {
@@ -46,8 +47,6 @@ import {
 
 const STATUS_CHECK_INTERVAL_MS = 3_000;
 const MAX_STATUS_CHECKS = 60;
-
-export const AI_SESSION_QUERY_KEY = "ai-session";
 
 export type AiGeneratedExecution = Extract<
   NonNullable<AiSessionState["execution"]>,
@@ -129,10 +128,6 @@ type GenerationRun = {
   signal: AbortSignal;
   attemptId: string;
 };
-
-function aiSessionQueryKey(sessionId: string | null) {
-  return [AI_SESSION_QUERY_KEY, sessionId] as const;
-}
 
 function reviewedState(session: AiSession): AiSessionState {
   return {

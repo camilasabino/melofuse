@@ -94,6 +94,29 @@ describe('renderRouteDocuments', () => {
     },
   )
 
+  it('preloads the shared form only in the requested private documents', () => {
+    const url = '/assets/form.js'
+    const pages = renderRouteDocuments(
+      template,
+      { ...routes, privatePaths: [...routes.privatePaths, '/create/discover'] },
+      new Map([
+        ['/create/mix', url],
+        ['/create/discover', url],
+      ]),
+    )
+
+    for (const [file, html] of pages) {
+      const doc = new DOMParser().parseFromString(html, 'text/html')
+      const links = doc.querySelectorAll('link[rel="modulepreload"]')
+      if (file === 'create/mix.html' || file === 'create/discover.html') {
+        expect(links).toHaveLength(1)
+        expect(links[0].getAttribute('href')).toBe(url)
+      } else {
+        expect(links).toHaveLength(0)
+      }
+    }
+  })
+
   it('fails the build when the template no longer has an expected tag', () => {
     expect(() =>
       renderRouteDocuments(template.replace('name="robots"', 'name="other"'), routes),

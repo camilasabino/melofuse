@@ -1,6 +1,3 @@
-import { phaseMessageKey } from '@/components/playlist/generation-result-helpers'
-import { generationFormCopy } from '@/components/playlist/generation-options'
-import { PLAYLIST_RUN_COPY } from '@/components/playlist/playlist-run-copy'
 import type { useT } from '@/i18n/use-t'
 import type { MessageKey } from '@/i18n/messages'
 import { outcomePlaylist } from '@/lib/playlist-generation'
@@ -9,6 +6,12 @@ import type {
   PlaylistRunFeature,
   SpotifySession,
 } from '@/stores/playlist-run-store'
+
+import {
+  generationFormCopy,
+  phaseMessageKey,
+  PLAYLIST_RUN_COPY,
+} from './playlist-run-copy'
 
 export type RunPresentation = {
   title: MessageKey

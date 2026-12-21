@@ -1,8 +1,4 @@
-import type {
-  GeneratedPlaylistDto,
-  GenerationProgress,
-  TrackDto,
-} from '@melofuse/contracts'
+import type { GeneratedPlaylistDto, TrackDto } from '@melofuse/contracts'
 import { totalDurationMs } from '@/components/playlist/track-curation'
 import type { MessageKey } from '@/i18n/messages'
 import type { useT } from '@/i18n/use-t'
@@ -11,17 +7,6 @@ import { getApiErrorMessage, isSpotifyRateLimited, type EmptyResultFamily } from
 import { classifyGenerationFailure } from '@/lib/generation-failure'
 import { formatSongCount } from '@/lib/song-count'
 import { formatListeningTime, toSafeHttpsUrl, toSpotifyUrl } from '@/lib/utils'
-
-export const GUEST_TRANSFER_MUTATION_KEY = ['guest-transfer'] as const
-
-export function phaseMessageKey(phase: GenerationProgress['phase']): MessageKey {
-  switch (phase) {
-    case 'resolving_seeds':
-      return 'create.progressResolving'
-    case 'matching_tracks':
-      return 'create.progressMatching'
-  }
-}
 
 export type GuestArtwork = Readonly<{ imageUrl: string; spotifyUrl: string }>
 

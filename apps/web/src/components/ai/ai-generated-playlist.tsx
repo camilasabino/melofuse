@@ -12,7 +12,7 @@ import {
 } from '@/components/playlist/curated-tracks'
 import { GeneratedTrackList } from '@/components/playlist/generated-track-list'
 import { guestArtwork } from '@/components/playlist/generation-result-helpers'
-import { GuestCover } from '@/components/playlist/generation-result-panel'
+import { GuestCover } from '@/components/playlist/guest-cover'
 import { CreateAnotherButton } from '@/components/playlist/generation-result-parts'
 import { PlaylistPreview } from '@/components/playlist/playlist-preview'
 import { PreviewStage } from '@/components/playlist/preview-stage'
