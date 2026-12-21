@@ -21,8 +21,14 @@ for arg in "$@"; do
       echo "  That database is not private to this worktree. Prefer: npm run infra:stop"
       exit 0
       ;;
+    *)
+      echo "✗ Unknown stop option: $arg. See ./scripts/stop.sh --help."
+      exit 1
+      ;;
   esac
 done
+
+lock_lifecycle
 
 api_had=false
 web_had=false

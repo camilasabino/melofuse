@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RUNNING = '✓ Melofuse is running';
 const RESERVED_PORTS = new Set([3000, 5173, 5432, 6379, 8000]);
+const LISTENER_ARGUMENT = '--stack-trace-limit=55881';
 
 function shQuote(value) {
   return `'${String(value).replaceAll("'", `'\\''`)}'`;
@@ -44,6 +45,7 @@ async function reservePort() {
   for (let attempt = 0; attempt < 20; attempt += 1) {
     const port = await freePort();
     if (!RESERVED_PORTS.has(port)) {
+      RESERVED_PORTS.add(port);
       return port;
     }
   }
@@ -70,7 +72,7 @@ function spawnSleep(cwd) {
 }
 
 function listen(serverJs, port, cwd) {
-  const child = spawn(process.execPath, [serverJs, String(port)], { cwd, stdio: 'ignore' });
+  const child = spawn(process.execPath, [LISTENER_ARGUMENT, serverJs, String(port)], { cwd, stdio: 'ignore' });
   return child.pid;
 }
 
@@ -93,8 +95,11 @@ describe('local lifecycle scripts', { concurrency: 1 }, () => {
       [
         "const http = require('http');",
         'const port = Number(process.argv[2]);',
+        'const mode = process.argv[3];',
+        "if (mode === 'hang') { setInterval(() => {}, 1000); return; }",
+        'let requests = 0;',
         'http.createServer((req, res) => {',
-        '  res.writeHead(200);',
+        "  res.writeHead(mode === 'once' && requests++ > 0 ? 503 : Number(mode) || 200);",
         "  res.end('ok');",
         "}).listen(port, '127.0.0.1');",
         '',
@@ -105,11 +110,18 @@ describe('local lifecycle scripts', { concurrency: 1 }, () => {
     const dockerLog = path.join(temp, '.docker-invocations');
     const failContracts = path.join(temp, 'fail-contracts');
     const failPostgres = path.join(temp, 'fail-postgres');
+    const buildStarted = path.join(temp, 'build-started');
+    const holdBuild = path.join(temp, 'hold-build');
+    const infraStarted = path.join(temp, 'infra-started');
+    const holdInfra = path.join(temp, 'hold-infra');
+    const servicePids = path.join(temp, 'service-pids');
     fs.writeFileSync(
       path.join(bin, 'npm'),
       `#!/bin/sh
 printf '%s\\n' "$*" >> ${shQuote(invocations)}
 if printf '%s' "$*" | grep -q 'build:contracts'; then
+  touch ${shQuote(buildStarted)}
+  while [ -f ${shQuote(holdBuild)} ]; do sleep 0.05; done
   if [ -f ${shQuote(failContracts)} ]; then
     echo 'simulated contracts build failure' >&2
     exit 1
@@ -128,10 +140,15 @@ if [ "$mode" = exit ]; then
   echo 'simulated service failure' >&2
   exit 1
 fi
-if [ "$mode" = hang ]; then
-  exec sleep 300
+if [ "$mode" = child ]; then
+  "$NODE_BIN" ${shQuote(serverJs)} "$port" &
+  child=$!
+  printf '%s\\n' "$child" >> ${shQuote(servicePids)}
+  wait "$child"
+  exit $?
 fi
-exec "$NODE_BIN" ${shQuote(serverJs)} "$port"
+printf '%s\n' "$$" >> ${shQuote(servicePids)}
+exec "$NODE_BIN" ${shQuote(serverJs)} "$port" "$mode"
 `,
       { mode: 0o755 },
     );
@@ -174,6 +191,16 @@ case "$1" in
         up|down|exec|ps) verb=$arg ;;
       esac
     done
+    if [ "$verb" = up ]; then
+      touch ${shQuote(infraStarted)}
+      while [ -f ${shQuote(holdInfra)} ]; do sleep 0.05; done
+      if [ "\${SIMULATE_CONFIG_DRIFT:-}" = yes ]; then
+        case "$*" in
+          *--no-recreate*) ;;
+          *) echo 'recreated shared container' >> ${shQuote(dockerLog)} ;;
+        esac
+      fi
+    fi
     if [ "$verb" = exec ] && [ -f ${shQuote(failPostgres)} ]; then
       case "$*" in
         *postgres*) exit 1 ;;
@@ -182,7 +209,7 @@ case "$1" in
     if [ "$verb" = exec ]; then
       case "$*" in
         *redis-cli*)
-          echo PONG
+          printf '%s\\n' "\${REDIS_REPLY:-PONG}"
           exit 0
           ;;
       esac
@@ -228,6 +255,11 @@ exit 0
       dockerLog,
       failContracts,
       failPostgres,
+      buildStarted,
+      holdBuild,
+      infraStarted,
+      holdInfra,
+      servicePids,
       env: {
         ...process.env,
         PATH: `${bin}${path.delimiter}${process.env.PATH}`,
@@ -256,11 +288,11 @@ exit 0
             // already gone
           }
         }
-        for (const port of [ports.api, ports.web, ports.ai]) {
-          const result = spawnSync('lsof', ['-nP', '-ti', `tcp:${port}`, '-sTCP:LISTEN'], {
+        for (const pid of readText(servicePids).split(/\s+/).filter(Boolean)) {
+          const result = spawnSync('ps', ['-p', pid, '-o', 'args='], {
             encoding: 'utf8',
           });
-          for (const pid of (result.stdout || '').split(/\s+/).filter(Boolean)) {
+          if (result.stdout.includes(` ${serverJs} `)) {
             try {
               process.kill(Number(pid), 'SIGKILL');
             } catch {
@@ -365,7 +397,7 @@ exit 0
   });
 
   test('start --no-migrate skips prisma deploy', async () => {
-    const harness = await createHarness();
+    const harness = await createHarness({ API_MODE: 'child' });
     const result = await run(harness, 'start.sh', ['--no-migrate']);
     assert.equal(result.code, 0, result.output);
     assert.match(result.output, new RegExp(RUNNING));
@@ -488,6 +520,7 @@ printf 'STATUS:%s\\n' $?`,
     assert.match(result.output, new RegExp(`API port ${harness.ports.api} is already in use`));
     assert.match(result.output, /will not stop that process/);
     assert.match(result.output, new RegExp(`pid ${pid}`));
+    assert.doesNotMatch(result.output, new RegExp(LISTENER_ARGUMENT));
     assert.doesNotMatch(result.output, new RegExp(RUNNING));
     assert.equal(isAlive(pid), true);
     assert.equal(curlOk(`http://127.0.0.1:${harness.ports.api}/api/health`), true);
@@ -563,8 +596,144 @@ printf 'STATUS:%s\\n' $?`,
     assert.doesNotMatch(result.output, /exited before it became ready/);
     assert.doesNotMatch(result.output, new RegExp(RUNNING));
     assert.ok(elapsed < 10000, `timeout was not bounded (${elapsed}ms)`);
-    const webPid = Number(readText(path.join(harness.temp, '.melofuse', 'pids', 'web.pid')).split('\n')[0]);
-    assert.equal(isAlive(webPid), true);
+    assert.deepEqual(fs.readdirSync(path.join(harness.temp, '.melofuse', 'pids')), []);
+    assert.ok(fs.existsSync(path.join(harness.temp, '.melofuse', 'logs', 'web.log')));
+    for (const pid of readText(harness.servicePids).trim().split('\n').map(Number)) {
+      assert.equal(isAlive(pid), false, `fixture process ${pid} survived startup rollback`);
+    }
+    assert.equal(curlOk(`http://127.0.0.1:${harness.ports.api}/api/health`), false);
+  });
+
+  test('stop leaves a live process alone when its PID file has no start time', async () => {
+    const harness = await createHarness();
+    const pid = harness.track(spawnSleep(harness.temp));
+    const file = writePid(harness, 'api', pid);
+    fs.writeFileSync(file, `${pid}\n`);
+
+    const result = await run(harness, 'stop.sh');
+
+    assert.equal(result.code, 0, result.output);
+    assert.equal(isAlive(pid), true);
+    assert.equal(fs.existsSync(file), false);
+  });
+
+  test('stop leaves a recorded process in a nested Git worktree running', async () => {
+    const harness = await createHarness();
+    const nested = path.join(harness.temp, 'nested');
+    fs.mkdirSync(nested);
+    fs.writeFileSync(path.join(nested, '.git'), 'gitdir: /fixture/nested-worktree\n');
+    const pid = harness.track(spawnSleep(nested));
+    writePid(harness, 'api', pid);
+
+    const result = await run(harness, 'stop.sh');
+
+    assert.equal(result.code, 1, result.output);
+    assert.equal(isAlive(pid), true);
+  });
+
+  test('an overlapping stop in the same worktree fails without taking over startup', async () => {
+    const harness = await createHarness();
+    fs.writeFileSync(harness.holdBuild, '');
+    const startup = run(harness, 'start.sh', ['--no-migrate']);
+    let stopped;
+    let started;
+    try {
+      await waitUntil(() => fs.existsSync(harness.buildStarted));
+      stopped = await run(harness, 'stop.sh');
+    } finally {
+      fs.rmSync(harness.holdBuild);
+      started = await startup;
+    }
+
+    assert.equal(stopped.code, 1, stopped.output);
+    assert.match(stopped.output, /Lifecycle command already running/);
+    assert.equal(started.code, 0, started.output);
+    assert.equal((await run(harness, 'stop.sh')).code, 0);
+    assert.equal((await run(harness, 'stop.sh')).code, 0);
+  });
+
+  test('a listener acquired during startup cannot satisfy another worktree’s health check', async () => {
+    const harness = await createHarness({ API_MODE: 'hang', STARTUP_TIMEOUT_SECONDS: '1' });
+    fs.writeFileSync(harness.holdInfra, '');
+    const startup = run(harness, 'start.sh', ['--no-migrate']);
+    const url = `http://127.0.0.1:${harness.ports.api}/api/health`;
+    let foreign;
+    let result;
+    try {
+      await waitUntil(() => fs.existsSync(harness.infraStarted));
+      foreign = harness.track(listen(harness.serverJs, harness.ports.api, '/'));
+      await waitUntil(() => curlOk(url));
+    } finally {
+      fs.rmSync(harness.holdInfra);
+      result = await startup;
+    }
+
+    assert.equal(result.code, 1, result.output);
+    assert.doesNotMatch(result.output, /API is up|Melofuse is running/);
+    assert.equal(isAlive(foreign), true);
+    assert.equal(curlOk(url), true);
+  });
+
+  test('HTTP redirects do not satisfy readiness', async () => {
+    const harness = await createHarness({ API_MODE: '302', STARTUP_TIMEOUT_SECONDS: '1' });
+
+    const result = await run(harness, 'start.sh', ['--no-migrate']);
+
+    assert.equal(result.code, 1, result.output);
+    assert.match(result.output, /Timed out waiting for API/);
+    assert.doesNotMatch(result.output, /API is up|Melofuse is running/);
+  });
+
+  test('startup fails if an initially ready API becomes unhealthy before the final summary', async () => {
+    const harness = await createHarness({ API_MODE: 'once' });
+
+    const result = await run(harness, 'start.sh', ['--no-migrate']);
+
+    assert.equal(result.code, 1, result.output);
+    assert.match(result.output, /API failed the final health check/);
+    assert.doesNotMatch(result.output, /Melofuse is running/);
+    assert.equal(curlOk(`http://127.0.0.1:${harness.ports.web}`), false);
+  });
+
+  test('Redis readiness requires an exact PONG reply', async () => {
+    const harness = await createHarness({ REDIS_REPLY: 'ERR expected PONG', REDIS_TIMEOUT_SECONDS: '0' });
+
+    const result = await run(harness, 'infra.sh', ['start']);
+
+    assert.equal(result.code, 1, result.output);
+    assert.match(result.output, /Timed out waiting for Redis/);
+    assert.doesNotMatch(result.output, /Redis is ready|Infra is up/);
+  });
+
+  test('starting shared infra preserves existing containers even when config differs', async () => {
+    const harness = await createHarness({ SIMULATE_CONFIG_DRIFT: 'yes' });
+
+    const result = await run(harness, 'infra.sh', ['start']);
+
+    assert.equal(result.code, 0, result.output);
+    assert.doesNotMatch(readText(harness.dockerLog), /recreated shared container/);
+  });
+
+  test('stop refuses to signal a descendant whose cwd belongs to another worktree', async () => {
+    const harness = await createHarness();
+    const foreign = await createHarness();
+    const parent = spawn('/bin/sh', ['-c', 'cd "$1"; sleep 300 & child=$!; cd "$2"; echo "$child"; wait', 'sh', foreign.temp, harness.temp], {
+      cwd: harness.temp,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    harness.track(parent.pid);
+    let child;
+    parent.stdout.on('data', (data) => {
+      child = harness.track(Number(data.toString().trim()));
+    });
+    await waitUntil(() => Number.isInteger(child) && child > 1);
+    writePid(harness, 'api', parent.pid);
+
+    const result = await run(harness, 'stop.sh');
+
+    assert.equal(result.code, 1, result.output);
+    assert.match(result.output, /descendant.*outside this worktree/);
+    assert.equal(isAlive(child), true);
   });
 
   test('postgres readiness timeout stops startup before app processes launch', async () => {
@@ -691,6 +860,23 @@ printf 'STATUS:%s\\n' $?`,
     assert.equal(readText(missing.dockerLog), '');
     assert.doesNotMatch(readText(missing.invocations), /build:contracts/);
     assert.doesNotMatch(result.output, new RegExp(RUNNING));
+  });
+
+  test('unsupported arguments abort lifecycle commands before any Docker commands', async () => {
+    const harness = await createHarness();
+
+    for (const [script, args, message] of [
+      ['reset.sh', ['--yes', '--no-migrate'], /Unknown reset option: --no-migrate/],
+      ['stop.sh', ['--infra', '--typo'], /Unknown stop option: --typo/],
+      ['restart.sh', ['--typo'], /Unknown start option: --typo/],
+      ['infra.sh', ['stop', '--typo'], /Usage: .*infra.sh/],
+    ]) {
+      const result = await run(harness, script, args);
+      assert.equal(result.code, 1, result.output);
+      assert.match(result.output, message);
+    }
+    assert.equal(readText(harness.dockerLog), '');
+    assert.equal(readText(harness.invocations), '');
   });
 
   test('published dev commands and compose do not follow the lifecycle port variables', () => {

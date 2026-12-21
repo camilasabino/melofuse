@@ -21,6 +21,11 @@ usage() {
 }
 
 cmd="${1:-}"
+if (( $# > 1 )); then
+  usage
+  exit 1
+fi
+
 case "$cmd" in
   start)
     echo "==> Starting shared Melofuse infra"

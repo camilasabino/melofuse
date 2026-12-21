@@ -27,6 +27,39 @@ MELOFUSE_REDIS_VOLUME="melofuse_melofuse_redis_data"
 mkdir -p "$LOG_DIR" "$PID_DIR"
 cd "$ROOT"
 _MELOFUSE_TREE_SEEN=" "
+ROLLBACK_STARTUP=false
+
+lock_lifecycle() {
+  if ! mkdir "$RUNTIME_DIR/lifecycle.lock" 2>/dev/null; then
+    if [[ -d "$RUNTIME_DIR/lifecycle.lock" ]]; then
+      echo "✗ Lifecycle command already running or was interrupted. Lock → $RUNTIME_DIR/lifecycle.lock"
+    else
+      echo "✗ Could not create lifecycle lock in $RUNTIME_DIR"
+    fi
+    return 1
+  fi
+
+  trap finish_lifecycle EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  trap 'exit 129' HUP
+}
+
+finish_lifecycle() {
+  local status=$?
+  trap '' INT TERM HUP
+  if [[ "$ROLLBACK_STARTUP" == true ]]; then
+    echo "→ Cleaning up processes from this startup"
+    if ! stop_recorded_processes; then
+      echo "✗ Startup cleanup incomplete. See $LOG_DIR."
+    fi
+  fi
+  if ! rmdir "$RUNTIME_DIR/lifecycle.lock"; then
+    echo "✗ Could not remove lifecycle lock in $RUNTIME_DIR"
+    status=1
+  fi
+  exit "$status"
+}
 
 compose() {
   # -p wins over COMPOSE_PROJECT_NAME and directory basename.
@@ -67,10 +100,17 @@ process_cwd() {
 }
 
 cwd_is_in_worktree() {
-  case "$1" in
-    "$ROOT"|"$ROOT"/*) return 0 ;;
+  local cwd="$1"
+  case "$cwd" in
+    "$ROOT"|"$ROOT"/*) ;;
     *) return 1 ;;
   esac
+  while [[ "$cwd" != "$ROOT" ]]; do
+    if [[ -e "$cwd/.git" || -L "$cwd/.git" ]]; then
+      return 1
+    fi
+    cwd="${cwd%/*}"
+  done
 }
 
 listener_pids() {
@@ -79,14 +119,10 @@ listener_pids() {
 
 describe_listeners() {
   local port="$1"
-  local pid args cwd
+  local pid cwd
   for pid in $(listener_pids "$port"); do
-    args="$(ps -p "$pid" -o args= 2>/dev/null | sed 's/^[[:space:]]*//' || true)"
     cwd="$(process_cwd "$pid")"
-    if [[ ${#args} -gt 160 ]]; then
-      args="${args:0:157}..."
-    fi
-    echo "  pid $pid  cwd ${cwd:-unknown}  ${args:-unknown command}"
+    echo "  pid $pid  cwd ${cwd:-unknown}"
   done
 }
 
@@ -145,46 +181,67 @@ read_pid_file() {
 
 kill_tree() {
   local root="$1"
+  local root_started="$2"
   local pids=()
-  local pid
+  local start_times=()
+  local pid started identity
   local index
+  local failed=0
   _MELOFUSE_TREE_SEEN=" "
   while IFS= read -r pid; do
-    [[ -n "$pid" ]] && pids+=("$pid")
+    started="$(process_lstart "$pid")"
+    if [[ "$pid" == "$root" ]]; then
+      started="$root_started"
+    fi
+    identity="$(recorded_identity "$pid" "$started")"
+    case "$identity" in
+      ours)
+        pids+=("$pid")
+        start_times+=("$started")
+        ;;
+      stale) ;;
+      foreign)
+        echo "✗ Refusing to stop pid $root because descendant or root pid $pid has a cwd outside this worktree."
+        return 1
+        ;;
+      *) return 1 ;;
+    esac
   done < <(tree_pids "$root")
+
+  if [[ ${#pids[@]} -eq 0 ]]; then
+    return 0
+  fi
+  if [[ "$(recorded_identity "$root" "$root_started")" != ours ]]; then
+    return 1
+  fi
 
   for ((index = ${#pids[@]} - 1; index >= 0; index--)); do
     pid="${pids[$index]}"
-    if [[ "$pid" -eq $$ || "$pid" -eq "${PPID:-0}" ]]; then
-      continue
+    if [[ "$(recorded_identity "$pid" "${start_times[$index]}")" == ours ]]; then
+      kill "$pid" 2>/dev/null || true
+      kill -CONT "$pid" 2>/dev/null || true
     fi
-    kill -CONT "$pid" 2>/dev/null || true
-    kill "$pid" 2>/dev/null || true
   done
 
   sleep 0.3
 
   for ((index = ${#pids[@]} - 1; index >= 0; index--)); do
     pid="${pids[$index]}"
-    if [[ "$pid" -eq $$ || "$pid" -eq "${PPID:-0}" ]]; then
-      continue
-    fi
-    if [[ "$(process_state "$pid")" == alive ]]; then
+    if [[ "$(recorded_identity "$pid" "${start_times[$index]}")" == ours ]]; then
       kill -KILL "$pid" 2>/dev/null || true
     fi
   done
 
   sleep 0.2
 
-  if [[ ${#pids[@]} -eq 0 ]]; then
-    return 0
-  fi
-
-  for pid in "${pids[@]}"; do
-    if [[ "$(process_state "$pid")" == alive ]]; then
-      return 1
+  for index in "${!pids[@]}"; do
+    pid="${pids[$index]}"
+    if [[ "$(process_state "$pid")" == alive &&
+          "$(process_lstart "$pid")" == "${start_times[$index]}" ]]; then
+      failed=1
     fi
   done
+  return "$failed"
 }
 
 tree_pids() {
@@ -212,7 +269,7 @@ recorded_identity() {
   local pid="$1"
   local stored_lstart="$2"
   local state current_lstart cwd
-  if [[ ! "$pid" =~ ^[0-9]+$ ]]; then
+  if [[ ! "$pid" =~ ^[1-9][0-9]*$ || "$pid" == 1 ]]; then
     printf 'invalid'
     return 0
   fi
@@ -228,8 +285,13 @@ recorded_identity() {
     return 0
   fi
 
+  if [[ -z "$stored_lstart" ]]; then
+    printf 'invalid'
+    return 0
+  fi
+
   current_lstart="$(process_lstart "$pid")"
-  if [[ -n "$stored_lstart" && "$current_lstart" != "$stored_lstart" ]]; then
+  if [[ "$current_lstart" != "$stored_lstart" ]]; then
     printf 'reused'
     return 0
   fi
@@ -243,23 +305,33 @@ recorded_identity() {
   printf 'ours'
 }
 
+pid_in_service_tree() {
+  local target="$1"
+  local root="$2"
+  local started="$3"
+  local pid
+  if [[ "$(recorded_identity "$root" "$started")" != ours ]] ||
+     ! cwd_is_in_worktree "$(process_cwd "$target")"; then
+    return 1
+  fi
+  _MELOFUSE_TREE_SEEN=" "
+  while IFS= read -r pid; do
+    if [[ "$pid" == "$target" ]]; then
+      return 0
+    fi
+  done < <(tree_pids "$root")
+  return 1
+}
+
 pid_in_recorded_tree() {
   local target="$1"
-  local file recorded identity pid
+  local file
   for file in "$API_PID_FILE" "$WEB_PID_FILE" "$AI_PID_FILE"; do
     [[ -f "$file" ]] || continue
     read_pid_file "$file"
-    recorded="$RECORDED_PID"
-    identity="$(recorded_identity "$recorded" "$RECORDED_LSTART")"
-    if [[ "$identity" != "ours" ]]; then
-      continue
+    if pid_in_service_tree "$target" "$RECORDED_PID" "$RECORDED_LSTART"; then
+      return 0
     fi
-    _MELOFUSE_TREE_SEEN=" "
-    while IFS= read -r pid; do
-      if [[ "$pid" == "$target" ]]; then
-        return 0
-      fi
-    done < <(tree_pids "$recorded")
   done
   return 1
 }
@@ -312,8 +384,8 @@ stop_pidfile() {
       ;;
     ours)
       echo "→ Stopping $label (pid $pid)"
-      if ! kill_tree "$pid"; then
-        echo "✗ $label (pid $pid) did not exit. See $LOG_DIR."
+      if ! kill_tree "$pid" "$RECORDED_LSTART"; then
+        echo "✗ Could not stop the full $label process tree (root pid $pid). See $LOG_DIR."
         return 1
       fi
       rm -f "$file"
@@ -341,7 +413,6 @@ report_live_vite_lock() {
   echo "✗ Web dev lock is held by live process $pid. Not removing it."
   echo "  Lock → $file"
   echo "  cwd → $(process_cwd "$pid")"
-  ps -p "$pid" -o pid=,args= 2>/dev/null || true
 }
 
 foreign_vite_lock_present() {
@@ -407,13 +478,31 @@ launch_service() {
   write_pid_file "$pid_file" "$pid"
 }
 
+owned_listener_present() {
+  local port="$1"
+  local root="$2"
+  local started="$3"
+  local listeners pid
+  listeners="$(listener_pids "$port")"
+  if [[ -z "$listeners" ]]; then
+    return 1
+  fi
+  for pid in $listeners; do
+    if ! pid_in_service_tree "$pid" "$root" "$started"; then
+      return 1
+    fi
+  done
+}
+
 wait_for_http() {
   local url="$1"
-  local label="$2"
-  local log_file="$3"
-  local pid_file="${4:-}"
+  local port="$2"
+  local label="$3"
+  local log_file="$4"
+  local pid_file="$5"
+  local phase="$6"
   local timeout="$STARTUP_TIMEOUT_SECONDS"
-  local deadline pid="" state
+  local deadline pid started status state
 
   if [[ ! "$timeout" =~ ^[0-9]+$ ]]; then
     echo "✗ STARTUP_TIMEOUT_SECONDS must be a whole number of seconds"
@@ -421,25 +510,37 @@ wait_for_http() {
   fi
 
   deadline=$((SECONDS + timeout))
-  if [[ -n "$pid_file" && -f "$pid_file" ]]; then
-    pid="$(sed -n '1p' "$pid_file" | tr -d '[:space:]')"
-  fi
+  read_pid_file "$pid_file"
+  pid="$RECORDED_PID"
+  started="$RECORDED_LSTART"
 
   while true; do
-    if curl -sf --max-time 2 "$url" >/dev/null 2>&1; then
-      echo "✓ $label is up ($url)"
+    state="$(recorded_identity "$pid" "$started")"
+    if [[ "$state" != ours ]]; then
+      if [[ "$state" == stale ]]; then
+        echo "✗ $label exited before it became ready ($url)"
+      else
+        echo "✗ Could not verify ownership of $label (pid $pid)"
+      fi
+      echo "  Logs → $log_file"
+      return 1
+    fi
+
+    if owned_listener_present "$port" "$pid" "$started" &&
+       status="$(curl -s --noproxy '*' --max-time 2 -o /dev/null -w '%{http_code}' "$url")" &&
+       [[ "$status" == 2[0-9][0-9] ]] &&
+       owned_listener_present "$port" "$pid" "$started"; then
+      if [[ "$phase" == startup ]]; then
+        echo "✓ $label is up ($url)"
+      fi
       return 0
     fi
 
-    if [[ "$pid" =~ ^[0-9]+$ ]]; then
-      state="$(process_state "$pid")"
-      if [[ "$state" != alive ]]; then
-        echo "✗ $label exited before it became ready ($url)"
-        echo "  Logs → $log_file"
-        return 1
-      fi
+    if [[ "$phase" == final ]]; then
+      echo "✗ $label failed the final health check ($url)"
+      echo "  Logs → $log_file"
+      return 1
     fi
-
     if ((SECONDS >= deadline)); then
       break
     fi
@@ -449,6 +550,16 @@ wait_for_http() {
   echo "✗ Timed out waiting for $label ($url) after ${timeout}s"
   echo "  Logs → $log_file"
   return 1
+}
+
+check_app_http() {
+  local ai_started="$1"
+  local phase="$2"
+  wait_for_http "http://127.0.0.1:$API_PORT/api/health" "$API_PORT" "API" "$LOG_DIR/api.log" "$API_PID_FILE" "$phase" || return 1
+  wait_for_http "http://127.0.0.1:$WEB_PORT" "$WEB_PORT" "Web" "$LOG_DIR/web.log" "$WEB_PID_FILE" "$phase" || return 1
+  if [[ "$ai_started" == true ]]; then
+    wait_for_http "http://127.0.0.1:$AI_PORT/health" "$AI_PORT" "AI service" "$LOG_DIR/ai.log" "$AI_PID_FILE" "$phase"
+  fi
 }
 
 can_start_ai_service() {
@@ -481,7 +592,7 @@ wait_for_postgres() {
 
 wait_for_redis() {
   local timeout="$REDIS_TIMEOUT_SECONDS"
-  local deadline
+  local deadline reply
   if [[ ! "$timeout" =~ ^[0-9]+$ ]]; then
     echo "✗ REDIS_TIMEOUT_SECONDS must be a whole number of seconds"
     return 1
@@ -489,7 +600,7 @@ wait_for_redis() {
 
   deadline=$((SECONDS + timeout))
   while true; do
-    if compose exec -T redis redis-cli ping 2>/dev/null | grep -q PONG; then
+    if reply="$(compose exec -T redis redis-cli ping 2>/dev/null)" && [[ "$reply" == PONG ]]; then
       echo "✓ Redis is ready"
       return 0
     fi
@@ -558,7 +669,7 @@ assert_infra_port_reusable() {
 ensure_infra_up() {
   assert_shared_infra_available
   echo "→ Docker infra (Compose project $MELOFUSE_COMPOSE_PROJECT)"
-  if ! compose up -d; then
+  if ! compose up -d --no-recreate; then
     echo "✗ docker compose up failed for project $MELOFUSE_COMPOSE_PROJECT"
     return 1
   fi
@@ -651,6 +762,7 @@ bring_up() {
     npm run prisma:deploy -w @melofuse/api
   fi
 
+  ROLLBACK_STARTUP=true
   launch_service "API" "dev:api" "$API_PID_FILE" "$LOG_DIR/api.log"
   launch_service "Web" "dev:web" "$WEB_PID_FILE" "$LOG_DIR/web.log"
   if [[ "$ai_started" == true ]]; then
@@ -659,12 +771,10 @@ bring_up() {
     echo "→ AI service skipped (optional: install uv and create apps/ai/.env)"
   fi
 
-  wait_for_http "http://127.0.0.1:$API_PORT/api/health" "API" "$LOG_DIR/api.log" "$API_PID_FILE"
-  wait_for_http "http://127.0.0.1:$WEB_PORT" "Web" "$LOG_DIR/web.log" "$WEB_PID_FILE"
-  if [[ "$ai_started" == true ]]; then
-    wait_for_http "http://127.0.0.1:$AI_PORT/health" "AI service" "$LOG_DIR/ai.log" "$AI_PID_FILE"
-  fi
+  check_app_http "$ai_started" startup
+  check_app_http "$ai_started" final
 
+  ROLLBACK_STARTUP=false
   print_running "$ai_started"
 }
 
