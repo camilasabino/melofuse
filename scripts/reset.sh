@@ -23,6 +23,10 @@ for arg in "$@"; do
       echo "  Without --yes, a TTY is required; non-interactive shells abort without deleting anything."
       exit 0
       ;;
+    *)
+      echo "✗ Unknown reset option: $arg. See ./scripts/reset.sh --help."
+      exit 1
+      ;;
   esac
 done
 
@@ -48,10 +52,15 @@ if [[ "$ASSUME_YES" != true ]]; then
   esac
 fi
 
+lock_lifecycle
+
 echo "==> Resetting Melofuse"
 preflight_startup
 
-"$SCRIPT_DIR/stop.sh" --infra
+if ! stop_recorded_processes; then
+  echo "✗ Could not stop this worktree's recorded processes. Reset aborted."
+  exit 1
+fi
 
 echo "→ Removing Docker volumes for Compose project $MELOFUSE_COMPOSE_PROJECT"
 compose down -v

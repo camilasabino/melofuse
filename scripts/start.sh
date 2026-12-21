@@ -27,8 +27,14 @@ for arg in "$@"; do
       echo "  Does not stop processes from another worktree. Exits non-zero if startup fails."
       exit 0
       ;;
+    *)
+      echo "✗ Unknown start option: $arg. See ./scripts/start.sh --help."
+      exit 1
+      ;;
   esac
 done
+
+lock_lifecycle
 
 echo "==> Starting Melofuse"
 preflight_startup
