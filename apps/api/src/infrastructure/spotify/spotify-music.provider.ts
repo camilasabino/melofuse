@@ -1,5 +1,9 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import {
+  parseSpotifyCatalogPacing,
+  SPOTIFY_CATALOG_PACING,
+} from '@/config/spotify-pacing.config';
 import type {
   CatalogProviderFactoryPort,
   CatalogProviderPort,
@@ -39,7 +43,11 @@ export class SpotifyMusicProvider
     config: ConfigService,
     @Optional() private readonly cache?: RedisCacheService,
   ) {
-    this.api = new SpotifyApiClient(tokenService);
+    this.api = new SpotifyApiClient(tokenService, {
+      pacing: parseSpotifyCatalogPacing(
+        config.get<string>(SPOTIFY_CATALOG_PACING),
+      ),
+    });
     this.configuredMarket = parseConfiguredMarket(
       config.get<string>('SPOTIFY_CATALOG_MARKET'),
     );

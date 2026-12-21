@@ -12,6 +12,7 @@ import type {
   SpotifyFailureDetails,
   SpotifyWaitSource,
 } from '@melofuse/contracts';
+import type { SpotifyPacingMode } from '@/config/spotify-pacing.config';
 import {
   recordProviderError,
   recordProviderRequest,
@@ -68,6 +69,7 @@ export type SpotifyApiClientOptions = {
   adapter?: AxiosAdapter;
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
   random?: () => number;
+  pacing?: SpotifyPacingMode;
 };
 
 export class SpotifyApiClient {
@@ -86,7 +88,7 @@ export class SpotifyApiClient {
       ...(options?.adapter ? { adapter: options.adapter } : {}),
     });
     attachOutboundHttpLogging(this.api);
-    attachSpotifyRateLimit(this.api, this.logger);
+    attachSpotifyRateLimit(this.api, this.logger, options?.pacing);
     this.sleep = options?.sleep ?? abortableSleep;
     this.random = options?.random ?? Math.random;
   }

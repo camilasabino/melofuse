@@ -8,6 +8,10 @@ import {
   parseGuestSpotifyAccessEnabled,
 } from './spotify-access.config';
 import {
+  parseSpotifyCatalogPacing,
+  SPOTIFY_CATALOG_PACING,
+} from './spotify-pacing.config';
+import {
   parseTokenEncryptionKey,
   TOKEN_ENCRYPTION_KEY,
   TOKEN_ENCRYPTION_PREVIOUS_KEY,
@@ -75,6 +79,12 @@ export function validateEnvironment(env: Environment): Environment {
 
   try {
     parseGuestSpotifyAccessEnabled(read(env, GUEST_SPOTIFY_ACCESS_ENABLED));
+  } catch (error) {
+    problems.push(error instanceof Error ? error.message : String(error));
+  }
+
+  try {
+    parseSpotifyCatalogPacing(read(env, SPOTIFY_CATALOG_PACING));
   } catch (error) {
     problems.push(error instanceof Error ? error.message : String(error));
   }

@@ -10,12 +10,17 @@ import {
   throwIfGenerationCancelled,
   unlessCancelled,
 } from '@/application/services/generation-cancellation';
+import {
+  parseSpotifyCatalogPacing,
+  SPOTIFY_CATALOG_PACING,
+  type SpotifyPacingMode,
+} from '@/config/spotify-pacing.config';
 
 type RateLimitedConfig = InternalAxiosRequestConfig & {
   __releaseRateGate?: () => void;
 };
 
-/** Minimum gap between successful Spotify calls (Dev Mode budget). */
+/** Minimum gap between Spotify catalog calls (Dev Mode budget). */
 const MIN_GAP_MS = 400;
 const MAX_PLAUSIBLE_RETRY_AFTER_SECONDS = 48 * 3600;
 const DEFAULT_RETRY_AFTER_SECONDS = 20;
@@ -31,11 +36,20 @@ export type SpotifyWait = {
   source: SpotifyWaitSource | null;
 };
 
+export type SpotifyPacingClock = {
+  now: () => number;
+  sleep: (ms: number) => Promise<void>;
+};
+
 const localWaits = new WeakMap<AxiosError, SpotifyWait>();
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
+/** Relative catalog spacing. Retry-After HTTP-dates stay on wall-clock time. */
+const systemPacingClock: SpotifyPacingClock = {
+  now: () => performance.now(),
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+};
+
+let pacingClock: SpotifyPacingClock = systemPacingClock;
 
 export function readSpotifyRetryAfterSeconds(
   error: AxiosError,
@@ -160,6 +174,25 @@ export function __resetSpotifyRateLimitForTests(): void {
   quotaBlockedUntil = 0;
   lastQuotaReason = undefined;
   quotaWaitSource = 'melofuse';
+  pacingClock = systemPacingClock;
+}
+
+/** For tests only. */
+export function __setSpotifyPacingClockForTests(
+  clock: SpotifyPacingClock,
+): void {
+  pacingClock = clock;
+}
+
+async function waitUntilPacingDeadline(deadline: number): Promise<void> {
+  for (;;) {
+    throwIfGenerationCancelled();
+    const remaining = deadline - pacingClock.now();
+    if (remaining <= 0) {
+      return;
+    }
+    await unlessCancelled(pacingClock.sleep(remaining));
+  }
 }
 
 export function armSpotifyQuotaCooldown(
@@ -177,12 +210,27 @@ export function armSpotifyQuotaCooldown(
   );
 }
 
+export function resolveSpotifyCatalogPacing(
+  raw: string | undefined = process.env[SPOTIFY_CATALOG_PACING],
+): SpotifyPacingMode {
+  return parseSpotifyCatalogPacing(raw);
+}
+
 export function attachSpotifyRateLimit(
   api: AxiosInstance,
   logger?: Logger,
+  pacing: SpotifyPacingMode = resolveSpotifyCatalogPacing(),
 ): void {
   let mutex: Promise<void> = Promise.resolve();
-  let nextSlot = 0;
+  let lastStartedAt: number | undefined;
+  let lastRespondedAt: number | undefined;
+
+  function pacingDeadline(): number {
+    if (pacing === 'start-to-start') {
+      return lastStartedAt === undefined ? 0 : lastStartedAt + MIN_GAP_MS;
+    }
+    return lastRespondedAt === undefined ? 0 : lastRespondedAt + MIN_GAP_MS;
+  }
 
   api.interceptors.request.use(async (config) => {
     const cfg = config as RateLimitedConfig;
@@ -207,22 +255,25 @@ export function attachSpotifyRateLimit(
         throw blockedRejection(cfg, logger);
       }
 
-      const wait = Math.max(0, nextSlot - Date.now());
-      if (wait > 0) {
-        await unlessCancelled(sleep(wait));
-      }
+      await waitUntilPacingDeadline(pacingDeadline());
+      throwIfGenerationCancelled();
     } catch (error) {
       release();
       throw error;
     }
 
     cfg.__releaseRateGate = release;
+    if (pacing === 'start-to-start') {
+      lastStartedAt = pacingClock.now();
+    }
     return cfg;
   });
 
   api.interceptors.response.use(
     (response) => {
-      nextSlot = Date.now() + MIN_GAP_MS;
+      if (pacing === 'response-to-start') {
+        lastRespondedAt = pacingClock.now();
+      }
       const cfg = response.config as RateLimitedConfig;
       cfg.__releaseRateGate?.();
       cfg.__releaseRateGate = undefined;
@@ -243,8 +294,8 @@ export function attachSpotifyRateLimit(
 
       if (status === 429) {
         armSpotifyQuotaCooldown(error, logger);
-      } else {
-        nextSlot = Date.now() + MIN_GAP_MS;
+      } else if (pacing === 'response-to-start') {
+        lastRespondedAt = pacingClock.now();
       }
 
       cfg.__releaseRateGate?.();
