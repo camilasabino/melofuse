@@ -9,7 +9,7 @@ import {
 import { AdvancedOptions } from '@/components/playlist/generation-advanced'
 import { useAdvancedSummary } from '@/components/playlist/use-advanced-summary'
 import { ResultFilterFields } from '@/components/playlist/result-filter-fields'
-import { messages } from '@/i18n/messages'
+import { messages } from '@/i18n/all-messages'
 import { useLocaleStore } from '@/i18n/use-locale'
 import { renderWithProviders } from '@/test/app-harness'
 

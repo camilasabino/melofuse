@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { messages, type Locale } from './messages'
+import { messages } from './all-messages'
+import type { Locale } from './messages'
 
 const VARIABLE_PATTERN = /\{([^}]+)\}/g
 

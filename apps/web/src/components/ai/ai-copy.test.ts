@@ -1,5 +1,6 @@
 import { AI_CLARIFICATION_REASONS, type AiClarification } from '@melofuse/contracts'
-import { LOCALES, messages, type Locale, type MessageKey } from '@/i18n/messages'
+import { messages } from '@/i18n/all-messages'
+import { LOCALES, type Locale, type MessageKey } from '@/i18n/messages'
 import { ApiError } from '@/lib/api-error'
 import {
   aiErrorMessage,
