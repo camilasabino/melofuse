@@ -56,6 +56,7 @@ export default defineRailway(() => {
       SPOTIFY_SCOPES:
         'playlist-read-private playlist-modify-public playlist-modify-private ugc-image-upload user-read-playback-state user-modify-playback-state',
       SPOTIFY_CATALOG_MARKET: 'AR',
+      SPOTIFY_CATALOG_PACING: preserve(),
       TRUST_PROXY: '1',
       CLIENT_IP_SOURCE: 'railway-x-forwarded-for',
       GUEST_TRANSFER_ENABLED: 'false',

@@ -97,6 +97,10 @@ describe('production infrastructure containment', () => {
     expect(env.LASTFM_ENABLED).toEqual({ type: 'preserve' });
   });
 
+  it('does not override Spotify catalog pacing set in Railway', () => {
+    expect(env.SPOTIFY_CATALOG_PACING).toEqual({ type: 'preserve' });
+  });
+
   it('cannot re-enable the Soundiiz transfer', () => {
     expect(literal(env.GUEST_TRANSFER_ENABLED)).toBe('false');
   });
