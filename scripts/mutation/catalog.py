@@ -473,8 +473,7 @@ w("W15", "duplicates", "A transfer link is attached only to the selection it was
 w("W16", "duplicates", "An expired guest transfer link is not restored", "lib/guest-result-storage.ts",
   "  return Number.isFinite(expiresAt) && expiresAt > now", "  return Number.isFinite(expiresAt)", ["guest-result"])
 w("W17", "authz", "Leaving Spotify mode drops the previous user's preview", "hooks/use-spotify-preview-lifecycle.ts",
-  "      clearStoredSpotifyPreview()\n      if (runs.run?.spec.mode === 'spotify') {\n        runs.discard()\n      }",
-  "      clearStoredSpotifyPreview()", WEB_PUBLISH + ["app-entry", "restricted-access"])
+  "  if (runs.run?.spec.mode === 'spotify') {\n    runs.discard()\n  }\n", "", WEB_PUBLISH + ["app-entry", "restricted-access"])
 w("W18", "authz", "Logout discards the current run", "components/layout/app-shell.tsx",
   "    useGenerationStore.getState().cancelActive()\n    usePlaylistRunStore.getState().discard()\n",
   "    useGenerationStore.getState().cancelActive()\n",
