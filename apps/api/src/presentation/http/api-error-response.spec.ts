@@ -1,3 +1,4 @@
+import { GenerationDeadlineExceededError } from '@/domain/errors/generation-deadline-exceeded.error';
 import { PreviewError } from '@/domain/errors/preview.error';
 import { AiGenerationError } from '@/domain/errors/ai-generation.error';
 import { AiSessionError } from '@/domain/errors/ai-session.error';
@@ -245,6 +246,16 @@ describe('toApiErrorResponse', () => {
     expect(toApiErrorResponse(error)).toEqual({
       statusCode,
       code: error.code,
+      message: error.message,
+    });
+  });
+
+  it('maps an exceeded generation deadline to 504 with its own code and no wait', () => {
+    const error = new GenerationDeadlineExceededError();
+
+    expect(toApiErrorResponse(error)).toEqual({
+      statusCode: 504,
+      code: 'GENERATION_DEADLINE_EXCEEDED',
       message: error.message,
     });
   });

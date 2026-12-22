@@ -3,6 +3,7 @@ import { Logger } from '@nestjs/common';
 import { __resetSpotifyRateLimitForTests } from '@/infrastructure/spotify/spotify-rate-limit';
 import type { SimulatedSpotifyReply } from '@/infrastructure/spotify/spotify-catalog.fake.testing';
 import { runCancellable } from '@/application/services/generation-cancellation';
+import { GENERATION_DEADLINE_MS } from '@/application/services/generation-deadline.policy';
 import {
   GeneratePlaylistUseCase,
   type PlaylistGenerationRequest,
@@ -1066,6 +1067,39 @@ describe('negotiated Spotify Artist Mix previews after a catalog interruption', 
     ).resolves.toMatchObject({
       status: 'rejected',
     });
+    expect(world.spotify.calls).toHaveLength(5);
+    expect(stage).not.toHaveBeenCalled();
+    expect(() => new SpotifyQuotaService().assertAvailable()).toThrow();
+  });
+
+  it('never turns a deadline that latched with the late Spotify rate limit into an interrupted preview', async () => {
+    const { world, run, repository } = setup();
+    const stage = jest.spyOn(repository, 'stage');
+    jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
+    let sent = 0;
+    world.spotify.on(
+      () => {
+        if (sent++ !== 4) {
+          return false;
+        }
+        jest.advanceTimersByTime(GENERATION_DEADLINE_MS);
+        return true;
+      },
+      QUOTA_EXCEEDED,
+      1,
+    );
+
+    try {
+      await expect(settle(run())).resolves.toMatchObject({
+        status: 'rejected',
+        reason: expect.objectContaining({
+          code: 'GENERATION_DEADLINE_EXCEEDED',
+        }) as unknown,
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+
     expect(world.spotify.calls).toHaveLength(5);
     expect(stage).not.toHaveBeenCalled();
     expect(() => new SpotifyQuotaService().assertAvailable()).toThrow();

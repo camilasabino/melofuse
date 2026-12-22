@@ -1214,6 +1214,12 @@ share URLs, full tracklists, or secrets.
     call shows a difference even if it contributed.
   - A track or artist served from cache is credited to no call, and cached
     answers are not resolution outcomes.
+- A generation runs for at most 270 seconds (`GENERATION_DEADLINE_MS`). Past
+  that it starts no provider work, lets requests already sent settle (a `429`
+  still arms its cooldown) and fails with `GENERATION_DEADLINE_EXCEEDED` (`504`),
+  never with a partial result; `generation.metrics` reports `outcome: failure`.
+  Every stop logs one `generation.stop` line with `reason` and `stopToReleaseMs`.
+
   - An artist search is credited when a delivered track credits that artist,
     even if the track came from another source.
   - The line does not say why a resolved track was left out (duplicate, filter,

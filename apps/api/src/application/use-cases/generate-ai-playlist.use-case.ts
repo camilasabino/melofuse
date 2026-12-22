@@ -55,6 +55,7 @@ import {
 } from '@/application/services/generation-metrics';
 import {
   isGenerationCancelled,
+  withinGenerationDeadline,
   runCancellable,
 } from '@/application/services/generation-cancellation';
 import { AiAttemptRegistry } from '@/application/services/ai-attempt-registry';
@@ -159,7 +160,9 @@ export class GenerateAiPlaylistUseCase {
 
     try {
       const result = await measureGeneration('ai_generation', () =>
-        this.generate(intent, lease, command.onProgress),
+        withinGenerationDeadline(() =>
+          this.generate(intent, lease, command.onProgress),
+        ),
       );
       const completed = withGenerationCompleted(started, result, new Date());
       requireAuthority(lease);

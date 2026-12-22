@@ -657,6 +657,8 @@ export const en = {
     'Soundiiz isn’t responding right now. Try again later.',
   'errors.catalogUnavailable':
     'The music catalog is temporarily unavailable. Try again in a few minutes.',
+  'errors.generationDeadlineExceeded':
+    'Building this playlist took too long, so it was stopped. Try again in a moment.',
   'errors.spotifyReauthRequired':
     'Your Spotify connection is no longer valid. Connect Spotify again to continue.',
   'errors.spotifyUnavailable':

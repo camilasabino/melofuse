@@ -10,7 +10,7 @@ import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import type { SpotifyQuotaStopError } from '@/domain/errors/spotify-quota-stop.error';
 import { isDurationWithinTolerance } from '@/domain/ai/ai-target-duration';
 import { totalDurationMs } from '@/domain/ai/ai-track-selection';
-import { throwIfGenerationCancelled } from '@/application/services/generation-cancellation';
+import { throwIfGenerationStopped } from '@/application/services/generation-cancellation';
 import { GeneratedPlaylist } from '@/domain/playlist/generated-playlist';
 import type { TrackAcceptance } from '@/domain/services/accepted-track-pool';
 import {
@@ -100,7 +100,7 @@ export class GeneratePlaylistUseCase {
     }
 
     if (stop.error && stop.observedAt) {
-      throwIfGenerationCancelled();
+      throwIfGenerationStopped();
       options?.onInterruption?.(
         finalizedInterruption(playlist, stop.error, stop.observedAt),
       );

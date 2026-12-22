@@ -40,6 +40,11 @@ import {
 import { AiIntentResolver } from '@/application/services/ai-intent-resolver.service';
 import { AiRefinementCandidateBuilder } from '@/application/services/ai-refinement-candidate.service';
 import { AiAttemptRegistry } from '@/application/services/ai-attempt-registry';
+import {
+  holdUntilSettled,
+  unlessStopped,
+} from '@/application/services/generation-cancellation';
+import { GENERATION_DEADLINE_MS } from '@/application/services/generation-deadline.policy';
 import type {
   GeneratePlaylistUseCase,
   PlaylistGenerationRequest,
@@ -1401,6 +1406,99 @@ describe('ProposeAiRefinementUseCase', () => {
 
       expect(world.planner.planRefinement).not.toHaveBeenCalled();
       expect(world.store.get(TOKEN)?.refinementAttempts).toBe(0);
+    });
+  });
+
+  describe('generation deadline', () => {
+    const ATTEMPT = '0b7b6f0e-7b0a-4e0a-9f2e-0000000000d2';
+    const command = {
+      token: TOKEN,
+      userId: null,
+      refinement: 'less mainstream',
+      attemptId: ATTEMPT,
+    };
+
+    function stallOnProvider(
+      world: ReturnType<typeof createWorld>,
+      sentRequest?: Promise<unknown>,
+    ) {
+      world.generator.execute.mockImplementation(async () => {
+        if (sentRequest) {
+          void holdUntilSettled(sentRequest);
+        }
+        return unlessStopped(new Promise<GeneratedPlaylist>(() => undefined));
+      });
+    }
+
+    function deferred() {
+      let resolve!: () => void;
+      const promise = new Promise<void>((done) => {
+        resolve = done;
+      });
+      return { promise, resolve };
+    }
+
+    it('fails with the typed deadline error and leaves the applied playlist untouched', async () => {
+      const world = createWorld();
+      const before = world.store.get(TOKEN);
+      stallOnProvider(world);
+      const outcome = world.useCase
+        .execute(command)
+        .catch((error: unknown) => error);
+
+      await jest.advanceTimersByTimeAsync(GENERATION_DEADLINE_MS);
+
+      await expect(outcome).resolves.toMatchObject({
+        code: 'GENERATION_DEADLINE_EXCEEDED',
+      });
+      expect(world.store.get(TOKEN)).toMatchObject({
+        pendingRefinement: null,
+        execution: before?.execution,
+        destination: before?.destination,
+        aiSafe: before?.aiSafe,
+      });
+      expect(world.sessions.releaseRefinementLock).toHaveBeenCalledWith(
+        TOKEN,
+        'lock-1',
+      );
+    });
+
+    it('consumes the reserved attempt exactly as an interpretation failure does', async () => {
+      const world = createWorld();
+      stallOnProvider(world);
+      const outcome = world.useCase
+        .execute(command)
+        .catch((error: unknown) => error);
+      await jest.advanceTimersByTimeAsync(GENERATION_DEADLINE_MS);
+      await outcome;
+
+      const timedOut = createWorld();
+      timedOut.planner.planRefinement.mockRejectedValue(
+        AiInterpretationError.timedOut(),
+      );
+      await timedOut.useCase.execute(command).catch(() => undefined);
+
+      expect(world.store.get(TOKEN)?.refinementAttempts).toBe(
+        timedOut.store.get(TOKEN)?.refinementAttempts,
+      );
+    });
+
+    it('lets an explicit cancel win while the run drains', async () => {
+      const world = createWorld();
+      const sent = deferred();
+      stallOnProvider(world, sent.promise);
+      const outcome = world.useCase
+        .execute(command)
+        .catch((error: unknown) => error);
+      await jest.advanceTimersByTimeAsync(GENERATION_DEADLINE_MS);
+
+      world.attempts.cancel(TOKEN, ATTEMPT, Date.now() + 60_000);
+      sent.resolve();
+
+      await expect(outcome).resolves.toMatchObject({
+        code: 'AI_REFINEMENT_SUPERSEDED',
+      });
+      expect(world.store.get(TOKEN)?.pendingRefinement).toBeNull();
     });
   });
 });

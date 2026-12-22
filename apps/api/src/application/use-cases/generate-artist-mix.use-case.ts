@@ -46,7 +46,7 @@ import {
   AcceptedTrackPool,
   type TrackAcceptance,
 } from '@/domain/services/accepted-track-pool';
-import { throwIfGenerationCancelled } from '@/application/services/generation-cancellation';
+import { throwIfGenerationStopped } from '@/application/services/generation-cancellation';
 import { SpotifyQuotaStopError } from '@/domain/errors/spotify-quota-stop.error';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { DiscoveryProviderError } from '@/domain/errors/discovery-provider.error';
@@ -450,7 +450,7 @@ export class GenerateArtistMixUseCase {
       if (!allowInterruption || !(error instanceof SpotifyQuotaStopError)) {
         throw error;
       }
-      throwIfGenerationCancelled();
+      throwIfGenerationStopped();
       return { collected: tracksByArtist(sources), interruption: error };
     }
 

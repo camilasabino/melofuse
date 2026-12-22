@@ -668,6 +668,8 @@ export const es: Record<MessageKey, string> = {
     'Soundiiz no responde en este momento. Intenta de nuevo más tarde.',
   'errors.catalogUnavailable':
     'El catálogo de música no está disponible temporalmente. Intenta de nuevo en unos minutos.',
+  'errors.generationDeadlineExceeded':
+    'Crear esta playlist tardó demasiado y se detuvo. Intenta de nuevo en un momento.',
   'errors.spotifyReauthRequired':
     'Tu conexión con Spotify ya no es válida. Vuelve a conectar Spotify para continuar.',
   'errors.spotifyUnavailable':

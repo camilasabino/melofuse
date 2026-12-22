@@ -159,4 +159,17 @@ describe('generationFailureView', () => {
     expect(view.message).toBe(messages.en['ai.generationError.spotifyUnavailable'])
     expect(view.message).not.toMatch(/couldn’t find songs|no songs/i)
   })
+
+  it.each(LOCALES)('explains a persisted generation deadline in %s and offers a retry', (locale) => {
+    const view = generationFailureView(
+      { code: 'GENERATION_DEADLINE_EXCEEDED', category: 'failed', retryAfterSeconds: null, seedNotFound: null },
+      null,
+      translator(locale),
+    )
+
+    expect(view.message).toBe(messages[locale]['errors.generationDeadlineExceeded'])
+    expect(view.message).not.toBe(messages[locale]['ai.generationError.failed'])
+    expect(view.recovery).toBe('retry')
+    expect(view.explainsSpotifyLimit).toBeUndefined()
+  })
 })

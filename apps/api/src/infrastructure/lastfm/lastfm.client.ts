@@ -13,8 +13,8 @@ import {
   recordProviderRetry,
 } from '@/application/services/generation-metrics';
 import {
-  isGenerationCancelled,
-  throwIfGenerationCancelled,
+  isGenerationStopped,
+  throwIfGenerationStopped,
   holdUntilSettled,
 } from '@/application/services/generation-cancellation';
 import { currentRequestId } from '@/application/services/request-correlation';
@@ -648,7 +648,7 @@ export class LastFmClient
       const retrying =
         failure.retryable &&
         attempt < LASTFM_MAX_ATTEMPTS &&
-        !isGenerationCancelled();
+        !isGenerationStopped();
       if (retrying) {
         recordProviderRetry('lastfm');
       }
@@ -657,7 +657,7 @@ export class LastFmClient
         retrying ? 'lastfm_request_retry' : 'lastfm_request_failed',
       );
       if (!retrying) {
-        throwIfGenerationCancelled();
+        throwIfGenerationStopped();
         throw failure;
       }
       await this.budget.pause(

@@ -270,6 +270,7 @@ const STATIC_ERROR_MESSAGES: Record<string, MessageKey> = {
   PLAYBACK_INVALID: 'preview.invalidPlayback',
   PLAYBACK_FAILED: 'preview.playError',
   CATALOG_UNAVAILABLE: 'errors.catalogUnavailable',
+  GENERATION_DEADLINE_EXCEEDED: 'errors.generationDeadlineExceeded',
   SPOTIFY_REAUTH_REQUIRED: 'errors.spotifyReauthRequired',
   [SPOTIFY_ACCESS_RESTRICTED]: 'restricted.title',
   [TERMS_ACCEPTANCE_REQUIRED]: 'terms.errorRequired',

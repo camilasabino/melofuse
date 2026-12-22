@@ -21,6 +21,7 @@ import {
 } from '@/presentation/http/ndjson-generation';
 import { cancelOnClientDisconnect } from '@/presentation/http/client-disconnect';
 import { RateLimit } from '@/presentation/request-limits/rate-limit.guard';
+import { withinGenerationDeadline } from '@/application/services/generation-cancellation';
 import { LimitGenerationConcurrency } from '@/presentation/request-limits/generation-concurrency.interceptor';
 import { GuestTransferGate } from '@/presentation/guards/guest-transfer.gate';
 
@@ -81,9 +82,8 @@ export class GenerationController {
     request: PlaylistGenerationRequest,
     onProgress?: ProgressReporter,
   ): Promise<GeneratedPlaylistDto> {
-    const generated = await this.generator.execute(
-      request,
-      onProgress ? { onProgress } : undefined,
+    const generated = await withinGenerationDeadline(() =>
+      this.generator.execute(request, onProgress ? { onProgress } : undefined),
     );
     const transfer = this.transferGate.enabled
       ? this.transferTokens.issue(generated)

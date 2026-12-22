@@ -46,7 +46,7 @@ import {
 } from "@/stores/generation-store";
 
 const STATUS_CHECK_INTERVAL_MS = 3_000;
-const MAX_STATUS_CHECKS = 60;
+const MAX_STATUS_CHECKS = 120;
 
 export type AiGeneratedExecution = Extract<
   NonNullable<AiSessionState["execution"]>,
