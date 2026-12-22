@@ -1,1 +1,1 @@
-export const STATS_TOP_LIMIT = 10;
+export const STATS_PAGE_SIZE = 10;

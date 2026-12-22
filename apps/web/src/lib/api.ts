@@ -50,6 +50,8 @@ import {
   type StartPlaybackRequest,
   type TrackDto,
   type UserDto,
+  type UsageRankingKind,
+  type UsageRankingPage,
   type UserUsageStats,
 } from "@melofuse/contracts";
 
@@ -531,7 +533,17 @@ export const api = {
 
   getUsageStats: () => request<UserUsageStats>("/api/stats"),
 
-  getStatsArtistImages: () => request<ArtistImages>("/api/stats/artist-images"),
+  getUsageRanking: (kind: UsageRankingKind, offset: number) =>
+    request<UsageRankingPage>(
+      `/api/stats/rankings?${new URLSearchParams({ kind, offset: String(offset) })}`,
+    ),
+
+  getStatsArtistImages: (offset = 0) =>
+    request<ArtistImages>(
+      offset > 0
+        ? `/api/stats/artist-images?offset=${offset}`
+        : "/api/stats/artist-images",
+    ),
 
   resetUsageStats: () =>
     request<{ ok: true }>("/api/stats", {

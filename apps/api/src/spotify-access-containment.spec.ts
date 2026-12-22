@@ -78,6 +78,7 @@ const ALLOWLISTED_ROUTES = [
   'POST /api/playlists/:id/publication/remove',
   'DELETE /api/playlists/:id',
   'GET /api/stats',
+  'GET /api/stats/rankings',
   'GET /api/stats/artist-images',
   'GET /api/player/devices',
   'POST /api/player/play',

@@ -12,6 +12,7 @@ import { DeleteAccountUseCase } from '@/application/use-cases/delete-account.use
 import { ResetUserStatsUseCase } from '@/application/use-cases/reset-user-stats.use-case';
 import { GetUserStatsUseCase } from '@/application/use-cases/get-user-stats.use-case';
 import { GetStatsArtistImagesUseCase } from '@/application/use-cases/get-stats-artist-images.use-case';
+import { GetUsageRankingUseCase } from '@/application/use-cases/get-usage-ranking.use-case';
 import { SpotifyAccessPolicy } from '@/domain/access/spotify-access.policy';
 import { USER_DATA_CACHE } from '@/domain/repositories/user-data-cache.port';
 import {
@@ -167,6 +168,7 @@ async function createApp(
         provide: ResetUserStatsUseCase,
         useValue: { execute: jest.fn(() => Promise.resolve()) },
       },
+      { provide: GetUsageRankingUseCase, useValue: { execute: jest.fn() } },
       {
         provide: GetStatsArtistImagesUseCase,
         useValue: { execute: jest.fn() },

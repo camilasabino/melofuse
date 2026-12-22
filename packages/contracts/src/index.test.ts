@@ -1584,3 +1584,30 @@ describe("explicit classification contract", () => {
     ).toBe(false);
   });
 });
+
+describe("usage ranking pages", () => {
+  it("reads the offset from the query string, starting at zero", () => {
+    expect(
+      contracts.UsageRankingQuerySchema.parse({ kind: "artist" }),
+    ).toEqual({ kind: "artist", offset: 0 });
+    expect(
+      contracts.UsageRankingQuerySchema.parse({ kind: "genre", offset: "20" }),
+    ).toEqual({ kind: "genre", offset: 20 });
+    expect(
+      contracts.StatsArtistImagesQuerySchema.parse({ offset: "10" }),
+    ).toEqual({ offset: 10 });
+  });
+
+  it.each([
+    {},
+    { kind: "album" },
+    { kind: "artist", offset: "-1" },
+    { kind: "artist", offset: "1.5" },
+    { kind: "artist", offset: "ten" },
+    { kind: "artist", offset: ["0", "10"] },
+  ])("rejects the query %j", (query) => {
+    expect(contracts.UsageRankingQuerySchema.safeParse(query).success).toBe(
+      false,
+    );
+  });
+});

@@ -10,12 +10,16 @@ const artist = (id: string) => ({
   externalUrl: `https://open.spotify.com/artist/${id}`,
 });
 
-function useCaseFor(ids: string[], getArtistsByIds: jest.Mock) {
-  const getStats = jest.fn().mockResolvedValue({
-    topArtists: ids.map((seedKey) => ({ seedKey })),
-  });
+function useCaseFor(
+  ids: string[],
+  getArtistsByIds: jest.Mock,
+  listRanking = jest.fn().mockResolvedValue({
+    items: ids.map((seedKey) => ({ seedKey })),
+    total: ids.length,
+  }),
+) {
   return new GetStatsArtistImagesUseCase(
-    { getStats } as unknown as UsageStatsRepositoryPort,
+    { listRanking } as unknown as UsageStatsRepositoryPort,
     {
       forMarket: () => ({ getArtistsByIds }),
     } as unknown as CatalogProviderFactoryPort,
@@ -31,7 +35,7 @@ describe('GetStatsArtistImagesUseCase', () => {
     const lookup = jest.fn(([id]: string[]) => Promise.resolve([artist(id)]));
 
     await expect(
-      useCaseFor(['a', 'b'], lookup).execute('user-1'),
+      useCaseFor(['a', 'b'], lookup).execute('user-1', 0),
     ).resolves.toEqual({
       images: {
         a: 'https://i.scdn.co/image/a',
@@ -44,6 +48,22 @@ describe('GetStatsArtistImagesUseCase', () => {
     });
   });
 
+  it('asks Spotify only for the artists of the requested page', async () => {
+    const lookup = jest.fn(([id]: string[]) => Promise.resolve([artist(id)]));
+    const listRanking = jest.fn().mockResolvedValue({
+      items: [{ seedKey: 'k' }, { seedKey: 'l' }],
+      total: 12,
+    });
+
+    await useCaseFor([], lookup, listRanking).execute('user-1', 10);
+
+    expect(listRanking).toHaveBeenCalledWith('user-1', 'artist', {
+      offset: 10,
+      limit: 10,
+    });
+    expect(lookup.mock.calls).toEqual([[['k']], [['l']]]);
+  });
+
   it('keeps the profile link of an artist without an image', async () => {
     const lookup = jest.fn(([id]: string[]) =>
       Promise.resolve([
@@ -51,7 +71,9 @@ describe('GetStatsArtistImagesUseCase', () => {
       ]),
     );
 
-    await expect(useCaseFor(['a'], lookup).execute('user-1')).resolves.toEqual({
+    await expect(
+      useCaseFor(['a'], lookup).execute('user-1', 0),
+    ).resolves.toEqual({
       images: {},
       urls: { a: 'https://open.spotify.com/artist/a' },
     });
@@ -65,7 +87,7 @@ describe('GetStatsArtistImagesUseCase', () => {
     );
 
     await expect(
-      useCaseFor(['gone', 'b'], lookup).execute('user-1'),
+      useCaseFor(['gone', 'b'], lookup).execute('user-1', 0),
     ).resolves.toEqual({
       images: { b: 'https://i.scdn.co/image/b' },
       urls: { b: 'https://open.spotify.com/artist/b' },
@@ -82,7 +104,7 @@ describe('GetStatsArtistImagesUseCase', () => {
       .mockRejectedValue(failure);
 
     await expect(
-      useCaseFor(['a', 'b', 'c'], lookup).execute('user-1'),
+      useCaseFor(['a', 'b', 'c'], lookup).execute('user-1', 0),
     ).resolves.toEqual({
       images: { a: 'https://i.scdn.co/image/a' },
       urls: { a: 'https://open.spotify.com/artist/a' },

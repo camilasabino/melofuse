@@ -4,9 +4,16 @@ import {
   UsageStatsRepositoryPort,
   type SeedUsageInput,
   type RankedSeedUsage,
+  type UsageRankingKind,
+  type UsageRankingPage,
   type UserUsageStatsSnapshot,
 } from '@/domain/repositories/usage-stats.repository.port';
 import { PrismaService } from './prisma.service';
+
+const SEED_KINDS: Record<UsageRankingKind, SeedKind> = {
+  artist: SeedKind.ARTIST,
+  genre: SeedKind.GENRE,
+};
 
 @Injectable()
 export class PrismaUsageStatsRepository implements UsageStatsRepositoryPort {
@@ -14,7 +21,7 @@ export class PrismaUsageStatsRepository implements UsageStatsRepositoryPort {
 
   async recordCreation(input: {
     userId: string;
-    kind: 'artist' | 'genre';
+    kind: UsageRankingKind;
     seeds: SeedUsageInput[];
   }): Promise<void> {
     const now = new Date();
@@ -35,7 +42,7 @@ export class PrismaUsageStatsRepository implements UsageStatsRepositoryPort {
       });
 
       for (const seed of seeds) {
-        const kind = seed.kind === 'artist' ? SeedKind.ARTIST : SeedKind.GENRE;
+        const kind = SEED_KINDS[seed.kind];
         await tx.seedUsage.upsert({
           where: {
             userId_kind_seedKey: {
@@ -68,38 +75,42 @@ export class PrismaUsageStatsRepository implements UsageStatsRepositoryPort {
   ): Promise<UserUsageStatsSnapshot> {
     const topLimit = Math.min(Math.max(options.topLimit ?? 10, 1), 40);
 
-    const [counters, uniqueArtists, uniqueGenres, topArtists, topGenres] =
-      await Promise.all([
-        this.prisma.userUsageStats.findUnique({ where: { userId } }),
-        this.prisma.seedUsage.count({
-          where: { userId, kind: SeedKind.ARTIST },
-        }),
-        this.prisma.seedUsage.count({
-          where: { userId, kind: SeedKind.GENRE },
-        }),
-        this.prisma.seedUsage.findMany({
-          where: { userId, kind: SeedKind.ARTIST },
-          orderBy: [{ useCount: 'desc' }, { name: 'asc' }],
-          take: topLimit,
-        }),
-        this.prisma.seedUsage.findMany({
-          where: { userId, kind: SeedKind.GENRE },
-          orderBy: [{ useCount: 'desc' }, { name: 'asc' }],
-          take: topLimit,
-        }),
-      ]);
+    const firstPage = { offset: 0, limit: topLimit };
 
-    const artists = topArtists.map((row) => toRanked(row));
-    const genres = topGenres.map((row) => toRanked(row));
+    const [counters, artists, genres] = await Promise.all([
+      this.prisma.userUsageStats.findUnique({ where: { userId } }),
+      this.listRanking(userId, 'artist', firstPage),
+      this.listRanking(userId, 'genre', firstPage),
+    ]);
 
     return {
       artistMixCount: counters?.artistMixCount ?? 0,
       genreMixCount: counters?.genreMixCount ?? 0,
-      uniqueArtists,
-      uniqueGenres,
-      topArtists: artists,
-      topGenres: genres,
+      uniqueArtists: artists.total,
+      uniqueGenres: genres.total,
+      topArtists: artists.items,
+      topGenres: genres.items,
     };
+  }
+
+  async listRanking(
+    userId: string,
+    kind: UsageRankingKind,
+    { offset, limit }: { offset: number; limit: number },
+  ): Promise<UsageRankingPage> {
+    const where = { userId, kind: SEED_KINDS[kind] };
+
+    const [total, rows] = await Promise.all([
+      this.prisma.seedUsage.count({ where }),
+      this.prisma.seedUsage.findMany({
+        where,
+        orderBy: [{ useCount: 'desc' }, { name: 'asc' }, { seedKey: 'asc' }],
+        skip: offset,
+        take: limit,
+      }),
+    ]);
+
+    return { items: rows.map((row) => toRanked(row)), total };
   }
 
   async resetStats(userId: string): Promise<void> {
