@@ -55,14 +55,19 @@ export const en = {
   'preferences.persistToLibrary': 'Save to Library',
   'preferences.persistToLibraryHint':
     'Keeps the recipe of each playlist you save, not its songs, as a Melofusion in your Library. Turn this off to save only to Spotify.',
-  'discover.title': 'Start with a song or artist you love',
+  'discover.title': 'Start with music you love',
   'discover.subtitle':
-    'Pick one and we’ll follow it to the music around it.',
+    'Choose your starting points and discover related music.',
   'discover.modeArtist': 'Artist',
   'discover.modeTrack': 'Song',
   'discover.stepSeed': 'Starting point',
   'discover.stepDetails': 'How many songs',
-  'discover.artist': 'Artist',
+  'discover.artists': 'Artists',
+  'discover.selectedArtists': 'Selected artists: {names}',
+  'discover.seedsHint':
+    'Discover other artists related to your picks.',
+  'discover.seedLimitReached':
+    'Up to {max} artists. Remove one to add another.',
   'discover.track': 'Song',
   'discover.addArtist': 'Choose an artist first.',
   'discover.addTrack': 'Choose a song first.',
@@ -72,7 +77,7 @@ export const en = {
   'discover.workingHint': 'Following the thread to related songs…',
   'discover.failed': 'We couldn’t create your Fuselist. Try again.',
   'discover.noTracksFound':
-    'We couldn’t find songs around this one. Try another starting point, or remove a filter.',
+    'We couldn’t find songs from your selection. Try another starting point, or remove a filter.',
   'discover.resolveFailed':
     'Couldn’t find that song on Spotify. Try another one.',
   'create.title': 'What goes into your mix?',
@@ -445,6 +450,7 @@ export const en = {
   'discover.coverHintTrack':
     'An original cover, made from the title.',
   'discover.summarySeed': 'based on {seed}',
+  'discover.summaryArtists': 'based on your {count} artists',
   'create.estimateSongsOne': '≈ 1 song',
   'create.estimateSongs': '≈ {count} songs',
   'create.artistsEmpty': 'Search or paste up to {max} artists.',

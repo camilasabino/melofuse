@@ -138,6 +138,13 @@ function requestsTo(calls: FetchCall[], pattern: RegExp) {
 const GENERATION = /^\/api\/(previews|generate)\/(mix|discover)$/
 const PROVIDER_LOOKUP = /\/api\/(artists|tracks|playlists\/recipe-artwork|recipes)/
 
+beforeAll(async () => {
+  await Promise.all([
+    import('@/pages/mix-playlist-page'),
+    import('@/pages/discover-playlist-page'),
+  ])
+})
+
 beforeEach(() => {
   sessionStorage.clear()
   setAuthState(testUser)
@@ -191,7 +198,9 @@ describe('Discover from a Mix result', () => {
     await seedChip('So What')
     await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
 
-    expect(screen.getByRole('dialog')).toHaveTextContent('Your Mix isn’t saved to Spotify yet')
+    expect(await screen.findByRole('dialog')).toHaveTextContent(
+      'Your Mix isn’t saved to Spotify yet',
+    )
     expect(requestsTo(calls, /discover$/)).toEqual([])
     await user.click(screen.getByRole('button', { name: 'Replace Fuselist' }))
 
@@ -355,7 +364,7 @@ describe('Discover from a Discover result', () => {
     expect(calls.slice(before)).toEqual([])
 
     await user.click(screen.getByRole('button', { name: 'Fuse again' }))
-    const dialog = screen.getByRole('dialog')
+    const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent('Replace your unsaved Fuselist?')
     await user.click(within(dialog).getByRole('button', { name: 'Keep Fuselist' }))
 
@@ -365,6 +374,38 @@ describe('Discover from a Discover result', () => {
 
     await discoverFrom(user, 'So What', 'Discover from Miles Davis')
     expect(screen.getByRole('slider', { name: 'Maximum number of artists' })).toHaveValue('5')
+  })
+})
+
+describe('Discover from a result made with several artists', () => {
+  it('replaces every chosen artist with the one from the result', async () => {
+    const user = userEvent.setup()
+    const { streams } = stubRoutes({
+      'GET /api/artists/search': () =>
+        jsonResponse({
+          artists: [
+            { id: 'artist-1', name: 'Sade', imageUrl: null },
+            { id: 'artist-2', name: 'Maxwell', imageUrl: null },
+          ],
+        }),
+    })
+    renderWithProviders(<App />, { route: '/create/discover' })
+    for (const name of ['Sade', 'Maxwell']) {
+      await user.type(await screen.findByRole('combobox'), 'ar')
+      await user.click((await screen.findByRole('option', { name })).firstElementChild!)
+    }
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
+    await screen.findByText('Melofusing your songs')
+    deliver(streams.at(-1)!, { ...jazzPreview(), playlist: discoverPreviewPlaylist })
+    await screen.findByRole('button', { name: /More actions for So What/ })
+
+    await discoverFrom(user, 'So What', 'Discover from Miles Davis')
+
+    const chips = await seedChip('Miles Davis')
+    await waitFor(() => expect(chips).toHaveFocus())
+    expect(chips).toHaveAccessibleName('Selected artists: Miles Davis')
+    expect(screen.queryByRole('button', { name: 'Remove Sade' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Remove Maxwell' })).toBeNull()
   })
 })
 
@@ -388,7 +429,7 @@ describe('Discover from a Guest result', () => {
     await seedChip('Miles Davis')
     expect(screen.queryByRole('dialog')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
-    expect(screen.getByRole('dialog')).toHaveTextContent(
+    expect(await screen.findByRole('dialog')).toHaveTextContent(
       'Your Mix only lives in this browser tab.',
     )
     await user.click(screen.getByRole('button', { name: 'Keep Fuselist' }))
@@ -396,7 +437,7 @@ describe('Discover from a Guest result', () => {
     expect(screen.getByRole('link', { name: 'Back to your Mix' })).toBeVisible()
     expect(requestsTo(calls, GENERATION)).toHaveLength(1)
     await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
-    await user.click(screen.getByRole('button', { name: 'Replace Fuselist' }))
+    await user.click(await screen.findByRole('button', { name: 'Replace Fuselist' }))
     expect(requestsTo(calls, GENERATION)).toHaveLength(2)
   })
 })

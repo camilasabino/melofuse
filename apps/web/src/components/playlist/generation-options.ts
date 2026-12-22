@@ -7,11 +7,12 @@ import {
   TrendingUp,
   type LucideIcon,
 } from 'lucide-react'
-import type {
-  PlaylistGeneration,
-  PopularityMode,
-  SelectionFilters,
-  TrackOrderMode,
+import {
+  discoverArtistSeeds,
+  type PlaylistGeneration,
+  type PopularityMode,
+  type SelectionFilters,
+  type TrackOrderMode,
 } from '@melofuse/contracts'
 import { REGION_LABEL_KEYS, type GenreLabelSource } from '@/components/genres/genre-labels'
 import { releaseRangeLabel } from '@/components/playlist/release-decades'
@@ -132,6 +133,9 @@ export function generationSeedNames(
   }
   if (generation.kind === 'artist_mix') {
     return generation.seeds.map((seed) => seed.name)
+  }
+  if (generation.kind === 'discover_artist') {
+    return discoverArtistSeeds(generation).map((seed) => seed.name)
   }
   return [generation.seed.name]
 }

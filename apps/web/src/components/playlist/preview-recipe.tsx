@@ -1,4 +1,8 @@
-import type { PlaylistGeneration } from '@melofuse/contracts'
+import {
+  discoverArtistSeeds,
+  type PlaylistGeneration,
+  type PlaylistSeedDto,
+} from '@melofuse/contracts'
 import { GenreIcon } from '@/components/genres/genre-icon'
 import { useGenreLabel } from '@/components/genres/genre-labels'
 import {
@@ -7,7 +11,8 @@ import {
   selectionFilterLabels,
 } from '@/components/playlist/generation-options'
 import { recipeMaxArtistsItems } from '@/components/playlist/discover-max-artists'
-import { RecipeSeeds } from '@/components/playlist/recipe-panel'
+import { artistLink } from '@/components/playlist/library-recipe-items'
+import { LinkedSeedNames, RecipeSeeds } from '@/components/playlist/recipe-panel'
 import {
   RecipeSummary,
   type RecipeSummaryItem,
@@ -31,6 +36,7 @@ function optionLabel<T extends string>(
 function stackSeeds(
   generation: PlaylistGeneration,
   genreLabel: ReturnType<typeof useGenreLabel>,
+  playlistSeeds: readonly PlaylistSeedDto[],
 ): StackSeed[] {
   switch (generation.kind) {
     case 'artist_mix':
@@ -53,13 +59,7 @@ function stackSeeds(
         ),
       }))
     case 'discover_artist':
-      return [
-        {
-          id: generation.seed.id,
-          name: generation.seed.name,
-          imageUrl: generation.seed.imageUrl,
-        },
-      ]
+      return discoverArtistStack(generation, playlistSeeds)
     case 'discover_track':
       return [
         {
@@ -72,6 +72,24 @@ function stackSeeds(
         },
       ]
   }
+}
+
+function discoverArtistStack(
+  generation: Extract<PlaylistGeneration, { kind: 'discover_artist' }>,
+  playlistSeeds: readonly PlaylistSeedDto[],
+): StackSeed[] {
+  const images = new Map(
+    playlistSeeds
+      .filter((seed) => seed.type === 'artist')
+      .map((seed) => [seed.id, seed.imageUrl]),
+  )
+  return discoverArtistSeeds(generation).map((seed) => ({
+    id: seed.id,
+    name: seed.name,
+    imageUrl:
+      images.get(seed.id) ??
+      (seed.id === generation.seed.id ? generation.seed.imageUrl : null),
+  }))
 }
 
 function sizeItem(generation: PlaylistGeneration, t: Translate): RecipeSummaryItem {
@@ -109,10 +127,14 @@ function exclusionValue(generation: PlaylistGeneration, t: Translate): string | 
 
 export function PreviewRecipe({
   generation,
-}: Readonly<{ generation: PlaylistGeneration }>) {
+  playlistSeeds,
+}: Readonly<{
+  generation: PlaylistGeneration
+  playlistSeeds: readonly PlaylistSeedDto[]
+}>) {
   const t = useT()
   const genreLabel = useGenreLabel()
-  const seeds = stackSeeds(generation, genreLabel)
+  const seeds = stackSeeds(generation, genreLabel, playlistSeeds)
   const names = seeds.map((seed) => seed.name).join(', ')
   const filters = selectionFilterLabels(generation.filters, t)
   const exclusions = exclusionValue(generation, t)
@@ -151,8 +173,20 @@ export function PreviewRecipe({
       <RecipeSeeds
         seeds={seeds}
         names={names}
+        namesContent={
+          generation.kind === 'discover_artist' && seeds.length > 1 ? (
+            <LinkedSeedNames
+              seeds={seeds.map((seed) => ({
+                id: seed.id,
+                name: seed.name,
+                link: artistLink(seed, t),
+              }))}
+            />
+          ) : undefined
+        }
         stackLabel={stackLabel}
         emptyHint={t('recipe.emptySeed')}
+        wrapNames={generation.kind === 'discover_artist'}
       />
       <RecipeSummary items={items} layout="compact" />
     </div>

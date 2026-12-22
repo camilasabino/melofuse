@@ -1,9 +1,10 @@
-import type {
-  PlaylistGeneration,
-  PlaylistKind,
-  PopularityMode,
-  SelectionFilters,
-  TrackOrderMode,
+import {
+  discoverArtistSeeds,
+  type PlaylistGeneration,
+  type PlaylistKind,
+  type PopularityMode,
+  type SelectionFilters,
+  type TrackOrderMode,
 } from '@melofuse/contracts'
 import type { Artist, Genre } from '@/lib/api'
 import { DISCOVER_PATH, MIX_PATH } from '@/lib/app-routes'
@@ -54,7 +55,7 @@ export type MixRecipeDraft = {
 
 export type DiscoverRecipeDraft = {
   seedMode: 'artist' | 'track'
-  artist: Artist | null
+  artists: Artist[]
   track: DiscoverTrackSeed | null
   filters: SelectionFilters
   popularity: PopularityMode
@@ -148,11 +149,12 @@ export function discoverDraftFromRecipe(
     return {
       ...shared,
       seedMode: 'artist',
-      artist: {
-        id: generation.seed.id,
-        name: generation.seed.name,
-        imageUrl: generation.seed.imageUrl ?? null,
-      },
+      artists: discoverArtistSeeds(generation).map((seed) => ({
+        id: seed.id,
+        name: seed.name,
+        imageUrl:
+          seed.id === generation.seed.id ? (generation.seed.imageUrl ?? null) : null,
+      })),
       track: null,
       targetTrackCount: generation.targetTrackCount,
       maxArtists: generation.maxArtists ?? null,
@@ -163,7 +165,7 @@ export function discoverDraftFromRecipe(
   return {
     ...shared,
     seedMode: 'track',
-    artist: null,
+    artists: [],
     track: {
       id: seed.id,
       name: seed.name,

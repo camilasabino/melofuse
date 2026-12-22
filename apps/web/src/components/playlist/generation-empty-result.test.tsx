@@ -91,7 +91,7 @@ describe('empty playlist generation', () => {
     const user = userEvent.setup()
     renderWithProviders(<DiscoverPlaylistForm />, { route: '/create/discover' })
 
-    await user.type(screen.getByRole('combobox', { name: 'Artist' }), 'Radiohead')
+    await user.type(screen.getByRole('combobox', { name: 'Artists' }), 'Radiohead')
     await selectOption(user, /Radiohead/)
     await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
 

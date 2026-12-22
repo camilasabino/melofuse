@@ -1,12 +1,48 @@
 import type { ReactNode } from 'react'
-import { useId } from 'react'
+import { Fragment, useId } from 'react'
 import {
   RecipeSummary,
   type RecipeSummaryItem,
 } from '@/components/playlist/recipe-summary'
 import { SeedStack, type StackSeed } from '@/components/playlist/seed-stack'
 import { useT } from '@/i18n/use-t'
-import { PLAYLIST_TRACK_CAP } from '@/lib/utils'
+import { cn, focusRing, PLAYLIST_TRACK_CAP } from '@/lib/utils'
+
+export type NamedSeedLink = Readonly<{
+  id: string
+  name: string
+  link?: Readonly<{ href: string; label: string }>
+}>
+
+export function LinkedSeedNames({
+  seeds,
+}: Readonly<{ seeds: readonly NamedSeedLink[] }>) {
+  return (
+    <>
+      {seeds.map((seed, index) => (
+        <Fragment key={seed.id}>
+          {index > 0 ? ', ' : null}
+          {seed.link ? (
+            <a
+              href={seed.link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={seed.link.label}
+              className={cn(
+                'rounded-sm underline-offset-4 hover:underline',
+                focusRing,
+              )}
+            >
+              {seed.name}
+            </a>
+          ) : (
+            seed.name
+          )}
+        </Fragment>
+      ))}
+    </>
+  )
+}
 
 export function RecipeSeeds({
   seeds,
@@ -15,6 +51,7 @@ export function RecipeSeeds({
   namesContent,
   emptyHint,
   ringClassName = 'ring-panel',
+  wrapNames = false,
 }: Readonly<{
   seeds: readonly StackSeed[]
   stackLabel: string
@@ -22,13 +59,14 @@ export function RecipeSeeds({
   namesContent?: ReactNode
   emptyHint: string
   ringClassName?: string
+  wrapNames?: boolean
 }>) {
   if (seeds.length === 0) {
     return <p className="text-ink-muted">{emptyHint}</p>
   }
 
   return (
-    <div className="flex min-w-0 items-center gap-3">
+    <div className={cn('flex min-w-0 items-center gap-3', wrapNames && 'flex-wrap')}>
       <SeedStack
         seeds={seeds}
         label={stackLabel}
@@ -37,7 +75,12 @@ export function RecipeSeeds({
         ringClassName={ringClassName}
       />
       {namesContent ? (
-        <p className="min-w-0 break-words font-semibold text-ink">
+        <p
+          className={cn(
+            'min-w-0 break-words font-semibold text-ink',
+            wrapNames && 'grow basis-40',
+          )}
+        >
           {namesContent}
         </p>
       ) : (

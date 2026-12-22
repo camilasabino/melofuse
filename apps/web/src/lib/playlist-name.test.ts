@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildDefaultPlaylistDescription,
   buildDefaultPlaylistName,
+  buildDiscoverArtistDescription,
   buildDiscoverPlaylistName,
 } from './playlist-name'
 
@@ -139,5 +140,25 @@ describe('buildDefaultPlaylistDescription', () => {
     expect(buildDefaultPlaylistDescription(['A', 'B', 'C'])).toBe(
       'Made with Melofuse from A and 2 more.',
     )
+  })
+})
+
+describe('buildDiscoverArtistDescription', () => {
+  const translate = (_key: string, vars: Record<string, string>) => `From ${vars.seed}.`
+
+  it('joins the seeds with the conjunction of the locale', () => {
+    expect(buildDiscoverArtistDescription(['Sade'], 'en', translate)).toBe('From Sade.')
+    expect(buildDiscoverArtistDescription(['Sade', 'Ismael'], 'es', translate)).toBe(
+      'From Sade e Ismael.',
+    )
+    expect(buildDiscoverArtistDescription(['A', 'B', 'C'], 'pt', translate)).toBe(
+      'From A, B e C.',
+    )
+  })
+
+  it('fits the description limit of the request', () => {
+    const names = Array.from({ length: 5 }, (_, index) => `${index}`.repeat(80))
+
+    expect(buildDiscoverArtistDescription(names, 'en', translate)).toHaveLength(300)
   })
 })

@@ -5,47 +5,13 @@ import { ArtistChipList } from '@/components/artists/artist-chip-list'
 import { ArtistSearch } from '@/components/artists/artist-search'
 import { ArtistSimilarSuggestions } from '@/components/artists/artist-similar'
 import { GenrePicker } from '@/components/genres/genre-picker'
+import { SelectionHeader } from '@/components/playlist/selection-header'
 import { Button } from '@/components/ui/button'
-import { ClearAllButton } from '@/components/ui/chip'
 import { FieldError } from '@/components/ui/feedback'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import type { useT } from '@/i18n/use-t'
 import { cn, focusRing } from '@/lib/utils'
-
-export function SelectionHeader({
-  labelFor,
-  label,
-  count,
-  max,
-  clearLabel,
-  onClear,
-}: Readonly<{
-  labelFor?: string
-  label: string
-  count: number
-  max: number
-  clearLabel: string
-  onClear: () => void
-}>) {
-  return (
-    <div className="flex min-h-8 items-center gap-2">
-      {labelFor ? (
-        <Label htmlFor={labelFor}>{label}</Label>
-      ) : (
-        <span className="type-label text-ink">{label}</span>
-      )}
-      <span className="type-caption rounded-full bg-selected px-2 py-0.5 tabular-nums text-ink-secondary">
-        {count}/{max}
-      </span>
-      {count > 0 ? (
-        <span className="ml-auto">
-          <ClearAllButton onClick={onClear}>{clearLabel}</ClearAllButton>
-        </span>
-      ) : null}
-    </div>
-  )
-}
 
 export function MixArtistSource({
   artists,

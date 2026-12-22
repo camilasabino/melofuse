@@ -133,3 +133,30 @@ describe('buildLibraryRecipeItems artist limit', () => {
     expect(valueOf(items(generation), 'Artist limit')).toBeUndefined()
   })
 })
+
+describe('libraryRecipeSeeds with several Discover artists', () => {
+  it('lists every seed in order with its Spotify link', () => {
+    const seeds = libraryRecipeSeeds(
+      {
+        version: 2,
+        kind: 'discover_artist',
+        targetTrackCount: 30,
+        seed: { id: 'sade', name: 'Sade' },
+        additionalSeeds: [{ id: 'maxwell', name: 'Maxwell' }],
+        filters: { region: null, femaleVocals: false, releaseRange: null, excludeLive: false },
+        popularity: 'balanced',
+        orderMode: 'random',
+        exclusions: { artists: [], tracks: [] },
+        targetDurationMinutes: null,
+      },
+      translate,
+      label,
+    )
+
+    expect(seeds.map((seed) => seed.name)).toEqual(['Sade', 'Maxwell'])
+    expect(seeds.map((seed) => seed.link?.href)).toEqual([
+      'https://open.spotify.com/artist/sade',
+      'https://open.spotify.com/artist/maxwell',
+    ])
+  })
+})

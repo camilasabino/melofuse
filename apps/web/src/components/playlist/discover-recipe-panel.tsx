@@ -16,10 +16,16 @@ import {
   POPULARITY_OPTIONS,
   selectionFilterLabels,
 } from '@/components/playlist/generation-options'
-import { RecipePanel } from '@/components/playlist/recipe-panel'
+import {
+  LinkedSeedNames,
+  RecipePanel,
+  RecipeSeeds,
+} from '@/components/playlist/recipe-panel'
 import { useT } from '@/i18n/use-t'
+import { artistSpotifyUrl } from '@/lib/spotify-links'
 
 export type DiscoverRecipeSeed = Readonly<{
+  id: string
   kind: 'artist' | 'track'
   name: string
   imageUrl?: string | null
@@ -28,7 +34,7 @@ export type DiscoverRecipeSeed = Readonly<{
 }>
 
 export function DiscoverRecipePanel({
-  seed,
+  seeds,
   kind,
   filters,
   popularity,
@@ -38,7 +44,7 @@ export function DiscoverRecipePanel({
   budgetId,
   children,
 }: Readonly<{
-  seed: DiscoverRecipeSeed | null
+  seeds: readonly DiscoverRecipeSeed[]
   kind: PlaylistKind
   filters: SelectionFilters
   popularity: PopularityMode
@@ -58,35 +64,16 @@ export function DiscoverRecipePanel({
   )
   const orderOption = ORDER_OPTIONS.find((option) => option.value === orderMode)
 
+  let songsDetail: string | null = null
+  if (seeds.length === 1) {
+    songsDetail = t('discover.summarySeed', { seed: seeds[0].name })
+  } else if (seeds.length > 1) {
+    songsDetail = t('discover.summaryArtists', { count: seeds.length })
+  }
+
   return (
     <RecipePanel
-      lead={
-        seed ? (
-          <div className="flex min-w-0 items-center gap-3">
-            <SeedArtwork
-              imageUrl={seed.imageUrl}
-              title={seed.name}
-              rounded={seed.kind === 'artist'}
-              className="size-12"
-              initialClassName="text-lg"
-            />
-            <div className="min-w-0">
-              <SeedTitle
-                name={seed.name}
-                explicit={seed.explicit}
-                className="font-semibold text-ink"
-              />
-              {seed.credit ? (
-                <p className="type-caption break-words text-ink-secondary">
-                  {seed.credit}
-                </p>
-              ) : null}
-            </div>
-          </div>
-        ) : (
-          <p className="text-ink-muted">{t('recipe.emptySeed')}</p>
-        )
-      }
+      lead={<DiscoverRecipeLead seeds={seeds} />}
       items={[
         {
           label: t('create.reach'),
@@ -113,10 +100,74 @@ export function DiscoverRecipePanel({
         },
       ]}
       songs={songs}
-      songsDetail={seed ? t('discover.summarySeed', { seed: seed.name }) : null}
+      songsDetail={songsDetail}
       budgetId={budgetId}
     >
       {children}
     </RecipePanel>
   )
+}
+
+function DiscoverRecipeLead({
+  seeds,
+}: Readonly<{ seeds: readonly DiscoverRecipeSeed[] }>) {
+  const t = useT()
+
+  if (seeds.length > 1) {
+    const names = seeds.map((seed) => seed.name).join(', ')
+    return (
+      <RecipeSeeds
+        wrapNames
+        seeds={seeds}
+        names={names}
+        namesContent={
+          <LinkedSeedNames
+            seeds={seeds.map((seed) => ({
+              id: seed.id,
+              name: seed.name,
+              link: seedLink(seed, t),
+            }))}
+          />
+        }
+        stackLabel={t('recipe.stackArtists', { names })}
+        emptyHint={t('recipe.emptySeed')}
+      />
+    )
+  }
+
+  const seed = seeds[0]
+  if (!seed) {
+    return <p className="text-ink-muted">{t('recipe.emptySeed')}</p>
+  }
+
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <SeedArtwork
+        imageUrl={seed.imageUrl}
+        title={seed.name}
+        rounded={seed.kind === 'artist'}
+        className="size-12"
+        initialClassName="text-lg"
+      />
+      <div className="min-w-0">
+        <SeedTitle
+          name={seed.name}
+          explicit={seed.explicit}
+          className="font-semibold text-ink"
+        />
+        {seed.credit ? (
+          <p className="type-caption break-words text-ink-secondary">
+            {seed.credit}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+function seedLink(seed: DiscoverRecipeSeed, t: ReturnType<typeof useT>) {
+  const href = artistSpotifyUrl(seed)
+  return href
+    ? { href, label: t('spotify.openArtist', { name: seed.name }) }
+    : undefined
 }
