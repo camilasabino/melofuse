@@ -11,45 +11,36 @@ import { generationProgress, jazzPreview } from './fixtures/playlists'
 const locales = [
   {
     code: 'en',
-    advanced: 'Advanced',
     artist: 'Artist',
     create: 'Create Fuselist',
-    limit: 'Limit how many artists',
-    hint: 'Fewer artists can mean fewer songs if their catalogs are short.',
-    slider: 'Artist limit',
+    hint: 'Choose fewer artists to explore more songs from each one. You may get fewer songs if their catalogs are limited.',
+    slider: 'Maximum number of artists',
     songs: 'How many songs',
     value: 'Up to 12 artists',
-    unavailable: 'Choose at least 3 songs to limit artists.',
+    two: 'Up to 2 artists',
     clamped: 'Artist limit lowered to 4 to fit the song count.',
-    removed: 'Artist limit turned off: it needs at least 3 songs.',
   },
   {
     code: 'es',
-    advanced: 'Avanzado',
     artist: 'Artista',
     create: 'Crear Fuselist',
-    limit: 'Limitar la cantidad de artistas',
-    hint: 'Con menos artistas puede haber menos canciones si sus catálogos son cortos.',
-    slider: 'Límite de artistas',
+    hint: 'Elige menos artistas para explorar más canciones de cada uno. Puede que obtengas menos canciones si sus catálogos son limitados.',
+    slider: 'Cantidad máxima de artistas',
     songs: 'Cuántas canciones',
     value: 'Hasta 12 artistas',
-    unavailable: 'Elige al menos 3 canciones para limitar artistas.',
+    two: 'Hasta 2 artistas',
     clamped: 'Bajamos el límite a 4 artistas para ajustarlo a la cantidad de canciones.',
-    removed: 'Desactivamos el límite de artistas: necesita al menos 3 canciones.',
   },
   {
     code: 'pt',
-    advanced: 'Avançado',
     artist: 'Artista',
     create: 'Criar Fuselist',
-    limit: 'Limitar a quantidade de artistas',
-    hint: 'Com menos artistas pode haver menos músicas se os catálogos deles forem curtos.',
-    slider: 'Limite de artistas',
+    hint: 'Escolha menos artistas para explorar mais músicas de cada um. Você pode receber menos músicas se os catálogos deles forem limitados.',
+    slider: 'Quantidade máxima de artistas',
     songs: 'Quantas músicas',
     value: 'Até 12 artistas',
-    unavailable: 'Escolha pelo menos 3 músicas para limitar artistas.',
+    two: 'Até 2 artistas',
     clamped: 'Reduzimos o limite para 4 artistas para ajustá-lo à quantidade de músicas.',
-    removed: 'Desativamos o limite de artistas: são necessárias pelo menos 3 músicas.',
   },
 ] as const
 
@@ -95,10 +86,7 @@ test.describe('Discover artist limit', () => {
     await page.goto('/create/discover')
     await page.getByRole('combobox').fill('Sade')
     await page.getByRole('option').first().click()
-    await page.getByRole('button', { name: 'Advanced' }).click()
-    await page.getByRole('switch', { name: 'Limit how many artists' }).click()
-
-    const slider = page.getByRole('slider', { name: 'Artist limit' })
+    const slider = page.getByRole('slider', { name: 'Maximum number of artists' })
     await expect(slider).toHaveValue('10')
     await slider.focus()
     await page.keyboard.press('ArrowLeft')
@@ -124,17 +112,12 @@ test.describe('Discover artist limit', () => {
         await setup(page, copy.code)
         await page.setViewportSize({ width, height: 900 })
         await page.goto('/create/discover')
-        await page.getByRole('button', { name: copy.advanced }).click()
 
-        const toggle = page.getByRole('switch', { name: copy.limit })
-        await toggle.click()
         const slider = page.getByRole('slider', { name: copy.slider })
         await page.getByRole('slider', { name: copy.songs }).fill('50')
-        await toggle.click()
-        await toggle.click()
         await expect(slider).toHaveValue('12')
 
-        for (const text of [copy.limit, copy.hint, copy.value]) {
+        for (const text of [copy.slider, copy.hint, copy.value]) {
           const node = page.getByText(text, { exact: true }).first()
           await expect(node).toBeVisible()
           expect(
@@ -150,16 +133,14 @@ test.describe('Discover artist limit', () => {
         }
         expect(await fitsViewport(page)).toBe(true)
 
-        await page.getByRole('button', { name: copy.advanced }).click()
+        await slider.fill('11')
+        await slider.fill('12')
         await page.getByRole('slider', { name: copy.songs }).fill('4')
         await expectVisibleNotice(page, copy.clamped)
 
         await page.getByRole('slider', { name: copy.songs }).fill('2')
-        await expectVisibleNotice(page, copy.removed)
-
-        await page.getByRole('button', { name: copy.advanced }).click()
-        await expect(toggle).toBeDisabled()
-        await expect(page.getByText(copy.unavailable, { exact: true })).toBeVisible()
+        await expect(slider).toHaveCount(0)
+        await expect(page.getByText(copy.two, { exact: true })).toBeVisible()
         expect(await fitsViewport(page)).toBe(true)
       })
     }

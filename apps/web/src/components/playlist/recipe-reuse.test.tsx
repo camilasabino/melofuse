@@ -424,7 +424,8 @@ describe('reusing a Discover recipe with an artist limit', () => {
     await screen.findByRole('button', { name: 'Remove Sade' })
   }
 
-  const limitSwitch = () => screen.getByRole('switch', { name: 'Limit how many artists' })
+  const limitSlider = () =>
+    screen.getByRole('slider', { name: 'Maximum number of artists' })
 
   beforeEach(() => {
     usePlaylistRunStore.getState().discard()
@@ -433,25 +434,20 @@ describe('reusing a Discover recipe with an artist limit', () => {
   it('restores the saved limit', async () => {
     await reuse(discoverGeneration({ maxArtists: 5 }))
 
-    expect(limitSwitch()).toBeChecked()
-    expect(screen.getByRole('slider', { name: 'Artist limit' })).toHaveValue('5')
+    expect(limitSlider()).toHaveValue('5')
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
   })
 
-  it('leaves the control off for a recipe saved without it', async () => {
-    const user = userEvent.setup()
+  it('shows the dynamic default for a recipe saved without a limit', async () => {
     await reuse(discoverGeneration())
 
-    await user.click(screen.getByRole('button', { name: 'Advanced' }))
-
-    expect(limitSwitch()).not.toBeChecked()
-    expect(screen.queryByRole('slider', { name: 'Artist limit' })).toBeNull()
+    expect(limitSlider()).toHaveValue('12')
   })
 
   it('lowers a stored limit that no longer fits its song count', async () => {
     await reuse(discoverGeneration({ targetTrackCount: 3, maxArtists: 8 }))
 
-    expect(screen.getByRole('slider', { name: 'Artist limit' })).toHaveValue('3')
+    expect(limitSlider()).toHaveValue('3')
     expect(screen.getByRole('status')).toHaveTextContent(
       'Artist limit lowered to 3 to fit the song count.',
     )
@@ -462,8 +458,7 @@ describe('reusing a Discover recipe with an artist limit', () => {
     await reuse(discoverGeneration({ maxArtists: 5 }))
 
     await user.click(screen.getByRole('button', { name: 'Start without this recipe' }))
-    await user.click(screen.getByRole('button', { name: 'Advanced' }))
 
-    expect(limitSwitch()).not.toBeChecked()
+    expect(limitSlider()).toHaveValue('10')
   })
 })

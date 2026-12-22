@@ -10,10 +10,6 @@ type Translate = (
   vars?: Record<string, string | number>,
 ) => string
 
-export type MaxArtistsNotice =
-  | Readonly<{ kind: 'clamped'; count: number }>
-  | Readonly<{ kind: 'unavailable' }>
-
 export function selectableArtistRange(
   songs: number,
 ): { min: number; max: number } | null {
@@ -24,19 +20,27 @@ export function selectableArtistRange(
 export function fitMaxArtists(
   value: number | null,
   songs: number,
-): { value: number | null; notice: MaxArtistsNotice | null } {
+): { value: number | null; clampedTo: number | null } {
   const range = selectableArtistRange(songs)
 
-  if (value === null) {
-    return { value, notice: null }
+  if (value === null || !range || value <= range.max) {
+    return { value, clampedTo: null }
   }
-  if (!range) {
-    return { value: null, notice: { kind: 'unavailable' } }
-  }
-  if (value > range.max) {
-    return { value: range.max, notice: { kind: 'clamped', count: range.max } }
-  }
-  return { value, notice: null }
+  return { value: range.max, clampedTo: range.max }
+}
+
+export function appliedMaxArtists(value: number | null, songs: number): number | null {
+  const range = selectableArtistRange(songs)
+  return range && value !== null ? Math.min(value, range.max) : null
+}
+
+export function effectiveMaxArtists(value: number | null, songs: number): number {
+  const range = selectableArtistRange(songs)
+  return range ? Math.min(value ?? range.max, range.max) : songs
+}
+
+export function maxArtistsValueText(count: number, t: Translate): string {
+  return t(count === 1 ? 'discover.maxArtists.valueOne' : 'discover.maxArtists.value', { count })
 }
 
 export function recipeMaxArtistsItems(

@@ -14,7 +14,6 @@ export function useAdvancedSummary(
   kind: PlaylistKind,
   filters: SelectionFilters,
   orderMode: TrackOrderMode,
-  maxArtists?: number | null,
 ): string {
   const t = useT()
   const filterLabels = selectionFilterLabels(
@@ -26,7 +25,6 @@ export function useAdvancedSummary(
   return [
     filterLabels.length > 0 ? filterLabels.join(' · ') : t('create.noFilters'),
     order ? t('create.orderSummary', { order: t(order.labelKey) }) : null,
-    maxArtists ? t('discover.maxArtists.value', { count: maxArtists }) : null,
   ]
     .filter(Boolean)
     .join(' · ')
