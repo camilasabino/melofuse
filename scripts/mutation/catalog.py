@@ -144,9 +144,9 @@ m("C05", "constraints", "A genre playlist never exceeds 50 tracks", "domain/genr
   "      tracks: ordered.slice(0, Math.min(MAX_TRACKS, ordered.length)),", "      tracks: ordered,",
   ["genre-playlist-generation", "generate-playlist", "generation-invariants"])
 m("C06", "constraints", "A request at exactly the per-seed budget is accepted", MIX_UC,
-  "    if (input.tracksPerSeed > maxPerArtist) {", "    if (input.tracksPerSeed >= maxPerArtist) {", MIX)
+  "      input.tracksPerSeed > maxPerArtist\n", "      input.tracksPerSeed >= maxPerArtist\n", MIX)
 m("C07", "constraints", "A request over the per-seed budget is rejected", MIX_UC,
-  "    if (input.tracksPerSeed > maxPerArtist) {", "    if (input.tracksPerSeed > maxPerArtist * 100) {",
+  "      input.tracksPerSeed > maxPerArtist\n", "      input.tracksPerSeed > maxPerArtist * 100\n",
   MIX + ["generate-artist-mix.dto", "guest-mode", "previews.http"])
 m("C08", "constraints", "Discover Track never returns the seed song", DISCOVER_UC,
   "        excludedTracks: [seedTrack],\n        limit: target,", "        excludedTracks: [],\n        limit: target,", DISCOVER)

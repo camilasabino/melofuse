@@ -36,11 +36,15 @@ import {
 } from '@/application/services/generation-cancellation';
 import { CancelAiAttemptUseCase } from './cancel-ai-attempt.use-case';
 import { GenerateAiPlaylistUseCase } from './generate-ai-playlist.use-case';
-import type {
+import {
   GeneratePlaylistUseCase,
-  PlaylistGenerationOptions as GenerationOptions,
-  PlaylistGenerationRequest,
+  type PlaylistGenerationOptions as GenerationOptions,
+  type PlaylistGenerationRequest,
 } from './generate-playlist.use-case';
+import {
+  createWorld as createCatalogWorld,
+  titles,
+} from './generation-harness.testing';
 
 const TOKEN = 'session-token';
 const MINUTE_MS = 60_000;
@@ -1069,6 +1073,49 @@ describe('GenerateAiPlaylistUseCase', () => {
       expect(JSON.stringify(body)).not.toContain('"targetTrackCount":30');
       expect(JSON.stringify(body)).not.toContain('"generation"');
     }
+  });
+
+  it('fills a 50 song Discover by artist plan that 12 equal shares cannot reach', async () => {
+    const world = createWorld(
+      session({
+        aiSafe: {
+          intent: intent({
+            kind: 'discover_artist',
+            artists: ['Radiohead'],
+            targetTrackCount: 50,
+          }),
+          preservation: EMPTY_AI_PRESERVATION,
+        },
+      }),
+    );
+    const similar = Array.from({ length: 12 }, (_, index) => `Act ${index}`);
+    const catalogWorld = createCatalogWorld({
+      artists: [{ id: 'radiohead-id', name: 'Radiohead' }],
+      similarArtists: similar,
+      artistCharts: Object.fromEntries(
+        similar.map((name) => [name, titles(name, 12)]),
+      ),
+    });
+    const generator = new GeneratePlaylistUseCase(
+      catalogWorld.artistMix,
+      catalogWorld.genreMix,
+      catalogWorld.discover,
+    );
+    world.generator.execute.mockImplementationOnce((request, options) =>
+      generator.execute(request, options),
+    );
+
+    const { token, session: result } = await run(world);
+    const response = toAiGenerationResponse(token, result, {
+      transferEnabled: false,
+    });
+
+    expect(world.generator.execute.mock.calls[0][0]).not.toHaveProperty(
+      'maxArtists',
+    );
+    expect(response.trackCount).toBe(50);
+    expect(response.playlist.tracks).toHaveLength(50);
+    expect(response.unmetConstraints).toEqual([]);
   });
 
   describe('target fulfillment', () => {
