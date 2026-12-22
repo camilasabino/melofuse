@@ -1184,6 +1184,7 @@ share URLs, full tracklists, or secrets.
   by status or category. It carries no queries, names, ids, prompts or
   credentials. Spotify requests rejected locally during a `Retry-After` window
   count as `local_cooldown` errors and not as requests.
+  Discover by artist adds `seedCount`, the number of seed artists requested.
   It also shows which Spotify requests contributed directly to the playlist:
   - `tracksDelivered`: tracks in the generated playlist, `0` for a generation
     that did not succeed.

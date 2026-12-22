@@ -3,6 +3,7 @@ import {
   DISCOVER_MIN_SIMILAR,
   buildDiscoverPlaylistDescription,
   buildDiscoverPlaylistName,
+  discoverSeedPhrase,
   discoverSimilarTargetForTracks,
   tracksPerSeedForDiscoverTarget,
 } from './discover-playlist-name';
@@ -39,6 +40,31 @@ describe('discover playlist naming helpers', () => {
     ).toContain('this pick');
 
     expect(buildDiscoverPlaylistName('a'.repeat(200)).length).toBeLessThan(200);
+  });
+
+  it('summarizes several artist seeds', () => {
+    expect(buildDiscoverPlaylistName('Sade')).toBe(
+      'Melofuse · Discover · Sade',
+    );
+    expect(buildDiscoverPlaylistName('Sade', 'Maxwell')).toBe(
+      'Melofuse · Discover · Sade + Maxwell',
+    );
+    expect(buildDiscoverPlaylistName('Sade', 'Maxwell', 'Aaliyah')).toBe(
+      'Melofuse · Discover · Sade + 2',
+    );
+    expect(discoverSeedPhrase(['Sade'])).toBe('Sade');
+    expect(discoverSeedPhrase(['Sade', 'Maxwell'])).toBe('Sade and Maxwell');
+    expect(discoverSeedPhrase([' Sade ', 'Maxwell', 'Aaliyah'])).toBe(
+      'Sade, Maxwell and Aaliyah',
+    );
+    expect(discoverSeedPhrase(['  '])).toBe('');
+    expect(
+      buildDiscoverPlaylistDescription({
+        seedName: discoverSeedPhrase(
+          Array.from({ length: 5 }, () => 'a'.repeat(200)),
+        ),
+      }),
+    ).toHaveLength(300);
   });
 
   it('sizes similar-artist and per-seed targets', () => {

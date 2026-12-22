@@ -29,7 +29,13 @@ export function toDurableGeneration(
     case 'genre_mix':
       return { ...generation, seeds: generation.seeds.map(named) };
     case 'discover_artist':
-      return { ...generation, seed: named(generation.seed) };
+      return {
+        ...generation,
+        seed: named(generation.seed),
+        ...(generation.additionalSeeds
+          ? { additionalSeeds: generation.additionalSeeds.map(named) }
+          : {}),
+      };
     case 'discover_track':
       return { ...generation, seed: trackSeed(generation.seed) };
   }

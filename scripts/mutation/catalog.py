@@ -150,8 +150,8 @@ m("C07", "constraints", "A request over the per-seed budget is rejected", MIX_UC
   MIX + ["generate-artist-mix.dto", "guest-mode", "previews.http"])
 m("C08", "constraints", "Discover Track never returns the seed song", DISCOVER_UC,
   "        excludedTracks: [seedTrack],\n        limit: target,", "        excludedTracks: [],\n        limit: target,", DISCOVER)
-m("C09", "constraints", "Discover Artist never counts the seed artist as a similar artist", DISCOVER_UC,
-  "    const seen = new Set<string>([seedId]);", "    const seen = new Set<string>();", DISCOVER)
+m("C09", "constraints", "Discover Artist never counts a seed artist as a similar artist", DISCOVER_UC,
+  "    const seen = new Set<string>(seedIds);", "    const seen = new Set<string>();", DISCOVER + ["discover-multi-seed"])
 m("C10", "constraints", "Exclude-live is applied to generated tracks", "domain/selection-filters/track-selection-filters.ts",
   "    (!filters.excludeLive || !isLiveVersion(track))", "    true",
   ["track-selection-filters", "selection-filters-fulfillment", "release-range", "generation-invariants"])
