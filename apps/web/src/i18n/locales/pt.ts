@@ -515,7 +515,7 @@ export const pt: Record<MessageKey, string> = {
   'library.checkedOn': 'Verificado em {date}',
   'landing.accessNote':
     'A conexão com o Spotify está limitada a contas habilitadas.',
-  'landing.accessMore': 'Saiba mais',
+  'landing.accessMore': 'Requisitos de acesso ao Spotify',
   'stats.useCountOne': '1 playlist',
   'stats.useCountMany': '{count} playlists',
   'stats.overview': 'Resumo',

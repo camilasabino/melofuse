@@ -106,7 +106,9 @@ describe('Landing entry', () => {
     expect(screen.queryByText(/Connecting Spotify is optional/i)).toBeNull()
     expect(screen.queryByText(/created as private/i)).toBeNull()
 
-    const details = screen.getByRole('link', { name: 'Learn more' })
+    const details = screen.getByRole('link', {
+      name: 'Spotify access requirements',
+    })
     expect(details).toHaveAttribute('href', '/spotify-access')
     screen.getByRole('link', { name: 'Continue without Spotify' }).focus()
     await user.tab()
@@ -127,13 +129,13 @@ describe('Landing entry', () => {
       'es',
       'Mezcla artistas o géneros, sigue una canción hacia algo nuevo o cuéntanos qué quieres escuchar.',
       'La conexión con Spotify está limitada a cuentas habilitadas.',
-      'Más información',
+      'Requisitos de acceso a Spotify',
     ],
     [
       'pt',
       'Misture artistas ou gêneros, siga uma música até algo novo ou conte o que você quer ouvir.',
       'A conexão com o Spotify está limitada a contas habilitadas.',
-      'Saiba mais',
+      'Requisitos de acesso ao Spotify',
     ],
   ] as const)(
     'shows the short landing copy in %s',
@@ -172,7 +174,9 @@ describe('Landing entry', () => {
     expect(
       screen.queryByRole('link', { name: 'Continue without Spotify' }),
     ).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Learn more' })).toBeNull()
+    expect(
+      screen.queryByRole('link', { name: 'Spotify access requirements' }),
+    ).toBeNull()
     expect(location()).toHaveTextContent(/^\/$/)
 
     resolveSession?.()
@@ -200,7 +204,9 @@ describe('OAuth feedback on the landing page', () => {
     expect(
       screen.getByRole('link', { name: 'Go to Melofuse' }),
     ).toHaveAttribute('href', '/create')
-    expect(screen.queryByRole('link', { name: 'Learn more' })).toBeNull()
+    expect(
+      screen.queryByRole('link', { name: 'Spotify access requirements' }),
+    ).toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'Dismiss' }))
 

@@ -507,7 +507,7 @@ export const en = {
   'library.checkedOn': 'Checked {date}',
   'landing.accessNote':
     'Only enabled Spotify accounts can connect to Melofuse.',
-  'landing.accessMore': 'Learn more',
+  'landing.accessMore': 'Spotify access requirements',
   'stats.useCountOne': '1 playlist',
   'stats.useCountMany': '{count} playlists',
   'stats.overview': 'Overview',

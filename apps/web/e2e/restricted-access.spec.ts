@@ -21,7 +21,7 @@ test.describe('Restricted Spotify access', () => {
       page.getByRole('link', { name: 'Continue without Spotify' }),
     ).toHaveCount(0)
 
-    await page.getByRole('link', { name: 'Learn more' }).click()
+    await page.getByRole('link', { name: 'Spotify access requirements' }).click()
     await expect(page).toHaveURL(/\/spotify-access$/)
     await expect(
       page.getByRole('link', { name: 'Continue in Melofuse' }),
