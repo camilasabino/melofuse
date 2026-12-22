@@ -58,6 +58,46 @@ async function isFullyReachable(item: Locator): Promise<boolean> {
   })
 }
 
+async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox()
+  expect(box).not.toBeNull()
+  return box!
+}
+
+async function generateSadeDiscover(page: Page): Promise<void> {
+  await page.route(/\/api\/artists\/search/, (route) =>
+    route.fulfill({ json: { artists: [{ id: 'sade', name: 'Sade' }] } }),
+  )
+  const stream = mockGenerationStream(page, '**/api/previews/discover', [
+    {
+      type: 'result',
+      playlist: {
+        ...preview,
+        playlist: {
+          ...preview.playlist,
+          generation: {
+            version: 2,
+            exclusions: { artists: [], tracks: [] },
+            targetDurationMinutes: null,
+            kind: 'discover_artist',
+            targetTrackCount: 30,
+            seed: { id: 'sade', name: 'Sade' },
+            filters: preview.playlist!.generation.filters,
+            popularity: 'balanced',
+            orderMode: 'random',
+          },
+        },
+      },
+    },
+  ])
+  await page.goto('/create/discover')
+  await page.getByRole('combobox').fill('sade')
+  await page.getByRole('option', { name: 'Sade' }).click()
+  await page.getByRole('button', { name: 'Create Fuselist' }).click()
+  stream.release()
+  await expect(page.getByRole('button', { name: /^More actions for/ })).toHaveCount(3)
+}
+
 async function fitsViewport(page: Page): Promise<boolean> {
   return page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
 }
@@ -91,37 +131,8 @@ test.describe('Discover from a result', () => {
   }) => {
     await mockAuthenticatedSession(page)
     await mockCatalog(page)
-    await page.route(/\/api\/artists\/search/, (route) =>
-      route.fulfill({ json: { artists: [{ id: 'sade', name: 'Sade' }] } }),
-    )
     const generations = recordGenerations(page)
-    const stream = mockGenerationStream(page, '**/api/previews/discover', [
-      {
-        type: 'result',
-        playlist: {
-          ...preview,
-          playlist: {
-            ...preview.playlist,
-            generation: {
-              version: 2,
-              exclusions: { artists: [], tracks: [] },
-              targetDurationMinutes: null,
-              kind: 'discover_artist',
-              targetTrackCount: 30,
-              seed: { id: 'sade', name: 'Sade' },
-              filters: preview.playlist!.generation.filters,
-              popularity: 'balanced',
-              orderMode: 'random',
-            },
-          },
-        },
-      },
-    ])
-    await page.goto('/create/discover')
-    await page.getByRole('combobox').fill('sade')
-    await page.getByRole('option', { name: 'Sade' }).click()
-    await page.getByRole('button', { name: 'Create Fuselist' }).click()
-    stream.release()
+    await generateSadeDiscover(page)
 
     await trigger(page, 'Second Light').click()
     await page.getByRole('menuitem', { name: 'Discover from this song' }).click()
@@ -138,6 +149,65 @@ test.describe('Discover from a result', () => {
     await dialog.getByRole('button', { name: 'Replace Fuselist' }).click()
     await expect.poll(() => generations).toHaveLength(2)
   })
+
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 740 },
+  ]) {
+    test(`keeps the result in place and groups the form at ${viewport.width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport)
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await mockAuthenticatedSession(page)
+      await mockCatalog(page)
+      await generateSadeDiscover(page)
+      const result = page
+        .locator('section')
+        .filter({ has: trigger(page, 'Second Light') })
+        .first()
+      const collapsedWidth = (await boxOf(result)).width
+
+      await trigger(page, 'Second Light').click()
+      await page.getByRole('menuitem', { name: 'Discover from Miles Davis' }).click()
+
+      const chip = page.getByRole('group', { name: /Miles Davis/ })
+      await expect(chip).toBeFocused()
+      await expect(chip).toBeInViewport()
+      expect((await boxOf(result)).width).toBe(collapsedWidth)
+
+      const form = page.locator('form').filter({ has: chip })
+      const recipe = page.getByRole('region', { name: 'Your recipe' })
+      const submit = page.getByRole('button', { name: 'Fuse again' })
+      const formBox = await boxOf(form)
+      const recipeBox = await boxOf(recipe)
+      const submitBox = await boxOf(submit)
+      expect(formBox.y).toBeGreaterThanOrEqual(
+        (await boxOf(result)).y + (await boxOf(result)).height,
+      )
+      if (viewport.width >= 1024) {
+        expect(recipeBox.x).toBeGreaterThan(formBox.x + formBox.width)
+        expect(submitBox.x).toBeGreaterThan(formBox.x + formBox.width)
+        expect(submitBox.y).toBeGreaterThan(recipeBox.y + recipeBox.height)
+        expect(Math.abs(recipeBox.y - formBox.y)).toBeLessThan(40)
+      } else {
+        const gap = submitBox.y - (formBox.y + formBox.height)
+        expect(gap).toBeGreaterThanOrEqual(0)
+        expect(gap).toBeLessThanOrEqual(32)
+        expect(recipeBox.y).toBeGreaterThan(submitBox.y + submitBox.height)
+      }
+      expect(await fitsViewport(page)).toBe(true)
+
+      const toggle = page.getByRole('button', { name: /Hide settings/ })
+      await toggle.click()
+      await page.getByRole('button', { name: 'Try different settings' }).click()
+
+      const reopened = page.locator('form')
+      await expect(reopened).toBeFocused()
+      await expect.poll(async () => Math.round((await boxOf(reopened)).y)).toBeLessThanOrEqual(100)
+      expect((await boxOf(reopened)).y).toBeGreaterThanOrEqual(0)
+    })
+  }
 
   test('works in Guest Mode on a 390px screen', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 740 })

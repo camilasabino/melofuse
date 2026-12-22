@@ -77,7 +77,10 @@ import {
   outcomePlaylist,
   outcomeTrackCount,
 } from '@/lib/playlist-generation'
-import { useGenerationSettingsCollapse } from '@/hooks/use-generation-settings-collapse'
+import {
+  scrollIntoViewRespectingMotion,
+  useGenerationSettingsCollapse,
+} from '@/hooks/use-generation-settings-collapse'
 import { usePlaylistRun } from '@/hooks/use-playlist-run'
 import { useRecipeArtwork } from '@/hooks/use-recipe-artwork'
 import { useRecipeReuse } from '@/hooks/use-recipe-reuse'
@@ -260,7 +263,20 @@ export function DiscoverPlaylistForm() {
         ? [track.id]
         : [],
   })
-  const shownArtists = artistsWithArtwork(artists, artwork.artists)
+  const offeredArtist =
+    seedMode === 'artist'
+      ? artists.find((artist) => artist.id === offeredSeedId && !artist.imageUrl)
+      : undefined
+  const offeredArtwork = useRecipeArtwork({
+    active: capabilities.mode === 'spotify' && offeredArtist !== undefined,
+    scopeKey: offeredSeedId,
+    artistIds: offeredArtist ? [offeredArtist.id] : [],
+    trackIds: [],
+  })
+  const shownArtists = artistsWithArtwork(artists, {
+    ...artwork.artists,
+    ...offeredArtwork.artists,
+  })
   const shownTrack = trackWithArtwork(track, artwork.tracks)
 
   const selectedTrackIds = useMemo(
@@ -406,7 +422,10 @@ export function DiscoverPlaylistForm() {
       setAdvancedExpanded(true)
     }
     settingsCollapse.expandSettings()
-    focusSettings()
+    window.requestAnimationFrame(() => {
+      scrollIntoViewRespectingMotion(formRef.current)
+      formRef.current?.focus({ preventScroll: true })
+    })
   }
 
   function createAnother() {
@@ -585,7 +604,7 @@ export function DiscoverPlaylistForm() {
         </p>
       </div>
 
-      <GenerationWorkspace aside={!formReady || settingsCollapse.collapsed ? null : recipe}>
+      <div className="space-y-6">
         <div
           ref={settingsCollapse.resultPanelRef}
           tabIndex={-1}
@@ -645,137 +664,141 @@ export function DiscoverPlaylistForm() {
           summary={settingsSummary}
           note={recreateNote(result, playlistRun.spotifySession, t)}
         >
-          {formReady ? null : (
-            <RecipeReuseStatus
-              phase={statusPhase}
-              onLeave={createAnother}
-              onRetry={reuse.retry}
-            />
-          )}
-          {formReady && reuse.phase === 'ready' ? (
-            <RecipeReuseBanner onLeave={createAnother} />
-          ) : null}
-          {formReady ? (
-          <form
-            id={formId}
-            ref={formRef}
-            tabIndex={-1}
-            onSubmit={(event) => void submit(event)}
-            className="scroll-mt-24 outline-none"
+          <GenerationWorkspace
+            aside={!formReady || settingsCollapse.collapsed ? null : recipe}
           >
-            <fieldset
-              disabled={isGenerating}
-              className="min-w-0 space-y-6 rounded-panel border border-divider bg-panel p-5 shadow-panel sm:p-6"
+            {formReady ? null : (
+              <RecipeReuseStatus
+                phase={statusPhase}
+                onLeave={createAnother}
+                onRetry={reuse.retry}
+              />
+            )}
+            {formReady && reuse.phase === 'ready' ? (
+              <RecipeReuseBanner onLeave={createAnother} />
+            ) : null}
+            {formReady ? (
+            <form
+              id={formId}
+              ref={formRef}
+              tabIndex={-1}
+              onSubmit={(event) => void submit(event)}
+              className="scroll-mt-24 outline-none"
             >
-              <SegmentedControl
-                label={t('discover.stepSeed')}
-                value={seedMode}
-                options={[
-                  { value: 'artist', label: t('discover.modeArtist') },
-                  { value: 'track', label: t('discover.modeTrack') },
-                ]}
-                onChange={changeSeedMode}
-              />
-
-              <DiscoverSeedField
-                seedMode={seedMode}
-                artists={shownArtists}
-                track={shownTrack}
-                seedSearchId={seedSearchId}
-                seedErrorId={rootError ? rootErrorId : undefined}
-                selectedTrackIds={selectedTrackIds}
-                chipRef={seedPresentation.chipRef}
-                onSelectArtist={selectArtist}
-                onSelectTrack={selectTrack}
-                onRemoveArtist={(id) => {
-                  setArtists((current) => current.filter((artist) => artist.id !== id))
-                  focusSeedSearch()
-                }}
-                onClearArtists={() => {
-                  setArtists([])
-                  focusSeedSearch()
-                }}
-                onRemoveTrack={() => {
-                  setTrack(null)
-                  focusSeedSearch()
-                }}
-                t={t}
-              />
-
-              <div className="space-y-6 border-t border-divider pt-6">
-                <FamiliarityControl control={form.control} />
-                <Controller
-                  control={form.control}
-                  name="targetTrackCount"
-                  render={({ field }) => (
-                    <div>
-                      <RangeSlider
-                        id="discoverTargetTrackCount"
-                        label={t('discover.stepDetails')}
-                        min={MIN_DISCOVER_TRACKS}
-                        max={MAX_TRACKS}
-                        value={field.value}
-                        valueText={formatSongCount(field.value, t)}
-                        onChange={(next) => {
-                          chooseExplicitSize()
-                          field.onChange(next)
-                          fitMaxArtistsToSongs(next)
-                        }}
-                        onBlur={field.onBlur}
-                      />
-                    </div>
-                  )}
-                />
-                {seedMode === 'artist' ? (
-                  <DiscoverMaxArtistsControl
-                    value={maxArtists}
-                    songs={targetTrackCount}
-                    clampedTo={maxArtistsClampedTo}
-                    onChange={changeMaxArtists}
-                  />
-                ) : null}
-              </div>
-
-              <RecipeDurationControl
-                minutes={targetDurationMinutes}
-                note={constraintNote}
-                onUseSongCount={chooseExplicitSize}
-              />
-              <RecipeExclusionList
-                exclusions={exclusions}
-                onRemoveArtist={(name) =>
-                  setExclusions((current) => ({
-                    ...current,
-                    artists: current.artists.filter((artistName) => artistName !== name),
-                  }))
-                }
-                onRemoveTrack={(title, artistName) =>
-                  setExclusions((current) => ({
-                    ...current,
-                    tracks: current.tracks.filter(
-                      (item) => item.title !== title || item.artist !== artistName,
-                    ),
-                  }))
-                }
-              />
-
-              <AdvancedOptions
-                expanded={advancedExpanded}
-                onToggle={() => setAdvancedExpanded((expanded) => !expanded)}
-                summary={advancedSummary}
+              <fieldset
+                disabled={isGenerating}
+                className="min-w-0 space-y-6 rounded-panel border border-divider bg-panel p-5 shadow-panel sm:p-6"
               >
-                <OrderControl control={form.control} />
-                <ResultFilterFields
-                  kind={discoverKind}
-                  filters={filters}
-                  onChange={setFilters}
+                <SegmentedControl
+                  label={t('discover.stepSeed')}
+                  value={seedMode}
+                  options={[
+                    { value: 'artist', label: t('discover.modeArtist') },
+                    { value: 'track', label: t('discover.modeTrack') },
+                  ]}
+                  onChange={changeSeedMode}
                 />
-              </AdvancedOptions>
-            </fieldset>
-          </form>
-          ) : null}
+
+                <DiscoverSeedField
+                  seedMode={seedMode}
+                  artists={shownArtists}
+                  track={shownTrack}
+                  seedSearchId={seedSearchId}
+                  seedErrorId={rootError ? rootErrorId : undefined}
+                  selectedTrackIds={selectedTrackIds}
+                  chipRef={seedPresentation.chipRef}
+                  onSelectArtist={selectArtist}
+                  onSelectTrack={selectTrack}
+                  onRemoveArtist={(id) => {
+                    setArtists((current) => current.filter((artist) => artist.id !== id))
+                    focusSeedSearch()
+                  }}
+                  onClearArtists={() => {
+                    setArtists([])
+                    focusSeedSearch()
+                  }}
+                  onRemoveTrack={() => {
+                    setTrack(null)
+                    focusSeedSearch()
+                  }}
+                  t={t}
+                />
+
+                <div className="space-y-6 border-t border-divider pt-6">
+                  <FamiliarityControl control={form.control} />
+                  <Controller
+                    control={form.control}
+                    name="targetTrackCount"
+                    render={({ field }) => (
+                      <div>
+                        <RangeSlider
+                          id="discoverTargetTrackCount"
+                          label={t('discover.stepDetails')}
+                          min={MIN_DISCOVER_TRACKS}
+                          max={MAX_TRACKS}
+                          value={field.value}
+                          valueText={formatSongCount(field.value, t)}
+                          onChange={(next) => {
+                            chooseExplicitSize()
+                            field.onChange(next)
+                            fitMaxArtistsToSongs(next)
+                          }}
+                          onBlur={field.onBlur}
+                        />
+                      </div>
+                    )}
+                  />
+                  {seedMode === 'artist' ? (
+                    <DiscoverMaxArtistsControl
+                      value={maxArtists}
+                      songs={targetTrackCount}
+                      clampedTo={maxArtistsClampedTo}
+                      onChange={changeMaxArtists}
+                    />
+                  ) : null}
+                </div>
+
+                <RecipeDurationControl
+                  minutes={targetDurationMinutes}
+                  note={constraintNote}
+                  onUseSongCount={chooseExplicitSize}
+                />
+                <RecipeExclusionList
+                  exclusions={exclusions}
+                  onRemoveArtist={(name) =>
+                    setExclusions((current) => ({
+                      ...current,
+                      artists: current.artists.filter((artistName) => artistName !== name),
+                    }))
+                  }
+                  onRemoveTrack={(title, artistName) =>
+                    setExclusions((current) => ({
+                      ...current,
+                      tracks: current.tracks.filter(
+                        (item) => item.title !== title || item.artist !== artistName,
+                      ),
+                    }))
+                  }
+                />
+
+                <AdvancedOptions
+                  expanded={advancedExpanded}
+                  onToggle={() => setAdvancedExpanded((expanded) => !expanded)}
+                  summary={advancedSummary}
+                >
+                  <OrderControl control={form.control} />
+                  <ResultFilterFields
+                    kind={discoverKind}
+                    filters={filters}
+                    onChange={setFilters}
+                  />
+                </AdvancedOptions>
+              </fieldset>
+            </form>
+            ) : null}
+          </GenerationWorkspace>
         </GenerationSettingsCollapse>
-      </GenerationWorkspace>
+      </div>
 
       <ReplacePreviewDialog
         replaced={playlistRun.pendingReplacement}
