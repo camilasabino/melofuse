@@ -2,6 +2,10 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { emptySelectionFilters, type GeneratedPlaylistDto } from '@melofuse/contracts'
 import App from '@/App'
+import {
+  forgetVerifiedRoutes,
+  verifyRoutesLoadable,
+} from '@/lib/runtime-recovery/route-preflight'
 import { usePlaylistRunStore } from '@/stores/playlist-run-store'
 import {
   ACCEPTED_TERMS,
@@ -105,7 +109,7 @@ async function generateJazzMix(user: User, streams: PendingNdjsonStream[], resul
   await user.click(await screen.findByRole('button', { name: /Jazz/ }))
   await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
   await screen.findByText('Melofusing your songs')
-  deliver(streams.at(-1)!, result)
+  await act(async () => deliver(streams.at(-1)!, result))
   await screen.findByRole('button', { name: /More actions for So What/ })
 }
 
@@ -118,13 +122,16 @@ async function generateSadeDiscover(
   await user.click((await screen.findByRole('option', { name: 'Sade' })).firstElementChild!)
   await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
   await screen.findByText('Melofusing your songs')
-  deliver(streams.at(-1)!, result)
+  await act(async () => deliver(streams.at(-1)!, result))
   await screen.findByRole('button', { name: /More actions for So What/ })
 }
 
 async function discoverFrom(user: User, song: string, item: string) {
   await user.click(screen.getByRole('button', { name: new RegExp(`More actions for ${song}`) }))
-  await user.click(screen.getByRole('menuitem', { name: item }))
+  const menuItem = screen.getByRole('menuitem', { name: item })
+  await act(async () => {
+    fireEvent.click(menuItem)
+  })
 }
 
 function seedChip(name: string) {
@@ -144,11 +151,21 @@ function coltraneArtwork() {
   return jsonResponse({ artists: { 'artist-2': COLTRANE_PHOTO }, tracks: {} })
 }
 
+// Loads every lazy chunk and resolves App's React.lazy wrappers up front, so the
+// assertions below never race a cold import against the findBy timeout.
 beforeAll(async () => {
-  await Promise.all([
-    import('@/pages/mix-playlist-page'),
-    import('@/pages/discover-playlist-page'),
-  ])
+  await verifyRoutesLoadable()
+  forgetVerifiedRoutes()
+  setAuthState(testUser)
+  stubRoutes()
+  for (const route of ['/create/mix', '/create/discover', '/create/ai']) {
+    let unmount = () => {}
+    await act(async () => {
+      ;({ unmount } = renderWithProviders(<App />, { route }))
+    })
+    unmount()
+  }
+  vi.unstubAllGlobals()
 })
 
 beforeEach(() => {
