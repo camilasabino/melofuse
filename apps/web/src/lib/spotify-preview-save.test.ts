@@ -115,7 +115,6 @@ describe('saving a preview', () => {
       destination: { status: 'published' },
     })
     expect(invalidate.mock.calls).toEqual([
-      [{ queryKey: ['usage-stats'] }],
       [{ queryKey: ['playlists'] }],
     ])
   })
@@ -218,7 +217,7 @@ describe('saving a preview', () => {
     await savePlaylistPreview(queryClient)
 
     expect(savePhase()).toMatchObject({ phase: 'settled', destination })
-    expect(invalidate).toHaveBeenCalledTimes(invalidates ? 2 : 0)
+    expect(invalidate).toHaveBeenCalledTimes(invalidates ? 1 : 0)
     expect(posts(calls)).toHaveLength(1)
   })
 
@@ -325,7 +324,7 @@ describe('reconciliation', () => {
 
     expect(savePhase()).toMatchObject({ phase: 'settled' })
     expect(posts(calls)).toHaveLength(1)
-    expect(invalidate).toHaveBeenCalledTimes(2)
+    expect(invalidate).toHaveBeenCalledTimes(1)
   })
 
   it('keeps polling a 409 while the other request has not created its destination yet', async () => {
@@ -425,7 +424,7 @@ describe('reconciliation', () => {
 
     expect(savePhase()?.phase).toBe('settled')
     expect(posts(calls)).toHaveLength(1)
-    expect(invalidate).toHaveBeenCalledTimes(2)
+    expect(invalidate).toHaveBeenCalledTimes(1)
   })
 
   it('keeps the status check available while the save is still running', async () => {
@@ -620,7 +619,7 @@ describe('restoring a preview', () => {
 
     expect(savePhase()?.phase).toBe('settled')
     expect(posts(calls)).toHaveLength(0)
-    expect(invalidate).toHaveBeenCalledTimes(2)
+    expect(invalidate).toHaveBeenCalledTimes(1)
   })
 
   it('returns to the unsaved preview when a publication that was running turns out rejected', async () => {

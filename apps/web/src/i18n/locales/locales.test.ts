@@ -41,6 +41,14 @@ const ARTIFICIAL_ACCESS_COPY = [
 ]
 
 describe('locale contracts', () => {
+  it('does not tie stats to saving a result', () => {
+    for (const locale of [en, es, pt]) {
+      expect(locale['preferences.persistToLibraryHint']).not.toMatch(
+        /stats|estadísticas|estatísticas/i,
+      )
+    }
+  })
+
   it('keeps the same keys in every locale', () => {
     const englishKeys = Object.keys(en).sort()
 

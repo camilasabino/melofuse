@@ -242,7 +242,7 @@ describeWithPostgres('Legacy Spotify column removal against Postgres', () => {
         generation: GENERATION as never,
       }),
     );
-    await new PrismaUsageStatsRepository(service).recordMix({
+    await new PrismaUsageStatsRepository(service).recordCreation({
       userId: 'user-1',
       kind: 'artist',
       seeds: [

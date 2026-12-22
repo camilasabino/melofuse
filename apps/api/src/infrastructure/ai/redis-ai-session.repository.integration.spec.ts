@@ -1,5 +1,8 @@
 import { ConfigService } from '@nestjs/config';
 import { createHash, randomUUID } from 'node:crypto';
+import { CreationUsageRecorder } from '@/application/services/creation-usage-recorder.service';
+import type { UsageStatsRepositoryPort } from '@/domain/repositories/usage-stats.repository.port';
+import type { AiSessionRepositoryPort } from '@/domain/repositories/ai-session.repository.port';
 import { EMPTY_AI_PRESERVATION } from '@/domain/ai/ai-intent-patch';
 import {
   AI_SESSION_RECORD_VERSION,
@@ -352,7 +355,7 @@ describeWithRedis(
         const candidate = candidateOf(pending);
         await repository.save(token, pending, 60_000);
 
-        await new ApplyAiRefinementUseCase(repository).execute(command(token));
+        await applyRefinement(repository).execute(command(token));
 
         const restored = await repository.find(token);
         expect(restored).toMatchObject({
@@ -407,7 +410,7 @@ describeWithRedis(
         await repository.save(token, newer, 60_000);
 
         for (const useCase of [
-          new ApplyAiRefinementUseCase(repository),
+          applyRefinement(repository),
           new DismissAiRefinementUseCase(repository),
         ]) {
           await expect(useCase.execute(command(token))).rejects.toMatchObject({
@@ -424,7 +427,7 @@ describeWithRedis(
         await repository.save(token, pending, 60_000);
 
         const outcomes = await Promise.allSettled([
-          new ApplyAiRefinementUseCase(repository).execute(command(token)),
+          applyRefinement(repository).execute(command(token)),
           new DismissAiRefinementUseCase(repository).execute(command(token)),
         ]);
 
@@ -446,3 +449,12 @@ describeWithRedis(
     });
   },
 );
+
+function applyRefinement(repository: AiSessionRepositoryPort) {
+  return new ApplyAiRefinementUseCase(
+    repository,
+    new CreationUsageRecorder({
+      recordCreation: jest.fn(() => Promise.resolve()),
+    } as unknown as UsageStatsRepositoryPort),
+  );
+}

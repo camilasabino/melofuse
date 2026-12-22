@@ -18,6 +18,7 @@ import {
   type SpotifyPreviewRepositoryPort,
 } from '@/domain/repositories/spotify-preview.repository.port';
 import { toTrackResponse } from '@/application/dto/playlist-response.dto';
+import { CreationUsageRecorder } from '@/application/services/creation-usage-recorder.service';
 import {
   throwIfGenerationStopped,
   withinGenerationDeadline,
@@ -33,7 +34,10 @@ import {
   assertInterruptedPreviewCooldown,
   readableLivePreview,
 } from '@/application/services/spotify-preview-access';
-import { logPreviewCreated } from '@/application/services/spotify-preview-observability';
+import {
+  logPreviewCreated,
+  logPreviewDiagnostic,
+} from '@/application/services/spotify-preview-observability';
 import {
   GeneratePlaylistUseCase,
   type PlaylistGenerationRequest,
@@ -55,6 +59,7 @@ export class CreateSpotifyPreviewUseCase {
     private readonly generator: GeneratePlaylistUseCase,
     @Inject(SPOTIFY_PREVIEW_REPOSITORY)
     private readonly previews: SpotifyPreviewRepositoryPort,
+    private readonly usage: CreationUsageRecorder,
   ) {}
 
   execute(
@@ -136,6 +141,9 @@ export class CreateSpotifyPreviewUseCase {
         trackCount: generated.tracks.length,
       });
     }
+    await this.usage.record(input.userId, preview.playlist, () =>
+      logPreviewDiagnostic('usage_not_recorded'),
+    );
     return toSpotifyPreviewResponse(preview);
   }
 

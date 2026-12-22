@@ -48,6 +48,7 @@ import {
   remainingTtlMs,
 } from '@/application/services/ai-session-access';
 import { describeAiGenerationFailure } from '@/application/services/ai-generation-failure';
+import { CreationUsageRecorder } from '@/application/services/creation-usage-recorder.service';
 import { AiIntentResolver } from '@/application/services/ai-intent-resolver.service';
 import {
   measureGeneration,
@@ -78,6 +79,7 @@ export class GenerateAiPlaylistUseCase {
     private readonly resolver: AiIntentResolver,
     private readonly generator: GeneratePlaylistUseCase,
     private readonly attempts: AiAttemptRegistry,
+    private readonly usage: CreationUsageRecorder,
   ) {}
 
   execute(command: GenerateAiPlaylistCommand): Promise<AiSessionCommandResult> {
@@ -167,6 +169,7 @@ export class GenerateAiPlaylistUseCase {
       const completed = withGenerationCompleted(started, result, new Date());
       requireAuthority(lease);
       await this.persistOutcome(command.token, completed, attemptId);
+      await this.recordCreation(command.userId, result);
       trace.record('generated', {
         intentKind: intent.kind,
         trackCount: result.playlist.tracks.length,
@@ -193,6 +196,21 @@ export class GenerateAiPlaylistUseCase {
       });
       throw error;
     }
+  }
+
+  private async recordCreation(
+    userId: string | null,
+    result: AiGenerationResult,
+  ): Promise<void> {
+    if (userId === null) {
+      return;
+    }
+    await this.usage.record(
+      userId,
+      { generation: result.recipe, seeds: result.playlist.seeds },
+      (error) =>
+        logAiDiagnostic('initial_generation', 'usage_not_recorded', error),
+    );
   }
 
   private async generate(

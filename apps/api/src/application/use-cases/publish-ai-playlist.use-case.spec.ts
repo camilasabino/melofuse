@@ -11,7 +11,6 @@ import { CoordinationUnavailableError } from '@/domain/errors/coordination-unava
 import { SpotifyProviderError } from '@/domain/errors/spotify-provider.error';
 import type { AiSessionRepositoryPort } from '@/domain/repositories/ai-session.repository.port';
 import type { MusicProviderPort } from '@/domain/repositories/music-provider.port';
-import type { UsageStatsRepositoryPort } from '@/domain/repositories/usage-stats.repository.port';
 import type { UserRepositoryPort } from '@/domain/repositories/user.repository.port';
 import { User } from '@/domain/user/user.entity';
 import type { ProviderPlaylist } from '@/domain/repositories/music-provider.port';
@@ -186,9 +185,6 @@ function setup(initial: AiSession) {
   const runner = new SpotifyPublicationRunner(
     { execute: publish } as unknown as PublishPlaylistService,
     quota,
-    {
-      recordMix: jest.fn(() => Promise.resolve()),
-    } as unknown as UsageStatsRepositoryPort,
     {
       findById: () =>
         Promise.resolve(

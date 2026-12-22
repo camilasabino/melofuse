@@ -387,8 +387,8 @@ m("D06", "duplicates", "A lost lease is noticed", SV + "destination-lease.ts",
   "      this.lost = true;\n", "", PUBLISH + ["generate-ai-playlist", "transfer"])
 m("D07", "duplicates", "The destination lease is released after publishing", SV + "destination-lease.ts",
   "    await this.store.release();", "    await Promise.resolve();", PUBLISH + ["generate-ai-playlist", "transfer"])
-m("D08", "duplicates", "A usage-stats failure does not fail a published playlist", RUNNER,
-  "      request.onDiagnostic?.('usage_not_recorded', error);", "      throw error;", PUBLISH)
+m("D08", "duplicates", "A usage-stats failure does not fail a generated preview", SV + "creation-usage-recorder.service.ts",
+  "      onFailure(error);", "      throw error;", ["spotify-preview", "generate-ai-playlist", "settle-ai-refinement"])
 m("D09", "duplicates", "A failed outcome write does not report the publication as superseded", RUNNER,
   "      request.onDiagnostic?.('state_not_persisted', error);\n      return true;\n    }\n  }\n\n  private async restore(",
   "      request.onDiagnostic?.('state_not_persisted', error);\n      return false;\n    }\n  }\n\n  private async restore(", PUBLISH)

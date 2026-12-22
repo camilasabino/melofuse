@@ -14,7 +14,7 @@ export type { RankedSeedUsage } from '@melofuse/contracts';
 export type UserUsageStatsSnapshot = UserUsageStats;
 
 export interface UsageStatsRepositoryPort {
-  recordMix(input: {
+  recordCreation(input: {
     userId: string;
     kind: SeedUsageKind;
     seeds: SeedUsageInput[];

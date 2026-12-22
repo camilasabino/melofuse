@@ -388,7 +388,7 @@ describeWithServices('delete-account against Postgres and Redis', () => {
       new PrismaPlaylistRepository(service).save(playlist),
     ).rejects.toThrow();
     await expect(
-      new PrismaUsageStatsRepository(service).recordMix({
+      new PrismaUsageStatsRepository(service).recordCreation({
         userId: target.id,
         kind: 'artist',
         seeds: [

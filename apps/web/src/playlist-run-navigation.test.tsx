@@ -684,7 +684,6 @@ describe("Spotify preview save across navigation and reloads", () => {
     expect(
       await within(statusRegion()).findByText("Your Mix is saved to Spotify"),
     ).toBeVisible();
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["usage-stats"] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["playlists"] });
 
     await goTo(user, "Mix");

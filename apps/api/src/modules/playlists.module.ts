@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CreationUsageRecorder } from '@/application/services/creation-usage-recorder.service';
 import { BulkLibraryUseCase } from '@/application/use-cases/bulk-library.use-case';
 import { RemovePlaylistFromLibraryUseCase } from '@/application/use-cases/remove-playlist-from-library.use-case';
 import { RemovePublicationUseCase } from '@/application/use-cases/remove-publication.use-case';
@@ -21,6 +22,7 @@ import { PublicationModule } from './publication.module';
   controllers: [PlaylistsController, PreviewsController],
   providers: [
     CreateSpotifyPreviewUseCase,
+    CreationUsageRecorder,
     GetSpotifyPreviewUseCase,
     SaveSpotifyPreviewUseCase,
     RedisSpotifyPreviewRepository,

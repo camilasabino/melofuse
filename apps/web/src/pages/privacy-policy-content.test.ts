@@ -179,6 +179,17 @@ describe('PRIVACY_POLICY reconciliation with the application', () => {
     expect(text).toMatch(/internal identifier|identificador interno/)
   })
 
+  it.each([
+    ['en', 'even if you never save the result', 'whether or not you save it', 'also updates your usage counters'],
+    ['es', 'aunque nunca guardes el resultado', 'la guardes o no', 'también actualiza tus contadores'],
+    ['pt', 'mesmo que você nunca salve o resultado', 'mesmo que você não a salve', 'também atualiza seus contadores'],
+  ] as const)('says that usage counters update on generation, saved or not (%s)', (locale, stored, assisted, onPublish) => {
+    const text = JSON.stringify(PRIVACY_POLICY[locale])
+    expect(text).toContain(stored)
+    expect(text).toContain(assisted)
+    expect(text).not.toContain(onPublish)
+  })
+
   it.each(LOCALES)('does not claim a self-service data export (%s)', (locale) => {
     const text = JSON.stringify(PRIVACY_POLICY[locale])
     expect(text).not.toMatch(/download your data|descargar tus datos|baixar seus dados/i)

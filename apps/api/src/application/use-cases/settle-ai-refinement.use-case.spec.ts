@@ -1,3 +1,7 @@
+import { Logger } from '@nestjs/common';
+
+import { CreationUsageRecorder } from '@/application/services/creation-usage-recorder.service';
+import type { UsageStatsRepositoryPort } from '@/domain/repositories/usage-stats.repository.port';
 import { EMPTY_AI_PRESERVATION } from '@/domain/ai/ai-intent-patch';
 import type { AiIntent } from '@/domain/ai/ai-intent';
 import {
@@ -156,13 +160,20 @@ function setup(initial: AiSession) {
     ),
   };
   const repository = sessions as unknown as AiSessionRepositoryPort;
+  const usageStats = { recordCreation: jest.fn(() => Promise.resolve()) };
   return {
     sessions,
     stored: () => stored,
     replace: (next: AiSession) => {
       stored = next;
     },
-    apply: new ApplyAiRefinementUseCase(repository),
+    usageStats,
+    apply: new ApplyAiRefinementUseCase(
+      repository,
+      new CreationUsageRecorder(
+        usageStats as unknown as UsageStatsRepositoryPort,
+      ),
+    ),
     dismiss: new DismissAiRefinementUseCase(repository),
   };
 }
@@ -440,5 +451,84 @@ describe('Apply and dismiss a pending refinement', () => {
       ).rejects.toMatchObject({ code: 'AI_SESSION_NOT_FOUND' });
     }
     expect(world.sessions.saveIfUnchanged).not.toHaveBeenCalled();
+  });
+});
+
+function regeneratedPending(countsAsCreation?: boolean): AiPendingRefinement {
+  const pending = readyPending();
+  if (pending.status !== 'proposed' || pending.candidate.status !== 'ready') {
+    throw new Error('expected a ready candidate');
+  }
+  return {
+    ...pending,
+    candidate: {
+      ...pending.candidate,
+      ...(countsAsCreation === undefined ? {} : { countsAsCreation }),
+    },
+  };
+}
+
+describe('Creation usage of a pending refinement', () => {
+  const signedIn = { ...command(), userId: 'user-1' };
+
+  beforeEach(() => {
+    jest.spyOn(Logger.prototype, 'log').mockImplementation();
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('counts one new creation, with the applied seeds, for a regeneration', async () => {
+    const world = setup(session(regeneratedPending(true)));
+
+    await Promise.allSettled([
+      world.apply.execute(signedIn),
+      world.apply.execute(signedIn),
+    ]);
+
+    expect(world.usageStats.recordCreation).toHaveBeenCalledTimes(1);
+    expect(world.usageStats.recordCreation).toHaveBeenCalledWith({
+      userId: 'user-1',
+      kind: 'artist',
+      seeds: [{ kind: 'artist', seedKey: 'radiohead-id', name: 'Radiohead' }],
+    });
+  });
+
+  it.each([
+    ['needed no regeneration', false, 'user-1'],
+    ['was proposed by an earlier release', undefined, 'user-1'],
+    ['is applied by a guest', true, null],
+  ])(
+    'counts nothing for a candidate that %s',
+    async (_label, countsAsCreation, userId) => {
+      const world = setup(session(regeneratedPending(countsAsCreation)));
+
+      await world.apply.execute({ ...command(), userId });
+
+      expect(world.usageStats.recordCreation).not.toHaveBeenCalled();
+    },
+  );
+
+  it('counts nothing for a dismissed candidate', async () => {
+    const world = setup(session(regeneratedPending(true)));
+
+    await world.dismiss.execute(signedIn);
+
+    expect(world.usageStats.recordCreation).not.toHaveBeenCalled();
+  });
+
+  it('keeps the applied refinement when the usage write fails', async () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    const world = setup(session(regeneratedPending(true)));
+    world.usageStats.recordCreation.mockRejectedValueOnce(new Error('db down'));
+
+    const { session: applied } = await world.apply.execute(signedIn);
+
+    expect(applied.pendingRefinement).toBeNull();
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('"diagnostic":"usage_not_recorded"'),
+    );
   });
 });

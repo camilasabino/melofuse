@@ -135,7 +135,7 @@ describe('Spotify preview use cases', () => {
       );
     });
 
-    it('does not touch Spotify, the Library or usage stats', async () => {
+    it('does not touch Spotify or the Library', async () => {
       const world = createPreviewWorld();
 
       await createPreview(world);
@@ -143,7 +143,42 @@ describe('Spotify preview use cases', () => {
       expect(world.publish).not.toHaveBeenCalled();
       expect(world.providers.forUser).not.toHaveBeenCalled();
       expect(world.quota.consume).not.toHaveBeenCalled();
-      expect(world.usageStats.recordMix).not.toHaveBeenCalled();
+    });
+
+    it('counts every stored preview, saved or not', async () => {
+      const world = createPreviewWorld();
+
+      await createPreview(world);
+      await createPreview(world);
+
+      expect(world.usageStats.recordCreation).toHaveBeenCalledTimes(2);
+      expect(world.usageStats.recordCreation).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: OWNER.id, kind: 'artist' }),
+      );
+    });
+
+    it('keeps the preview when the usage write fails', async () => {
+      const world = createPreviewWorld();
+      world.usageStats.recordCreation.mockRejectedValueOnce(
+        new Error('db down'),
+      );
+
+      const preview = await createPreview(world);
+
+      await expect(
+        world.repository.find(preview.previewId),
+      ).resolves.not.toBeNull();
+    });
+
+    it('counts nothing when the preview cannot be stored', async () => {
+      const world = createPreviewWorld();
+      jest
+        .spyOn(world.repository, 'create')
+        .mockRejectedValueOnce(new Error('redis down'));
+
+      await expect(createPreview(world)).rejects.toThrow('redis down');
+
+      expect(world.usageStats.recordCreation).not.toHaveBeenCalled();
     });
 
     it('forwards progress to the generator', async () => {
@@ -628,10 +663,10 @@ describe('Spotify preview use cases', () => {
       expect(source.execute).not.toHaveBeenCalled();
     });
 
-    it('records usage stats once on publication and nothing for unsaved previews', async () => {
+    it('records nothing on publication or on a repeated save', async () => {
       const world = createPreviewWorld();
       const preview = await createPreview(world);
-      expect(world.usageStats.recordMix).not.toHaveBeenCalled();
+      world.usageStats.recordCreation.mockClear();
 
       const command = {
         previewId: preview.previewId,
@@ -641,10 +676,7 @@ describe('Spotify preview use cases', () => {
       await world.save.execute(command);
       await world.save.execute(command);
 
-      expect(world.usageStats.recordMix).toHaveBeenCalledTimes(1);
-      expect(world.usageStats.recordMix).toHaveBeenCalledWith(
-        expect.objectContaining({ userId: OWNER.id, kind: 'artist' }),
-      );
+      expect(world.usageStats.recordCreation).not.toHaveBeenCalled();
     });
 
     it('reuses a settled outcome without calling Spotify, the quota or the user store again', async () => {
@@ -928,7 +960,7 @@ describe('Spotify preview use cases', () => {
         });
         expect(second.destination).toEqual(first.destination);
         expect(world.publish).toHaveBeenCalledTimes(1);
-        expect(world.usageStats.recordMix).not.toHaveBeenCalled();
+        expect(world.usageStats.recordCreation).toHaveBeenCalledTimes(1);
       });
 
       it('settles an unexpected create error as ambiguous', async () => {

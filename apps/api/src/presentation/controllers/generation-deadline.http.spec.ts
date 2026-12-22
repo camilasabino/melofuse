@@ -13,6 +13,7 @@ import {
   ApiErrorResponseSchema,
   SpotifyPreviewStreamEventSchema,
 } from '@melofuse/contracts';
+import { CreationUsageRecorder } from '@/application/services/creation-usage-recorder.service';
 import {
   holdUntilSettled,
   unlessStopped,
@@ -27,6 +28,7 @@ import {
 } from '@/application/use-cases/generation-harness.testing';
 import { memoryPreviewRepository } from '@/application/use-cases/spotify-preview-world.testing';
 import { SPOTIFY_PREVIEW_REPOSITORY } from '@/domain/repositories/spotify-preview.repository.port';
+import { USAGE_STATS_REPOSITORY } from '@/domain/repositories/usage-stats.repository.port';
 import { JwtAuthGuard } from '@/infrastructure/auth/jwt-auth.guard';
 import { GlobalExceptionFilter } from '@/presentation/filters/global-exception.filter';
 import { OriginCsrfGuard } from '@/presentation/guards/origin-csrf.guard';
@@ -83,6 +85,7 @@ describe('generation deadline over HTTP', () => {
   let app: INestApplication;
   let generation: ReturnType<typeof createWorld>;
   let repository: ReturnType<typeof memoryPreviewRepository>;
+  let usageStats: { recordCreation: jest.Mock };
   let stalled: boolean;
   let sentRequest: Promise<void> | null;
   let releaseStall: () => void;
@@ -97,6 +100,7 @@ describe('generation deadline over HTTP', () => {
       artistCharts: { Sade: titles('Sade', 8) },
     });
     repository = memoryPreviewRepository();
+    usageStats = { recordCreation: jest.fn(() => Promise.resolve()) };
     stalled = false;
     sentRequest = null;
     const gate = new Promise<void>((resolve) => {
@@ -118,6 +122,8 @@ describe('generation deadline over HTTP', () => {
       controllers: [PreviewsController],
       providers: [
         CreateSpotifyPreviewUseCase,
+        CreationUsageRecorder,
+        { provide: USAGE_STATS_REPOSITORY, useValue: usageStats },
         {
           provide: GeneratePlaylistUseCase,
           useValue: new GeneratePlaylistUseCase(
@@ -182,6 +188,7 @@ describe('generation deadline over HTTP', () => {
       code: 'GENERATION_DEADLINE_EXCEEDED',
     });
     expect(create).not.toHaveBeenCalled();
+    expect(usageStats.recordCreation).not.toHaveBeenCalled();
     stalled = false;
     await mix().send(MIX_BODY).expect(201);
   });

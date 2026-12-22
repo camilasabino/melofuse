@@ -54,7 +54,7 @@ export const en = {
   'preferences.subtitle': 'Applies to everything you create in Melofuse.',
   'preferences.persistToLibrary': 'Save to Library',
   'preferences.persistToLibraryHint':
-    'Keeps the recipe of each playlist you save, not its songs, as a Melofusion in your Library. Turn this off to save only to Spotify; your stats will still update.',
+    'Keeps the recipe of each playlist you save, not its songs, as a Melofusion in your Library. Turn this off to save only to Spotify.',
   'discover.title': 'Start with a song or artist you love',
   'discover.subtitle':
     'Pick one and we’ll follow it to the music around it.',
@@ -369,20 +369,20 @@ export const en = {
   'stats.eyebrow': 'Stats',
   'stats.title': 'Your stats',
   'stats.subtitle':
-    'The artists and genres you fuse most. They stay even if you clear your Library.',
+    'The artists and genres you fuse most. Every Fuselist you create counts, saved or not.',
   'stats.loading': 'Loading stats…',
   'stats.loadError': 'Couldn’t load stats.',
   'stats.emptyTitle': 'Your sound will show up here',
   'stats.emptyBody':
-    'Create a few playlists and we’ll show you the artists and genres you come back to.',
+    'Create a few Fuselists and we’ll show you the artists and genres you come back to.',
   'stats.emptyCta': 'Start mixing',
   'stats.topArtists': 'Top artists',
   'stats.topGenres': 'Top genres',
   'stats.topEmpty': 'Nothing here yet.',
   'stats.uniqueArtists': 'Artists used',
   'stats.uniqueGenres': 'Genres used',
-  'stats.artistMixes': 'Artist playlists',
-  'stats.genreMixes': 'Genre playlists',
+  'stats.artistMixes': 'Fuselists from artists',
+  'stats.genreMixes': 'Fuselists from genres',
   'stats.reset': 'Reset stats',
   'stats.resetTitle': 'Reset your stats?',
   'stats.resetBody':
@@ -508,8 +508,8 @@ export const en = {
   'landing.accessNote':
     'Only enabled Spotify accounts can connect to Melofuse.',
   'landing.accessMore': 'Spotify access requirements',
-  'stats.useCountOne': '1 playlist',
-  'stats.useCountMany': '{count} playlists',
+  'stats.useCountOne': '1 Fuselist',
+  'stats.useCountMany': '{count} Fuselists',
   'stats.overview': 'Overview',
   'nav.connectSpotify':
     'Connect Spotify',

@@ -6,7 +6,7 @@ export interface UsageRecord {
   seeds: SeedUsageInput[];
 }
 
-interface UsagePlaylist {
+export interface UsagePlaylist {
   generation: PlaylistGeneration;
   seeds: readonly PlaylistSeedDto[];
 }

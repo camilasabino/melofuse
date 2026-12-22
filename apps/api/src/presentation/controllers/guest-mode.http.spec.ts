@@ -218,7 +218,7 @@ function createWorld() {
     discovery,
     users,
     quota: { assertAvailable: jest.fn() },
-    usageStats: { recordMix: jest.fn(() => Promise.resolve()) },
+    usageStats: { recordCreation: jest.fn(() => Promise.resolve()) },
     playlists: {
       save: jest.fn((playlist: Playlist) => Promise.resolve(playlist)),
     },
@@ -485,7 +485,7 @@ describe('Guest Mode HTTP boundary', () => {
     expect(world.provider.addTracksToPlaylist).not.toHaveBeenCalled();
     expect(world.provider.uploadPlaylistCover).not.toHaveBeenCalled();
     expect(world.playlists.save).not.toHaveBeenCalled();
-    expect(world.usageStats.recordMix).not.toHaveBeenCalled();
+    expect(world.usageStats.recordCreation).not.toHaveBeenCalled();
   }
 
   describe('public catalog', () => {

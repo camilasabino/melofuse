@@ -13,7 +13,6 @@ import type {
   MusicProviderPort,
   ProviderPlaylist,
 } from '@/domain/repositories/music-provider.port';
-import type { UsageStatsRepositoryPort } from '@/domain/repositories/usage-stats.repository.port';
 import type { UserRepositoryPort } from '@/domain/repositories/user.repository.port';
 import { User } from '@/domain/user/user.entity';
 import { fromTrackResponse } from '@/application/dto/playlist-response.dto';
@@ -193,13 +192,11 @@ function setup() {
       }),
   );
   const quota = { consume: jest.fn(() => Promise.resolve()) };
-  const usageStats = { recordMix: jest.fn(() => Promise.resolve()) };
   const users = { findById: jest.fn(() => Promise.resolve<User | null>(USER)) };
   const providers = { forUser: jest.fn(() => ({}) as MusicProviderPort) };
   const runner = new SpotifyPublicationRunner(
     { execute: publish } as unknown as PublishPlaylistService,
     quota,
-    usageStats as unknown as UsageStatsRepositoryPort,
     users as unknown as UserRepositoryPort,
     providers,
   );
@@ -223,7 +220,6 @@ function setup() {
     publish,
     pending,
     quota,
-    usageStats,
     users,
     providers,
     loadPlaylist,
@@ -312,7 +308,6 @@ describe('SpotifyPublicationRunner', () => {
         'spotify:track:t1',
       ]);
       expect(world.quota.consume).toHaveBeenCalledWith('user-1');
-      expect(world.usageStats.recordMix).toHaveBeenCalledTimes(1);
       expect(world.store.claim).toBeNull();
       expect(world.events.map((event) => event.outcome)).toEqual(['published']);
     });
@@ -328,18 +323,6 @@ describe('SpotifyPublicationRunner', () => {
         outcome: 'published',
         destination: { status: 'published', coverUploadFailed: true },
       });
-    });
-
-    it('keeps the publication when usage stats cannot be recorded', async () => {
-      const world = setup();
-      world.usageStats.recordMix.mockRejectedValueOnce(new Error('db down'));
-
-      const running = world.run();
-      await flush();
-      world.pending[0].succeed();
-
-      await expect(running).resolves.toMatchObject({ outcome: 'published' });
-      expect(world.diagnostics).toContain('usage_not_recorded');
     });
   });
 
@@ -378,7 +361,6 @@ describe('SpotifyPublicationRunner', () => {
         expect(world.users.findById).not.toHaveBeenCalled();
         expect(world.quota.consume).not.toHaveBeenCalled();
         expect(world.publish).not.toHaveBeenCalled();
-        expect(world.usageStats.recordMix).not.toHaveBeenCalled();
       },
     );
 
@@ -622,7 +604,6 @@ describe('SpotifyPublicationRunner', () => {
 
       await expect(first).rejects.toBeInstanceOf(SpotifyProviderError);
       expect(world.store.record).toBeNull();
-      expect(world.usageStats.recordMix).not.toHaveBeenCalled();
 
       const retry = world.run();
       await flush();
@@ -661,7 +642,6 @@ describe('SpotifyPublicationRunner', () => {
         });
         expect(world.publish).toHaveBeenCalledTimes(1);
         expect(world.store.restore).not.toHaveBeenCalled();
-        expect(world.usageStats.recordMix).not.toHaveBeenCalled();
         expect(world.events[0]).toMatchObject({
           outcome: 'publish_incomplete',
           reason: 'outcome_unknown',
@@ -720,7 +700,6 @@ describe('SpotifyPublicationRunner', () => {
           spotifyPlaylist: { spotifyId: 'p1' },
         },
       });
-      expect(world.usageStats.recordMix).not.toHaveBeenCalled();
     });
   });
 

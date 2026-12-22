@@ -1,3 +1,4 @@
+import { CreationUsageRecorder } from '@/application/services/creation-usage-recorder.service';
 import type { PublishedPlaylist } from '@/application/services/publish-playlist.service';
 import type { SpotifyPreviewPlaylist } from '@/domain/preview/spotify-preview';
 import type { MusicProviderPort } from '@/domain/repositories/music-provider.port';
@@ -93,7 +94,7 @@ export function createPreviewWorld(
     })(),
   );
   const quota = { consume: jest.fn(() => Promise.resolve()) };
-  const usageStats = { recordMix: jest.fn(() => Promise.resolve()) };
+  const usageStats = { recordCreation: jest.fn(() => Promise.resolve()) };
   const users = {
     findById: jest.fn((id: string) =>
       Promise.resolve<User | null>(id === OWNER.id ? OWNER : null),
@@ -103,7 +104,6 @@ export function createPreviewWorld(
   const runner = new SpotifyPublicationRunner(
     { execute: publish } as unknown as PublishPlaylistService,
     quota,
-    usageStats as unknown as UsageStatsRepositoryPort,
     users as unknown as UserRepositoryPort,
     providers,
   );
@@ -125,6 +125,9 @@ export function createPreviewWorld(
       new CreateSpotifyPreviewUseCase(
         generator as GeneratePlaylistUseCase,
         repository,
+        new CreationUsageRecorder(
+          usageStats as unknown as UsageStatsRepositoryPort,
+        ),
       ),
     runner,
     userRepository: users as unknown as UserRepositoryPort,

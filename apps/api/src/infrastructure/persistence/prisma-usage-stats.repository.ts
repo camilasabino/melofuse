@@ -12,7 +12,7 @@ import { PrismaService } from './prisma.service';
 export class PrismaUsageStatsRepository implements UsageStatsRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
 
-  async recordMix(input: {
+  async recordCreation(input: {
     userId: string;
     kind: 'artist' | 'genre';
     seeds: SeedUsageInput[];

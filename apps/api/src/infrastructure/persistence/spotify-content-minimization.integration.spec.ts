@@ -373,7 +373,7 @@ describeWithPostgres('Spotify content minimization against Postgres', () => {
     ]);
 
     const service = prisma as unknown as PrismaService;
-    await new PrismaUsageStatsRepository(service).recordMix({
+    await new PrismaUsageStatsRepository(service).recordCreation({
       userId: 'user-1',
       kind: 'artist',
       seeds: [{ kind: 'artist', seedKey: 'artist-3', name: 'Third' }],
