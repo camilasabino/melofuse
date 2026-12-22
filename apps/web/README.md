@@ -80,7 +80,9 @@ remain in the codebase for local enablement and future reopening.
 After Mix, Discover, or Create with AI produces a preview, Spotify Mode can
 play tracks without leaving the page:
 
-- **Listen here** — Spotify Embed (iFrame API) in the preview surface.
+- **Listen here** — Spotify Embed (iFrame API) in the preview surface. The API
+  has no "ended" event, so the end of a song is inferred from playback reports
+  (`src/lib/embed-playback.ts`) before loading the next one.
 - **Play on a device** — Spotify Connect via `GET /api/player/devices` and
   `POST /api/player/play`, with an explicit device selector when more than one
   compatible device is available. Unsaved previews send track `uris`; saved

@@ -17,6 +17,7 @@ export type SpotifyEmbedController = {
   ) => void
   play: () => void
   pause: () => void
+  resume: () => void
   destroy: () => void
   addListener: (
     event: string,

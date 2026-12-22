@@ -1,11 +1,13 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { TrackDto } from '@melofuse/contracts'
 import { InPagePlaylistPlayer } from '@/components/playlist/in-page-playlist-player'
-import { setPlaybackStartedWaitMsForTests } from '@/hooks/use-spotify-embed-controller'
+import { STALLED_START_WAIT_MS } from '@/hooks/use-spotify-embed-controller'
 import { useLocaleStore } from '@/i18n/use-locale'
 import * as iframeApi from '@/lib/spotify-iframe-api'
-import type { SpotifyEmbedController } from '@/lib/spotify-iframe-api'
+import {
+  FAKE_DURATION_MS,
+  installFakeSpotifyEmbed,
+} from '@/test/fake-spotify-embed'
 
 const tracks: TrackDto[] = [
   {
@@ -30,129 +32,153 @@ const tracks: TrackDto[] = [
   },
 ]
 
-type Listener = (event?: {
-  data?: Record<string, unknown>
-}) => void
+const [firstTrack, secondTrack] = tracks
 
-function mockController() {
-  const listeners = new Map<string, Set<Listener>>()
-  const loadEntity = vi.fn<SpotifyEmbedController['loadEntity']>()
-  const play = vi.fn<SpotifyEmbedController['play']>()
-  const pause = vi.fn<SpotifyEmbedController['pause']>()
-  const destroy = vi.fn<SpotifyEmbedController['destroy']>()
+function row(action: 'Play' | 'Pause', name: string) {
+  return screen.getByRole('button', { name: new RegExp(`^${action}.*${name}`) })
+}
 
-  vi.spyOn(iframeApi, 'loadSpotifyIFrameAPI').mockResolvedValue({
-    createController: (_element, _options, callback) => {
-      callback({
-        loadEntity,
-        loadUri: vi.fn(),
-        play,
-        pause,
-        destroy,
-        addListener: (event, handler) => {
-          const set = listeners.get(event) ?? new Set()
-          set.add(handler)
-          listeners.set(event, set)
-        },
-        removeListener: (event, handler) => {
-          if (!handler) {
-            listeners.delete(event)
-            return
-          }
-          listeners.get(event)?.delete(handler)
-        },
-      })
-    },
-  })
+async function renderPlayer(list: TrackDto[] = tracks) {
+  const player = installFakeSpotifyEmbed()
+  const view = render(<InPagePlaylistPlayer tracks={list} />)
+  await act(async () => {})
+  return { ...player, view }
+}
 
+function numbered(index: number): TrackDto {
   return {
-    loadEntity,
-    play,
-    pause,
-    destroy,
-    emit(event: string, data?: Record<string, unknown>) {
-      listeners.get(event)?.forEach((listener) => {
-        listener({ data })
-      })
-    },
+    ...firstTrack,
+    id: `listed-${index}`,
+    name: `Listed song ${index}`,
+    uri: `spotify:track:listed-${index}`,
   }
 }
 
 describe('InPagePlaylistPlayer iFrame API', () => {
-  beforeEach(() => {
-    setPlaybackStartedWaitMsForTests(40)
-  })
-
   afterEach(() => {
-    setPlaybackStartedWaitMsForTests(2_500)
+    vi.useRealTimers()
     vi.restoreAllMocks()
     iframeApi.resetSpotifyIFrameAPIForTests()
   })
 
-  it('loads a track through loadEntity and play on selection', async () => {
-    const { loadEntity, play, emit } = mockController()
-    const user = userEvent.setup()
-    render(<InPagePlaylistPlayer tracks={tracks} />)
+  it('claims playback only once the embed reports it', async () => {
+    const player = await renderPlayer()
+    expect(screen.getByRole('button', { current: true })).toHaveTextContent('First song')
+    expect(player.play).not.toHaveBeenCalled()
 
-    await waitFor(() => {
-      expect(iframeApi.loadSpotifyIFrameAPI).toHaveBeenCalledTimes(1)
-    })
+    fireEvent.click(row('Play', 'Second song'))
 
-    await user.click(screen.getByRole('button', { name: /Second song/i }))
-    await act(async () => {
-      emit('playback_started', { playingURI: 'spotify:track:track2id0000000000002' })
-    })
+    expect(player.loadEntity).toHaveBeenCalledExactlyOnceWith(secondTrack.uri)
+    expect(player.play).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: /^Pause/ })).toBeNull()
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
 
-    await waitFor(() => {
-      expect(loadEntity).toHaveBeenCalledWith('spotify:track:track2id0000000000002')
-      expect(play).toHaveBeenCalled()
-    })
-    expect(
-      screen.queryByText(/If playback doesn’t start/i),
-    ).not.toBeInTheDocument()
+    player.report(secondTrack.uri, { position: 700 })
 
-    await user.click(screen.getByRole('button', { name: /Second song/i }))
-    await act(async () => {
-      emit('playback_started', { playingURI: 'spotify:track:track2id0000000000002' })
-    })
-    await waitFor(() => {
-      expect(loadEntity).toHaveBeenCalledTimes(2)
-      expect(play).toHaveBeenCalledTimes(2)
-    })
+    expect(row('Pause', 'Second song')).toBeVisible()
+    expect(screen.getByRole('status')).toHaveTextContent('Playing Second song')
   })
 
-  it('clears the play hint when native playback is confirmed late', async () => {
-    const { emit } = mockController()
-    const user = userEvent.setup()
-    render(<InPagePlaylistPlayer tracks={tracks} />)
+  it('pauses the playing song and resumes it where it was', async () => {
+    const player = await renderPlayer()
+    fireEvent.click(row('Play', 'Second song'))
+    player.report(secondTrack.uri, { position: 700 })
+    player.clearCommands()
 
-    await waitFor(() => {
-      expect(iframeApi.loadSpotifyIFrameAPI).toHaveBeenCalled()
+    fireEvent.click(row('Pause', 'Second song'))
+    expect(player.pause).toHaveBeenCalledTimes(1)
+    player.report(secondTrack.uri, { isPaused: true, position: 4_000 })
+    expect(screen.getByRole('status')).toHaveTextContent('Paused Second song')
+    fireEvent.click(row('Play', 'Second song'))
+
+    expect(player.resume).toHaveBeenCalledTimes(1)
+    expect(player.play).not.toHaveBeenCalled()
+    expect(player.loadEntity).not.toHaveBeenCalled()
+  })
+
+  it('plays the next song when one ends and stops after the last', async () => {
+    const player = await renderPlayer()
+    fireEvent.click(row('Play', 'First song'))
+    player.report(firstTrack.uri, { position: 700 })
+    player.clearCommands()
+
+    player.report(firstTrack.uri, { position: FAKE_DURATION_MS })
+    player.report(firstTrack.uri, { position: FAKE_DURATION_MS })
+
+    expect(player.loadEntity).toHaveBeenCalledExactlyOnceWith(secondTrack.uri)
+    expect(player.play).toHaveBeenCalledTimes(1)
+
+    player.report(secondTrack.uri, { position: 700 })
+    player.clearCommands()
+    player.report(secondTrack.uri, { position: FAKE_DURATION_MS })
+
+    expect(player.loadEntity).not.toHaveBeenCalled()
+    expect(player.play).not.toHaveBeenCalled()
+    expect(row('Play', 'Second song')).toHaveAttribute('aria-current', 'true')
+
+    fireEvent.click(row('Play', 'Second song'))
+    expect(player.play).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not advance after a manual pause', async () => {
+    const player = await renderPlayer()
+    fireEvent.click(row('Play', 'First song'))
+    player.report(firstTrack.uri, { position: 700 })
+    player.clearCommands()
+
+    player.report(firstTrack.uri, { isPaused: true, position: FAKE_DURATION_MS - 100 })
+
+    expect(player.loadEntity).not.toHaveBeenCalled()
+  })
+
+  it('keeps the tapped song when the previous one ends at the same moment', async () => {
+    const player = await renderPlayer([...tracks, numbered(3)])
+    fireEvent.click(row('Play', 'First song'))
+    player.report(firstTrack.uri, { position: 700 })
+    fireEvent.click(row('Play', 'Listed song 3'))
+    player.clearCommands()
+
+    player.report(firstTrack.uri, { position: FAKE_DURATION_MS })
+
+    expect(player.loadEntity).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { current: true })).toHaveTextContent('Listed song 3')
+  })
+
+  it('asks for one more tap when the browser blocks the start', async () => {
+    const player = await renderPlayer()
+    vi.useFakeTimers()
+    fireEvent.click(row('Play', 'Second song'))
+    player.report(secondTrack.uri, { isPaused: true })
+    expect(screen.queryByText(/Tap the song again/)).toBeNull()
+
+    act(() => {
+      vi.advanceTimersByTime(STALLED_START_WAIT_MS)
     })
+    expect(screen.getByRole('status')).toHaveTextContent('Tap the song again')
+    player.clearCommands()
+    fireEvent.click(row('Play', 'Second song'))
 
-    await user.click(screen.getByRole('button', { name: /Second song/i }))
-    expect(
-      await screen.findByText(/If playback doesn’t start/i),
-    ).toBeVisible()
+    expect(player.play).toHaveBeenCalledTimes(1)
+    expect(player.loadEntity).not.toHaveBeenCalled()
+    player.report(secondTrack.uri, { position: 700 })
+    expect(screen.queryByText(/Tap the song again/)).toBeNull()
+  })
 
-    await act(async () => {
-      emit('playback_update', {
-        playingURI: 'spotify:track:track2id0000000000002',
-        isPaused: false,
-        isBuffering: false,
-        position: 40,
-      })
-    })
+  it('expands the list when playback moves past the visible songs', async () => {
+    const list = Array.from({ length: 12 }, (_, index) => numbered(index + 1))
+    const player = await renderPlayer(list)
+    fireEvent.click(row('Play', 'Listed song 10'))
+    player.report(list[9].uri, { position: 700 })
+    expect(screen.queryByRole('button', { name: /Listed song 11/ })).toBeNull()
 
-    await waitFor(() => {
-      expect(
-        screen.queryByText(/If playback doesn’t start/i),
-      ).not.toBeInTheDocument()
-    })
+    player.report(list[9].uri, { position: FAKE_DURATION_MS })
+    player.report(list[10].uri, { position: 700 })
+
+    expect(row('Pause', 'Listed song 11')).toBeVisible()
   })
 
   it('exposes an explicit Open in Spotify link per track', async () => {
-    mockController()
+    installFakeSpotifyEmbed()
     render(<InPagePlaylistPlayer tracks={tracks} />)
 
     const openLinks = await screen.findAllByRole('link', {
@@ -182,53 +208,34 @@ describe('InPagePlaylistPlayer iFrame API', () => {
   })
 
   it('keeps the latest rapid selection', async () => {
-    const { loadEntity, emit } = mockController()
-    const user = userEvent.setup()
-    render(<InPagePlaylistPlayer tracks={tracks} />)
+    const player = await renderPlayer()
 
-    await waitFor(() => {
-      expect(iframeApi.loadSpotifyIFrameAPI).toHaveBeenCalled()
-    })
+    fireEvent.click(row('Play', 'First song'))
+    fireEvent.click(row('Play', 'Second song'))
 
-    await user.click(screen.getByRole('button', { name: /First song/i }))
-    await user.click(screen.getByRole('button', { name: /Second song/i }))
-    await act(async () => {
-      emit('playback_started', { playingURI: 'spotify:track:track2id0000000000002' })
-    })
-
-    await waitFor(() => {
-      expect(loadEntity).toHaveBeenLastCalledWith('spotify:track:track2id0000000000002')
-    })
+    expect(player.loadEntity).toHaveBeenLastCalledWith(secondTrack.uri)
+    expect(screen.getByRole('button', { current: true })).toHaveTextContent('Second song')
   })
 
   it('replaces the loaded song without recreating the embed when it is removed', async () => {
-    const { loadEntity, destroy } = mockController()
-    const user = userEvent.setup()
-    const { rerender } = render(<InPagePlaylistPlayer tracks={tracks} />)
-    await waitFor(() => {
-      expect(iframeApi.loadSpotifyIFrameAPI).toHaveBeenCalledTimes(1)
-    })
-    await user.click(screen.getByRole('button', { name: /Second song/i }))
-    await waitFor(() => {
-      expect(loadEntity).toHaveBeenCalledTimes(1)
-    })
+    const player = await renderPlayer()
+    fireEvent.click(row('Play', 'Second song'))
+    player.clearCommands()
 
-    rerender(<InPagePlaylistPlayer tracks={[tracks[0]]} />)
+    player.view.rerender(<InPagePlaylistPlayer tracks={[firstTrack]} />)
 
     expect(screen.queryByRole('button', { name: /Second song/i })).toBeNull()
-    expect(loadEntity).toHaveBeenLastCalledWith(tracks[0].uri)
-    expect(destroy).not.toHaveBeenCalled()
+    expect(player.loadEntity).toHaveBeenLastCalledWith(firstTrack.uri)
+    expect(player.destroy).not.toHaveBeenCalled()
     expect(iframeApi.loadSpotifyIFrameAPI).toHaveBeenCalledTimes(1)
   })
 
   it('destroys the controller on unmount', async () => {
-    const { destroy } = mockController()
-    const { unmount } = render(<InPagePlaylistPlayer tracks={tracks} />)
-    await waitFor(() => {
-      expect(iframeApi.loadSpotifyIFrameAPI).toHaveBeenCalled()
-    })
-    unmount()
-    expect(destroy).toHaveBeenCalled()
+    const player = await renderPlayer()
+
+    player.view.unmount()
+
+    expect(player.destroy).toHaveBeenCalled()
   })
 })
 
@@ -248,28 +255,19 @@ describe('InPagePlaylistPlayer when songs are removed', () => {
   })
 
   async function renderWithSelection(track: TrackDto, state: 'playing' | 'paused') {
-    const controller = mockController()
-    const user = userEvent.setup()
-    const view = render(<InPagePlaylistPlayer tracks={all} />)
-    await act(async () => {})
+    const player = await renderPlayer(all)
 
-    await user.click(screen.getByRole('button', { name: new RegExp(track.name) }))
-    await act(async () => {
-      controller.emit('playback_started', { playingURI: track.uri })
-    })
+    fireEvent.click(row('Play', track.name))
+    player.report(track.uri, { position: 700 })
     if (state === 'paused') {
-      await act(async () => {
-        controller.emit('playback_update', { playingURI: track.uri, isPaused: true })
-      })
+      player.report(track.uri, { isPaused: true, position: 900 })
     }
-    controller.loadEntity.mockClear()
-    controller.play.mockClear()
-    controller.pause.mockClear()
+    player.clearCommands()
 
     return {
-      ...controller,
+      ...player,
       keep: (kept: TrackDto[]) => {
-        view.rerender(<InPagePlaylistPlayer tracks={kept} />)
+        player.view.rerender(<InPagePlaylistPlayer tracks={kept} />)
       },
     }
   }

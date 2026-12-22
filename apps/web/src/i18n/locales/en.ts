@@ -251,7 +251,11 @@ export const en = {
   'preview.retryPlay': 'Try again',
   'preview.embedLoading': 'Loading the Spotify player…',
   'preview.embedPlayHint':
-    'If playback doesn’t start, press Play in the player.',
+    'Tap the song again, or press play in the player.',
+  'preview.rowPlay': 'Play',
+  'preview.rowPause': 'Pause',
+  'preview.announcePlaying': 'Playing {track}',
+  'preview.announcePaused': 'Paused {track}',
   'preview.embedUnavailable':
     'The in-page player couldn’t start. Press Play in the player, or use Play on a device.',
   'preview.openInSpotify': 'Open in Spotify',

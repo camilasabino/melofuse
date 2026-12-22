@@ -38,6 +38,7 @@ export type TrackRowAction = (track: TrackDto) => ReactNode
 export type CuratedTrackView = Readonly<{
   tracks: TrackDto[]
   rowAction?: TrackRowAction
+  resultKey: string
 }>
 
 const REMOVE_BUTTON_SELECTOR = '[data-track-remove]'
@@ -254,7 +255,11 @@ export function CuratedTracks({
         {announcement}
       </p>
       <Fragment key={resultKey}>
-        {children({ tracks: curated.map(({ track }) => track), rowAction })}
+        {children({
+          tracks: curated.map(({ track }) => track),
+          rowAction,
+          resultKey,
+        })}
       </Fragment>
     </div>
   )
