@@ -1,5 +1,6 @@
 import {
   discoverArtistSeeds,
+  discoverTrackSeeds,
   type PlaylistDetail,
   type PlaylistGeneration,
 } from '@melofuse/contracts'
@@ -28,6 +29,7 @@ export type LibraryRecipeSeed = Readonly<{
   name: string
   imageUrl?: string | null
   artwork?: 'album'
+  song?: Readonly<{ title: string; artistName: string }>
   genre?: Readonly<{ id: string; name: string }>
   link?: Readonly<{ href: string; label: string }>
 }>
@@ -59,18 +61,17 @@ export function libraryRecipeSeeds(
         link: artistLink(seed, t),
       }))
     case 'discover_track':
-      return [
-        {
-          id: generation.seed.id,
-          name: t('library.recipeTrackSeed', {
-            title: generation.seed.name,
-            artist: generation.seed.artistName,
-          }),
-          imageUrl: generation.seed.albumImageUrl,
-          artwork: 'album',
-          link: trackLink(generation.seed, t),
-        },
-      ]
+      return discoverTrackSeeds(generation).map((seed) => ({
+        id: seed.id,
+        name: t('library.recipeTrackSeed', {
+          title: seed.name,
+          artist: seed.artistName,
+        }),
+        imageUrl: seed.albumImageUrl,
+        artwork: 'album',
+        song: { title: seed.name, artistName: seed.artistName },
+        link: trackLink(seed, t),
+      }))
   }
 }
 

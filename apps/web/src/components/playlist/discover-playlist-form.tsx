@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -9,12 +9,14 @@ import {
 } from '@/lib/api'
 import {
   MAX_DISCOVER_ARTIST_SEEDS,
+  MAX_DISCOVER_TRACK_SEEDS,
   MAX_TRACKS,
   MIN_DISCOVER_TRACKS,
   DiscoverMaxArtistsSchema,
   DiscoverTrackTargetSchema,
   activeSelectionFilters,
   discoverArtistSeeds,
+  discoverTrackSeeds,
   emptySelectionFilters,
   supportedSelectionFilters,
   type SelectionFilters,
@@ -69,6 +71,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import { useGenreLabel } from '@/components/genres/genre-labels'
 import { useT } from '@/i18n/use-t'
 import { dismissResultOffer } from '@/lib/spotify-preview-offer'
+import { trackSpotifyUrl } from '@/lib/spotify-links'
 import { formatCreditedArtists } from '@/lib/utils'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { useCopiedLink } from '@/hooks/use-generation-feedback'
@@ -88,7 +91,10 @@ import { useRecipeArtwork } from '@/hooks/use-recipe-artwork'
 import { useRecipeReuse } from '@/hooks/use-recipe-reuse'
 import { useSeedPresentation } from '@/hooks/use-seed-presentation'
 import { useUnsavedWork } from '@/hooks/use-unsaved-work'
-import { buildDiscoverArtistDescription } from '@/lib/playlist-name'
+import {
+  buildDiscoverArtistDescription,
+  buildDiscoverTracksDescription,
+} from '@/lib/playlist-name'
 import { formatSongCount } from '@/lib/song-count'
 import {
   DISCOVER_TRACK_COUNT,
@@ -98,7 +104,7 @@ import {
   emptyExclusions,
   omittedSeedNames,
   recipeConstraintPayload,
-  trackWithArtwork,
+  tracksWithArtwork,
   type DiscoverTrackSeed,
   type RecipeExclusionsDraft,
 } from '@/lib/recipe-reuse'
@@ -155,7 +161,7 @@ export function DiscoverPlaylistForm() {
   const playlistRun = usePlaylistRun('discover')
   const [seedMode, setSeedMode] = useState<SeedMode>('artist')
   const [artists, setArtists] = useState<Artist[]>([])
-  const [track, setTrack] = useState<DiscoverTrackSeed | null>(null)
+  const [tracks, setTracks] = useState<DiscoverTrackSeed[]>([])
   const reuse = useRecipeReuse('discover')
   const [exclusions, setExclusions] = useState<RecipeExclusionsDraft>(emptyExclusions)
   const [targetDurationMinutes, setTargetDurationMinutes] = useState<number | null>(null)
@@ -180,12 +186,12 @@ export function DiscoverPlaylistForm() {
     defaultValues: DEFAULT_VALUES,
   })
 
-  useUnsavedWork(artists.length > 0 || track !== null || form.formState.isDirty)
+  useUnsavedWork(artists.length > 0 || tracks.length > 0 || form.formState.isDirty)
 
   function clearReuseDraft() {
     setSeedMode('artist')
     setArtists([])
-    setTrack(null)
+    setTracks([])
     setFilters(emptySelectionFilters())
     setExclusions(emptyExclusions())
     setTargetDurationMinutes(null)
@@ -225,7 +231,7 @@ export function DiscoverPlaylistForm() {
     }
     setSeedMode(draft.seedMode)
     setArtists(draft.artists)
-    setTrack(draft.track)
+    setTracks(draft.tracks)
     setFilters(draft.filters)
     setExclusions(draft.exclusions)
     setTargetDurationMinutes(draft.targetDurationMinutes)
@@ -252,7 +258,7 @@ export function DiscoverPlaylistForm() {
     active:
       hydratedKey !== null &&
       ((seedMode === 'artist' && artists.length > 0) ||
-        (seedMode === 'track' && track !== null)),
+        (seedMode === 'track' && tracks.length > 0)),
     scopeKey: hydratedKey,
     artistIds:
       seedMode === 'artist'
@@ -261,8 +267,10 @@ export function DiscoverPlaylistForm() {
             .map((artist) => artist.id)
         : [],
     trackIds:
-      seedMode === 'track' && track && !track.albumImageUrl && track.id !== offeredSeedId
-        ? [track.id]
+      seedMode === 'track'
+        ? tracks
+            .filter((track) => !track.albumImageUrl && track.id !== offeredSeedId)
+            .map((track) => track.id)
         : [],
   })
   const offeredArtist =
@@ -279,12 +287,7 @@ export function DiscoverPlaylistForm() {
     ...artwork.artists,
     ...offeredArtwork.artists,
   })
-  const shownTrack = trackWithArtwork(track, artwork.tracks)
-
-  const selectedTrackIds = useMemo(
-    () => new Set(track ? [track.id] : []),
-    [track],
-  )
+  const shownTracks = tracksWithArtwork(tracks, artwork.tracks)
 
   function changeSeedMode(next: SeedMode) {
     seedPresentation.clearAnnouncement()
@@ -306,7 +309,12 @@ export function DiscoverPlaylistForm() {
 
   function selectTrack(next: DiscoverTrackSeed) {
     seedPresentation.clearAnnouncement()
-    setTrack(next)
+    setTracks((current) =>
+      current.some((track) => track.id === next.id) ||
+      current.length >= MAX_DISCOVER_TRACK_SEEDS
+        ? current
+        : [...current, next],
+    )
     form.clearErrors('root')
     playlistRun.dismiss()
   }
@@ -346,7 +354,7 @@ export function DiscoverPlaylistForm() {
       form.setError('root', { message: t('discover.addArtist') })
       return
     }
-    if (seedMode === 'track' && !track) {
+    if (seedMode === 'track' && tracks.length === 0) {
       form.setError('root', { message: t('discover.addTrack') })
       return
     }
@@ -360,20 +368,29 @@ export function DiscoverPlaylistForm() {
       ...recipeConstraintPayload(exclusions, targetDurationMinutes),
     }
     setSubmittedSeeds(
-      seedMode === 'track' && track
-        ? [{ id: track.id, name: track.name }]
-        : artists.map(({ id, name }) => ({ id, name })),
+      (seedMode === 'track' ? tracks : artists).map(({ id, name }) => ({ id, name })),
     )
     let request: GenerateDiscoverRequest
-    if (seedMode === 'track' && track) {
+    if (seedMode === 'track' && tracks.length > 0) {
+      const [primary, ...others] = tracks
       request = {
         kind: 'discover_track',
-        trackId: track.id,
-        track: discoverTrackRequestSeed(track),
-        description: t('playlist.discoverDescription.track', {
-          seed: track.name,
-          artist: track.artistName,
-        }),
+        trackId: primary.id,
+        track: discoverTrackRequestSeed(primary),
+        ...(others.length > 0
+          ? { additionalTracks: others.map(discoverTrackRequestSeed) }
+          : {}),
+        description:
+          others.length > 0
+            ? buildDiscoverTracksDescription(
+                tracks.map((track) => track.name),
+                locale,
+                t,
+              )
+            : t('playlist.discoverDescription.track', {
+                seed: primary.name,
+                artist: primary.artistName,
+              }),
         ...sharedBase,
       }
     } else if (artists.length > 0) {
@@ -452,10 +469,7 @@ export function DiscoverPlaylistForm() {
     isGenerating,
     result !== null,
   )
-  let seedNames = artists.map((artist) => artist.name)
-  if (seedMode === 'track') {
-    seedNames = track ? [track.name] : []
-  }
+  const seedNames = (seedMode === 'track' ? tracks : artists).map((seed) => seed.name)
   const targetTrackCount = form.watch('targetTrackCount')
   const popularity = form.watch('popularity')
   const orderMode = form.watch('orderMode')
@@ -485,17 +499,16 @@ export function DiscoverPlaylistForm() {
       name: artist.name,
       imageUrl: artist.imageUrl,
     }))
-  } else if (shownTrack) {
-    recipeSeeds = [
-      {
-        id: shownTrack.id,
-        kind: 'track',
-        name: shownTrack.name,
-        imageUrl: shownTrack.albumImageUrl,
-        credit: formatCreditedArtists(shownTrack),
-        explicit: shownTrack.explicit,
-      },
-    ]
+  } else {
+    recipeSeeds = shownTracks.map((track) => ({
+      id: track.id,
+      kind: 'track',
+      name: track.name,
+      imageUrl: track.albumImageUrl,
+      credit: formatCreditedArtists(track),
+      explicit: track.explicit,
+      href: trackSpotifyUrl(track),
+    }))
   }
 
   function placeResultSeed(seed: DiscoverResultSeed) {
@@ -504,7 +517,7 @@ export function DiscoverPlaylistForm() {
     if (seed.kind === 'artist') {
       setArtists([seed.artist])
     } else {
-      setTrack(seed.track)
+      setTracks([seed.track])
     }
     setFilters((current) => supportedSelectionFilters(kind, current))
     setOfferedSeedId(resultSeedId(seed))
@@ -545,7 +558,7 @@ export function DiscoverPlaylistForm() {
   if (resultGeneration?.kind === 'discover_artist') {
     resultSeedIds = discoverArtistSeeds(resultGeneration).map((seed) => seed.id)
   } else if (resultGeneration?.kind === 'discover_track') {
-    resultSeedIds = [resultGeneration.seed.id]
+    resultSeedIds = discoverTrackSeeds(resultGeneration).map((seed) => seed.id)
   }
   const omittedNames = resultSeedIds
     ? omittedSeedNames(submittedSeeds, resultSeedIds)
@@ -567,7 +580,7 @@ export function DiscoverPlaylistForm() {
   if (capabilities.isResolved) {
     disabledReason = playlistRun.busyFeature
       ? t(PLAYLIST_RUN_COPY[playlistRun.busyFeature].busy)
-      : discoverDisabledReason(seedMode, artists.length > 0, Boolean(track), t)
+      : discoverDisabledReason(seedMode, artists.length > 0, tracks.length > 0, t)
   }
 
   const recipe = (
@@ -710,10 +723,9 @@ export function DiscoverPlaylistForm() {
                 <DiscoverSeedField
                   seedMode={seedMode}
                   artists={shownArtists}
-                  track={shownTrack}
+                  tracks={shownTracks}
                   seedSearchId={seedSearchId}
                   seedErrorId={rootError ? rootErrorId : undefined}
-                  selectedTrackIds={selectedTrackIds}
                   chipRef={seedPresentation.chipRef}
                   onSelectArtist={selectArtist}
                   onSelectTrack={selectTrack}
@@ -725,8 +737,12 @@ export function DiscoverPlaylistForm() {
                     setArtists([])
                     focusSeedSearch()
                   }}
-                  onRemoveTrack={() => {
-                    setTrack(null)
+                  onRemoveTrack={(id) => {
+                    setTracks((current) => current.filter((track) => track.id !== id))
+                    focusSeedSearch()
+                  }}
+                  onClearTracks={() => {
+                    setTracks([])
                     focusSeedSearch()
                   }}
                   t={t}

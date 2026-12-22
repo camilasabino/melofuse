@@ -43,6 +43,9 @@ export const es: Record<MessageKey, string> = {
     'Inspirada en {seed}. Creada con Melofuse.',
   'playlist.discoverDescription.track':
     'Inspirada en «{seed}» de {artist}. Creada con Melofuse.',
+  'playlist.discoverDescription.tracks':
+    'En torno a {seeds}. Creada con Melofuse.',
+  'playlist.discoverDescription.quotedTitle': '«{title}»',
   'lang.label': 'Idioma',
   'lang.en': 'EN',
   'lang.es': 'ES',
@@ -69,7 +72,12 @@ export const es: Record<MessageKey, string> = {
     'Descubre otros artistas relacionados con tu selección.',
   'discover.seedLimitReached':
     'Hasta {max} artistas. Quita uno para agregar otro.',
-  'discover.track': 'Canción',
+  'discover.songs': 'Canciones',
+  'discover.selectedSongs': 'Canciones seleccionadas: {names}',
+  'discover.songSeedsHint':
+    'Descubre canciones relacionadas con tu selección.',
+  'discover.songLimitReached':
+    'Hasta {max} canciones. Quita una para agregar otra.',
   'discover.addArtist': 'Elige un artista primero.',
   'discover.addTrack': 'Elige una canción primero.',
   'discover.needArtist': 'Elige un artista para continuar.',
@@ -462,6 +470,7 @@ export const es: Record<MessageKey, string> = {
     'Una portada original, hecha a partir del título.',
   'discover.summarySeed': 'a partir de {seed}',
   'discover.summaryArtists': 'a partir de tus {count} artistas',
+  'discover.summarySongs': 'a partir de tus {count} canciones',
   'create.estimateSongsOne': '≈ 1 canción',
   'create.estimateSongs': '≈ {count} canciones',
   'create.artistsEmpty': 'Busca o pega hasta {max} artistas.',

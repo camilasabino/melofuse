@@ -74,6 +74,26 @@ export function buildDiscoverArtistDescription(
   )
 }
 
+export function buildDiscoverTracksDescription(
+  titles: string[],
+  locale: string,
+  translate: (
+    key:
+      | 'playlist.discoverDescription.tracks'
+      | 'playlist.discoverDescription.quotedTitle',
+    vars: Record<string, string>,
+  ) => string,
+): string {
+  const quoted = titles.map((title) =>
+    translate('playlist.discoverDescription.quotedTitle', { title }),
+  )
+  const seeds = new Intl.ListFormat(locale, { type: 'conjunction' }).format(quoted)
+  return truncate(
+    translate('playlist.discoverDescription.tracks', { seeds }),
+    PLAYLIST_DESCRIPTION_MAX_LENGTH,
+  )
+}
+
 export function buildDefaultPlaylistDescription(
   names: string[],
   translate?: DescriptionTranslate,

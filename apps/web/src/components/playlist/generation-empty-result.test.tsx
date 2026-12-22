@@ -111,7 +111,7 @@ describe('empty playlist generation', () => {
     renderWithProviders(<DiscoverPlaylistForm />, { route: '/create/discover' })
 
     await user.click(screen.getByRole('radio', { name: 'Song' }))
-    await user.type(screen.getByRole('combobox', { name: 'Song' }), 'stay')
+    await user.type(screen.getByRole('combobox', { name: 'Songs' }), 'stay')
     await selectOption(user, /Stay/)
     await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
 

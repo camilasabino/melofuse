@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import {
   discoverArtistSeeds,
+  discoverTrackSeeds,
   type PlaylistGeneration,
   type PopularityMode,
   type SelectionFilters,
@@ -137,7 +138,7 @@ export function generationSeedNames(
   if (generation.kind === 'discover_artist') {
     return discoverArtistSeeds(generation).map((seed) => seed.name)
   }
-  return [generation.seed.name]
+  return discoverTrackSeeds(generation).map((seed) => seed.name)
 }
 
 export function buildRecipeSummary(

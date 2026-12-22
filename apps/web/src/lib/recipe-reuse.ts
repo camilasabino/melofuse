@@ -1,5 +1,6 @@
 import {
   discoverArtistSeeds,
+  discoverTrackSeeds,
   type PlaylistGeneration,
   type PlaylistKind,
   type PopularityMode,
@@ -56,7 +57,7 @@ export type MixRecipeDraft = {
 export type DiscoverRecipeDraft = {
   seedMode: 'artist' | 'track'
   artists: Artist[]
-  track: DiscoverTrackSeed | null
+  tracks: DiscoverTrackSeed[]
   filters: SelectionFilters
   popularity: PopularityMode
   orderMode: TrackOrderMode
@@ -155,18 +156,17 @@ export function discoverDraftFromRecipe(
         imageUrl:
           seed.id === generation.seed.id ? (generation.seed.imageUrl ?? null) : null,
       })),
-      track: null,
+      tracks: [],
       targetTrackCount: generation.targetTrackCount,
       maxArtists: generation.maxArtists ?? null,
     }
   }
 
-  const seed = generation.seed
   return {
     ...shared,
     seedMode: 'track',
     artists: [],
-    track: {
+    tracks: discoverTrackSeeds(generation).map((seed) => ({
       id: seed.id,
       name: seed.name,
       artistId: seed.artistId,
@@ -175,7 +175,7 @@ export function discoverDraftFromRecipe(
       ...(seed.uri ? { uri: seed.uri } : {}),
       ...(seed.durationMs !== undefined ? { durationMs: seed.durationMs } : {}),
       ...(seed.popularity !== undefined ? { popularity: seed.popularity } : {}),
-    },
+    })),
     targetTrackCount: generation.targetTrackCount,
     maxArtists: null,
   }
@@ -252,11 +252,18 @@ export function artistsWithArtwork<T extends { id: string; imageUrl?: string | n
   return artists.map((artist) => artistWithArtwork(artist, images))
 }
 
-export function trackWithArtwork<T extends { id: string; albumImageUrl?: string | null }>(
-  track: T | null,
+export function tracksWithArtwork<T extends { id: string; albumImageUrl?: string | null }>(
+  tracks: readonly T[],
   images: Readonly<Record<string, string>>,
-): T | null {
-  if (!track || track.albumImageUrl) {
+): T[] {
+  return tracks.map((track) => trackWithArtwork(track, images))
+}
+
+function trackWithArtwork<T extends { id: string; albumImageUrl?: string | null }>(
+  track: T,
+  images: Readonly<Record<string, string>>,
+): T {
+  if (track.albumImageUrl) {
     return track
   }
   const albumImageUrl = httpsArtwork(images[track.id])

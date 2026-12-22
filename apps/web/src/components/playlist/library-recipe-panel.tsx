@@ -8,6 +8,7 @@ import {
 } from '@/components/playlist/library-recipe-items'
 import { LinkedSeedNames, RecipeSeeds } from '@/components/playlist/recipe-panel'
 import { RecipeSummary } from '@/components/playlist/recipe-summary'
+import { SeedSongList, type SeedSong } from '@/components/playlist/seed-song-list'
 import type { StackSeed } from '@/components/playlist/seed-stack'
 import { ErrorState } from '@/components/ui/feedback'
 import { LoadingState } from '@/components/ui/spinner'
@@ -70,22 +71,39 @@ export function LibraryRecipePanel({
       : generation.kind === 'artist_mix'
         ? t('recipe.stackArtists', { names })
         : names
+  const songs: SeedSong[] = seeds.flatMap((seed) =>
+    seed.song
+      ? [
+          {
+            id: seed.id,
+            title: seed.song.title,
+            credit: seed.song.artistName,
+            imageUrl: seed.imageUrl,
+            href: seed.link?.href,
+          },
+        ]
+      : [],
+  )
 
   return (
     <div className="space-y-4">
-      <RecipeSeeds
-        seeds={stack}
-        names={names}
-        namesContent={
-          seeds.some((seed) => seed.link) ? (
-            <LinkedSeedNames seeds={seeds} />
-          ) : undefined
-        }
-        stackLabel={stackLabel}
-        emptyHint={t('recipe.emptySeed')}
-        ringClassName="ring-card"
-        wrapNames={generation.kind === 'discover_artist'}
-      />
+      {songs.length > 1 ? (
+        <SeedSongList songs={songs} />
+      ) : (
+        <RecipeSeeds
+          seeds={stack}
+          names={names}
+          namesContent={
+            seeds.some((seed) => seed.link) ? (
+              <LinkedSeedNames seeds={seeds} />
+            ) : undefined
+          }
+          stackLabel={stackLabel}
+          emptyHint={t('recipe.emptySeed')}
+          ringClassName="ring-card"
+          wrapNames={generation.kind === 'discover_artist'}
+        />
+      )}
       <RecipeSummary
         items={buildLibraryRecipeItems(query.data, t)}
         layout="compact"
