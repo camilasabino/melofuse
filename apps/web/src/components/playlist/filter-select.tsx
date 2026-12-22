@@ -12,7 +12,7 @@ export type FilterSelectOption<T> = Readonly<{
 
 type FilterSelectProps<T> = Readonly<{
   label: string
-  hint: string
+  hint?: string
   icon: LucideIcon
   value: T
   options: ReadonlyArray<FilterSelectOption<T>>
@@ -72,7 +72,7 @@ export function FilterSelect<T>({
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={open ? listboxId : undefined}
-          aria-describedby={hintId}
+          aria-describedby={hint ? hintId : undefined}
           onClick={popover.toggle}
           onKeyDown={onTriggerKeyDown}
           className={cn(
@@ -135,9 +135,11 @@ export function FilterSelect<T>({
           </div>
         ) : null}
       </div>
-      <p id={hintId} className="type-caption text-ink-muted">
-        {hint}
-      </p>
+      {hint ? (
+        <p id={hintId} className="type-caption text-ink-muted">
+          {hint}
+        </p>
+      ) : null}
     </div>
   )
 }

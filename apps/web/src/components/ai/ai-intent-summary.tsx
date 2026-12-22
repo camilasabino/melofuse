@@ -143,9 +143,9 @@ export function AiIntentSummary({
             >
               {t('ai.summary.title')}
             </h2>
-            <p className="text-sm text-ink-muted">
-              {t(isContext ? contextSubtitleKey : 'ai.summary.subtitle')}
-            </p>
+            {isContext ? (
+              <p className="text-sm text-ink-muted">{t(contextSubtitleKey)}</p>
+            ) : null}
           </header>
 
           {items.length > 0 ? <RecipeSummary items={items} layout="compact" /> : null}
@@ -161,7 +161,6 @@ export function AiIntentSummary({
           {intent.unmetConstraints.length > 0 ? (
             <div className="space-y-2 border-t border-divider pt-4">
               <h3 className="type-label text-ink">{t('ai.summary.unmet')}</h3>
-              <p className="text-sm text-ink-muted">{t(isPublished ? 'ai.summary.unmetHintPublished' : 'ai.summary.unmetHint')}</p>
               <ul className="space-y-1 text-sm text-ink-secondary">
                 {intent.unmetConstraints.map((constraint) => (
                   <li key={`${constraint.category}:${constraint.userText}`}>

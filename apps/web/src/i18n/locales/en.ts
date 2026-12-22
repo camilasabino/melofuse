@@ -103,10 +103,9 @@ export const en = {
   'create.region': 'Region',
   'create.regionAny': 'Any region',
   'create.regionHint': 'Optional · Filters artists by region for all selected genres.',
-  'discover.regionHint': 'Optional · Limits results to a scene or region.',
   'discover.maxArtists.label': 'Maximum number of artists',
   'discover.maxArtists.hint':
-    'Choose fewer artists to explore more songs from each one. You may get fewer songs if their catalogs are limited.',
+    'Choose fewer artists to explore more songs from each one.',
   'discover.maxArtists.value': 'Up to {count} artists',
   'discover.maxArtists.valueOne': 'Up to 1 artist',
   'discover.maxArtists.clamped':
@@ -197,10 +196,11 @@ export const en = {
   'create.progressResolving': 'Gathering your picks',
   'create.progressMatching': 'Finding songs',
   'create.progressCount': '{current} of {total} songs',
-  'create.nearCompleteTracks':
-    'Added {count} of {requested} songs — almost the full amount.',
-  'create.partialTracks':
-    'Found {count} of {requested} songs. Try different artists, genres, or a broader Familiarity setting.',
+  'create.partialTracks': 'Found {count} of {requested} songs.',
+  'create.partialTracksHint':
+    'Try different artists or genres, or a broader Familiarity setting.',
+  'discover.partialTracksHint':
+    'Try a different starting point or request fewer songs.',
   'create.noTracksFound':
     'We couldn’t find songs for this one. Try other artists or genres, or remove a filter.',
   'create.openSpotify': 'Open in Spotify',
@@ -212,8 +212,7 @@ export const en = {
   'preview.modeDevice': 'Play on a device',
   'preview.playOnDevice': 'Play all',
   'preview.connectList': 'Play in Spotify',
-  'preview.connectHint':
-    'Plays on a Spotify Connect device. Spotify Premium required. Choose a device, then press Play — this does not open Spotify in a new tab.',
+  'preview.connectHint': 'Requires Spotify Premium and a Spotify Connect device.',
   'preview.show': 'Preview',
   'preview.hide': 'Hide preview',
   'preview.playSending': 'Sending to Spotify…',
@@ -232,7 +231,6 @@ export const en = {
     'No compatible Spotify devices found. Open Spotify on a phone, computer, or speaker, then refresh.',
   'preview.deviceSelectPlaceholder': 'Choose a device',
   'preview.deviceSelectNeeded': 'Choose a device before playing.',
-  'preview.deviceReady': 'Playing on {device}.',
   'preview.deviceActive': 'Active',
   'preview.deviceRefresh': 'Refresh devices',
   'preview.deviceMissing':
@@ -339,8 +337,7 @@ export const en = {
   'library.refresh': 'Check availability',
   'library.refreshError':
     'Couldn’t check availability. Try again in a bit.',
-  'library.refreshHint':
-    'Checks whether these playlists are still in your Spotify library. Your Melofusions don’t change.',
+  'library.refreshHint': 'Checks whether these playlists are still in your Spotify library.',
   'library.refreshChecked': 'Checked. {details}.',
   'library.refreshAvailable': '{count} still in your Spotify library',
   'library.refreshAbsent': '{count} not in your Spotify library',
@@ -454,7 +451,6 @@ export const en = {
   'create.pasteHint': 'One artist per line.',
   'create.suggestions': 'Suggestions',
   'create.suggestionsFor': 'Suggestions based on {name}',
-  'create.suggestionsHint': 'Select one to add it.',
   'create.addSuggestion': 'Add {name}',
   'artist.viewOnLastfm': 'View {name} on Last.fm',
   'create.recreateNote':
@@ -793,8 +789,6 @@ export const en = {
   'ai.category.genre_exclusion': 'Genre exclusion',
   'ai.category.other': 'Other',
   'ai.summary.title': 'Here’s what we heard',
-  'ai.summary.subtitle':
-    'Does it sound right? If not, edit your request.',
   'ai.summary.contextSubtitle': 'The request behind this Fuselist.',
   'ai.summary.contextSubtitlePublished': 'The request behind this playlist.',
   'ai.summary.basedOn': 'Based on',
@@ -820,10 +814,6 @@ export const en = {
   'ai.summary.avoiding': 'Avoiding',
   'ai.summary.trackBy': '{title} by {artist}',
   'ai.summary.unmet': 'Not used',
-  'ai.summary.unmetHint':
-    'We can’t use these details yet, so they won’t affect this Fuselist.',
-  'ai.summary.unmetHintPublished':
-    'We can’t use these details yet, so they won’t affect this playlist.',
   'ai.editRequest': 'Edit request',
   'ai.startOver': 'Start over',
   'ai.createPlaylist': 'Create Fuselist',
@@ -1122,8 +1112,6 @@ export const en = {
     'You can explore other sections in the meantime, just keep this tab open. Nothing is saved to Spotify until you choose Save to Spotify.',
   'spotifyPreview.eyebrow':
     'Fuselist · not saved yet',
-  'spotifyPreview.temporary':
-    'This Fuselist is temporary. It becomes a playlist in your Spotify account only when you choose Save to Spotify.',
   'previewExpiry.minutes': 'Expires in {minutes} min',
   'previewExpiry.underOneMinute': 'Expires in less than a minute',
   'previewExpiry.expired': 'This Fuselist has expired. Create a new one to continue.',
@@ -1244,13 +1232,10 @@ export const en = {
   'home.recentViewAll': 'View Library',
   'home.resumeAi': 'Your Create with AI request',
   'home.resumeAiAction': 'Continue',
-  'reuse.loaded':
-    'These settings come from a saved recipe. Nothing is created until you say so.',
+  'reuse.loaded': 'These settings come from a saved recipe.',
   'reuse.startFresh': 'Start without this recipe',
   'reuse.loading': 'Loading the saved recipe…',
   'reuse.unavailable': 'This recipe isn’t available.',
-  'reuse.unavailableHint':
-    'It may have been removed from Melofuse, or it belongs to another account.',
   'reuse.error': 'The recipe couldn’t be loaded.',
   'reuse.retry': 'Try again',
   'reuse.genreUnavailable': 'No longer available',
@@ -1261,7 +1246,7 @@ export const en = {
   'reuse.useSongCount': 'Use the song count instead',
   'reuse.durationCleared': 'Target length removed. The song count is now the limit.',
   'reuse.durationResult': 'We fitted the songs to about {minutes} minutes.',
-  'reuse.omittedSeeds': 'We couldn’t use {names}. Everything else is included.',
+  'reuse.omittedSeeds': 'We couldn’t use {names}.',
   'recovery.update.title': 'There’s a new version of Melofuse',
   'recovery.update.body':
     'We released an update while this page was open, so it couldn’t finish loading. Reload to continue with the latest version.',

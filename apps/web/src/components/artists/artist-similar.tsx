@@ -274,9 +274,6 @@ export function ArtistSimilarSuggestions({
                 name: artistLabels(selected).get(seed.id) ?? seed.name,
               })}
         </h3>
-        <p className="type-caption text-ink-muted">
-          {t('create.suggestionsHint')}
-        </p>
       </div>
 
       <ExploreSeedPicker

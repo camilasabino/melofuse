@@ -7,7 +7,7 @@ import { useT } from '@/i18n/use-t'
 
 type RegionSelectProps = Readonly<{
   value: MusicRegion | null
-  hintKey: MessageKey
+  hintKey?: MessageKey
   onChange: (region: MusicRegion | null) => void
 }>
 
@@ -17,7 +17,7 @@ export function RegionSelect({ value, hintKey, onChange }: RegionSelectProps) {
   return (
     <FilterSelect
       label={t('create.region')}
-      hint={t(hintKey)}
+      hint={hintKey ? t(hintKey) : undefined}
       icon={Globe}
       value={value}
       isActive={value !== null}

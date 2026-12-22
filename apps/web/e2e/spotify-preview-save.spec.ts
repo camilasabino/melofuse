@@ -157,7 +157,7 @@ test.describe('Spotify Mix preview and save', () => {
     expect(saves).toHaveLength(0)
     expect(generations).toHaveLength(1)
     expect(generations[0].postDataJSON()).not.toHaveProperty('persistToLibrary')
-    await expect(page.getByText('This Fuselist is temporary', { exact: false })).toBeVisible()
+    await expect(page.getByText(/Expires in/)).toBeVisible()
     await expect(page.getByRole('link', { name: /Open in Spotify/ })).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Edit title' }).click()

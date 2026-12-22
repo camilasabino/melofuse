@@ -39,7 +39,6 @@ function Harness({
           setFilters(next)
           onFilters?.(next)
         }}
-        regionHintKey="discover.regionHint"
       />
     </AdvancedOptions>
   )

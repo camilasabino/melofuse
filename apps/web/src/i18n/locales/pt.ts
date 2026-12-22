@@ -105,10 +105,9 @@ export const pt: Record<MessageKey, string> = {
   'create.region': 'Região',
   'create.regionAny': 'Qualquer região',
   'create.regionHint': 'Opcional · Filtra os artistas por região para todos os gêneros selecionados.',
-  'discover.regionHint': 'Opcional · Limita os resultados a uma cena ou região.',
   'discover.maxArtists.label': 'Quantidade máxima de artistas',
   'discover.maxArtists.hint':
-    'Escolha menos artistas para explorar mais músicas de cada um. Você pode receber menos músicas se os catálogos deles forem limitados.',
+    'Escolha menos artistas para explorar mais músicas de cada um.',
   'discover.maxArtists.value': 'Até {count} artistas',
   'discover.maxArtists.valueOne': 'Até 1 artista',
   'discover.maxArtists.clamped':
@@ -200,10 +199,11 @@ export const pt: Record<MessageKey, string> = {
   'create.progressResolving': 'Reunindo suas escolhas',
   'create.progressMatching': 'Buscando músicas',
   'create.progressCount': '{current} de {total} músicas',
-  'create.nearCompleteTracks':
-    'Adicionamos {count} de {requested} músicas: quase o total solicitado.',
-  'create.partialTracks':
-    'Encontramos {count} de {requested} músicas. Tente outros artistas, gêneros ou outra opção de familiaridade.',
+  'create.partialTracks': 'Encontramos {count} de {requested} músicas.',
+  'create.partialTracksHint':
+    'Tente outros artistas ou gêneros, ou escolha uma opção de familiaridade mais ampla.',
+  'discover.partialTracksHint':
+    'Tente outro ponto de partida ou peça menos músicas.',
   'create.noTracksFound':
     'Desta vez não encontramos músicas. Tente outros artistas ou gêneros, ou remova algum filtro.',
   'create.openSpotify': 'Abrir no Spotify',
@@ -216,7 +216,7 @@ export const pt: Record<MessageKey, string> = {
   'preview.playOnDevice': 'Reproduzir tudo',
   'preview.connectList': 'Reproduzir no Spotify',
   'preview.connectHint':
-    'Reproduz em um dispositivo do Spotify Connect. Requer Spotify Premium. Escolha um dispositivo e toque em Reproduzir — isso não abre o Spotify em uma nova aba.',
+    'Requer Spotify Premium e um dispositivo compatível com o Spotify Connect.',
   'preview.show': 'Prévia',
   'preview.hide': 'Ocultar prévia',
   'preview.playSending': 'Enviando ao Spotify…',
@@ -237,7 +237,6 @@ export const pt: Record<MessageKey, string> = {
     'Nenhum dispositivo compatível do Spotify foi encontrado. Abra o Spotify no celular, computador ou caixa de som e atualize.',
   'preview.deviceSelectPlaceholder': 'Escolha um dispositivo',
   'preview.deviceSelectNeeded': 'Escolha um dispositivo antes de reproduzir.',
-  'preview.deviceReady': 'Reproduzindo em {device}.',
   'preview.deviceActive': 'Ativo',
   'preview.deviceRefresh': 'Atualizar dispositivos',
   'preview.deviceMissing':
@@ -345,7 +344,7 @@ export const pt: Record<MessageKey, string> = {
   'library.refreshError':
     'Não foi possível verificar a disponibilidade. Tente de novo em breve.',
   'library.refreshHint':
-    'Verifica se essas playlists ainda estão na sua biblioteca do Spotify. Suas Melofusões não mudam.',
+    'Verifica se essas playlists ainda estão na sua biblioteca do Spotify.',
   'library.refreshChecked': 'Verificado. {details}.',
   'library.refreshAvailable': '{count} ainda estão na sua biblioteca do Spotify',
   'library.refreshAbsent': '{count} não estão na sua biblioteca do Spotify',
@@ -460,7 +459,6 @@ export const pt: Record<MessageKey, string> = {
   'create.pasteHint': 'Um artista por linha.',
   'create.suggestions': 'Sugestões',
   'create.suggestionsFor': 'Sugestões com base em {name}',
-  'create.suggestionsHint': 'Selecione uma para adicionar.',
   'create.addSuggestion': 'Adicionar {name}',
   'artist.viewOnLastfm': 'Ver {name} no Last.fm',
   'create.recreateNote':
@@ -799,8 +797,6 @@ export const pt: Record<MessageKey, string> = {
   'ai.category.genre_exclusion': 'Exclusão de gênero',
   'ai.category.other': 'Outro',
   'ai.summary.title': 'Foi isso que entendemos',
-  'ai.summary.subtitle':
-    'Soa bem? Se não, edite seu pedido.',
   'ai.summary.contextSubtitle': 'O pedido por trás desta Fuselist.',
   'ai.summary.contextSubtitlePublished': 'O pedido por trás desta playlist.',
   'ai.summary.basedOn': 'Baseado em',
@@ -826,10 +822,6 @@ export const pt: Record<MessageKey, string> = {
   'ai.summary.avoiding': 'Evitando',
   'ai.summary.trackBy': '{title}, de {artist}',
   'ai.summary.unmet': 'Não serão usados',
-  'ai.summary.unmetHint':
-    'Ainda não conseguimos usar esses detalhes, então eles não vão afetar esta Fuselist.',
-  'ai.summary.unmetHintPublished':
-    'Ainda não conseguimos usar esses detalhes, então eles não vão afetar esta playlist.',
   'ai.editRequest': 'Editar pedido',
   'ai.startOver': 'Começar de novo',
   'ai.createPlaylist': 'Criar Fuselist',
@@ -1129,8 +1121,6 @@ export const pt: Record<MessageKey, string> = {
     'Você pode passear por outras seções enquanto isso, só mantenha esta aba aberta. Nada é salvo no Spotify até você escolher Salvar no Spotify.',
   'spotifyPreview.eyebrow':
     'Fuselist · ainda não salva',
-  'spotifyPreview.temporary':
-    'Esta Fuselist é temporária. Ela só vira uma playlist na sua conta do Spotify quando você escolhe Salvar no Spotify.',
   'previewExpiry.minutes': 'Expira em {minutes} min',
   'previewExpiry.underOneMinute': 'Expira em menos de 1 min',
   'previewExpiry.expired': 'Esta Fuselist expirou. Crie uma nova para continuar.',
@@ -1251,13 +1241,10 @@ export const pt: Record<MessageKey, string> = {
   'home.recentViewAll': 'Ver biblioteca',
   'home.resumeAi': 'Seu pedido do Criar com IA',
   'home.resumeAiAction': 'Continuar',
-  'reuse.loaded':
-    'Estes ajustes vêm de uma receita salva. Nada é criado até você pedir.',
+  'reuse.loaded': 'Estes ajustes vêm de uma receita salva.',
   'reuse.startFresh': 'Começar sem esta receita',
   'reuse.loading': 'Carregando a receita salva…',
   'reuse.unavailable': 'Esta receita não está disponível.',
-  'reuse.unavailableHint':
-    'Ela pode ter sido removida do Melofuse ou pertencer a outra conta.',
   'reuse.error': 'Não foi possível carregar a receita.',
   'reuse.retry': 'Tentar de novo',
   'reuse.genreUnavailable': 'Não está mais disponível',
@@ -1269,8 +1256,7 @@ export const pt: Record<MessageKey, string> = {
   'reuse.durationCleared':
     'A duração desejada foi removida. Agora o limite é a quantidade de músicas.',
   'reuse.durationResult': 'Ajustamos as músicas para cerca de {minutes} minutos.',
-  'reuse.omittedSeeds':
-    'Não conseguimos usar {names}. Todo o resto está incluído.',
+  'reuse.omittedSeeds': 'Não conseguimos usar {names}.',
   'recovery.update.title': 'Há uma nova versão do Melofuse',
   'recovery.update.body':
     'Publicamos uma atualização enquanto esta página estava aberta e ela não conseguiu terminar de carregar. Recarregue para continuar com a versão mais recente.',

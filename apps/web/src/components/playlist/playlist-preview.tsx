@@ -347,8 +347,6 @@ function DeviceTargetControl({
 
   const needsSelection =
     resolution.status === 'needs_selection' && !selectedDeviceId
-  const selectedName =
-    devices.find((device) => device.id === selectedDeviceId)?.name ?? ''
 
   return (
     <div className="space-y-2">
@@ -383,11 +381,7 @@ function DeviceTargetControl({
       </div>
       {needsSelection ? (
         <p className="text-xs text-ink-muted">{t('preview.deviceSelectNeeded')}</p>
-      ) : (
-        <p className="text-xs text-ink-muted">
-          {t('preview.deviceReady', { device: selectedName })}
-        </p>
-      )}
+      ) : null}
     </div>
   )
 }

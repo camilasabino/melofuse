@@ -705,9 +705,7 @@ describe('MixPlaylistForm generation modes', () => {
     expect(request.body).not.toHaveProperty('coverImageBase64')
     expect(generationCalls(calls)).toHaveLength(1)
     expect(screen.getByText('Fuselist · not saved yet')).toBeVisible()
-    expect(
-      screen.getByText(/This Fuselist is temporary/),
-    ).toBeVisible()
+    expect(screen.getByText(/Expires in/)).toBeVisible()
     expect(screen.getByText('Add a cover image')).toBeVisible()
     expect(
       screen.getByRole('button', { name: 'Save to Spotify' }),

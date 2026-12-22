@@ -33,7 +33,6 @@ export function RecipeReuseStatus({
       : phase === 'unavailable'
         ? t('reuse.unavailable')
         : t('reuse.error')
-  const hint = phase === 'unavailable' ? t('reuse.unavailableHint') : null
 
   return (
     <div className="rounded-panel border border-divider bg-panel p-5 shadow-panel" role="status">
@@ -41,7 +40,6 @@ export function RecipeReuseStatus({
         {phase === 'loading' ? <Spinner /> : null}
         <p className="text-ink">{message}</p>
       </div>
-      {hint ? <p className="type-caption mt-2 text-ink-secondary">{hint}</p> : null}
       {phase === 'loading' ? null : (
         <div className="mt-4 flex flex-wrap gap-2">
           {phase === 'error' && onRetry ? (

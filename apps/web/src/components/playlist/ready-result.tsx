@@ -97,6 +97,7 @@ function GuestReadyResult({
                 {resultMeta(keptTracks, t)}
               </p>
               <FillStatusMessages
+                kind={playlist.generation.kind}
                 trackCount={trackCount}
                 requestedTrackCount={requestedTrackCount}
                 isNearCompleteFill={isNearCompleteFill}
