@@ -6,6 +6,7 @@ import {
   POPULARITY_OPTIONS,
   selectionFilterLabels,
 } from '@/components/playlist/generation-options'
+import { recipeMaxArtistsItems } from '@/components/playlist/discover-max-artists'
 import { RecipeSeeds } from '@/components/playlist/recipe-panel'
 import {
   RecipeSummary,
@@ -122,6 +123,7 @@ export function PreviewRecipe({
       value: optionLabel(POPULARITY_OPTIONS, generation.popularity, t),
     },
     sizeItem(generation, t),
+    ...recipeMaxArtistsItems(generation, t),
     {
       label: t('create.order'),
       value: optionLabel(ORDER_OPTIONS, generation.orderMode, t),

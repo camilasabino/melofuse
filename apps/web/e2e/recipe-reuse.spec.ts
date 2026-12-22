@@ -114,4 +114,40 @@ test.describe('Recipe reuse', () => {
     await expect(page.getByText('Sade').first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Create Fuselist' })).toBeVisible()
   })
+
+  test('restores the saved artist limit of a Discover recipe', async ({ page }) => {
+    await page.route('**/api/playlists/playlist-2', (route) =>
+      route.fulfill({
+        json: {
+          ...discoverRecipe,
+          generation: { ...discoverRecipe.generation, maxArtists: 4 },
+        },
+      }),
+    )
+    const posts: unknown[] = []
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && request.url().includes('/api/previews/discover')) {
+        posts.push(request.postDataJSON())
+      }
+    })
+    const stream = mockGenerationStream(page, '**/api/previews/discover', [
+      generationProgress,
+      { type: 'result', playlist: jazzPreview() },
+    ])
+
+    await page.goto('/create/discover?reuse=playlist-2')
+
+    await expect(
+      page.getByRole('switch', { name: 'Limit how many artists' }),
+    ).toBeChecked()
+    await expect(page.getByRole('slider', { name: 'Artist limit' })).toHaveValue('4')
+    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await expect.poll(() => posts.length).toBe(1)
+    expect(posts[0]).toMatchObject({
+      kind: 'discover_artist',
+      targetTrackCount: 20,
+      maxArtists: 4,
+    })
+    stream.release()
+  })
 })

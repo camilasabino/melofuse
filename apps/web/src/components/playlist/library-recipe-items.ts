@@ -4,6 +4,7 @@ import {
   POPULARITY_OPTIONS,
   selectionFilterLabels,
 } from '@/components/playlist/generation-options'
+import { recipeMaxArtistsItems } from '@/components/playlist/discover-max-artists'
 import { libraryGenerationKindKey } from '@/components/playlist/library-list-helpers'
 import type { RecipeSummaryItem } from '@/components/playlist/recipe-summary'
 import type { MessageKey } from '@/i18n/messages'
@@ -90,6 +91,7 @@ export function buildLibraryRecipeItems(
       value: optionLabel(POPULARITY_OPTIONS, generation.popularity, t),
     },
     requestedSize(generation, t),
+    ...recipeMaxArtistsItems(generation, t),
     {
       label: t('create.order'),
       value: optionLabel(ORDER_OPTIONS, generation.orderMode, t),

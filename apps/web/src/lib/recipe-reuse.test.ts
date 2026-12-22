@@ -221,3 +221,22 @@ describe('recipe artwork overlay', () => {
     expect(track.albumImageUrl).toBeNull()
   })
 })
+
+describe('discover artist limit', () => {
+  const recipe: Extract<PlaylistGeneration, { kind: 'discover_artist' }> = {
+    version: 2,
+    kind: 'discover_artist',
+    targetTrackCount: 30,
+    seed: { id: 'sade', name: 'Sade' },
+    filters: { region: null, femaleVocals: false, releaseRange: null, excludeLive: false },
+    popularity: 'balanced',
+    orderMode: 'random',
+    exclusions: { artists: [], tracks: [] },
+    targetDurationMinutes: null,
+  }
+
+  it('keeps the saved limit and reads an older recipe as unlimited', () => {
+    expect(discoverDraftFromRecipe({ ...recipe, maxArtists: 6 })?.maxArtists).toBe(6)
+    expect(discoverDraftFromRecipe(recipe)?.maxArtists).toBeNull()
+  })
+})
