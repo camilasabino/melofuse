@@ -113,7 +113,7 @@ export function AiGeneratedPlaylist({
 
   const trackList: ReactNode = showTracks ? (
     <CuratedTracks tracks={playlist.tracks} editing={editing}>
-      {({ tracks, rowAction }) =>
+      {({ tracks, rowAction, resultKey }) =>
         canPlayPreview ? (
           <PlaylistPreview
             mode="full"
@@ -121,6 +121,7 @@ export function AiGeneratedPlaylist({
             spotifyId={published?.spotifyId}
             spotifyUrl={published?.spotifyUrl}
             rowAction={rowAction}
+            resultKey={resultKey}
           />
         ) : (
           <GeneratedTrackList

@@ -27,6 +27,7 @@ import {
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
+import { useListeningPosition } from '@/hooks/use-listening-position'
 import { useTrackListDisclosure } from '@/hooks/use-track-list-disclosure'
 import { useT } from '@/i18n/use-t'
 import { getApiErrorMessage } from '@/lib/api-error'
@@ -58,6 +59,7 @@ type PlaylistPreviewProps = Readonly<{
   className?: string
   mode?: 'full' | 'embed'
   rowAction?: TrackRowAction
+  resultKey?: string
 }>
 
 type Translate = ReturnType<typeof useT>
@@ -393,6 +395,7 @@ export function PlaylistPreview({
   className,
   mode = 'full',
   rowAction,
+  resultKey,
 }: PlaylistPreviewProps) {
   const t = useT()
   const tabsId = useId()
@@ -433,7 +436,11 @@ export function PlaylistPreview({
   )
   const resolution = resolvePlaybackDevice(compatibleDevices, explicitDeviceId)
   const deviceId = resolvedDeviceId(resolution)
-  const disclosure = useTrackListDisclosure(list)
+  const listening = useListeningPosition(resultKey)
+  const disclosure = useTrackListDisclosure(list, {
+    expanded: listening.position.expanded,
+    onChange: (expanded) => listening.remember({ expanded }),
+  })
 
   useEffect(() => {
     if (!explicitDeviceId) {
@@ -506,6 +513,7 @@ export function PlaylistPreview({
   }
 
   function playTrack(track: TrackDto) {
+    listening.remember({ trackId: track.id })
     setActiveUri(track.uri)
     setLastIntent({ type: 'track', track })
     if (contextUri) {
@@ -591,6 +599,7 @@ export function PlaylistPreview({
             spotifyId={embedId}
             active={listenMode === 'here' || mode === 'embed'}
             rowAction={rowAction}
+            listening={listening}
           />
         ) : null}
 

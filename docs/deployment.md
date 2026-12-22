@@ -2371,10 +2371,11 @@ Library never embeds or Connect-plays a saved creation.
 | Listen here | Spotify Embed (iFrame API) in the web app | No Melofuse playback API; the embed talks to Spotify |
 | Play on a device | Spotify Connect | `GET /api/player/devices`, `POST /api/player/play` |
 
-Removing songs changes what the next playback request uses. A song already
-loaded in Listen here keeps playing until the listener picks another one, and a
-queue already started on a device is not modified: Spotify keeps the sequence
-it received, and starting playback again sends the kept songs.
+Listen here continues with the next kept song when one ends and stops after the
+last. Removing songs changes what plays next: removing the playing song in
+Listen here moves on to the following kept one. A queue already started on a
+device is not modified: Spotify keeps the sequence it received, and starting
+playback again sends the kept songs.
 
 Connect needs the signed-in user's token and the existing scopes
 `user-read-playback-state` and `user-modify-playback-state`. Unsaved previews

@@ -1,5 +1,4 @@
 import {
-  useCallback,
   useEffectEvent,
   useId,
   useLayoutEffect,
@@ -7,21 +6,19 @@ import {
   useState,
 } from 'react'
 import type { TrackDto } from '@melofuse/contracts'
-import { TrackTitle } from '@/components/brand/explicit-badge'
 import type { TrackRowAction } from '@/components/playlist/curated-tracks'
-import { TrackSpotifyLink } from '@/components/playlist/generated-track-list'
+import { PlayerTrackRow } from '@/components/playlist/player-track-row'
 import { TrackListToggle } from '@/components/playlist/track-list-disclosure'
 import { occurrenceKeys } from '@/components/playlist/track-curation'
+import {
+  useListeningPosition,
+  type ListeningMemory,
+} from '@/hooks/use-listening-position'
 import { useSpotifyEmbedController } from '@/hooks/use-spotify-embed-controller'
 import { useTrackListDisclosure } from '@/hooks/use-track-list-disclosure'
 import { useT } from '@/i18n/use-t'
-import { spotifyEmbedSrc } from '@/lib/spotify-iframe-api'
-import {
-  cn,
-  focusRing,
-  formatCreditedArtists,
-  formatDuration,
-} from '@/lib/utils'
+import { spotifyEmbedSrc, trackEmbedEntity } from '@/lib/spotify-iframe-api'
+import { cn } from '@/lib/utils'
 
 const playerShellClass =
   'overflow-hidden rounded-panel border border-divider bg-charcoal-900 shadow-[0_20px_60px_-28px_rgb(0_0_0_/_0.85)]'
@@ -29,39 +26,91 @@ const playerShellClass =
 const embedAllow =
   'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture'
 
+type Notice = 'loading' | 'unavailable' | null
+
 export function InPagePlaylistPlayer({
   tracks,
   spotifyId = null,
   active = true,
   rowAction,
+  listening,
 }: Readonly<{
   tracks: TrackDto[]
   spotifyId?: string | null
   active?: boolean
   rowAction?: TrackRowAction
+  listening?: ListeningMemory
 }>) {
   const t = useT()
   const list = tracks.filter((track) => track.id && track.name)
   const keys = occurrenceKeys(list)
-  const [loadedTrack, setLoadedTrack] = useState<TrackDto | null>(list[0] ?? null)
-  const [playbackHint, setPlaybackHint] = useState<string | null>(null)
+  const ownListening = useListeningPosition()
+  const { position, remember } = listening ?? ownListening
+  const [loadedTrack, setLoadedTrack] = useState<TrackDto | null>(
+    () => list.find((track) => track.id === position.trackId) ?? list[0] ?? null,
+  )
+  const [notice, setNotice] = useState<Notice>(null)
   const current = loadedTrack ?? list[0] ?? null
   const selectedIndex = current ? list.indexOf(current) : -1
   const previousList = useRef(list)
   const playlistEmbedId = spotifyId?.trim() || null
-  const [seedTrackId] = useState<string | null>(list[0]?.id ?? null)
+  const [seedTrackId] = useState<string | null>(current?.id ?? null)
   const listId = useId()
-  const disclosure = useTrackListDisclosure(list)
-
-  const clearPlaybackHint = useCallback(() => {
-    setPlaybackHint(null)
-  }, [])
+  const disclosure = useTrackListDisclosure(list, {
+    expanded: position.expanded,
+    onChange: (expanded) => remember({ expanded }),
+  })
 
   const embed = useSpotifyEmbedController({
     enabled: active && Boolean(seedTrackId),
     seedTrackId,
-    onPlaybackConfirmed: clearPlaybackHint,
+    onEnded: advanceFrom,
   })
+
+  function select(track: TrackDto) {
+    setLoadedTrack(track)
+    setNotice(null)
+    remember({ trackId: track.id })
+    disclosure.reveal(list.indexOf(track))
+  }
+
+  function advanceFrom(trackUri: string) {
+    const index = list.findIndex(
+      (track) => trackEmbedEntity(track.id) === trackUri,
+    )
+    const next = index < 0 ? undefined : list[index + 1]
+    if (!next) {
+      return
+    }
+
+    select(next)
+    embed.load(next.id)
+  }
+
+  function pressTrack(track: TrackDto) {
+    select(track)
+
+    if (!active || embed.status === 'fallback') {
+      return
+    }
+    if (embed.status !== 'ready') {
+      embed.loadPaused(track.id)
+      setNotice('loading')
+      return
+    }
+
+    if (!embed.press(track.id)) {
+      setNotice('unavailable')
+    }
+  }
+
+  const revealCuedTrack = useEffectEvent(() => {
+    disclosure.reveal(selectedIndex)
+  })
+
+  useLayoutEffect(() => {
+    revealCuedTrack()
+  }, [])
 
   const reconcileLoadedTrack = useEffectEvent(() => {
     const previous = previousList.current
@@ -87,39 +136,17 @@ export function InPagePlaylistPlayer({
       return
     }
     if (next && embed.isPlaying()) {
-      void playTrack(next)
+      select(next)
+      embed.load(next.id)
       return
     }
     embed.loadPaused(replacement.id)
-    setLoadedTrack(replacement)
-    setPlaybackHint(null)
+    select(replacement)
   })
 
   useLayoutEffect(() => {
     reconcileLoadedTrack()
   }, [tracks])
-
-  async function playTrack(track: TrackDto) {
-    setLoadedTrack(track)
-    setPlaybackHint(null)
-
-    if (!active || embed.status === 'fallback') {
-      return
-    }
-    if (embed.status !== 'ready') {
-      setPlaybackHint(t('preview.embedLoading'))
-      return
-    }
-
-    const result = await embed.playEntity(track.id)
-    if (result === 'unconfirmed') {
-      setPlaybackHint(t('preview.embedPlayHint'))
-      return
-    }
-    if (result === 'unavailable') {
-      setPlaybackHint(t('preview.embedUnavailable'))
-    }
-  }
 
   if (!current) {
     if (!playlistEmbedId) {
@@ -143,6 +170,22 @@ export function InPagePlaylistPlayer({
 
   const showFallback =
     embed.status === 'fallback' || embed.status === 'unavailable'
+
+  let hint: string | null = null
+  if (embed.phase === 'blocked') {
+    hint = t('preview.embedPlayHint')
+  } else if (notice === 'unavailable') {
+    hint = t('preview.embedUnavailable')
+  } else if (notice === 'loading' && embed.status === 'loading') {
+    hint = t('preview.embedLoading')
+  }
+
+  let announcement = ''
+  if (embed.phase === 'playing') {
+    announcement = t('preview.announcePlaying', { track: current.name })
+  } else if (embed.phase === 'paused') {
+    announcement = t('preview.announcePaused', { track: current.name })
+  }
 
   return (
     <div className={playerShellClass}>
@@ -169,68 +212,25 @@ export function InPagePlaylistPlayer({
           />
         ) : null}
       </div>
-      {playbackHint ? (
-        <p
-          role="status"
-          className="border-t border-divider px-3 py-2 text-xs text-ink-muted"
-        >
-          {playbackHint}
-        </p>
-      ) : null}
+      <p
+        role="status"
+        className={cn(
+          hint ? 'border-t border-divider px-3 py-2 text-xs text-ink-muted' : 'sr-only',
+        )}
+      >
+        {hint ?? announcement}
+      </p>
       <ol id={listId} className="border-t border-divider">
-        {disclosure.visible.map((track, trackIndex) => {
-          const selected = trackIndex === selectedIndex
-          return (
-            <li
-              key={keys[trackIndex]}
-              className={cn('flex items-center gap-1', selected && 'bg-accent-soft')}
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  void playTrack(track)
-                }}
-                aria-current={selected ? 'true' : undefined}
-                className={cn(
-                  'flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left transition-colors',
-                  focusRing,
-                  !selected && 'hover:bg-hover',
-                )}
-              >
-                <span className="w-6 shrink-0 text-right text-xs tabular-nums text-ink-muted">
-                  {trackIndex + 1}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <TrackTitle
-                    name={track.name}
-                    explicit={track.explicit}
-                    className={cn(
-                      'text-sm',
-                      selected ? 'text-accent-fg' : 'text-ink',
-                    )}
-                  />
-                  <span
-                    className="block truncate text-xs text-ink-muted"
-                    title={formatCreditedArtists(track)}
-                  >
-                    {formatCreditedArtists(track)}
-                    {track.albumName ? ` · ${track.albumName}` : ''}
-                  </span>
-                </span>
-                <span
-                  className={cn(
-                    'shrink-0 text-xs tabular-nums text-ink-muted',
-                    rowAction && 'max-sm:hidden',
-                  )}
-                >
-                  {formatDuration(track.durationMs)}
-                </span>
-              </button>
-              <TrackSpotifyLink track={track} />
-              {rowAction?.(track)}
-            </li>
-          )
-        })}
+        {disclosure.visible.map((track, trackIndex) => (
+          <PlayerTrackRow
+            key={keys[trackIndex]}
+            track={track}
+            number={trackIndex + 1}
+            phase={trackIndex === selectedIndex ? embed.phase : null}
+            onPress={() => pressTrack(track)}
+            rowAction={rowAction}
+          />
+        ))}
       </ol>
       {disclosure.collapsible ? (
         <TrackListToggle

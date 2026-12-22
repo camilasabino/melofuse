@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { loadLocale } from '@/i18n/catalog'
+import { useListeningStore } from '@/stores/listening-store'
 import { usePlaylistRunStore } from '@/stores/playlist-run-store'
 
 beforeAll(async () => {
@@ -24,5 +25,6 @@ window.scrollTo = () => {}
 
 afterEach(() => {
   usePlaylistRunStore.getState().discard()
+  useListeningStore.getState().reset()
   sessionStorage.clear()
 })

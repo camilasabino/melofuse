@@ -1,278 +1,140 @@
-import { act, render, waitFor } from '@testing-library/react'
-import { useEffect, useState } from 'react'
+import { act, render } from '@testing-library/react'
 import {
-  setPlaybackStartedWaitMsForTests,
+  SILENT_START_WAIT_MS,
+  STALLED_START_WAIT_MS,
   useSpotifyEmbedController,
-  type PlaybackAttemptResult,
 } from '@/hooks/use-spotify-embed-controller'
 import * as iframeApi from '@/lib/spotify-iframe-api'
-import type { SpotifyEmbedController } from '@/lib/spotify-iframe-api'
+import { installFakeSpotifyEmbed } from '@/test/fake-spotify-embed'
 
-type Listener = (event?: {
-  data?: Record<string, unknown>
-}) => void
+const SEED_URI = 'spotify:track:track-1'
+const NEXT_URI = 'spotify:track:track-2'
 
-function installControllerMock() {
-  const listeners = new Map<string, Set<Listener>>()
-  const controller: SpotifyEmbedController = {
-    loadEntity: vi.fn(),
-    loadUri: vi.fn(),
-    play: vi.fn(),
-    pause: vi.fn(),
-    destroy: vi.fn(),
-    addListener: vi.fn((event, callback) => {
-      const set = listeners.get(event) ?? new Set()
-      set.add(callback)
-      listeners.set(event, set)
-    }),
-    removeListener: vi.fn((event, callback) => {
-      if (!callback) {
-        listeners.delete(event)
-        return
-      }
-      listeners.get(event)?.delete(callback)
-    }),
+type Embed = ReturnType<typeof useSpotifyEmbedController>
+
+async function renderEmbed(onEnded?: (trackUri: string) => void) {
+  const player = installFakeSpotifyEmbed()
+  let embed!: Embed
+
+  function Harness() {
+    embed = useSpotifyEmbedController({
+      enabled: true,
+      seedTrackId: 'track-1',
+      onEnded,
+    })
+    return <div ref={embed.containerRef} />
   }
 
-  vi.spyOn(iframeApi, 'loadSpotifyIFrameAPI').mockResolvedValue({
-    createController: (_element, _options, callback) => {
-      callback(controller)
-    },
-  })
+  const view = render(<Harness />)
+  await act(async () => {})
+  vi.useFakeTimers()
 
   return {
-    controller,
-    emit(event: string, data?: Record<string, unknown>) {
-      listeners.get(event)?.forEach((listener) => {
-        listener({ data })
+    player,
+    view,
+    embed: () => embed,
+    run: (action: (current: Embed) => void) => {
+      act(() => action(embed))
+    },
+    wait: (ms: number) => {
+      act(() => {
+        vi.advanceTimersByTime(ms)
       })
     },
   }
 }
 
-function EmbedHarness({
-  onReady,
-  onPlaybackConfirmed,
-}: Readonly<{
-  onReady: (api: {
-    playEntity: (trackId: string) => Promise<PlaybackAttemptResult>
-  }) => void
-  onPlaybackConfirmed?: (trackUri: string) => void
-}>) {
-  const embed = useSpotifyEmbedController({
-    enabled: true,
-    seedTrackId: 'track-1',
-    onPlaybackConfirmed,
-  })
-  const [published, setPublished] = useState(false)
-
-  useEffect(() => {
-    if (embed.status === 'ready' && !published) {
-      setPublished(true)
-      onReady({ playEntity: embed.playEntity })
-    }
-  }, [embed, onReady, published])
-
-  return <div ref={embed.containerRef} data-testid="embed-host" />
-}
-
-describe('useSpotifyEmbedController playback confirmation', () => {
-  beforeEach(() => {
-    setPlaybackStartedWaitMsForTests(40)
-  })
-
+describe('useSpotifyEmbedController', () => {
   afterEach(() => {
-    setPlaybackStartedWaitMsForTests(2_500)
+    vi.useRealTimers()
     vi.restoreAllMocks()
     iframeApi.resetSpotifyIFrameAPIForTests()
   })
 
-  it('confirms playback before the timeout', async () => {
-    const { emit, controller } = installControllerMock()
-    const confirmed = vi.fn()
-    let playEntity!: (trackId: string) => Promise<PlaybackAttemptResult>
+  it('keeps starting while a song takes seconds to buffer', async () => {
+    const { player, embed, run, wait } = await renderEmbed()
 
-    render(
-      <EmbedHarness
-        onPlaybackConfirmed={confirmed}
-        onReady={(api) => {
-          playEntity = api.playEntity
-        }}
-      />,
-    )
+    run((current) => current.load('track-2'))
+    player.report(NEXT_URI, { isPaused: true })
+    player.report(NEXT_URI, { isPaused: true, isBuffering: true })
+    wait(SILENT_START_WAIT_MS)
 
-    await waitFor(() => {
-      expect(playEntity).toBeTypeOf('function')
-    })
-
-    let result: PlaybackAttemptResult = 'unavailable'
-    await act(async () => {
-      const pending = playEntity('track-2')
-      emit('playback_started', { playingURI: 'spotify:track:track-2' })
-      result = await pending
-    })
-
-    expect(result).toBe('started')
-    expect(confirmed).toHaveBeenCalledWith('spotify:track:track-2')
-    expect(controller.loadEntity).toHaveBeenCalledWith('spotify:track:track-2')
+    expect(embed().phase).toBe('starting')
+    player.report(NEXT_URI, { position: 700 })
+    expect(embed().phase).toBe('playing')
   })
 
-  it('clears late confirmation after an unconfirmed timeout', async () => {
-    const { emit } = installControllerMock()
-    const confirmed = vi.fn()
-    let playEntity!: (trackId: string) => Promise<PlaybackAttemptResult>
+  it('reports a blocked start when the embed stays paused, without retrying', async () => {
+    const { player, embed, run, wait } = await renderEmbed()
 
-    render(
-      <EmbedHarness
-        onPlaybackConfirmed={confirmed}
-        onReady={(api) => {
-          playEntity = api.playEntity
-        }}
-      />,
-    )
+    run((current) => current.load('track-2'))
+    player.report(NEXT_URI, { isPaused: true })
+    wait(STALLED_START_WAIT_MS - 1)
+    expect(embed().phase).toBe('starting')
+    wait(1)
 
-    await waitFor(() => {
-      expect(playEntity).toBeTypeOf('function')
-    })
-
-    let result: PlaybackAttemptResult = 'unavailable'
-    await act(async () => {
-      result = await playEntity('track-2')
-    })
-    expect(result).toBe('unconfirmed')
-
-    await act(async () => {
-      emit('playback_update', {
-        playingURI: 'spotify:track:track-2',
-        isPaused: false,
-        isBuffering: false,
-        position: 180,
-      })
-    })
-
-    expect(confirmed).toHaveBeenCalledWith('spotify:track:track-2')
+    expect(embed().phase).toBe('blocked')
+    expect(player.play).toHaveBeenCalledTimes(1)
   })
 
-  it('ignores buffering and voluntary pause updates', async () => {
-    const { emit } = installControllerMock()
-    const confirmed = vi.fn()
-    let playEntity!: (trackId: string) => Promise<PlaybackAttemptResult>
+  it('reports a blocked start when the embed never answers, until it plays', async () => {
+    const { player, embed, run, wait } = await renderEmbed()
 
-    render(
-      <EmbedHarness
-        onPlaybackConfirmed={confirmed}
-        onReady={(api) => {
-          playEntity = api.playEntity
-        }}
-      />,
-    )
+    run((current) => current.press('track-1'))
+    wait(SILENT_START_WAIT_MS)
+    expect(embed().phase).toBe('blocked')
 
-    await waitFor(() => {
-      expect(playEntity).toBeTypeOf('function')
-    })
-
-    await act(async () => {
-      void playEntity('track-2')
-      emit('playback_update', {
-        playingURI: 'spotify:track:track-2',
-        isPaused: false,
-        isBuffering: true,
-      })
-      emit('playback_update', {
-        playingURI: 'spotify:track:track-2',
-        isPaused: true,
-        isBuffering: false,
-      })
-    })
-
-    expect(confirmed).not.toHaveBeenCalled()
+    player.report(SEED_URI, { position: 700 })
+    expect(embed().phase).toBe('playing')
   })
 
-  it('supersedes older attempts and ignores their late events', async () => {
-    const { emit } = installControllerMock()
-    let playEntity!: (trackId: string) => Promise<PlaybackAttemptResult>
+  it('ends once when the last report stops short of the duration', async () => {
+    const onEnded = vi.fn()
+    const { player, wait, run } = await renderEmbed(onEnded)
 
-    render(
-      <EmbedHarness
-        onReady={(api) => {
-          playEntity = api.playEntity
-        }}
-      />,
-    )
+    run((current) => current.load('track-2'))
+    player.report(NEXT_URI, { position: 29_100 })
+    wait(900)
+    expect(onEnded).not.toHaveBeenCalled()
+    wait(500)
+    player.report(NEXT_URI, { position: 30_000 })
 
-    await waitFor(() => {
-      expect(playEntity).toBeTypeOf('function')
-    })
-
-    let first: Promise<PlaybackAttemptResult>
-    let second: Promise<PlaybackAttemptResult>
-    await act(async () => {
-      first = playEntity('track-1')
-      second = playEntity('track-2')
-      emit('playback_started', { playingURI: 'spotify:track:track-1' })
-      emit('playback_started', { playingURI: 'spotify:track:track-2' })
-    })
-
-    await expect(first!).resolves.toBe('superseded')
-    await expect(second!).resolves.toBe('started')
+    expect(onEnded).toHaveBeenCalledExactlyOnceWith(NEXT_URI)
   })
 
-  it('treats a repeated selection as a fresh attempt', async () => {
-    const { emit, controller } = installControllerMock()
-    let playEntity!: (trackId: string) => Promise<PlaybackAttemptResult>
+  it('does not end when the song is paused during its last seconds', async () => {
+    const onEnded = vi.fn()
+    const { player, wait, run } = await renderEmbed(onEnded)
 
-    render(
-      <EmbedHarness
-        onReady={(api) => {
-          playEntity = api.playEntity
-        }}
-      />,
-    )
+    run((current) => current.load('track-2'))
+    player.report(NEXT_URI, { position: 29_100 })
+    player.report(NEXT_URI, { isPaused: true, position: 29_300 })
+    wait(SILENT_START_WAIT_MS)
 
-    await waitFor(() => {
-      expect(playEntity).toBeTypeOf('function')
-    })
-
-    await act(async () => {
-      const first = playEntity('track-2')
-      emit('playback_started', { playingURI: 'spotify:track:track-2' })
-      await first
-    })
-
-    let secondResult: PlaybackAttemptResult = 'unavailable'
-    await act(async () => {
-      const second = playEntity('track-2')
-      emit('playback_started', { playingURI: 'spotify:track:track-2' })
-      secondResult = await second
-    })
-
-    expect(secondResult).toBe('started')
-    expect(controller.play).toHaveBeenCalledTimes(2)
+    expect(onEnded).not.toHaveBeenCalled()
   })
 
-  it('does not confirm obsolete track events', async () => {
-    const { emit } = installControllerMock()
-    const confirmed = vi.fn()
-    let playEntity!: (trackId: string) => Promise<PlaybackAttemptResult>
+  it('ignores reports from a song that is no longer loaded', async () => {
+    const onEnded = vi.fn()
+    const { player, embed, run } = await renderEmbed(onEnded)
 
-    render(
-      <EmbedHarness
-        onPlaybackConfirmed={confirmed}
-        onReady={(api) => {
-          playEntity = api.playEntity
-        }}
-      />,
-    )
+    run((current) => current.load('track-2'))
+    player.report(NEXT_URI, { position: 1_000 })
+    run((current) => current.load('track-1'))
+    player.report(NEXT_URI, { position: 30_000 })
 
-    await waitFor(() => {
-      expect(playEntity).toBeTypeOf('function')
-    })
+    expect(onEnded).not.toHaveBeenCalled()
+    expect(embed().phase).toBe('starting')
+  })
 
-    await act(async () => {
-      void playEntity('track-2')
-      emit('playback_started', { playingURI: 'spotify:track:track-1' })
-    })
+  it('cancels pending timers on unmount', async () => {
+    const onEnded = vi.fn()
+    const { player, view, run } = await renderEmbed(onEnded)
 
-    expect(confirmed).not.toHaveBeenCalled()
+    run((current) => current.load('track-2'))
+    player.report(NEXT_URI, { position: 29_100 })
+    view.unmount()
+
+    expect(vi.getTimerCount()).toBe(0)
   })
 })

@@ -154,6 +154,7 @@
   --animate-drift: drift 18s ease-in-out infinite alternate;
   --animate-progress-indeterminate: progress-indeterminate 1.35s ease-in-out infinite;
   --animate-record-spin: record-spin 36s linear infinite;
+  --animate-equalizer: equalizer 0.9s ease-in-out infinite alternate;
 }
 
 :root {
@@ -218,6 +219,15 @@
 @keyframes record-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes equalizer {
+  from {
+    transform: scaleY(0.35);
+  }
+  to {
+    transform: scaleY(1);
   }
 }
 

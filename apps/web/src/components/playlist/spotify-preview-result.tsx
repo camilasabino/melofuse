@@ -228,13 +228,14 @@ function PreviewTracks({
 
   return (
     <CuratedTracks tracks={playlist.tracks} editing={editing}>
-      {({ tracks, rowAction }) => (
+      {({ tracks, rowAction, resultKey }) => (
         <PlaylistPreview
           mode="full"
           tracks={tracks}
           spotifyId={spotifyId}
           spotifyUrl={spotifyUrl}
           rowAction={rowAction}
+          resultKey={resultKey}
         />
       )}
     </CuratedTracks>

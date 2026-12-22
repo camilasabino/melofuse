@@ -103,9 +103,11 @@ Create with AI and Guest transfer have their own switches. See
 In Spotify Mode you can listen to a Fuselist before deciding whether to save it,
 in two ways:
 
-- **Listen here** plays songs in the page through the official Spotify Embed.
-  What it plays (full songs or short previews) is decided by Spotify, according
-  to the Spotify session in the browser and the account's plan.
+- **Listen here** plays songs in the page through the official Spotify Embed,
+  continuing with the next song until the Fuselist ends. A browser that blocks
+  a start may ask for one more tap. What it plays (full songs or short
+  previews) is decided by Spotify, according to the Spotify session in the
+  browser and the account's plan.
 - **Play on a device** sends playback to a Spotify Connect device. It requires
   Spotify Premium and a compatible device with Spotify available.
 

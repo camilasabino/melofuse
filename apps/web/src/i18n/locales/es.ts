@@ -258,7 +258,11 @@ export const es: Record<MessageKey, string> = {
   'preview.retryPlay': 'Reintentar',
   'preview.embedLoading': 'Cargando el reproductor de Spotify…',
   'preview.embedPlayHint':
-    'Si la reproducción no comienza, pulsa Play en el reproductor.',
+    'Toca la canción otra vez o pulsa Play en el reproductor.',
+  'preview.rowPlay': 'Reproducir',
+  'preview.rowPause': 'Pausar',
+  'preview.announcePlaying': 'Sonando: {track}',
+  'preview.announcePaused': 'En pausa: {track}',
   'preview.embedUnavailable':
     'No se pudo iniciar el reproductor en la página. Pulsa Reproducir en el reproductor o usa Reproducir en un dispositivo.',
   'preview.openInSpotify': 'Abrir en Spotify',
