@@ -943,6 +943,30 @@ describe('ProposeAiRefinementUseCase', () => {
       expect(session.destination).toBeNull();
     });
 
+    it.each([
+      ['a regeneration by a signed-in user', lessMainstream(), 'user-1', true],
+      ['a regeneration by a guest', lessMainstream(), null, false],
+      [
+        'a change without regeneration',
+        interpretedPlan({ orderMode: { operation: 'set', value: 'title' } }),
+        'user-1',
+        false,
+      ],
+    ])(
+      'marks whether applying %s counts as a new creation',
+      async (_label, planned, userId, countsAsCreation) => {
+        const world = createWorld();
+        world.planner.planRefinement.mockResolvedValue(planned);
+
+        const { session } = await execute(world, userId);
+
+        expect(pendingCandidate(session)).toMatchObject({
+          status: 'ready',
+          countsAsCreation,
+        });
+      },
+    );
+
     it('stores a deterministic diff and the preserved positions with the candidate', async () => {
       const world = createWorld();
 

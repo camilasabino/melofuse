@@ -20,12 +20,12 @@ function makePrisma(overrides: Record<string, unknown> = {}) {
   return { prisma, seedUsageUpsert, userUsageStatsUpsert };
 }
 
-describe('PrismaUsageStatsRepository.recordMix', () => {
+describe('PrismaUsageStatsRepository.recordCreation', () => {
   it('persists the identifier, name and counters without provider artwork', async () => {
     const { prisma, seedUsageUpsert, userUsageStatsUpsert } = makePrisma();
     const repo = new PrismaUsageStatsRepository(prisma);
 
-    await repo.recordMix({
+    await repo.recordCreation({
       userId: 'user-1',
       kind: 'artist',
       seeds: [{ kind: 'artist', seedKey: 'artist-1', name: 'Sade' }],

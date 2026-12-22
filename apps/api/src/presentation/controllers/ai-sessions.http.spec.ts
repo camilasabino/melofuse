@@ -22,6 +22,7 @@ import type {
   PlanRefinementRequest,
   PlanRefinementResponse,
 } from '@melofuse/contracts/ai-service';
+import { CreationUsageRecorder } from '@/application/services/creation-usage-recorder.service';
 import { syntheticJpegBase64 } from '@/domain/playlist/synthetic-playlist-cover';
 import {
   AI_SESSION_KEY_HEADER,
@@ -254,7 +255,7 @@ function createWorld() {
     playlists: {
       save: jest.fn((playlist: Playlist) => Promise.resolve(playlist)),
     },
-    usageStats: { recordMix: jest.fn(() => Promise.resolve()) },
+    usageStats: { recordCreation: jest.fn(() => Promise.resolve()) },
     soundiiz: {
       createTransfer: jest.fn<Promise<PlaylistTransfer>, [TransferPlaylist]>(
         (playlist) =>
@@ -525,6 +526,7 @@ async function createApp(
       AnswerAiClarificationUseCase,
       AiIntentResolver,
       GenerateAiPlaylistUseCase,
+      CreationUsageRecorder,
       GetAiSessionUseCase,
       { provide: MUSIC_PROVIDER_FACTORY, useValue: world.musicProviders },
       { provide: PLAYLIST_REPOSITORY, useValue: world.playlists },
@@ -1670,7 +1672,6 @@ describe('Create with AI sessions over HTTP', () => {
       expect(world.spotify.createPlaylist).not.toHaveBeenCalled();
       expect(world.spotify.addTracksToPlaylist).not.toHaveBeenCalled();
       expect(world.playlists.save).not.toHaveBeenCalled();
-      expect(world.usageStats.recordMix).not.toHaveBeenCalled();
       expect(world.soundiiz.createTransfer).not.toHaveBeenCalled();
     }
 
@@ -1703,6 +1704,7 @@ describe('Create with AI sessions over HTTP', () => {
       expect(response.body).toMatchObject({ code: 'UNAUTHORIZED' });
       expect(world.stored.get(sessionKey)?.destination).toBeNull();
       expectNoDestinationSideEffects();
+      expect(world.usageStats.recordCreation).not.toHaveBeenCalled();
     });
 
     it('publishes only the curated selection of the server-held playlist', async () => {
@@ -1752,7 +1754,8 @@ describe('Create with AI sessions over HTTP', () => {
       expect(saved.name.getValue()).toBe('My edited title');
       expect(saved.userId).toBe('user-1');
       expect(saved.kind).toBe('artist_mix');
-      expect(world.usageStats.recordMix).toHaveBeenCalledWith(
+      expect(world.usageStats.recordCreation).toHaveBeenCalledTimes(1);
+      expect(world.usageStats.recordCreation).toHaveBeenCalledWith(
         expect.objectContaining({ userId: 'user-1', kind: 'artist' }),
       );
       expect(world.interpreter.interpretIntent).toHaveBeenCalledTimes(1);
@@ -1786,7 +1789,7 @@ describe('Create with AI sessions over HTTP', () => {
         coverUploadFailed: false,
       });
       expect(world.playlists.save).not.toHaveBeenCalled();
-      expect(world.usageStats.recordMix).toHaveBeenCalledTimes(1);
+      expect(world.usageStats.recordCreation).toHaveBeenCalledTimes(1);
     });
 
     it('accepts the largest supported cover image with the publish request', async () => {
@@ -2543,7 +2546,7 @@ describe('Create with AI sessions over HTTP', () => {
         code: 'AI_REFINEMENT_PENDING',
       });
       expectNoDestinationCalls();
-      expect(world.usageStats.recordMix).not.toHaveBeenCalled();
+      expect(world.usageStats.recordCreation).toHaveBeenCalledTimes(1);
       expect(world.sessions.acquireDestinationClaim).not.toHaveBeenCalled();
     });
 
@@ -3837,7 +3840,7 @@ describe('Create with AI sessions over HTTP', () => {
         id: SENTINELS.providerId,
         url: `https://open.spotify.com/playlist/${SENTINELS.spotifyUrl}`,
       });
-      world.usageStats.recordMix.mockRejectedValue(
+      world.usageStats.recordCreation.mockRejectedValue(
         new Error(`prisma data: ${SENTINELS.providerArtist}`),
       );
       const published = await generated(owner);

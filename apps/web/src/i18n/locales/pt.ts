@@ -56,7 +56,7 @@ export const pt: Record<MessageKey, string> = {
     'Vale para tudo o que você cria no Melofuse.',
   'preferences.persistToLibrary': 'Salvar na biblioteca',
   'preferences.persistToLibraryHint':
-    'Guarda a receita de cada playlist que você salva, não as músicas, como uma Melofusão na sua biblioteca. Desative para salvar só no Spotify; suas estatísticas continuam sendo atualizadas.',
+    'Guarda a receita de cada playlist que você salva, não as músicas, como uma Melofusão na sua biblioteca. Desative para salvar só no Spotify.',
   'discover.title': 'Comece por uma música ou um artista que você ama',
   'discover.subtitle':
     'Escolha um e a gente segue o fio até a música que está por perto.',
@@ -376,20 +376,20 @@ export const pt: Record<MessageKey, string> = {
   'stats.eyebrow': 'Estatísticas',
   'stats.title': 'Suas estatísticas',
   'stats.subtitle':
-    'Os artistas e gêneros que você mais une. Eles ficam mesmo se você limpar a biblioteca.',
+    'Os artistas e gêneros que você mais une. Toda Fuselist criada conta, salva ou não.',
   'stats.loading': 'Carregando estatísticas…',
   'stats.loadError': 'Não foi possível carregar as estatísticas.',
   'stats.emptyTitle': 'Seu som vai aparecer aqui',
   'stats.emptyBody':
-    'Crie algumas playlists e a gente mostra os artistas e gêneros para os quais você sempre volta.',
+    'Crie algumas Fuselists e a gente mostra os artistas e gêneros para os quais você sempre volta.',
   'stats.emptyCta': 'Começar a misturar',
   'stats.topArtists': 'Artistas mais usados',
   'stats.topGenres': 'Gêneros mais usados',
   'stats.topEmpty': 'Nada por aqui ainda.',
   'stats.uniqueArtists': 'Artistas usados',
   'stats.uniqueGenres': 'Gêneros usados',
-  'stats.artistMixes': 'Playlists por artista',
-  'stats.genreMixes': 'Playlists por gênero',
+  'stats.artistMixes': 'Fuselists por artista',
+  'stats.genreMixes': 'Fuselists por gênero',
   'stats.reset': 'Redefinir estatísticas',
   'stats.resetTitle': 'Redefinir suas estatísticas?',
   'stats.resetBody':
@@ -516,8 +516,8 @@ export const pt: Record<MessageKey, string> = {
   'landing.accessNote':
     'A conexão com o Spotify está limitada a contas habilitadas.',
   'landing.accessMore': 'Requisitos de acesso ao Spotify',
-  'stats.useCountOne': '1 playlist',
-  'stats.useCountMany': '{count} playlists',
+  'stats.useCountOne': '1 Fuselist',
+  'stats.useCountMany': '{count} Fuselists',
   'stats.overview': 'Resumo',
   'nav.connectSpotify':
     'Conectar Spotify',

@@ -10,6 +10,7 @@ import { Test } from '@nestjs/testing';
 import { request as httpRequest, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import request from 'supertest';
+import { CreationUsageRecorder } from '@/application/services/creation-usage-recorder.service';
 import { CreateSpotifyPreviewUseCase } from '@/application/use-cases/create-spotify-preview.use-case';
 import { GeneratePlaylistUseCase } from '@/application/use-cases/generate-playlist.use-case';
 import { GetSpotifyPreviewUseCase } from '@/application/use-cases/get-spotify-preview.use-case';
@@ -20,6 +21,7 @@ import {
 } from '@/application/use-cases/generation-harness.testing';
 import { memoryPreviewRepository } from '@/application/use-cases/spotify-preview-world.testing';
 import { SPOTIFY_PREVIEW_REPOSITORY } from '@/domain/repositories/spotify-preview.repository.port';
+import { USAGE_STATS_REPOSITORY } from '@/domain/repositories/usage-stats.repository.port';
 import { JwtAuthGuard } from '@/infrastructure/auth/jwt-auth.guard';
 import { GlobalExceptionFilter } from '@/presentation/filters/global-exception.filter';
 import { OriginCsrfGuard } from '@/presentation/guards/origin-csrf.guard';
@@ -53,6 +55,7 @@ describe('abandoned generation over HTTP', () => {
   let app: INestApplication;
   let generation: ReturnType<typeof createWorld>;
   let repository: ReturnType<typeof memoryPreviewRepository>;
+  let usageStats: { recordCreation: jest.Mock };
   let closed: boolean[];
   let releaseResolve: () => void;
   let resolveStarted: boolean;
@@ -67,6 +70,7 @@ describe('abandoned generation over HTTP', () => {
       artistCharts: { Sade: titles('Sade', 8) },
     });
     repository = memoryPreviewRepository();
+    usageStats = { recordCreation: jest.fn(() => Promise.resolve()) };
     closed = [];
     resolveStarted = false;
     const gate = new Promise<void>((resolve) => {
@@ -84,6 +88,8 @@ describe('abandoned generation over HTTP', () => {
       controllers: [PreviewsController],
       providers: [
         CreateSpotifyPreviewUseCase,
+        CreationUsageRecorder,
+        { provide: USAGE_STATS_REPOSITORY, useValue: usageStats },
         {
           provide: GeneratePlaylistUseCase,
           useValue: new GeneratePlaylistUseCase(
@@ -193,6 +199,7 @@ describe('abandoned generation over HTTP', () => {
 
       expect(generation.spotify.calls).toHaveLength(spotifyRequests);
       expect(create).not.toHaveBeenCalled();
+      expect(usageStats.recordCreation).not.toHaveBeenCalled();
 
       await mix().expect(201);
       expect(create).toHaveBeenCalledTimes(1);

@@ -1,3 +1,4 @@
+import { CreationUsageRecorder } from '@/application/services/creation-usage-recorder.service';
 import { PROVIDER_QUOTA } from '@/domain/repositories/provider-quota.port';
 import {
   Logger,
@@ -140,7 +141,7 @@ function createWorld(
       Promise.resolve(id.startsWith('user-') ? makeUser(id) : null),
     ),
   };
-  const usageStats = { recordMix: jest.fn(() => Promise.resolve()) };
+  const usageStats = { recordCreation: jest.fn(() => Promise.resolve()) };
   const playlists = {
     save: jest.fn((playlist: Playlist) => Promise.resolve(playlist)),
   };
@@ -155,6 +156,7 @@ async function createApp(world: World): Promise<INestApplication> {
     controllers: [PreviewsController],
     providers: [
       CreateSpotifyPreviewUseCase,
+      CreationUsageRecorder,
       GetSpotifyPreviewUseCase,
       SaveSpotifyPreviewUseCase,
       { provide: PROVIDER_QUOTA, useValue: { assertAvailable: jest.fn() } },
@@ -284,8 +286,7 @@ describe('Spotify previews over HTTP', () => {
       world.provider.createPlaylist.mock.calls.length +
       world.provider.addTracksToPlaylist.mock.calls.length +
       world.provider.uploadPlaylistCover.mock.calls.length +
-      world.playlists.save.mock.calls.length +
-      world.usageStats.recordMix.mock.calls.length
+      world.playlists.save.mock.calls.length
     );
   }
 
@@ -408,7 +409,7 @@ describe('Spotify previews over HTTP', () => {
         [selected.uri],
       );
       expect(world.playlists.save).toHaveBeenCalledTimes(1);
-      expect(world.usageStats.recordMix).toHaveBeenCalledTimes(1);
+      expect(world.usageStats.recordCreation).toHaveBeenCalledTimes(1);
     });
 
     it('keeps a staged preview unreadable when the HTTP client disconnects during persistence', async () => {
@@ -470,6 +471,7 @@ describe('Spotify previews over HTTP', () => {
         .expect(404);
       expect(complete).not.toHaveBeenCalled();
       expect(spotifyWrites()).toBe(0);
+      expect(world.usageStats.recordCreation).not.toHaveBeenCalled();
     });
 
     it('retains the preview and blocks confirmed saves and linked retries in its cooldown', async () => {
@@ -502,6 +504,21 @@ describe('Spotify previews over HTTP', () => {
         .expect(200);
       expect(world.generation.resolveTrack).toHaveBeenCalledTimes(3);
       expect(spotifyWrites()).toBe(0);
+      expect(world.usageStats.recordCreation).toHaveBeenCalledTimes(1);
+    });
+
+    it('counts a usable interrupted preview and its later retry separately', async () => {
+      stopAfterTwo();
+      const interrupted = SpotifyPreviewSchema.parse(
+        (await negotiatedMix().send(interruptedMixBody).expect(201)).body,
+      );
+
+      await negotiatedMix()
+        .set(SPOTIFY_INTERRUPTED_RETRY_HEADER, interrupted.previewId)
+        .send(interruptedMixBody)
+        .expect(201);
+
+      expect(world.usageStats.recordCreation).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -576,7 +593,7 @@ describe('Spotify previews over HTTP', () => {
       }
     });
 
-    it('creates nothing in Spotify, the Library or usage stats', async () => {
+    it('counts the creation once without writing to Spotify or the Library', async () => {
       const preview = await generate();
       await get(`/api/previews/${preview.previewId}`).expect(200);
 
@@ -584,7 +601,7 @@ describe('Spotify previews over HTTP', () => {
       expect(world.provider.addTracksToPlaylist).not.toHaveBeenCalled();
       expect(world.provider.uploadPlaylistCover).not.toHaveBeenCalled();
       expect(world.playlists.save).not.toHaveBeenCalled();
-      expect(world.usageStats.recordMix).not.toHaveBeenCalled();
+      expect(world.usageStats.recordCreation).toHaveBeenCalledTimes(1);
     });
 
     it('serves discover previews and rejects the wrong kind per route', async () => {
@@ -852,7 +869,7 @@ describe('Spotify previews over HTTP', () => {
       );
       expect(world.provider.uploadPlaylistCover).toHaveBeenCalledTimes(1);
       expect(world.playlists.save).not.toHaveBeenCalled();
-      expect(world.usageStats.recordMix).toHaveBeenCalledTimes(1);
+      expect(world.usageStats.recordCreation).toHaveBeenCalledTimes(1);
     });
 
     it('publishes the curated selection and records its effective metadata in the Library', async () => {
@@ -963,7 +980,7 @@ describe('Spotify previews over HTTP', () => {
 
       expect(bodyOf(second).destination).toEqual(bodyOf(first).destination);
       expect(world.provider.createPlaylist).toHaveBeenCalledTimes(1);
-      expect(world.usageStats.recordMix).toHaveBeenCalledTimes(1);
+      expect(world.usageStats.recordCreation).toHaveBeenCalledTimes(1);
     });
 
     it('answers unknown and foreign previews with the same 404 and no side effects', async () => {
@@ -1007,7 +1024,7 @@ describe('Spotify previews over HTTP', () => {
       const settled = await Promise.all(responses);
 
       expect(world.provider.createPlaylist).toHaveBeenCalledTimes(1);
-      expect(world.usageStats.recordMix).toHaveBeenCalledTimes(1);
+      expect(world.usageStats.recordCreation).toHaveBeenCalledTimes(1);
       const statuses = settled.map((res) => res.status).sort();
       expect(statuses.filter((status) => status === 200)).toHaveLength(1);
       for (const res of settled.filter((r) => r.status === 409)) {
@@ -1054,7 +1071,7 @@ describe('Spotify previews over HTTP', () => {
       });
       expect(bodyOf(second).destination).toEqual(bodyOf(first).destination);
       expect(world.provider.createPlaylist).toHaveBeenCalledTimes(1);
-      expect(world.usageStats.recordMix).not.toHaveBeenCalled();
+      expect(world.usageStats.recordCreation).toHaveBeenCalledTimes(1);
     });
 
     it('reports an incomplete publication with its link after tracks fail', async () => {

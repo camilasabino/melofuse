@@ -31,10 +31,12 @@ versions), never what the user wrote or which music was involved.
 4. Model provider → AI service → API: a validated structured interpretation.
 5. API → Redis: the AI session record (below). No PostgreSQL write.
 6. After the explicit Create playlist action, the API resolves seeds and
-   generates tracks against Spotify/Last.fm exactly like Mix/Discover.
+   generates tracks against Spotify/Last.fm exactly like Mix/Discover. For a
+   signed-in user, the generation and every applied refinement that generated
+   songs again update the usage counters in PostgreSQL.
 7. Destinations: publish writes to Spotify (and to the Library only when the
-   user keeps "save to library" on, plus usage counters); transfer sends the
-   minimum tracklist to Soundiiz.
+   user keeps "save to library" on); transfer sends the minimum tracklist to
+   Soundiiz.
 
 ## Data classification
 
@@ -42,7 +44,7 @@ versions), never what the user wrote or which music was involved.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | User-authored content | initial prompt | yes | yes (`originalPrompt`) | yes (`sessionStorage`, same tab) | no | no | no |
 | | refinement text | yes | no (only its interpretation) | no | no | no | no |
-| | artist/track/genre names the user wrote | yes (inside the prompt or AI-safe state) | yes (inside AI-safe state) | via the prompt only | no | no | only if published: Library playlist seeds and usage counters, as for Mix |
+| | artist/track/genre names the user wrote | yes (inside the prompt or AI-safe state) | yes (inside AI-safe state) | via the prompt only | no | no | usage counters once a signed-in user generates, as for Mix; Library playlist seeds only if published |
 | | edited playlist title | no | no | yes (`sessionStorage`) | no | no | only if saved to Library |
 | | songs removed from the preview | no | only the kept `positions` of a publication or a prepared transfer | positions and a result hash (`sessionStorage`) | no | no | only the saved track count and duration, if saved to Library |
 | AI-safe structured state | `PlaylistIntent`, `IntentPatch`, preservation, unsupported constraints (may quote user text), clarification | yes (refinement context) | yes | no | no | derived only: `intentKind`, `clarificationReason`, counts | no |

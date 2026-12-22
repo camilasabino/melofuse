@@ -1,4 +1,6 @@
 import { Logger } from '@nestjs/common';
+import { CreationUsageRecorder } from '@/application/services/creation-usage-recorder.service';
+import type { UsageStatsRepositoryPort } from '@/domain/repositories/usage-stats.repository.port';
 import { AiIntentResolver } from '@/application/services/ai-intent-resolver.service';
 import type { AiIntent } from '@/domain/ai/ai-intent';
 import { findIntentClarification } from '@/domain/ai/ai-intent-rules';
@@ -186,6 +188,9 @@ describe.each(CASES)(
           world.discover,
         ),
         new AiAttemptRegistry(),
+        new CreationUsageRecorder({
+          recordCreation: jest.fn(() => Promise.resolve()),
+        } as unknown as UsageStatsRepositoryPort),
       );
       return {
         world,

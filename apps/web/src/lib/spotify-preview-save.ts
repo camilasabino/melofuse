@@ -56,7 +56,6 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 function invalidateLibraryQueries(queryClient: QueryClient): void {
-  void queryClient.invalidateQueries({ queryKey: ['usage-stats'] })
   void queryClient.invalidateQueries({ queryKey: ['playlists'] })
 }
 

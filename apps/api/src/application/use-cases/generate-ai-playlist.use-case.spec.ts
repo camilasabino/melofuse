@@ -1,4 +1,6 @@
 import { Logger } from '@nestjs/common';
+import { CreationUsageRecorder } from '@/application/services/creation-usage-recorder.service';
+import type { UsageStatsRepositoryPort } from '@/domain/repositories/usage-stats.repository.port';
 import { EMPTY_AI_PRESERVATION } from '@/domain/ai/ai-intent-patch';
 import { AiIntentResolver } from '@/application/services/ai-intent-resolver.service';
 import { Artist } from '@/domain/artist/artist.entity';
@@ -281,11 +283,20 @@ function createWorld(initial: AiSession | null = session()) {
     ),
   };
   const attempts = new AiAttemptRegistry();
+  const usageStats = {
+    recordCreation: jest.fn((input: { userId: string }) => {
+      void input;
+      return Promise.resolve();
+    }),
+  };
   const useCase = new GenerateAiPlaylistUseCase(
     sessions,
     new AiIntentResolver(catalogs),
     generator as unknown as GeneratePlaylistUseCase,
     attempts,
+    new CreationUsageRecorder(
+      usageStats as unknown as UsageStatsRepositoryPort,
+    ),
   );
   const cancellation = new CancelAiAttemptUseCase(sessions, attempts);
 
@@ -298,6 +309,7 @@ function createWorld(initial: AiSession | null = session()) {
     catalog,
     catalogs,
     generator,
+    usageStats,
   };
 }
 
@@ -1498,5 +1510,80 @@ describe('GenerateAiPlaylistUseCase', () => {
         failure: { code: 'GENERATION_DEADLINE_EXCEEDED' },
       });
     });
+  });
+});
+
+describe('GenerateAiPlaylistUseCase creation usage', () => {
+  beforeEach(() => {
+    jest.spyOn(Logger.prototype, 'log').mockImplementation();
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('counts one creation for the signed-in user, not again for a reused one', async () => {
+    const world = createWorld();
+
+    await run(world, 'user-1');
+    await run(world, 'user-1');
+
+    expect(world.usageStats.recordCreation).toHaveBeenCalledTimes(1);
+    expect(world.usageStats.recordCreation).toHaveBeenCalledWith({
+      userId: 'user-1',
+      kind: 'artist',
+      seeds: [{ kind: 'artist', seedKey: 'radiohead-id', name: 'Radiohead' }],
+    });
+  });
+
+  it('counts once when two generate calls race for one session', async () => {
+    const world = createWorld();
+
+    await Promise.allSettled([run(world, 'user-1'), run(world, 'user-1')]);
+
+    expect(world.usageStats.recordCreation).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts nothing for a guest, even when the user signs in and reads it back', async () => {
+    const world = createWorld();
+
+    await run(world);
+    await run(world, 'user-1');
+
+    expect(world.usageStats.recordCreation).not.toHaveBeenCalled();
+  });
+
+  it('counts nothing when the generation fails', async () => {
+    const world = createWorld();
+    world.generator.execute.mockRejectedValueOnce(new Error('boom'));
+
+    await expect(run(world, 'user-1')).rejects.toThrow('boom');
+
+    expect(world.usageStats.recordCreation).not.toHaveBeenCalled();
+  });
+
+  it('counts nothing for an attempt that can no longer persist its outcome', async () => {
+    const world = createWorld();
+    world.sessions.saveGenerationOutcome.mockResolvedValueOnce(false);
+
+    await expect(run(world, 'user-1')).rejects.toMatchObject({
+      code: 'AI_GENERATION_SUPERSEDED',
+    });
+
+    expect(world.usageStats.recordCreation).not.toHaveBeenCalled();
+  });
+
+  it('keeps the generation when the usage write fails', async () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    const world = createWorld();
+    world.usageStats.recordCreation.mockRejectedValueOnce(new Error('db down'));
+
+    const { session: result } = await run(world, 'user-1');
+
+    expect(result.execution?.status).toBe('generated');
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('"diagnostic":"usage_not_recorded"'),
+    );
   });
 });

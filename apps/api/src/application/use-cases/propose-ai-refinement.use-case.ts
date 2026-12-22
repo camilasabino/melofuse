@@ -12,6 +12,7 @@ import {
   refinementBlocker,
   withPendingRefinement,
   withRefinementAttempt,
+  type AiRefinementCandidate,
   type AiRefinementOutcome,
   type AiSession,
 } from '@/domain/ai/ai-session';
@@ -178,6 +179,7 @@ export class ProposeAiRefinementUseCase {
         requiredIntent(intent),
         found,
         lease,
+        command.userId !== null,
       );
       return {
         plan: planned,
@@ -213,6 +215,7 @@ export class ProposeAiRefinementUseCase {
     current: AiIntent,
     settled: AiSession,
     lease: DestinationLease,
+    signedIn: boolean,
   ): Promise<{
     outcome: AiRefinementOutcome;
     strategy: AiRefinementCandidateStrategy | null;
@@ -233,7 +236,10 @@ export class ProposeAiRefinementUseCase {
       return { outcome: built, strategy: null, candidateAttempted: true };
     }
     return {
-      outcome: { ...evaluation, candidate: built.candidate },
+      outcome: {
+        ...evaluation,
+        candidate: withCreationCounting(built, signedIn),
+      },
       strategy: built.strategy,
       candidateAttempted: true,
     };
@@ -301,6 +307,19 @@ export class ProposeAiRefinementUseCase {
   private find(command: { token: string; userId: string | null }) {
     return findReadableAiSession(this.sessions, command.token, command.userId);
   }
+}
+
+function withCreationCounting(
+  built: Extract<AiRefinementCandidateOutcome, { status: 'candidate' }>,
+  signedIn: boolean,
+): AiRefinementCandidate {
+  if (built.candidate.status !== 'ready') {
+    return built.candidate;
+  }
+  return {
+    ...built.candidate,
+    countsAsCreation: signedIn && built.strategy !== 'transform',
+  };
 }
 
 function requiredIntent<T>(intent: T | null): T {

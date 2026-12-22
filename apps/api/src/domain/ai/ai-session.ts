@@ -83,6 +83,7 @@ export type AiRefinementCandidate =
       result: AiGenerationResult;
       preservedPositions: number[];
       diff: AiRefinementDiff;
+      countsAsCreation?: boolean;
     }
   | { status: 'failed'; failure: AiGenerationFailure };
 

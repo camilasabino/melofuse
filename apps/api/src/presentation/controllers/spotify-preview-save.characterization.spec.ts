@@ -9,6 +9,7 @@ import {
   type SpotifyPreviewDto,
   type SpotifyPreviewStreamEvent,
 } from '@melofuse/contracts';
+import { CreationUsageRecorder } from '@/application/services/creation-usage-recorder.service';
 import { syntheticJpegBase64 } from '@/domain/playlist/synthetic-playlist-cover';
 import { GenreTrackCatalogService } from '@/application/services/genre-track-catalog.service';
 import { PublishPlaylistService } from '@/application/services/publish-playlist.service';
@@ -200,7 +201,7 @@ function createWorld() {
   };
 
   const quota = { assertAvailable: jest.fn() };
-  const usageStats = { recordMix: jest.fn(() => Promise.resolve()) };
+  const usageStats = { recordCreation: jest.fn(() => Promise.resolve()) };
   const playlists = {
     save: jest.fn((playlist: Playlist) => Promise.resolve(playlist)),
   };
@@ -219,6 +220,7 @@ async function createApp(world: World): Promise<INestApplication> {
       GenerateDiscoverPlaylistUseCase,
       GeneratePlaylistUseCase,
       CreateSpotifyPreviewUseCase,
+      CreationUsageRecorder,
       GetSpotifyPreviewUseCase,
       SaveSpotifyPreviewUseCase,
       SpotifyPublicationRunner,
@@ -346,7 +348,6 @@ describe('Spotify Mode preview and save characterization', () => {
     expect(world.provider.addTracksToPlaylist).not.toHaveBeenCalled();
     expect(world.provider.uploadPlaylistCover).not.toHaveBeenCalled();
     expect(world.playlists.save).not.toHaveBeenCalled();
-    expect(world.usageStats.recordMix).not.toHaveBeenCalled();
   }
 
   const artistMixBody = {
@@ -365,7 +366,7 @@ describe('Spotify Mode preview and save characterization', () => {
   };
 
   describe('artist mix', () => {
-    it('previews without writing, then saves the previewed tracks and records stats', async () => {
+    it('records stats at preview, then saves the previewed tracks', async () => {
       const { playlist } = await preview('mix', artistMixBody);
 
       expect(playlist).toMatchObject({
@@ -442,7 +443,7 @@ describe('Spotify Mode preview and save characterization', () => {
       expect(world.provider.uploadPlaylistCover).not.toHaveBeenCalled();
       const [libraryEntry] = world.playlists.save.mock.calls[0];
       expect(libraryEntry.generation).toEqual(playlist.generation);
-      expect(world.usageStats.recordMix).toHaveBeenCalledWith({
+      expect(world.usageStats.recordCreation).toHaveBeenCalledWith({
         userId: 'user-1',
         kind: 'artist',
         seeds: [
@@ -491,7 +492,7 @@ describe('Spotify Mode preview and save characterization', () => {
         syntheticJpegBase64(),
       );
       expect(world.playlists.save).not.toHaveBeenCalled();
-      expect(world.usageStats.recordMix).toHaveBeenCalledTimes(1);
+      expect(world.usageStats.recordCreation).toHaveBeenCalledTimes(1);
     });
 
     it('streams ordered progress phases that stop at the preview', async () => {
@@ -517,8 +518,10 @@ describe('Spotify Mode preview and save characterization', () => {
       expectNoSpotifyWrites();
     });
 
-    it('keeps the published outcome when stats recording fails', async () => {
-      world.usageStats.recordMix.mockRejectedValue(new Error('stats down'));
+    it('keeps the preview and its publication when stats recording fails', async () => {
+      world.usageStats.recordCreation.mockRejectedValue(
+        new Error('stats down'),
+      );
       const { previewId } = await preview('mix', artistMixBody);
 
       const state = await saved(previewId);
@@ -584,7 +587,7 @@ describe('Spotify Mode preview and save characterization', () => {
       popularity: 'balanced',
     };
 
-    it('previews from genre charts, then publishes and records genre stats on save', async () => {
+    it('records genre stats at preview from genre charts, then publishes', async () => {
       const { previewId, playlist } = await preview('mix', genreMixBody);
 
       expect(playlist).toMatchObject({
@@ -617,7 +620,7 @@ describe('Spotify Mode preview and save characterization', () => {
         playlist.tracks.map((track) => track.uri),
       );
       expect(world.playlists.save).toHaveBeenCalledTimes(1);
-      expect(world.usageStats.recordMix).toHaveBeenCalledWith({
+      expect(world.usageStats.recordCreation).toHaveBeenCalledWith({
         userId: 'user-1',
         kind: 'genre',
         seeds: [
@@ -750,7 +753,7 @@ describe('Spotify Mode preview and save characterization', () => {
       popularity: 'balanced',
     };
 
-    it('builds from similar artists, excludes the seed, publishes on save, and records the seed', async () => {
+    it('builds from similar artists, excludes the seed, records the seed at preview, and publishes on save', async () => {
       const { previewId, playlist } = await preview(
         'discover',
         discoverArtistBody,
@@ -795,8 +798,8 @@ describe('Spotify Mode preview and save characterization', () => {
         playlist.tracks.map((track) => track.uri),
       );
       expect(world.playlists.save).toHaveBeenCalledTimes(1);
-      expect(world.usageStats.recordMix).toHaveBeenCalledTimes(1);
-      expect(world.usageStats.recordMix).toHaveBeenCalledWith({
+      expect(world.usageStats.recordCreation).toHaveBeenCalledTimes(1);
+      expect(world.usageStats.recordCreation).toHaveBeenCalledWith({
         userId: 'user-1',
         kind: 'artist',
         seeds: [
@@ -825,7 +828,7 @@ describe('Spotify Mode preview and save characterization', () => {
   });
 
   describe('discover track', () => {
-    it('builds from similar tracks, excludes the seed track, publishes on save, and records the seed artist', async () => {
+    it('builds from similar tracks, excludes the seed track, records the seed artist at preview, and publishes on save', async () => {
       const seed = makeTrack('Sade', 'Smooth Operator');
 
       const { previewId, playlist } = await preview('discover', {
@@ -884,7 +887,7 @@ describe('Spotify Mode preview and save characterization', () => {
         playlist.tracks.map((track) => track.uri),
       );
       expect(world.playlists.save).toHaveBeenCalledTimes(1);
-      expect(world.usageStats.recordMix).toHaveBeenCalledWith({
+      expect(world.usageStats.recordCreation).toHaveBeenCalledWith({
         userId: 'user-1',
         kind: 'artist',
         seeds: [
@@ -914,7 +917,7 @@ describe('Spotify Mode preview and save characterization', () => {
     function expectNoPublishSideEffects() {
       expect(world.provider.addTracksToPlaylist).not.toHaveBeenCalled();
       expect(world.playlists.save).not.toHaveBeenCalled();
-      expect(world.usageStats.recordMix).not.toHaveBeenCalled();
+      expect(world.usageStats.recordCreation).toHaveBeenCalledTimes(1);
     }
 
     it('settles a 502 on playlist creation as an unconfirmed outcome and never retries it', async () => {
@@ -987,7 +990,7 @@ describe('Spotify Mode preview and save characterization', () => {
       expect(world.provider.createPlaylist).toHaveBeenCalledTimes(1);
       expect(world.provider.addTracksToPlaylist).toHaveBeenCalledTimes(1);
       expect(world.playlists.save).not.toHaveBeenCalled();
-      expect(world.usageStats.recordMix).not.toHaveBeenCalled();
+      expect(world.usageStats.recordCreation).toHaveBeenCalledTimes(1);
     });
 
     it('keeps the playlist and flags only the Library when saving to it fails', async () => {

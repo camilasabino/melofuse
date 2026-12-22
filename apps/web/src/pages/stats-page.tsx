@@ -22,6 +22,7 @@ export function StatsPage() {
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['usage-stats'],
     queryFn: () => api.getUsageStats(),
+    refetchOnMount: 'always',
   })
 
   const topArtistKeys = data?.topArtists.map((artist) => artist.seedKey) ?? []

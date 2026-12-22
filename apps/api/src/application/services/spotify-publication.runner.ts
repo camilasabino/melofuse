@@ -24,10 +24,6 @@ import {
   type PublicationQuotaPort,
 } from '@/domain/repositories/publication-quota.port';
 import {
-  USAGE_STATS_REPOSITORY,
-  type UsageStatsRepositoryPort,
-} from '@/domain/repositories/usage-stats.repository.port';
-import {
   USER_REPOSITORY,
   type UserRepositoryPort,
 } from '@/domain/repositories/user.repository.port';
@@ -41,7 +37,6 @@ import {
   DESTINATION_LEASE_RENEW_INTERVAL_MS,
 } from './destination-lease.policy';
 import { playlistCoverBytes } from '@/domain/playlist/playlist-cover';
-import { usageRecordFor } from './playlist-usage-record';
 import { PublishPlaylistService } from './publish-playlist.service';
 
 export interface DestinationStore {
@@ -71,10 +66,7 @@ export interface PublicationOutcomeEvent {
 }
 
 export type PublicationDiagnostic =
-  | DestinationLeaseEvent
-  | 'state_not_persisted'
-  | 'usage_not_recorded'
-  | 'publish_interrupted';
+  DestinationLeaseEvent | 'state_not_persisted' | 'publish_interrupted';
 
 export interface SelectedPublicationPlaylist {
   playlist: Playlist;
@@ -105,8 +97,6 @@ export class SpotifyPublicationRunner {
   constructor(
     private readonly publisher: PublishPlaylistService,
     @Inject(PUBLICATION_QUOTA) private readonly quota: PublicationQuotaPort,
-    @Inject(USAGE_STATS_REPOSITORY)
-    private readonly usageStats: UsageStatsRepositoryPort,
     @Inject(USER_REPOSITORY) private readonly users: UserRepositoryPort,
     @Inject(MUSIC_PROVIDER_FACTORY)
     private readonly providers: MusicProviderFactoryPort,
@@ -259,7 +249,6 @@ export class SpotifyPublicationRunner {
       );
     }
 
-    await this.recordUsage(request, user.id, playlist);
     return this.settle(request, published, attemptId, {
       outcome: 'published',
       ...fields,
@@ -322,18 +311,6 @@ export class SpotifyPublicationRunner {
       await request.store.restore(attemptId);
     } catch (error) {
       request.onDiagnostic?.('state_not_persisted', error);
-    }
-  }
-
-  private async recordUsage(
-    request: SpotifyPublicationRequest,
-    userId: string,
-    playlist: Playlist,
-  ): Promise<void> {
-    try {
-      await this.usageStats.recordMix({ userId, ...usageRecordFor(playlist) });
-    } catch (error) {
-      request.onDiagnostic?.('usage_not_recorded', error);
     }
   }
 }
