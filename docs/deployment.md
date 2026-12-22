@@ -2308,6 +2308,7 @@ All routes require the session cookie and the origin/CSRF guard. They are in
 |---|---|---|
 | `POST /api/previews/mix` | Generate a Mix preview (JSON or NDJSON progress) | `generation` bucket, generation concurrency |
 | `POST /api/previews/discover` | Generate a Discover preview | same |
+| `GET /api/previews/latest` | Read the caller's newest unsaved preview, with its original request | none |
 | `GET /api/previews/:previewId` | Read the preview and its save outcome | none |
 | `POST /api/previews/:previewId/save` | Publish the stored preview to Spotify | `publish` bucket (new attempts only), generation concurrency |
 
@@ -2401,7 +2402,8 @@ migration. They rely on the existing production configuration:
 
 | Key | Contents | TTL | Size |
 |---|---|---|---|
-| `melofuse:preview:spotify:v1:{id}` | owner, playlist (≤ 50 tracks), seeds, recipe | 30 minutes, fixed from creation, never extended | ≈ 30–45 KB; hard cap 128 KB (`503` above it) |
+| `melofuse:preview:spotify:v1:{id}` | owner, playlist (≤ 50 tracks), seeds, recipe, original generation request | 30 minutes, fixed from creation, never extended | ≈ 30–45 KB; hard cap 128 KB (`503` above it) |
+| `melofuse:preview:latest:{userId}` | preview id of the user's newest preview | The remaining lifetime of that preview, never extended | bytes |
 | `melofuse:preview:spotify:v1:{id}:destination` | owner, save status, attempt id, Spotify id and link, timestamps | 24 hours from the last write | < 1 KB |
 | `melofuse:preview:spotify:v1:{id}:claim` | random claim id | 30 s lease, renewed every 10 s | bytes |
 

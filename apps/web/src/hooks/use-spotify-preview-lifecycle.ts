@@ -9,8 +9,10 @@ import { useCapabilities } from '@/hooks/use-capabilities'
 import { onPageResume } from '@/lib/page-resume'
 import { onSessionEndedElsewhere } from '@/lib/session-end-broadcast'
 import type { SpotifyGenerationOutcome } from '@/lib/playlist-generation'
+import { offerLatestPreview } from '@/lib/spotify-preview-offer'
 import { restoreSpotifyPreview } from '@/lib/spotify-preview-save'
 import {
+  clearDismissedOffer,
   clearStoredSpotifyPreview,
   readStoredSpotifyPreview,
   writeStoredSpotifyPreview,
@@ -103,6 +105,7 @@ function dropSpotifyRun(): void {
 
 function forgetSpotifyPreview(): void {
   clearStoredSpotifyPreview()
+  clearDismissedOffer()
   dropSpotifyRun()
 }
 
@@ -173,11 +176,11 @@ export function useSpotifyPreviewLifecycle(): void {
     }
     restoreStarted.current = true
     const stored = readStoredSpotifyPreview()
-    if (!stored) {
-      return
-    }
-    if (stored.ownerId !== userId) {
-      clearStoredSpotifyPreview()
+    if (!stored || stored.ownerId !== userId) {
+      if (stored) {
+        clearStoredSpotifyPreview()
+      }
+      void offerLatestPreview()
       return
     }
     void restoreSpotifyPreview(stored, queryClient)

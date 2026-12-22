@@ -14,6 +14,7 @@ import {
 } from '@/infrastructure/cache/redis-cache.service';
 
 export const PREVIEW_KEY_PREFIX = 'melofuse:preview:spotify:v1';
+const LATEST_KEY_PREFIX = 'melofuse:preview:latest';
 const DESTINATION_KEY_SUFFIX = 'destination';
 const CLAIM_KEY_SUFFIX = 'claim';
 const STAGED_PREVIEW_RECORD_VERSION = 0;
@@ -65,6 +66,19 @@ export class RedisSpotifyPreviewRepository implements SpotifyPreviewRepositoryPo
       preview?.version === INTERRUPTED_SPOTIFY_PREVIEW_RECORD_VERSION
       ? preview
       : null;
+  }
+
+  markLatest(preview: SpotifyPreview, ttlMs: number): Promise<void> {
+    return this.cache.setJson(
+      latestKey(preview.ownerUserId),
+      preview.id,
+      ttlMs,
+      { ...COORDINATED, owner: preview.ownerUserId },
+    );
+  }
+
+  findLatestId(ownerUserId: string): Promise<string | null> {
+    return this.cache.getJson<string>(latestKey(ownerUserId), COORDINATED);
   }
 
   async findDestination(
@@ -159,6 +173,10 @@ function publishingAttempt(attemptId: string): Record<string, string> {
 
 function previewKey(previewId: string): string {
   return `${PREVIEW_KEY_PREFIX}:${previewId}`;
+}
+
+function latestKey(ownerUserId: string): string {
+  return `${LATEST_KEY_PREFIX}:${ownerUserId}`;
 }
 
 function destinationKey(previewId: string): string {

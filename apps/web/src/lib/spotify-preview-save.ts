@@ -293,6 +293,7 @@ function restoredCuration(
 export async function restoreSpotifyPreview(
   stored: StoredSpotifyPreview,
   queryClient: QueryClient,
+  options?: { seen: boolean },
 ): Promise<void> {
   const spec: PlaylistRunSpec =
     stored.feature === 'mix'
@@ -311,6 +312,7 @@ export async function restoreSpotifyPreview(
         { mode: 'spotify', preview: { previewId: stored.previewId, expiresAt: stored.expiresAt, playlist: null } },
         { ...session, hadSaveAttempt: stored.saveAttempted, save: unavailableSave(stored) },
         restoredCuration(null, stored),
+        options,
       )
     }
     return
@@ -341,6 +343,7 @@ export async function restoreSpotifyPreview(
         save: { phase: 'settled', destination },
       },
       curation,
+      options,
     )
     return
   }
@@ -355,6 +358,7 @@ export async function restoreSpotifyPreview(
       save: isPublishing ? { phase: 'reconciling', exhausted: false } : { phase: 'idle' },
     },
     curation,
+    options,
   )
   if (restored && isPublishing) {
     const run = usePlaylistRunStore.getState().run

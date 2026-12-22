@@ -85,6 +85,31 @@ describe('RedisSpotifyPreviewRepository', () => {
     await expect(repository.find(created.id)).resolves.toBeNull();
   });
 
+  it('keeps one latest pointer per owner for the given lifetime', async () => {
+    const repository = memoryPreviewRepository();
+    const created = preview();
+
+    await repository.markLatest(created, SPOTIFY_PREVIEW_TTL_MS);
+
+    await expect(repository.findLatestId('user-1')).resolves.toBe(created.id);
+    await expect(repository.findLatestId('user-2')).resolves.toBeNull();
+
+    jest.setSystemTime(NOW.getTime() + SPOTIFY_PREVIEW_TTL_MS + 1);
+    await expect(repository.findLatestId('user-1')).resolves.toBeNull();
+  });
+
+  it('drops the latest pointer with its owner and refuses a late write', async () => {
+    const cache = new RedisCacheService(unavailableConnection(), 'memory');
+    const repository = new RedisSpotifyPreviewRepository(cache);
+    const created = preview();
+    await repository.markLatest(created, SPOTIFY_PREVIEW_TTL_MS);
+
+    await cache.purgeOwner('user-1');
+    await repository.markLatest(created, SPOTIFY_PREVIEW_TTL_MS);
+
+    await expect(repository.findLatestId('user-1')).resolves.toBeNull();
+  });
+
   it('creates a destination only when none exists', async () => {
     const repository = memoryPreviewRepository();
     const created = preview();

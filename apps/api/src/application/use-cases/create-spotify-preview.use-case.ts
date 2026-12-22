@@ -107,6 +107,7 @@ export class CreateSpotifyPreviewUseCase {
     const preview = createSpotifyPreview(
       {
         ownerUserId: input.userId,
+        request: input.request,
         interruption,
         playlist: {
           name: generated.name,
@@ -129,6 +130,7 @@ export class CreateSpotifyPreviewUseCase {
     } else {
       await this.previews.create(preview, SPOTIFY_PREVIEW_TTL_MS);
     }
+    await this.rememberAsLatest(preview);
 
     if (preview.interruption) {
       recordGenerationInterruption(
@@ -154,6 +156,22 @@ export class CreateSpotifyPreviewUseCase {
     throwIfGenerationStopped();
     if (ttlMs <= 0 || !(await this.previews.completeStaged(preview, ttlMs))) {
       throw new CoordinationUnavailableError();
+    }
+  }
+
+  // Resuming elsewhere is optional: the delivered preview must survive a miss.
+  private async rememberAsLatest(preview: SpotifyPreview): Promise<void> {
+    const ttlMs = Date.parse(preview.expiresAt) - Date.now();
+    if (ttlMs <= 0) {
+      return;
+    }
+    try {
+      await this.previews.markLatest(preview, ttlMs);
+    } catch {
+      logPreviewDiagnostic(
+        'latest_not_recorded',
+        Boolean(preview.interruption),
+      );
     }
   }
 

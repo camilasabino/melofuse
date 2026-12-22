@@ -10,6 +10,8 @@ export interface SpotifyPreviewRepositoryPort {
   stage(preview: SpotifyPreview, ttlMs: number): Promise<void>;
   completeStaged(preview: SpotifyPreview, ttlMs: number): Promise<boolean>;
   find(previewId: string): Promise<SpotifyPreview | null>;
+  markLatest(preview: SpotifyPreview, ttlMs: number): Promise<void>;
+  findLatestId(ownerUserId: string): Promise<string | null>;
   findDestination(
     previewId: string,
   ): Promise<SpotifyPreviewDestinationRecord | null>;

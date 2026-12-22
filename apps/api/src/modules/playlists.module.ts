@@ -7,6 +7,7 @@ import { GetPlaylistDetailUseCase } from '@/application/use-cases/get-playlist-d
 import { ListLibraryPlaylistsUseCase } from '@/application/use-cases/list-library-playlists.use-case';
 import { CheckPublicationAvailabilityUseCase } from '@/application/use-cases/check-publication-availability.use-case';
 import { CreateSpotifyPreviewUseCase } from '@/application/use-cases/create-spotify-preview.use-case';
+import { GetLatestSpotifyPreviewUseCase } from '@/application/use-cases/get-latest-spotify-preview.use-case';
 import { GetSpotifyPreviewUseCase } from '@/application/use-cases/get-spotify-preview.use-case';
 import { SaveSpotifyPreviewUseCase } from '@/application/use-cases/save-spotify-preview.use-case';
 import { SPOTIFY_PREVIEW_REPOSITORY } from '@/domain/repositories/spotify-preview.repository.port';
@@ -24,6 +25,7 @@ import { PublicationModule } from './publication.module';
     CreateSpotifyPreviewUseCase,
     CreationUsageRecorder,
     GetSpotifyPreviewUseCase,
+    GetLatestSpotifyPreviewUseCase,
     SaveSpotifyPreviewUseCase,
     RedisSpotifyPreviewRepository,
     {

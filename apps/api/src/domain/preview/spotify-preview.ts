@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type {
+  LatestSpotifyPreviewDto,
   PlaylistGeneration,
   PlaylistSeedDto,
   SpotifyPreviewInterruption,
@@ -22,10 +23,13 @@ export interface SpotifyPreviewPlaylist {
   coverArtwork?: { imageUrl: string; spotifyUrl: string };
 }
 
+export type SpotifyPreviewRequest = LatestSpotifyPreviewDto['request'];
+
 interface SpotifyPreviewData {
   id: string;
   ownerUserId: string;
   playlist: SpotifyPreviewPlaylist;
+  request?: SpotifyPreviewRequest;
   createdAt: string;
   expiresAt: string;
 }
@@ -59,6 +63,7 @@ export function createSpotifyPreview(
   input: {
     ownerUserId: string;
     playlist: SpotifyPreviewPlaylist;
+    request?: SpotifyPreviewRequest;
     interruption?: SpotifyPreviewInterruption;
   },
   now: Date,
@@ -67,6 +72,7 @@ export function createSpotifyPreview(
     id: generatePreviewId(),
     ownerUserId: input.ownerUserId,
     playlist: input.playlist,
+    ...(input.request ? { request: input.request } : {}),
     createdAt: now.toISOString(),
     expiresAt: new Date(now.getTime() + SPOTIFY_PREVIEW_TTL_MS).toISOString(),
   };

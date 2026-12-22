@@ -13,6 +13,7 @@ import {
   mockGenerationStream,
   mockGenres,
   mockGuestSession,
+  mockNoLatestPreview,
   testUser,
 } from './fixtures/api-mocks'
 import {
@@ -28,6 +29,8 @@ const SAVE_URL = `**/api/previews/${PREVIEW_ID}/save`
 const STATE_URL = `**/api/previews/${PREVIEW_ID}`
 const MIX_URL = '**/api/previews/mix'
 const DISCOVER_URL = '**/api/previews/discover'
+const LATEST_URL = '**/api/previews/latest'
+const PREVIEW_LIFETIME_MS = 30 * 60_000
 const STORAGE_KEY = 'melofuse.spotifyPreview'
 
 function envelope(statusCode: number, code: string, details?: object) {
@@ -57,6 +60,22 @@ function previewStream(page: Page, url = MIX_URL, previewId = PREVIEW_ID) {
     generationProgress,
     { type: 'result', playlist: jazzPreview({ previewId }) },
   ])
+}
+
+function latestJazzPreview() {
+  const { previewId, expiresAt, playlist } = jazzPreview()
+  return {
+    previewId,
+    createdAt: new Date(Date.parse(expiresAt) - PREVIEW_LIFETIME_MS).toISOString(),
+    expiresAt,
+    playlist,
+    request: {
+      kind: 'genre_mix',
+      genreIds: ['jazz'],
+      popularity: 'balanced',
+      tracksPerSeed: 1,
+    },
+  }
 }
 
 async function chooseJazz(page: Page) {
@@ -171,6 +190,7 @@ test.describe('Spotify Mix preview and save', () => {
         return route.fulfill({ json: { ok: true } })
       })
       await tab.route(STATE_URL, (route) => fulfillState(route, null))
+      await mockNoLatestPreview(tab)
       await mockGenres(tab)
       await mockEmptyLibrary(tab)
       await mockEmptyUsageStats(tab)
@@ -197,6 +217,75 @@ test.describe('Spotify Mix preview and save', () => {
     await expect(second.getByRole('button', { name: 'Connect Spotify' })).toBeVisible()
     expect(await stored(second)).toBeNull()
     expect(await stored(page)).toBeNull()
+  })
+
+  test('resumes the latest preview in a new tab and saves it once', async ({
+    context,
+    page,
+  }) => {
+    await generateJazzPreview(page)
+    const second = await context.newPage()
+    const { saves, generations } = trackRequests(second)
+    await mockAuthenticatedSession(second)
+    await mockGenres(second)
+    await mockEmptyLibrary(second)
+    await mockEmptyUsageStats(second)
+    await second.route(LATEST_URL, (route) => route.fulfill({ json: latestJazzPreview() }))
+    await second.route(STATE_URL, (route) => fulfillState(route, null))
+    await second.route(SAVE_URL, (route) => fulfillState(route, publishedDestination))
+
+    await second.goto('/app')
+    const offer = second.getByRole('region', { name: 'Resume your Fuselist' })
+    await expect(offer).toBeVisible()
+    await expect(saveButton(second)).toHaveCount(0)
+    await offer.getByRole('button', { name: 'Resume' }).click()
+
+    await expect(second).toHaveURL(/\/create\/mix$/)
+    await expect(second.getByRole('heading', { name: 'Melofuse · Mix · Jazz' })).toBeFocused()
+    await saveButton(second).click()
+    await expect(second.getByRole('heading', { name: 'Saved to Spotify' })).toBeVisible()
+    expect(saves).toHaveLength(1)
+    expect(generations).toHaveLength(0)
+  })
+
+  test('tells the second tab the preview was already saved without claiming its edits', async ({
+    context,
+    page,
+  }) => {
+    let published: string | null = null
+    const routeSave = async (tab: Page) => {
+      await tab.route(SAVE_URL, (route) => {
+        published ??= (route.request().postDataJSON() as { name: string }).name
+        return fulfillState(route, publishedDestination, {
+          playlist: { ...jazzPreview().playlist, name: published },
+        })
+      })
+    }
+    await routeSave(page)
+    await page.route(STATE_URL, (route) => fulfillState(route, null))
+    await generateJazzPreview(page)
+
+    const second = await context.newPage()
+    await mockAuthenticatedSession(second)
+    await mockGenres(second)
+    await mockEmptyLibrary(second)
+    await mockEmptyUsageStats(second)
+    await second.route(LATEST_URL, (route) => route.fulfill({ json: latestJazzPreview() }))
+    await second.route(STATE_URL, (route) => fulfillState(route, null))
+    await routeSave(second)
+    await second.goto('/create/mix')
+    await second.getByRole('button', { name: 'Resume' }).click()
+    await second.getByRole('button', { name: 'Edit title' }).click()
+    await second.getByRole('textbox', { name: 'Playlist title' }).fill('Second tab title')
+    await second.getByRole('button', { name: 'Done' }).click()
+
+    await saveButton(page).click()
+    await expect(page.getByRole('heading', { name: 'Saved to Spotify' })).toBeVisible()
+    await saveButton(second).click()
+
+    await expect(second.getByRole('heading', { name: 'Saved to Spotify' })).toBeVisible()
+    await expect(second.getByRole('heading', { name: 'Melofuse · Mix · Jazz' })).toBeVisible()
+    await expect(second.getByText('Second tab title')).toHaveCount(0)
   })
 
   test('recovers a stale result module without generating twice', async ({ page }) => {
