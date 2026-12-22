@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures/test'
 import {
   mockAuthenticatedSession,
@@ -11,6 +11,7 @@ import { generationProgress, jazzPreview } from './fixtures/playlists'
 const locales = [
   {
     code: 'en',
+    recipe: 'Your recipe',
     artist: 'Artist',
     create: 'Create Fuselist',
     hint: 'Choose fewer artists to explore more songs from each one. You may get fewer songs if their catalogs are limited.',
@@ -22,6 +23,7 @@ const locales = [
   },
   {
     code: 'es',
+    recipe: 'Tu receta',
     artist: 'Artista',
     create: 'Crear Fuselist',
     hint: 'Elige menos artistas para explorar más canciones de cada uno. Puede que obtengas menos canciones si sus catálogos son limitados.',
@@ -33,6 +35,7 @@ const locales = [
   },
   {
     code: 'pt',
+    recipe: 'Sua receita',
     artist: 'Artista',
     create: 'Criar Fuselist',
     hint: 'Escolha menos artistas para explorar mais músicas de cada um. Você pode receber menos músicas se os catálogos deles forem limitados.',
@@ -54,6 +57,28 @@ async function setup(page: Page, locale: string) {
   await page.addInitScript((code) => {
     localStorage.setItem('melofuse.locale', code)
   }, locale)
+}
+
+function artistLimitControl(page: Page, label: string, hint: string): Locator {
+  return page
+    .locator('div')
+    .filter({ has: page.getByText(label, { exact: true }) })
+    .filter({ has: page.getByText(hint, { exact: true }) })
+    .last()
+}
+
+async function expectUnclipped(node: Locator) {
+  await expect(node).toBeVisible()
+  expect(
+    await node.evaluate((element) => {
+      const box = element.getBoundingClientRect()
+      return (
+        element.scrollWidth <= element.clientWidth + 1 &&
+        box.left >= 0 &&
+        box.right <= window.innerWidth
+      )
+    }),
+  ).toBe(true)
 }
 
 async function fitsViewport(page: Page): Promise<boolean> {
@@ -93,6 +118,13 @@ test.describe('Discover artist limit', () => {
     await page.keyboard.press('ArrowLeft')
     await expect(slider).toHaveAttribute('aria-valuetext', 'Up to 8 artists')
     await expect(
+      artistLimitControl(
+        page,
+        locales[0].slider,
+        locales[0].hint,
+      ).getByText('Up to 8 artists', { exact: true }),
+    ).toBeVisible()
+    await expect(
       page.getByRole('region', { name: 'Your recipe' }).getByText('Up to 8 artists'),
     ).toBeVisible()
 
@@ -117,19 +149,15 @@ test.describe('Discover artist limit', () => {
         await page.getByRole('slider', { name: copy.songs }).fill('50')
         await expect(slider).toHaveValue('12')
 
-        for (const text of [copy.slider, copy.hint, copy.value]) {
-          const node = page.getByText(text, { exact: true }).first()
-          await expect(node).toBeVisible()
-          expect(
-            await node.evaluate((element) => {
-              const box = element.getBoundingClientRect()
-              return (
-                element.scrollWidth <= element.clientWidth + 1 &&
-                box.left >= 0 &&
-                box.right <= window.innerWidth
-              )
-            }),
-          ).toBe(true)
+        const control = artistLimitControl(page, copy.slider, copy.hint)
+        const recipe = page.getByRole('region', { name: copy.recipe })
+        for (const node of [
+          control.getByText(copy.slider, { exact: true }),
+          control.getByText(copy.hint, { exact: true }),
+          control.getByText(copy.value, { exact: true }),
+          recipe.getByText(copy.value, { exact: true }),
+        ]) {
+          await expectUnclipped(node)
         }
         expect(await fitsViewport(page)).toBe(true)
 
@@ -140,7 +168,8 @@ test.describe('Discover artist limit', () => {
 
         await page.getByRole('slider', { name: copy.songs }).fill('2')
         await expect(slider).toHaveCount(0)
-        await expect(page.getByText(copy.two, { exact: true })).toBeVisible()
+        await expect(control.getByText(copy.two, { exact: true })).toBeVisible()
+        await expect(recipe.getByText(copy.two, { exact: true })).toBeVisible()
         expect(await fitsViewport(page)).toBe(true)
       })
     }
