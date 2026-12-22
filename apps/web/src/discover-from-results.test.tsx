@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { emptySelectionFilters, type GeneratedPlaylistDto } from '@melofuse/contracts'
 import App from '@/App'
@@ -220,6 +220,29 @@ describe('Discover from a Mix result', () => {
     expect(screen.queryByRole('link', { name: 'Back to your Mix' })).toBeNull()
   })
 
+  it('drops a lowered artist limit when the seed arrives from Mix', async () => {
+    const user = userEvent.setup()
+    const { streams } = stubRoutes()
+    const { router } = renderWithProviders(<App />, { route: '/create/discover' })
+    await user.type(await screen.findByRole('combobox'), 'sade')
+    await user.click((await screen.findByRole('option', { name: 'Sade' })).firstElementChild!)
+    fireEvent.change(screen.getByRole('slider', { name: 'Maximum number of artists' }), {
+      target: { value: '8' },
+    })
+    fireEvent.change(screen.getByRole('slider', { name: 'How many songs' }), {
+      target: { value: '4' },
+    })
+    expect(screen.getByText('Artist limit lowered to 4 to fit the song count.')).toBeVisible()
+
+    await act(() => router.navigate('/create/mix'))
+    await generateJazzMix(user, streams, mixPreview)
+    await discoverFrom(user, 'So What', 'Discover from Miles Davis')
+    await seedChip('Miles Davis')
+
+    expect(screen.getByRole('slider', { name: 'Maximum number of artists' })).toHaveValue('10')
+    expect(screen.queryByText(/Artist limit lowered/)).toBeNull()
+  })
+
   it('does not prefill again on history navigation', async () => {
     const user = userEvent.setup()
     const { streams } = stubRoutes()
@@ -306,6 +329,10 @@ describe('Discover from a Discover result', () => {
     const user = userEvent.setup()
     const { calls, streams } = stubRoutes()
     const { router } = renderWithProviders(<App />, { route: '/create/discover' })
+    await screen.findByRole('combobox')
+    fireEvent.change(screen.getByRole('slider', { name: 'Maximum number of artists' }), {
+      target: { value: '5' },
+    })
     await generateSadeDiscover(user, streams, {
       ...jazzPreview(),
       playlist: discoverPreviewPlaylist,
@@ -318,6 +345,7 @@ describe('Discover from a Discover result', () => {
     const chip = await seedChip('So What')
     await waitFor(() => expect(chip).toHaveFocus())
     expect(screen.getByRole('radio', { name: 'Song' })).toBeChecked()
+    expect(screen.queryByRole('slider', { name: 'Maximum number of artists' })).toBeNull()
     expect(screen.getByText(/Starting point changed to So What/)).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/create/discover')
     expect(router.state.location.search).toBe('')
@@ -334,6 +362,9 @@ describe('Discover from a Discover result', () => {
     expect(chip).toBeInTheDocument()
     expect(screen.getByText('Fuselist · not saved yet')).toBeVisible()
     expect(calls.slice(before)).toEqual([])
+
+    await discoverFrom(user, 'So What', 'Discover from Miles Davis')
+    expect(screen.getByRole('slider', { name: 'Maximum number of artists' })).toHaveValue('5')
   })
 })
 

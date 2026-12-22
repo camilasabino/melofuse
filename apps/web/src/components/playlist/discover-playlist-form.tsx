@@ -458,7 +458,7 @@ export function DiscoverPlaylistForm() {
     }
     setFilters((current) => supportedSelectionFilters(kind, current))
     setOfferedSeedId(resultSeedId(seed))
-    setMaxArtistsNotice(null)
+    setMaxArtistsClampedTo(null)
     form.clearErrors('root')
     settingsCollapse.expandSettings()
   }
