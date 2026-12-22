@@ -82,6 +82,8 @@ export type PlaylistRun = {
   seen: boolean
 }
 
+export type ReturnTarget = { runId: number; search: string }
+
 export type SaveStart = {
   previewId: string
   title: string
@@ -97,6 +99,8 @@ type PlaylistRunState = {
   controller: AbortController | null
   saveController: AbortController | null
   restoreController: AbortController | null
+  returnTarget: ReturnTarget | null
+  keepForReturn: (target: ReturnTarget) => void
   begin: (spec: PlaylistRunSpec) => { id: number; signal: AbortSignal } | null
   reportProgress: (id: number, progress: GenerationProgress) => void
   succeed: (id: number, outcome: GenerationOutcome) => boolean
@@ -271,6 +275,8 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
     controller: null,
     saveController: null,
     restoreController: null,
+    returnTarget: null,
+    keepForReturn: (returnTarget) => set({ returnTarget }),
     begin: (spec) => {
       const { run, lastId } = get()
       if (isRunBusy(run)) {

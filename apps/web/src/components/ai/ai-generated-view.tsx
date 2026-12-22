@@ -288,6 +288,9 @@ export function AiGeneratedView({
       onStartOver={onStartOver}
       showTracks={flow.refinement?.status !== 'candidate_ready'}
       trackAccessory={isComposing ? keepAccessory : undefined}
+      offersDiscover={
+        !isComposing && flow.refinement === null && flow.refinementActivity === null
+      }
       interpretation={interpretation}
       musicExtra={
         flow.refinement ? (

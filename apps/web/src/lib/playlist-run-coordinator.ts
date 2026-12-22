@@ -48,14 +48,15 @@ async function executeRun(
   }
 }
 
-export function replacesUnsavedPreview(spec: PlaylistRunSpec): boolean {
+export function replacesCurrentResult(spec: PlaylistRunSpec): boolean {
   const { run } = usePlaylistRunStore.getState()
-  return (
-    spec.mode === 'spotify' &&
-    run !== null &&
-    run.spec.feature !== spec.feature &&
-    hasUnsavedPreview(run)
-  )
+  if (run?.status.phase !== 'succeeded') {
+    return false
+  }
+  if (spec.mode === 'spotify') {
+    return hasUnsavedPreview(run)
+  }
+  return run.status.outcome.mode === 'guest'
 }
 
 export function startPlaylistRun(
@@ -65,9 +66,6 @@ export function startPlaylistRun(
   const { run } = usePlaylistRunStore.getState()
   if (isRunBusy(run)) {
     return 'blocked'
-  }
-  if (!options.confirmedReplacement && replacesUnsavedPreview(spec)) {
-    return 'needs_confirmation'
   }
   const previous =
     spec.mode === 'spotify' &&
@@ -81,6 +79,9 @@ export function startPlaylistRun(
       : null
   if (previous && (interruptionRetryAt(previous.interruption) ?? 0) > Date.now()) {
     return 'blocked'
+  }
+  if (!options.confirmedReplacement && replacesCurrentResult(spec)) {
+    return 'needs_confirmation'
   }
   const started = usePlaylistRunStore.getState().begin(spec)
   if (!started) {
@@ -108,5 +109,5 @@ export function rerunPlaylistRun(): boolean {
       return false
     }
   }
-  return startPlaylistRun(run.spec) === 'started'
+  return startPlaylistRun(run.spec, { confirmedReplacement: true }) === 'started'
 }

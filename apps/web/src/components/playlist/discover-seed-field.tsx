@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState, type Ref } from 'react'
 import { X } from 'lucide-react'
 import type { Artist } from '@/lib/api'
 import type { DiscoverTrackSeed } from '@/lib/recipe-reuse'
@@ -26,6 +26,7 @@ export function DiscoverSeedField({
   onSelectTrack,
   onRemoveArtist,
   onRemoveTrack,
+  chipRef,
   t,
 }: Readonly<{
   seedMode: DiscoverSeedMode
@@ -39,16 +40,20 @@ export function DiscoverSeedField({
   onSelectTrack: (track: DiscoverTrackSeed) => void
   onRemoveArtist: () => void
   onRemoveTrack: () => void
+  chipRef?: Ref<HTMLDivElement>
   t: ReturnType<typeof useT>
 }>) {
+  const labelId = useId()
   if (seedMode === 'artist') {
     return (
       <div className="space-y-3">
-        <Label htmlFor={artist ? undefined : seedSearchId}>
+        <Label id={labelId} htmlFor={artist ? undefined : seedSearchId}>
           {t('discover.artist')}
         </Label>
         {artist ? (
           <SelectedSeed
+            chipRef={chipRef}
+            labelId={labelId}
             imageUrl={artist.imageUrl}
             title={artist.name}
             href={artistSpotifyUrl(artist)}
@@ -70,11 +75,13 @@ export function DiscoverSeedField({
   }
   return (
     <div className="space-y-3">
-      <Label htmlFor={track ? undefined : seedSearchId}>
+      <Label id={labelId} htmlFor={track ? undefined : seedSearchId}>
         {t('discover.track')}
       </Label>
       {track ? (
         <SelectedSeed
+          chipRef={chipRef}
+          labelId={labelId}
           imageUrl={track.albumImageUrl}
           title={track.name}
           subtitle={formatCreditedArtists(track)}
@@ -183,6 +190,8 @@ export function SeedTitle({
 }
 
 function SelectedSeed({
+  chipRef,
+  labelId,
   imageUrl,
   title,
   subtitle,
@@ -193,6 +202,8 @@ function SelectedSeed({
   removeLabel,
   onRemove,
 }: Readonly<{
+  chipRef?: Ref<HTMLDivElement>
+  labelId: string
   imageUrl?: string | null
   title: string
   subtitle?: string
@@ -203,8 +214,15 @@ function SelectedSeed({
   removeLabel: string
   onRemove: () => void
 }>) {
+  const titleId = useId()
   return (
-    <div className="@container space-y-3">
+    <div
+      ref={chipRef}
+      role="group"
+      tabIndex={-1}
+      aria-labelledby={`${labelId} ${titleId}`}
+      className={cn('@container space-y-3 rounded-card', focusRing)}
+    >
       <div className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-2 rounded-card border border-seed-line bg-accent-soft p-2.5 @min-[17rem]:grid-cols-[3.5rem_minmax(0,1fr)_auto] @min-[17rem]:gap-x-3 @min-[17rem]:p-3 @min-[30rem]:grid-cols-[5rem_minmax(0,1fr)_auto] @min-[30rem]:gap-x-4 @min-[30rem]:p-4">
         <SeedArtwork
           imageUrl={imageUrl}
@@ -213,7 +231,7 @@ function SelectedSeed({
           className="size-12 @min-[17rem]:size-14 @min-[30rem]:size-20"
           initialClassName="text-2xl"
         />
-        <div className="min-w-0">
+        <div id={titleId} className="min-w-0">
           <SeedTitle
             name={title}
             explicit={explicit}

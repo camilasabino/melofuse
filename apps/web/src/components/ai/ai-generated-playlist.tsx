@@ -10,6 +10,8 @@ import {
   CuratedTracks,
   type TrackEditing,
 } from '@/components/playlist/curated-tracks'
+import { DiscoverFromResultProvider } from '@/components/playlist/discover-from-result'
+import { aiResultSource } from '@/components/playlist/discover-result-source'
 import { GeneratedTrackList } from '@/components/playlist/generated-track-list'
 import { guestArtwork } from '@/components/playlist/generation-result-helpers'
 import { GuestCover } from '@/components/playlist/guest-cover'
@@ -45,6 +47,7 @@ type AiGeneratedPlaylistProps = Readonly<{
   onStartOver: () => void
   showTracks?: boolean
   trackAccessory?: (track: TrackDto, position: number) => ReactNode
+  offersDiscover?: boolean
   interpretation?: ReactNode
   musicExtra?: ReactNode
   children: ReactNode
@@ -64,6 +67,7 @@ export function AiGeneratedPlaylist({
   onStartOver,
   showTracks = true,
   trackAccessory,
+  offersDiscover = false,
   interpretation,
   musicExtra,
   children,
@@ -187,7 +191,11 @@ export function AiGeneratedPlaylist({
         music={
           <>
             {musicExtra}
-            {trackList}
+            <DiscoverFromResultProvider
+              source={offersDiscover ? aiResultSource(intent) : null}
+            >
+              {trackList}
+            </DiscoverFromResultProvider>
             <ProviderCredits spotify lastFmHref={LASTFM_URL} />
           </>
         }

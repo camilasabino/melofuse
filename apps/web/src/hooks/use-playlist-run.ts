@@ -27,6 +27,8 @@ import {
 
 export type PlaylistRunFailure = { error: unknown }
 
+export type PendingReplacement = Pick<PlaylistRunSpec, 'feature' | 'mode'>
+
 export type SpotifyPreviewActions = {
   setTitle: (title: string) => void
   setCoverOption: (coverOption: boolean) => void
@@ -48,7 +50,7 @@ export type PlaylistRunView = {
   setCuration: (curation: TrackCuration) => void
   spotifySession: SpotifySession | null
   spotifyActions: SpotifyPreviewActions
-  pendingReplacement: PlaylistRunFeature | null
+  pendingReplacement: PendingReplacement | null
   start: (spec: PlaylistRunSpec) => boolean
   confirmReplacement: () => void
   cancelReplacement: () => void
@@ -117,7 +119,10 @@ export function usePlaylistRun(feature: PlaylistRunFeature): PlaylistRunView {
       save: (confirmation) => void savePlaylistPreview(queryClient, confirmation),
       checkStatus: () => void checkPlaylistPreviewStatus(queryClient),
     },
-    pendingReplacement: pendingSpec ? (current?.spec.feature ?? null) : null,
+    pendingReplacement:
+      pendingSpec && current
+        ? { feature: current.spec.feature, mode: current.spec.mode }
+        : null,
     start: (spec) => {
       const result = startPlaylistRun(spec)
       if (result === 'needs_confirmation') {

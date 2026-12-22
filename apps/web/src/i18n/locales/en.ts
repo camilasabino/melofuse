@@ -1171,6 +1171,16 @@ export const en = {
     'Fuse again',
   'spotifyPreview.regenerationFailed':
     'We couldn’t create a new Fuselist. This one is still here.',
+  'discoverFrom.trigger': 'More actions for {song} by {artists}',
+  'discoverFrom.song': 'Discover from this song',
+  'discoverFrom.artist': 'Discover from {artist}',
+  'discoverFrom.seedReady': '{seed} is your starting point. Your Fuselist stays as it is until you create a new one.',
+  'discoverFrom.seedChanged': 'Starting point changed to {seed}. Your current Fuselist stays until you create a new one.',
+  'discoverFrom.backToMix': 'Back to your Mix',
+  'discoverFrom.backToAi': 'Back to your Create with AI Fuselist',
+  'guestResult.replaceTitle': 'Replace your current Fuselist?',
+  'guestResult.replaceBody.mix': 'Your Mix only lives in this browser tab. Creating a new Fuselist will replace it.',
+  'guestResult.replaceBody.discover': 'Your Discover Fuselist only lives in this browser tab. Creating a new one will replace it.',
   'spotifyPreview.replaceTitle':
     'Replace your unsaved Fuselist?',
   'spotifyPreview.replaceBody.mix':

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-function scrollIntoViewRespectingMotion(element: HTMLElement | null) {
+export function scrollIntoViewRespectingMotion(element: HTMLElement | null) {
   if (!element || typeof element.scrollIntoView !== 'function') {
     return
   }
