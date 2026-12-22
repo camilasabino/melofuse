@@ -436,7 +436,10 @@ percentage. Locale catalogs, Nest modules, and prompt modules stay included.
 - Reproduce every functional bug locally before fixing it: a failing
   deterministic test, or a local run against the real local HTTP boundary
   (Nest app with the production middleware order, local PostgreSQL/Redis,
-  mocked providers, local E2E), with representative inputs measured locally.
+  local E2E), with representative inputs measured locally. Providers may be
+  mocked or real, as
+  [`ai-development.md`](ai-development.md#providers-mocks-and-validation)
+  allows.
 - Implement the fix and its regression test locally, and complete all
   functional validation (`lint`, `format:check`, `test`, `build`, and the
   AI-service checks when relevant) before committing or pushing.
@@ -444,15 +447,15 @@ percentage. Locale catalogs, Nest modules, and prompt modules stay included.
   iteratively validate a functional bug. A deploy is not required to prove a
   fix that local development can represent meaningfully, and no artificial
   production request should be built just to confirm a code change.
-- After a deploy, production checks stay minimal and non-destructive. They
+- After an authorized deploy, production checks stay minimal and non-destructive. They
   cover deployment, infrastructure and configuration health, plus integration
   properties that cannot be represented locally: real hosting/networking,
-  production OAuth callback and cookie/origin configuration, or an explicitly
-  authorized provider integration smoke.
+  production OAuth callback and cookie/origin configuration, or a minimal
+  read-only provider integration smoke.
 - Production smokes never substitute for missing local regression coverage;
   if a production check finds a functional bug, add the local reproduction and
   regression test first.
-- This does not relax the paid-provider rule: see
+- What needs authorization, deploys and paid calls included, is set in
   [`ai-development.md`](ai-development.md#needs-specific-authorization).
 
 ## Key smells to keep watching for

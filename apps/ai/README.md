@@ -158,9 +158,10 @@ provider and model, the response models, and provider-neutral run settings
 (request budget per case, call timeout); provider-specific knobs such as
 output-token caps are not part of the report.
 
-Every real-model run needs explicit approval for that specific run; a
-configured key is not authorization. Evals never run in CI, tests, hooks, or
-any dev or build command. Details: `docs/deployment.md`, "Real-model evals".
+Real-model evals need specific authorization; see the
+[AI-assisted development policy](../../docs/engineering/ai-development.md#needs-specific-authorization).
+Evals never run in CI, tests, hooks, or any dev or build command. Details:
+`docs/deployment.md`, "Real-model evals".
 
 ## Observability
 

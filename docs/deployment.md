@@ -1024,9 +1024,10 @@ Procedure (production steps are run by the owner):
 5. Record the date and counts, so a written confirmation can be sent within 14
    days if Last.fm asks.
 
-Recovery: confirm the Pro subscription and key (and Last.fm's written consent if
-they ended access), restore `LASTFM_API_KEY`, set `LASTFM_ENABLED=true`,
-redeploy, and run one minimal smoke test with approval. The cache refills on
+Recovery is a production change that needs the owner's authorization: confirm
+the Pro subscription and key (and Last.fm's written consent if they ended
+access), restore `LASTFM_API_KEY`, set `LASTFM_ENABLED=true`, redeploy, and run
+one minimal read-only smoke test as part of that deploy. The cache refills on
 demand.
 
 `--scope=images` removes only the three namespaces that once stored Last.fm
@@ -2118,14 +2119,15 @@ usual (default `melofuse-ai`). The unsupported variables listed in the README
 1. `npm run smoke:langfuse` validates the configuration, prints the plan and
    budget, and exits with status 1 without sending anything. Errors name the
    variable, never its value.
-2. Only with explicit authorization for that run (LF4):
+2. Only with authorization covering that run (LF4):
    `npm run smoke:langfuse -- --confirm`. It prints the responses, the
    synthetic model calls, the observations handed to the exporter, how many
    export calls Langfuse acknowledged with HTTP 2xx, and the three trace IDs
    (Langfuse uses the OpenTelemetry trace ID, in hex, as its trace ID). Exit
    status 0 means every export call was acknowledged; it does not prove
    ingestion. On failure it exits with status 1 and is not retried: a rerun is
-   a new, separately authorized command that creates three new traces.
+   a new command that creates three new traces and needs authorization that
+   covers it.
 3. Afterwards: `unset OTEL_EXPORTER_OTLP_TRACES_HEADERS OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`
    or close the terminal.
 
