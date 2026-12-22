@@ -138,6 +138,13 @@ function requestsTo(calls: FetchCall[], pattern: RegExp) {
 const GENERATION = /^\/api\/(previews|generate)\/(mix|discover)$/
 const PROVIDER_LOOKUP = /\/api\/(artists|tracks|playlists\/recipe-artwork|recipes)/
 
+beforeAll(async () => {
+  await Promise.all([
+    import('@/pages/mix-playlist-page'),
+    import('@/pages/discover-playlist-page'),
+  ])
+})
+
 beforeEach(() => {
   sessionStorage.clear()
   setAuthState(testUser)
@@ -191,7 +198,9 @@ describe('Discover from a Mix result', () => {
     await seedChip('So What')
     await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
 
-    expect(screen.getByRole('dialog')).toHaveTextContent('Your Mix isn’t saved to Spotify yet')
+    expect(await screen.findByRole('dialog')).toHaveTextContent(
+      'Your Mix isn’t saved to Spotify yet',
+    )
     expect(requestsTo(calls, /discover$/)).toEqual([])
     await user.click(screen.getByRole('button', { name: 'Replace Fuselist' }))
 
@@ -355,7 +364,7 @@ describe('Discover from a Discover result', () => {
     expect(calls.slice(before)).toEqual([])
 
     await user.click(screen.getByRole('button', { name: 'Fuse again' }))
-    const dialog = screen.getByRole('dialog')
+    const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent('Replace your unsaved Fuselist?')
     await user.click(within(dialog).getByRole('button', { name: 'Keep Fuselist' }))
 
@@ -420,7 +429,7 @@ describe('Discover from a Guest result', () => {
     await seedChip('Miles Davis')
     expect(screen.queryByRole('dialog')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
-    expect(screen.getByRole('dialog')).toHaveTextContent(
+    expect(await screen.findByRole('dialog')).toHaveTextContent(
       'Your Mix only lives in this browser tab.',
     )
     await user.click(screen.getByRole('button', { name: 'Keep Fuselist' }))
@@ -428,7 +437,7 @@ describe('Discover from a Guest result', () => {
     expect(screen.getByRole('link', { name: 'Back to your Mix' })).toBeVisible()
     expect(requestsTo(calls, GENERATION)).toHaveLength(1)
     await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
-    await user.click(screen.getByRole('button', { name: 'Replace Fuselist' }))
+    await user.click(await screen.findByRole('button', { name: 'Replace Fuselist' }))
     expect(requestsTo(calls, GENERATION)).toHaveLength(2)
   })
 })
