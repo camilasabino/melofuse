@@ -63,7 +63,7 @@ test.describe('App routes', () => {
     await page.goto('/app/mix?lang=es')
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'es')
-    expect(new URL(page.url()).pathname).toBe('/create/mix')
+    await expect(page).toHaveURL('/create/mix?lang=es')
   })
 
   test('walks back and forward across Create and Library', async ({ page }) => {
