@@ -780,13 +780,15 @@ export const es: Record<MessageKey, string> = {
   'ai.clarify.mixedSeeds':
     'Podemos partir de artistas, de una canción o de géneros, pero de uno a la vez. ¿Con cuál vamos?',
   'ai.clarify.tooManyArtists':
-    'Una mezcla puede usar hasta {limit} artistas y tu pedido nombra {count}. Edítalo para quedarte con los que quieras.',
+    'Puedes usar hasta {limit} artistas y tu pedido nombra {count}. Edítalo para quedarte con los que quieras.',
   'ai.clarify.tooManyGenres':
     'Una mezcla puede usar hasta {limit} géneros y tu pedido nombra {count}. Edítalo para quedarte con los que quieras.',
   'ai.clarify.singleArtist':
     'Descubrir parte de un solo artista. Elige uno o mézclalos.',
   'ai.clarify.singleArtistOnly': 'Descubrir parte de un solo artista. Elige uno.',
   'ai.clarify.singleTrack': 'Descubrir parte de una sola canción. Elige una.',
+  'ai.clarify.tooManySongs': 'Puedes usar hasta {limit} canciones y tu pedido nombra {count}. Edítalo para quedarte con las que quieras.',
+  'ai.clarify.seedInclusion': 'Descubrir deja afuera los artistas y canciones de los que parte, así que no puede agregar sus temas. Mezcla esos artistas o edita tu pedido.',
   'ai.clarify.trackCount':
     'Las playlists pueden tener hasta {limit} canciones.',
   'ai.clarify.ordering':
@@ -827,11 +829,14 @@ export const es: Record<MessageKey, string> = {
   'ai.category.progression': 'Progresión',
   'ai.category.artist_attribute': 'Datos de artistas',
   'ai.category.genre_exclusion': 'Exclusión de género',
+  'ai.category.seed_inclusion': 'Incluir tus elecciones',
   'ai.category.other': 'Otro',
   'ai.summary.title': 'Esto es lo que entendimos',
   'ai.summary.contextSubtitle': 'El pedido detrás de esta Fuselist.',
   'ai.summary.contextSubtitlePublished': 'El pedido detrás de esta playlist.',
   'ai.summary.basedOn': 'Basado en',
+  'ai.summary.similarTo': 'Similar a',
+  'ai.summary.picksNotIncluded': 'Tus elecciones no se incluyen.',
   'ai.summary.genres': 'Géneros',
   'ai.summary.region': 'Región',
   'ai.summary.vocals': 'Voces',
@@ -1085,7 +1090,9 @@ export const es: Record<MessageKey, string> = {
   'ai.refine.clarify.singleTrack':
     'Descubrir parte de una sola canción. Nombra solo una.',
   'ai.refine.clarify.tooManyArtists':
-    'Una mezcla puede usar hasta {limit} artistas y este cambio usaría {count}. Prueba con menos artistas.',
+    'Puedes usar hasta {limit} artistas y este cambio usaría {count}. Prueba con menos artistas.',
+  'ai.refine.clarify.tooManySongs': 'Puedes usar hasta {limit} canciones y este cambio usaría {count}. Prueba con menos canciones.',
+  'ai.refine.clarify.seedInclusion': 'Descubrir deja afuera los artistas y canciones de los que parte, así que no puede agregar sus temas. Pide una mezcla de esos artistas.',
   'ai.refine.clarify.tooManyGenres':
     'Una mezcla puede usar hasta {limit} géneros y este cambio usaría {count}. Prueba con menos géneros.',
   'ai.refine.error.inProgress':

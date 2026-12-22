@@ -754,7 +754,7 @@ describe('Create with AI page', () => {
       await user.type(screen.getByRole('textbox'), 'something like Radiohead but Argentine')
       await user.click(screen.getByRole('button', { name: 'Review request' }))
 
-      await screen.findByText('Based on')
+      await screen.findByText(kind === 'artist_mix' ? 'Based on' : 'Similar to')
       if (shown) {
         const region = screen.getByText('Region').parentElement as HTMLElement
         expect(within(region).getByText('Argentina')).toBeVisible()

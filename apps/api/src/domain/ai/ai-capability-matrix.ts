@@ -11,6 +11,7 @@ const CAPABILITY_BY_CATEGORY: Record<
   tempo: 'needs_clarification',
   progression: 'needs_clarification',
   genre_exclusion: 'unsupported',
+  seed_inclusion: 'deferred',
   duration: 'deferred',
   era: 'deferred',
   mood: 'deferred',

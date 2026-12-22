@@ -965,6 +965,7 @@ export const AI_UNSUPPORTED_CONSTRAINT_CATEGORIES = [
   "progression",
   "artist_attribute",
   "genre_exclusion",
+  "seed_inclusion",
   "other",
 ] as const;
 export const AI_MOODS = [
@@ -986,6 +987,7 @@ export const AI_CLARIFICATION_REASONS = [
   "not_a_playlist_request",
   "mixed_seed_types",
   "too_many_seeds",
+  "seed_inclusion_not_supported",
   "track_count_over_limit",
   "invalid_duration",
   "unsupported_ordering",
@@ -1025,6 +1027,11 @@ export const AiIntentSummarySchema = z.strictObject({
   genres: z.array(z.string().min(1).max(200)),
   filters: SelectionFiltersSchema,
   seedTrack: AiTrackReferenceSchema.nullable(),
+  additionalSeedTracks: z
+    .array(AiTrackReferenceSchema)
+    .min(1)
+    .max(MAX_DISCOVER_ADDITIONAL_TRACK_SEEDS)
+    .optional(),
   targetTrackCount: z.number().int().min(1).max(MAX_TRACKS).nullable(),
   targetDurationMinutes: z.number().int().positive().nullable(),
   mood: AiMoodSchema.nullable(),
@@ -1092,6 +1099,7 @@ export const AI_REFINEMENT_CLARIFICATION_REASONS = [
   "not_a_playlist_request",
   "mixed_seed_types",
   "too_many_seeds",
+  "seed_inclusion_not_supported",
   "track_count_over_limit",
   "invalid_duration",
   "unsupported_ordering",

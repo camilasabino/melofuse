@@ -6,6 +6,7 @@ import type {
 } from '@melofuse/contracts'
 import { REGION_LABEL_KEYS, type GenreLabelSource } from '@/components/genres/genre-labels'
 import { releaseRangeLabel } from '@/components/playlist/release-decades'
+import { isDiscoverPlaylistKind } from './ai-intent-seeds'
 import type { MessageKey } from '@/i18n/messages'
 import { ApiError, getApiErrorMessage, isRequestLimited } from '@/lib/api-error'
 import {
@@ -105,6 +106,8 @@ export function refinementClarificationMessage(
       return t('ai.refine.clarify.artistNotKept', { names })
     case 'too_many_seeds':
       return tooManyRefinementSeedsMessage(clarification, t)
+    case 'seed_inclusion_not_supported':
+      return t('ai.refine.clarify.seedInclusion')
     default:
       return clarificationMessage({ ...clarification, reason: clarification.reason }, t)
   }
@@ -118,7 +121,9 @@ function tooManyRefinementSeedsMessage(
   const limit = clarification.limit ?? 0
 
   if (clarification.seedType === 'track') {
-    return t('ai.refine.clarify.singleTrack')
+    return limit === 1
+      ? t('ai.refine.clarify.singleTrack')
+      : t('ai.refine.clarify.tooManySongs', { limit, count })
   }
   if (clarification.seedType === 'genre') {
     return t('ai.refine.clarify.tooManyGenres', { limit, count })
@@ -143,6 +148,16 @@ function unsupportedRefinementMessage(
     : t('ai.refine.clarify.unsupported')
 }
 
+function seedListLabelKey(
+  field: 'artists' | 'excludeArtists' | 'seedTracks' | 'excludeTracks',
+  kind: PlaylistKind,
+): MessageKey {
+  const isSeedList = field === 'artists' || field === 'seedTracks'
+  return isSeedList && isDiscoverPlaylistKind(kind)
+    ? 'ai.summary.similarTo'
+    : LIST_FIELD_LABEL_KEYS[field]
+}
+
 function trackLabel(track: AiTrackReference, t: Translate): string {
   return track.artist
     ? t('ai.summary.trackBy', { title: track.title, artist: track.artist })
@@ -163,6 +178,7 @@ export function intentChangeView(
   change: AiIntentChangeDto,
   t: Translate,
   genreLabel: (genre: GenreLabelSource) => string,
+  kind: PlaylistKind,
 ): IntentChangeView {
   const key = change.field
   switch (change.field) {
@@ -187,7 +203,7 @@ export function intentChangeView(
       return {
         key,
         type: 'list',
-        label: t(LIST_FIELD_LABEL_KEYS[change.field]),
+        label: t(seedListLabelKey(change.field, kind)),
         added: change.added,
         removed: change.removed,
       }
@@ -196,7 +212,7 @@ export function intentChangeView(
       return {
         key,
         type: 'list',
-        label: t(LIST_FIELD_LABEL_KEYS[change.field]),
+        label: t(seedListLabelKey(change.field, kind)),
         added: change.added.map((track) => trackLabel(track, t)),
         removed: change.removed.map((track) => trackLabel(track, t)),
       }

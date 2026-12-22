@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ArrowRight, ArrowUpDown, Minus, Plus } from 'lucide-react'
-import type { AiRefinementDiffDto, TrackDto } from '@melofuse/contracts'
+import type { AiRefinementDiffDto, PlaylistKind, TrackDto } from '@melofuse/contracts'
 import { TrackTitle } from '@/components/brand/explicit-badge'
 import { useGenreLabel } from '@/components/genres/genre-labels'
 import { useT } from '@/i18n/use-t'
@@ -15,6 +15,7 @@ type AiRefinementDiffProps = Readonly<{
   currentTracks: readonly TrackDto[]
   proposedTracks: readonly TrackDto[]
   isMoodNotApplied: boolean
+  kind: PlaylistKind
 }>
 
 function tracksById(tracks: readonly TrackDto[]): Map<string, TrackDto> {
@@ -30,11 +31,12 @@ export function AiRefinementDiff({
   currentTracks,
   proposedTracks,
   isMoodNotApplied,
+  kind,
 }: AiRefinementDiffProps) {
   const t = useT()
   const genreLabel = useGenreLabel()
   const intentChanges = diff.intent.map((change) => {
-    const view = intentChangeView(change, t, genreLabel)
+    const view = intentChangeView(change, t, genreLabel, kind)
     return change.field === 'mood' && change.to !== null && isMoodNotApplied && view.type === 'value'
       ? { ...view, to: `${view.to} · ${t('ai.moodNotApplied.title')}` }
       : view

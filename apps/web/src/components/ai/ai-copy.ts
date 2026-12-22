@@ -62,6 +62,7 @@ export const CATEGORY_LABEL_KEYS: Record<AiUnsupportedConstraintCategory, Messag
   progression: 'ai.category.progression',
   artist_attribute: 'ai.category.artist_attribute',
   genre_exclusion: 'ai.category.genre_exclusion',
+  seed_inclusion: 'ai.category.seed_inclusion',
   other: 'ai.category.other',
 }
 
@@ -133,6 +134,8 @@ export function clarificationMessage(clarification: AiClarificationDetails, t: T
       return t('ai.clarify.mixedSeeds')
     case 'too_many_seeds':
       return tooManySeedsMessage(clarification, t)
+    case 'seed_inclusion_not_supported':
+      return t('ai.clarify.seedInclusion')
     case 'track_count_over_limit':
       return t('ai.clarify.trackCount', { limit })
     case 'invalid_duration':
@@ -168,7 +171,9 @@ function tooManySeedsMessage(clarification: AiClarificationDetails, t: Translate
   const limit = clarification.limit ?? 0
 
   if (clarification.seedType === 'track') {
-    return t('ai.clarify.singleTrack')
+    return limit === 1
+      ? t('ai.clarify.singleTrack')
+      : t('ai.clarify.tooManySongs', { limit, count })
   }
   if (clarification.seedType === 'genre') {
     return t('ai.clarify.tooManyGenres', { limit, count })
@@ -188,7 +193,10 @@ export function optionLabel(
 ): string {
   switch (option.type) {
     case 'set_kind':
-      if (clarification.reason === 'too_many_seeds') {
+      if (
+        clarification.reason === 'too_many_seeds' ||
+        clarification.reason === 'seed_inclusion_not_supported'
+      ) {
         return t('ai.option.mixArtists')
       }
       if (clarification.reason === 'region_not_supported') {
