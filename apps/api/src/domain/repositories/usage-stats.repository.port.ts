@@ -1,22 +1,28 @@
-import type { UserUsageStats } from '@melofuse/contracts';
+import type {
+  UsageRankingKind,
+  UsageRankingPage,
+  UserUsageStats,
+} from '@melofuse/contracts';
 
 export const USAGE_STATS_REPOSITORY = 'USAGE_STATS_REPOSITORY' as const;
 
-type SeedUsageKind = 'artist' | 'genre';
-
 export type SeedUsageInput = {
-  kind: SeedUsageKind;
+  kind: UsageRankingKind;
   seedKey: string;
   name: string;
 };
 
-export type { RankedSeedUsage } from '@melofuse/contracts';
+export type {
+  RankedSeedUsage,
+  UsageRankingKind,
+  UsageRankingPage,
+} from '@melofuse/contracts';
 export type UserUsageStatsSnapshot = UserUsageStats;
 
 export interface UsageStatsRepositoryPort {
   recordCreation(input: {
     userId: string;
-    kind: SeedUsageKind;
+    kind: UsageRankingKind;
     seeds: SeedUsageInput[];
   }): Promise<void>;
 
@@ -24,6 +30,12 @@ export interface UsageStatsRepositoryPort {
     userId: string,
     options?: { topLimit?: number },
   ): Promise<UserUsageStatsSnapshot>;
+
+  listRanking(
+    userId: string,
+    kind: UsageRankingKind,
+    page: { offset: number; limit: number },
+  ): Promise<UsageRankingPage>;
 
   resetStats(userId: string): Promise<void>;
 }

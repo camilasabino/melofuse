@@ -664,6 +664,26 @@ export const UserUsageStatsSchema = z.object({
   topGenres: z.array(RankedSeedUsageSchema),
 });
 
+const UsageRankingOffsetSchema = z.coerce
+  .number()
+  .int()
+  .nonnegative()
+  .default(0);
+
+export const UsageRankingQuerySchema = z.object({
+  kind: z.enum(["artist", "genre"]),
+  offset: UsageRankingOffsetSchema,
+});
+
+export const UsageRankingPageSchema = z.object({
+  items: z.array(RankedSeedUsageSchema),
+  total: z.number().int().nonnegative(),
+});
+
+export const StatsArtistImagesQuerySchema = z.object({
+  offset: UsageRankingOffsetSchema,
+});
+
 export const ArtistImagesSchema = z.object({
   images: z.record(z.string(), z.string()),
   urls: z.record(z.string(), z.string()).optional(),
@@ -1443,6 +1463,12 @@ export type PlaylistLibraryQuery = z.infer<typeof PlaylistLibraryQuerySchema>;
 export type SearchQuery = z.infer<typeof SearchQuerySchema>;
 export type RankedSeedUsage = z.infer<typeof RankedSeedUsageSchema>;
 export type UserUsageStats = z.infer<typeof UserUsageStatsSchema>;
+export type UsageRankingQuery = z.infer<typeof UsageRankingQuerySchema>;
+export type UsageRankingKind = UsageRankingQuery["kind"];
+export type UsageRankingPage = z.infer<typeof UsageRankingPageSchema>;
+export type StatsArtistImagesQuery = z.infer<
+  typeof StatsArtistImagesQuerySchema
+>;
 export type ApiErrorResponse = z.infer<typeof ApiErrorResponseSchema>;
 export type SpotifyFailureCategory = z.infer<
   typeof SpotifyFailureCategorySchema

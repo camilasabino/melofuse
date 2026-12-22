@@ -1,5 +1,6 @@
 import { PopularityMode, TrackOrderMode } from '@melofuse/contracts';
 import { GetUserStatsUseCase } from './get-user-stats.use-case';
+import { GetUsageRankingUseCase } from './get-usage-ranking.use-case';
 import { ResetUserStatsUseCase } from './reset-user-stats.use-case';
 import { SearchTracksUseCase } from './search-tracks.use-case';
 import { RemovePlaylistFromLibraryUseCase } from './remove-playlist-from-library.use-case';
@@ -68,6 +69,41 @@ describe('thin application use cases', () => {
 
     await expect(
       new GetUserStatsUseCase(usage, users).execute('missing'),
+    ).rejects.toMatchObject({ code: 'USER_NOT_FOUND' });
+  });
+
+  it('GetUsageRankingUseCase reads a fixed-size page of the user', async () => {
+    const listRanking = jest.fn().mockResolvedValue({ items: [], total: 16 });
+    const users = {
+      findById: jest.fn().mockResolvedValue(makeUser()),
+    } as unknown as UserRepositoryPort;
+    const usage = { listRanking } as unknown as UsageStatsRepositoryPort;
+
+    await expect(
+      new GetUsageRankingUseCase(usage, users).execute('user-1', {
+        kind: 'genre',
+        offset: 10,
+      }),
+    ).resolves.toEqual({ items: [], total: 16 });
+    expect(listRanking).toHaveBeenCalledWith('user-1', 'genre', {
+      offset: 10,
+      limit: 10,
+    });
+  });
+
+  it('GetUsageRankingUseCase rejects unknown users', async () => {
+    const users = {
+      findById: jest.fn().mockResolvedValue(null),
+    } as unknown as UserRepositoryPort;
+    const usage = {
+      listRanking: jest.fn(),
+    } as unknown as UsageStatsRepositoryPort;
+
+    await expect(
+      new GetUsageRankingUseCase(usage, users).execute('missing', {
+        kind: 'artist',
+        offset: 0,
+      }),
     ).rejects.toMatchObject({ code: 'USER_NOT_FOUND' });
   });
 

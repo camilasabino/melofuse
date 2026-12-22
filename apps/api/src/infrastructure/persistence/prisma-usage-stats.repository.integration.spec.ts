@@ -90,4 +90,67 @@ describeWithPostgres('usage stats writes against Postgres', () => {
     expect(db.rows('SELECT * FROM user_usage_stats')).toEqual([]);
     expect(db.rows('SELECT * FROM seed_usages')).toEqual([]);
   });
+
+  describe('ranking pages', () => {
+    function seed(
+      seedKey: string,
+      name: string,
+      useCount: number,
+      userId = USER_ID,
+    ) {
+      db.sql(
+        `INSERT INTO seed_usages ("id", "userId", "kind", "seedKey", "name", "useCount", "lastUsedAt", "updatedAt")
+         VALUES ('${userId}-${seedKey}', '${userId}', 'ARTIST', '${seedKey}', '${name}', ${useCount}, now(), now())`,
+      );
+    }
+
+    async function pageKeys(offset: number, limit: number) {
+      const page = await stats.listRanking(USER_ID, 'artist', {
+        offset,
+        limit,
+      });
+      return [page.items.map(({ seedKey }) => seedKey), page.total];
+    }
+
+    beforeEach(() => {
+      seed('echo', 'Echo', 1);
+      seed('homonym-b', 'Homonym', 3);
+      seed('delta', 'Delta', 3);
+      seed('homonym-a', 'Homonym', 3);
+      seed('alpha', 'Alpha', 5);
+      insertUser(db, 'user-b');
+      seed('stranger', 'Aaron', 9, 'user-b');
+    });
+
+    it('splits one stable order into pages, through ties and identical names', async () => {
+      await expect(pageKeys(0, 3)).resolves.toEqual([
+        ['alpha', 'delta', 'homonym-a'],
+        5,
+      ]);
+      await expect(pageKeys(3, 3)).resolves.toEqual([['homonym-b', 'echo'], 5]);
+    });
+
+    it('returns an empty page past the end', async () => {
+      await expect(pageKeys(5, 3)).resolves.toEqual([[], 5]);
+      await expect(pageKeys(Number.MAX_SAFE_INTEGER, 3)).resolves.toEqual([
+        [],
+        5,
+      ]);
+    });
+
+    it('keeps each kind apart', async () => {
+      await expect(
+        stats.listRanking(USER_ID, 'genre', { offset: 0, limit: 3 }),
+      ).resolves.toEqual({ items: [], total: 0 });
+    });
+
+    it('returns nothing after a reset, leaving other users alone', async () => {
+      await stats.resetStats(USER_ID);
+
+      await expect(pageKeys(0, 3)).resolves.toEqual([[], 0]);
+      await expect(
+        stats.listRanking('user-b', 'artist', { offset: 0, limit: 1 }),
+      ).resolves.toMatchObject({ items: [{ seedKey: 'stranger' }] });
+    });
+  });
 });

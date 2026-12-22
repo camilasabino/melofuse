@@ -10,9 +10,9 @@ import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/dialog'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useT } from '@/i18n/use-t'
-import { isUsageStatsEmpty } from '@/lib/usage-stats'
-
-const ARTIST_IMAGES_STALE_TIME_MS = 5 * 60_000
+import { useStatsArtistArtwork } from '@/hooks/use-stats-artist-artwork'
+import { useUsageRanking } from '@/hooks/use-usage-ranking'
+import { isUsageStatsEmpty, USAGE_STATS_QUERY_KEY } from '@/lib/usage-stats'
 
 export function StatsPage() {
   const t = useT()
@@ -20,25 +20,36 @@ export function StatsPage() {
   const queryClient = useQueryClient()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['usage-stats'],
+    queryKey: USAGE_STATS_QUERY_KEY,
     queryFn: () => api.getUsageStats(),
     refetchOnMount: 'always',
   })
 
-  const topArtistKeys = data?.topArtists.map((artist) => artist.seedKey) ?? []
-  const artistImagesQuery = useQuery({
-    queryKey: ['usage-stats', 'artist-images', topArtistKeys],
-    queryFn: () => api.getStatsArtistImages(),
-    enabled: topArtistKeys.length > 0,
-    staleTime: ARTIST_IMAGES_STALE_TIME_MS,
-    retry: false,
-  })
+  const artistRanking = useUsageRanking(
+    'artist',
+    data?.topArtists ?? [],
+    data?.uniqueArtists ?? 0,
+  )
+  const genreRanking = useUsageRanking(
+    'genre',
+    data?.topGenres ?? [],
+    data?.uniqueGenres ?? 0,
+  )
+  const artwork = useStatsArtistArtwork([
+    { offset: 0, items: data?.topArtists ?? [] },
+    ...artistRanking.pages,
+  ])
 
   const resetMutation = useMutation({
     mutationFn: () => api.resetUsageStats(),
     onSuccess: async () => {
       setConfirmOpen(false)
-      await queryClient.invalidateQueries({ queryKey: ['usage-stats'] })
+      artistRanking.collapse()
+      genreRanking.collapse()
+      await queryClient.invalidateQueries({
+        queryKey: USAGE_STATS_QUERY_KEY,
+        exact: true,
+      })
     },
   })
 
@@ -61,8 +72,10 @@ export function StatsPage() {
       {!isLoading && !isError && data && (
         <UsageStatsView
           stats={data}
-          artistImages={artistImagesQuery.data?.images}
-          artistUrls={artistImagesQuery.data?.urls}
+          artistImages={artwork.images}
+          artistUrls={artwork.urls}
+          artistRanking={artistRanking}
+          genreRanking={genreRanking}
         />
       )}
 

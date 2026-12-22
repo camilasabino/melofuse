@@ -20,6 +20,7 @@ import { GetPlaylistCoverUseCase } from '@/application/use-cases/get-playlist-co
 import { CheckPublicationAvailabilityUseCase } from '@/application/use-cases/check-publication-availability.use-case';
 import { RemovePublicationUseCase } from '@/application/use-cases/remove-publication.use-case';
 import { GetStatsArtistImagesUseCase } from '@/application/use-cases/get-stats-artist-images.use-case';
+import { GetUsageRankingUseCase } from '@/application/use-cases/get-usage-ranking.use-case';
 import { BulkLibraryUseCase } from '@/application/use-cases/bulk-library.use-case';
 import { ControlPlaybackUseCase } from '@/application/use-cases/control-playback.use-case';
 import { GenerateArtistMixUseCase } from '@/application/use-cases/generate-artist-mix.use-case';
@@ -327,6 +328,7 @@ async function createApp(
       { provide: GetPlaylistCoverUseCase, useValue: { execute: jest.fn() } },
       { provide: GetUserStatsUseCase, useValue: world.stats },
       { provide: ResetUserStatsUseCase, useValue: world.resetStats },
+      { provide: GetUsageRankingUseCase, useValue: { execute: jest.fn() } },
       {
         provide: GetStatsArtistImagesUseCase,
         useValue: { execute: jest.fn() },

@@ -1,15 +1,19 @@
-import { type ReactNode, useState } from 'react'
+import { useState } from 'react'
 import { Music2 } from 'lucide-react'
 import type { RankedSeedUsage, UserUsageStats } from '@/lib/api'
 import { SpotifyArtwork } from '@/components/brand/spotify-artwork'
 import { ProviderCredits } from '@/components/brand/provider-credits'
 import { GenreIcon } from '@/components/genres/genre-icon'
 import { useGenreLabel } from '@/components/genres/genre-labels'
+import {
+  RankingList,
+  type RankingPagination,
+} from '@/components/playlist/ranking-list'
 import { EmptyState } from '@/components/ui/feedback'
 import { useT } from '@/i18n/use-t'
 import { MIX_PATH } from '@/lib/app-routes'
 import { resolveSpotifyUrl } from '@/lib/spotify-links'
-import { barWidthPercent, isUsageStatsEmpty } from '@/lib/usage-stats'
+import { isUsageStatsEmpty } from '@/lib/usage-stats'
 import { cn, focusRing } from '@/lib/utils'
 
 function StatFact({
@@ -96,106 +100,18 @@ function genreRankLeading(item: RankedSeedUsage) {
   )
 }
 
-function RankBarRow({
-  item,
-  index,
-  max,
-  leading,
-  displayName,
-}: Readonly<{
-  item: RankedSeedUsage
-  index: number
-  max: number
-  leading: (item: RankedSeedUsage) => ReactNode
-  displayName: (item: RankedSeedUsage) => ReactNode
-}>) {
-  const t = useT()
-  const countLabel =
-    item.useCount === 1
-      ? t('stats.useCountOne')
-      : t('stats.useCountMany', { count: item.useCount })
-
-  return (
-    <li className="flex items-center gap-3 py-3">
-      <span className="w-6 shrink-0 text-right type-caption tabular-nums text-ink-muted">
-        {index + 1}
-      </span>
-      {leading(item)}
-      <div className="min-w-0 flex-1 space-y-1.5">
-        <div className="flex items-baseline justify-between gap-3">
-          <span
-            className="min-w-0 line-clamp-2 type-control font-semibold text-ink [overflow-wrap:anywhere] sm:line-clamp-none sm:truncate"
-            title={item.name}
-          >
-            {displayName(item)}
-          </span>
-          <span className="type-caption shrink-0 tabular-nums text-ink-secondary">
-            {countLabel}
-          </span>
-        </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-track">
-          <div
-            className="h-full rounded-full bg-accent transition-[width] duration-200 ease-standard motion-reduce:transition-none"
-            style={{ width: `${barWidthPercent(item.useCount, max)}%` }}
-          />
-        </div>
-      </div>
-    </li>
-  )
-}
-
-function RankBars({
-  title,
-  items,
-  empty,
-  leading,
-  displayName,
-  footer,
-}: Readonly<{
-  title: string
-  items: RankedSeedUsage[]
-  empty: string
-  leading: (item: RankedSeedUsage) => ReactNode
-  displayName: (item: RankedSeedUsage) => ReactNode
-  footer?: ReactNode
-}>) {
-  const max = items.reduce(
-    (highest, item) => Math.max(highest, item.useCount),
-    0,
-  )
-
-  return (
-    <section className="min-w-0 space-y-3">
-      <h2 className="type-heading text-ink">{title}</h2>
-      {items.length === 0 ? (
-        <p className="type-caption text-ink-muted">{empty}</p>
-      ) : (
-        <ol className="divide-y divide-row-line">
-          {items.map((item, index) => (
-            <RankBarRow
-              key={item.seedKey || item.name}
-              item={item}
-              index={index}
-              max={max}
-              leading={leading}
-              displayName={displayName}
-            />
-          ))}
-        </ol>
-      )}
-      {items.length > 0 ? footer : null}
-    </section>
-  )
-}
-
 export function UsageStatsView({
   stats,
   artistImages = {},
   artistUrls = {},
+  artistRanking,
+  genreRanking,
 }: Readonly<{
   stats: UserUsageStats
   artistImages?: Readonly<Record<string, string>>
   artistUrls?: Readonly<Record<string, string>>
+  artistRanking?: RankingPagination
+  genreRanking?: RankingPagination
 }>) {
   const t = useT()
   const genreLabel = useGenreLabel()
@@ -233,9 +149,17 @@ export function UsageStatsView({
       </section>
 
       <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-        <RankBars
+        <RankingList
           title={t('stats.topArtists')}
-          items={stats.topArtists}
+          items={artistRanking?.items ?? stats.topArtists}
+          pagination={artistRanking}
+          copy={{
+            showMoreLabel: t('stats.showMoreArtists'),
+            retryLabel: t('stats.retryMoreArtists'),
+            errorMessage: t('stats.moreArtistsError'),
+            shownMessage: (shown, total) =>
+              t('stats.artistsShown', { shown, total }),
+          }}
           empty={t('stats.topEmpty')}
           leading={(item) => <ArtistAvatar imageUrl={artistImages[item.seedKey]} />}
           displayName={(item) => (
@@ -247,9 +171,17 @@ export function UsageStatsView({
           )}
           footer={<ProviderCredits spotify />}
         />
-        <RankBars
+        <RankingList
           title={t('stats.topGenres')}
-          items={stats.topGenres}
+          items={genreRanking?.items ?? stats.topGenres}
+          pagination={genreRanking}
+          copy={{
+            showMoreLabel: t('stats.showMoreGenres'),
+            retryLabel: t('stats.retryMoreGenres'),
+            errorMessage: t('stats.moreGenresError'),
+            shownMessage: (shown, total) =>
+              t('stats.genresShown', { shown, total }),
+          }}
           empty={t('stats.topEmpty')}
           leading={genreRankLeading}
           displayName={(item) =>

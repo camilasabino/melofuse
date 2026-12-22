@@ -10,7 +10,7 @@ import {
   USAGE_STATS_REPOSITORY,
   type UsageStatsRepositoryPort,
 } from '@/domain/repositories/usage-stats.repository.port';
-import { STATS_TOP_LIMIT } from '@/application/services/usage-stats.policy';
+import { STATS_PAGE_SIZE } from '@/application/services/usage-stats.policy';
 
 @Injectable()
 export class GetStatsArtistImagesUseCase {
@@ -23,15 +23,16 @@ export class GetStatsArtistImagesUseCase {
     private readonly catalogs: CatalogProviderFactoryPort,
   ) {}
 
-  async execute(userId: string): Promise<ArtistImages> {
-    const { topArtists } = await this.usage.getStats(userId, {
-      topLimit: STATS_TOP_LIMIT,
+  async execute(userId: string, offset: number): Promise<ArtistImages> {
+    const { items } = await this.usage.listRanking(userId, 'artist', {
+      offset,
+      limit: STATS_PAGE_SIZE,
     });
     const catalog = this.catalogs.forMarket();
     const images: Record<string, string> = {};
     const urls: Record<string, string> = {};
 
-    for (const { seedKey } of topArtists) {
+    for (const { seedKey } of items) {
       try {
         const [artist] = await catalog.getArtistsByIds([seedKey]);
         if (artist?.imageUrl) {
