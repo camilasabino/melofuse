@@ -1,5 +1,6 @@
 import {
   discoverArtistSeeds,
+  discoverTrackSeeds,
   type PlaylistGeneration,
   type PlaylistSeedDto,
 } from '@melofuse/contracts';
@@ -36,17 +37,22 @@ export function usageRecordFor(generated: UsagePlaylist): UsageRecord {
           name: seed.name,
         })),
       };
-    case 'discover_track':
+    case 'discover_track': {
+      const artistNames = new Map(
+        discoverTrackSeeds(generation).map((seed) => [
+          seed.artistId,
+          seed.artistName,
+        ]),
+      );
       return {
         kind: 'artist',
-        seeds: [
-          {
-            kind: 'artist',
-            seedKey: generation.seed.artistId,
-            name: generation.seed.artistName,
-          },
-        ],
+        seeds: [...artistNames].map(([seedKey, name]) => ({
+          kind: 'artist',
+          seedKey,
+          name,
+        })),
       };
+    }
     case 'genre_mix':
       return {
         kind: 'genre',

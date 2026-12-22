@@ -72,6 +72,16 @@ export function buildDiscoverPlaylistDescription(input: {
   return truncate(`In the orbit of ${seed}. Made with Melofuse.`, 300);
 }
 
+export function buildDiscoverTracksDescription(
+  trackNames: readonly string[],
+): string {
+  const quoted = trackNames.map((name) => `“${name.trim()}”`);
+  return truncate(
+    `Around ${discoverSeedPhrase(quoted)}. Made with Melofuse.`,
+    300,
+  );
+}
+
 function truncate(value: string, max: number): string {
   return value.length <= max ? value : `${value.slice(0, max - 1)}…`;
 }

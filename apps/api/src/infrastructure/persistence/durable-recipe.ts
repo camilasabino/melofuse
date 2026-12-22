@@ -37,6 +37,12 @@ export function toDurableGeneration(
           : {}),
       };
     case 'discover_track':
-      return { ...generation, seed: trackSeed(generation.seed) };
+      return {
+        ...generation,
+        seed: trackSeed(generation.seed),
+        ...(generation.additionalSeeds
+          ? { additionalSeeds: generation.additionalSeeds.map(trackSeed) }
+          : {}),
+      };
   }
 }

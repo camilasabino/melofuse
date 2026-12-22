@@ -31,6 +31,9 @@ import {
   MAX_DISCOVER_ARTIST_SEEDS,
   discoverArtistSeeds,
   discoverMaxArtistsBounds,
+  emptyRecipeConstraints,
+  MAX_DISCOVER_TRACK_SEEDS,
+  discoverTrackSeeds,
   PlaylistDetailSchema,
   PlaylistLibraryQuerySchema,
   PlaylistGenerationSchema,
@@ -1609,5 +1612,78 @@ describe("usage ranking pages", () => {
     expect(contracts.UsageRankingQuerySchema.safeParse(query).success).toBe(
       false,
     );
+  });
+});
+
+describe("several discover song seeds", () => {
+  const track = (id: string) => ({
+    id,
+    name: `Song ${id}`,
+    artistId: `artist${id}`,
+    artistName: `Artist ${id}`,
+  });
+  const request = (additionalIds: string[]) => ({
+    kind: "discover_track",
+    trackId: "seed1",
+    track: track("seed1"),
+    ...(additionalIds.length > 0
+      ? { additionalTracks: additionalIds.map(track) }
+      : {}),
+    targetTrackCount: 10,
+    popularity: "balanced",
+  });
+
+  it("accepts up to the seed limit", () => {
+    for (const ids of [[], ["seed2"], ["seed2", "seed3", "seed4", "seed5"]]) {
+      expect(GenerateDiscoverRequestSchema.safeParse(request(ids)).success).toBe(
+        true,
+      );
+    }
+    expect(MAX_DISCOVER_TRACK_SEEDS).toBe(5);
+  });
+
+  it.each([
+    ["too many seeds", ["seed2", "seed3", "seed4", "seed5", "seed6"]],
+    ["the primary seed repeated", ["seed1"]],
+    ["a repeated additional seed", ["seed2", "seed2"]],
+  ])("rejects %s", (_label, ids) => {
+    expect(GenerateDiscoverRequestSchema.safeParse(request(ids)).success).toBe(
+      false,
+    );
+  });
+
+  it("lists every seed of a stored recipe, old recipes included", () => {
+    const recipe = {
+      version: 2 as const,
+      ...emptyRecipeConstraints(),
+      filters: {},
+      kind: "discover_track" as const,
+      targetTrackCount: 10,
+      seed: track("seed1"),
+      popularity: "balanced" as const,
+      orderMode: "random" as const,
+    };
+    const seedIds = (value: unknown) => {
+      const parsed = PlaylistGenerationSchema.parse(value);
+      return parsed.kind === "discover_track"
+        ? discoverTrackSeeds(parsed).map((seed) => seed.id)
+        : [];
+    };
+
+    expect(seedIds(recipe)).toEqual(["seed1"]);
+    expect(
+      seedIds({ ...recipe, additionalSeeds: [track("seed2")] }),
+    ).toEqual(["seed1", "seed2"]);
+  });
+
+  it("looks up artwork for every song seed", () => {
+    const lookup = (count: number) =>
+      RecipeArtworkRequestSchema.safeParse({
+        artistIds: [],
+        trackIds: Array.from({ length: count }, (_, index) => `t${index}`),
+      }).success;
+
+    expect(lookup(MAX_DISCOVER_TRACK_SEEDS)).toBe(true);
+    expect(lookup(MAX_DISCOVER_TRACK_SEEDS + 1)).toBe(false);
   });
 });

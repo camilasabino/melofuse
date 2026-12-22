@@ -6,7 +6,7 @@ import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import cookieParser from 'cookie-parser';
 import type { Server } from 'http';
 import request from 'supertest';
-import { TERMS_VERSION } from '@melofuse/contracts';
+import { TERMS_VERSION, MAX_DISCOVER_TRACK_SEEDS } from '@melofuse/contracts';
 import { PLAYLIST_REPOSITORY } from '@/domain/repositories/playlist.repository.port';
 import { USAGE_STATS_REPOSITORY } from '@/domain/repositories/usage-stats.repository.port';
 import { USER_REPOSITORY } from '@/domain/repositories/user.repository.port';
@@ -580,10 +580,14 @@ describe('Spotify public access containment', () => {
       { length: 13 },
       (_, index) => `artist${index}`,
     );
+    const tooManyTracks = Array.from(
+      { length: MAX_DISCOVER_TRACK_SEEDS + 1 },
+      (_, index) => `track${index}`,
+    );
     const rejected = [
       { artistIds: ['../sade'], trackIds: [] },
       { artistIds: tooManyArtists, trackIds: [] },
-      { artistIds: [], trackIds: ['track1', 'track2'] },
+      { artistIds: [], trackIds: tooManyTracks },
       { artistIds: ['sade'], trackIds: [], names: ['Sade'] },
     ];
 
