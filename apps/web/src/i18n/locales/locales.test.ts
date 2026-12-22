@@ -84,6 +84,9 @@ describe('locale contracts', () => {
     expect(en['spotifyAccess.otherAccount']).not.toMatch(/request access|invitation/i)
     expect(es['spotifyAccess.otherAccount']).not.toMatch(/solicitud|invitación/i)
     expect(pt['spotifyAccess.otherAccount']).not.toMatch(/solicit|convite/i)
+    expect(en['landing.accessMore']).toBe('Spotify access requirements')
+    expect(es['landing.accessMore']).toBe('Requisitos de acceso a Spotify')
+    expect(pt['landing.accessMore']).toBe('Requisitos de acesso ao Spotify')
   })
 
   it('offers four executable Create with AI examples in every locale', () => {

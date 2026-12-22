@@ -58,7 +58,9 @@ describe('restricted Spotify access', () => {
       expect(
         screen.getAllByRole('button', { name: 'Connect Spotify' }).length,
       ).toBeGreaterThan(0)
-      expect(screen.getByRole('link', { name: 'Learn more' })).toHaveAttribute(
+      expect(
+        screen.getByRole('link', { name: 'Spotify access requirements' }),
+      ).toHaveAttribute(
         'href',
         '/spotify-access',
       )
