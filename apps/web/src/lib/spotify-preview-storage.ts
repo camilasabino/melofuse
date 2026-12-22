@@ -11,6 +11,7 @@ import {
 
 const STORAGE_KEY = 'melofuse.spotifyPreview'
 const STORAGE_VERSION = 3
+const DISMISSED_OFFER_KEY = 'melofuse.dismissedPreviewOffer'
 
 const StoredReferenceBaseSchema = z.object({
   version: z.literal(STORAGE_VERSION),
@@ -118,6 +119,30 @@ export function writeStoredSpotifyPreview(preview: StoredSpotifyPreview): boolea
 export function clearStoredSpotifyPreview(): void {
   try {
     sessionStorage.removeItem(STORAGE_KEY)
+  } catch {
+    return
+  }
+}
+
+export function readDismissedOfferId(): string | null {
+  try {
+    return sessionStorage.getItem(DISMISSED_OFFER_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function rememberDismissedOffer(previewId: string): void {
+  try {
+    sessionStorage.setItem(DISMISSED_OFFER_KEY, previewId)
+  } catch {
+    return
+  }
+}
+
+export function clearDismissedOffer(): void {
+  try {
+    sessionStorage.removeItem(DISMISSED_OFFER_KEY)
   } catch {
     return
   }

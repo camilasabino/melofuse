@@ -1129,6 +1129,18 @@ export const es: Record<MessageKey, string> = {
     'Fusionando tu música',
   'spotifyPreview.leaveNote':
     'Puedes recorrer otras secciones mientras tanto; solo mantén esta pestaña abierta. No se guarda nada en Spotify hasta que elijas Guardar en Spotify.',
+  'spotifyPreview.resume.title':
+    'Recupera tu Fuselist',
+  'spotifyPreview.resume.ageNow':
+    'Creada recién',
+  'spotifyPreview.resume.ageOne':
+    'Creada hace 1 min',
+  'spotifyPreview.resume.age':
+    'Creada hace {count} min',
+  'spotifyPreview.resume.action':
+    'Recuperar',
+  'spotifyPreview.resume.failed':
+    'No pudimos abrirla. Vuelve a intentarlo.',
   'spotifyPreview.eyebrow':
     'Fuselist · aún sin guardar',
   'previewExpiry.minutes': 'Expira en {minutes} min',

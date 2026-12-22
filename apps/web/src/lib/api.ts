@@ -13,6 +13,8 @@ import {
   SPOTIFY_INTERRUPTED_RETRY_HEADER,
   SpotifyPreviewSchema,
   SpotifyPreviewStateSchema,
+  LatestSpotifyPreviewSchema,
+  type LatestSpotifyPreviewDto,
   SpotifyPreviewStreamEventSchema,
   type AiGenerationDto,
   type AiRefinementResultDto,
@@ -459,6 +461,21 @@ export const api = {
       options?.onProgress,
       options?.signal,
     ),
+
+  getLatestSpotifyPreview: async (
+    options: { signal?: AbortSignal } = {},
+  ): Promise<LatestSpotifyPreviewDto> => {
+    const parsed = LatestSpotifyPreviewSchema.safeParse(
+      await request<unknown>("/api/previews/latest", {
+        headers: { Accept: `application/json, ${SPOTIFY_INTERRUPTED_PREVIEW_MEDIA_TYPE}` },
+        signal: options.signal,
+      }),
+    );
+    if (!parsed.success) {
+      throw invalidGenerationResponseError();
+    }
+    return parsed.data;
+  },
 
   getSpotifyPreview: (
     previewId: string,

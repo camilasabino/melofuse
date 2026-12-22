@@ -56,6 +56,7 @@ const ALLOWLISTED_ROUTES = [
   'POST /api/generate/discover',
   'POST /api/previews/mix',
   'POST /api/previews/discover',
+  'GET /api/previews/latest',
   'GET /api/previews/:previewId',
   'POST /api/previews/:previewId/save',
   'POST /api/transfers',

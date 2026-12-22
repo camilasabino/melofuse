@@ -19,6 +19,7 @@ import { GenerateArtistMixUseCase } from '@/application/use-cases/generate-artis
 import { GenerateDiscoverPlaylistUseCase } from '@/application/use-cases/generate-discover-playlist.use-case';
 import { GenerateGenreMixUseCase } from '@/application/use-cases/generate-genre-mix.use-case';
 import { GeneratePlaylistUseCase } from '@/application/use-cases/generate-playlist.use-case';
+import { GetLatestSpotifyPreviewUseCase } from '@/application/use-cases/get-latest-spotify-preview.use-case';
 import { GetSpotifyPreviewUseCase } from '@/application/use-cases/get-spotify-preview.use-case';
 import { SaveSpotifyPreviewUseCase } from '@/application/use-cases/save-spotify-preview.use-case';
 import { memoryPreviewRepository } from '@/application/use-cases/spotify-preview-world.testing';
@@ -222,6 +223,7 @@ async function createApp(world: World): Promise<INestApplication> {
       CreateSpotifyPreviewUseCase,
       CreationUsageRecorder,
       GetSpotifyPreviewUseCase,
+      GetLatestSpotifyPreviewUseCase,
       SaveSpotifyPreviewUseCase,
       SpotifyPublicationRunner,
       PublishPlaylistService,

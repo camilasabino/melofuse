@@ -13,6 +13,7 @@ import request from 'supertest';
 import { CreationUsageRecorder } from '@/application/services/creation-usage-recorder.service';
 import { CreateSpotifyPreviewUseCase } from '@/application/use-cases/create-spotify-preview.use-case';
 import { GeneratePlaylistUseCase } from '@/application/use-cases/generate-playlist.use-case';
+import { GetLatestSpotifyPreviewUseCase } from '@/application/use-cases/get-latest-spotify-preview.use-case';
 import { GetSpotifyPreviewUseCase } from '@/application/use-cases/get-spotify-preview.use-case';
 import { SaveSpotifyPreviewUseCase } from '@/application/use-cases/save-spotify-preview.use-case';
 import {
@@ -99,6 +100,7 @@ describe('abandoned generation over HTTP', () => {
           ),
         },
         { provide: GetSpotifyPreviewUseCase, useValue: {} },
+        { provide: GetLatestSpotifyPreviewUseCase, useValue: {} },
         { provide: SaveSpotifyPreviewUseCase, useValue: {} },
         { provide: SPOTIFY_PREVIEW_REPOSITORY, useValue: repository },
         {

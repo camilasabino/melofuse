@@ -1116,6 +1116,18 @@ export const en = {
     'Melofusing your songs',
   'spotifyPreview.leaveNote':
     'You can explore other sections in the meantime, just keep this tab open. Nothing is saved to Spotify until you choose Save to Spotify.',
+  'spotifyPreview.resume.title':
+    'Resume your Fuselist',
+  'spotifyPreview.resume.ageNow':
+    'Created just now',
+  'spotifyPreview.resume.ageOne':
+    'Created 1 min ago',
+  'spotifyPreview.resume.age':
+    'Created {count} min ago',
+  'spotifyPreview.resume.action':
+    'Resume',
+  'spotifyPreview.resume.failed':
+    'We couldn’t open it. Try again.',
   'spotifyPreview.eyebrow':
     'Fuselist · not saved yet',
   'previewExpiry.minutes': 'Expires in {minutes} min',

@@ -68,6 +68,7 @@ import { RangeSlider } from '@/components/ui/range-slider'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { useGenreLabel } from '@/components/genres/genre-labels'
 import { useT } from '@/i18n/use-t'
+import { dismissResultOffer } from '@/lib/spotify-preview-offer'
 import { formatCreditedArtists } from '@/lib/utils'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { useCopiedLink } from '@/hooks/use-generation-feedback'
@@ -81,6 +82,7 @@ import {
   scrollIntoViewRespectingMotion,
   useGenerationSettingsCollapse,
 } from '@/hooks/use-generation-settings-collapse'
+import { ResumePreviewOffer } from '@/components/playlist/resume-preview-offer'
 import { usePlaylistRun } from '@/hooks/use-playlist-run'
 import { useRecipeArtwork } from '@/hooks/use-recipe-artwork'
 import { useRecipeReuse } from '@/hooks/use-recipe-reuse'
@@ -428,6 +430,11 @@ export function DiscoverPlaylistForm() {
     })
   }
 
+  function createAnotherFromResult() {
+    dismissResultOffer(playlistRun.result)
+    createAnother()
+  }
+
   function createAnother() {
     clearReuseDraft()
     reuse.leave()
@@ -610,6 +617,7 @@ export function DiscoverPlaylistForm() {
           tabIndex={-1}
           className="scroll-mt-24 outline-none empty:hidden"
         >
+          <ResumePreviewOffer feature="discover" />
           <RecipeOutcomeNotes
             omittedNames={omittedNames}
             durationMinutes={resultDuration}
@@ -652,7 +660,7 @@ export function DiscoverPlaylistForm() {
               onCopy={(url) => void copiedLink.copy(url)}
               onRetry={() => void playlistRun.rerun()}
               onAdjust={adjustAndRecreate}
-              onCreateAnother={createAnother}
+              onCreateAnother={createAnotherFromResult}
             />
           </DiscoverFromResultProvider>
         </div>

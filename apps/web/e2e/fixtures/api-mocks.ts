@@ -25,8 +25,18 @@ export async function mockAuthenticatedSession(
   page: Page,
   user: UserDto = testUser,
 ): Promise<void> {
+  await mockNoLatestPreview(page)
   await page.route('**/api/auth/me', (route) =>
     route.fulfill({ json: { user, spotifyAccess: true, terms: ACCEPTED_TERMS } }),
+  )
+}
+
+export async function mockNoLatestPreview(page: Page): Promise<void> {
+  await page.route('**/api/previews/latest', (route) =>
+    route.fulfill({
+      status: 404,
+      json: { statusCode: 404, code: 'PREVIEW_NOT_FOUND', message: 'Not found' },
+    }),
   )
 }
 

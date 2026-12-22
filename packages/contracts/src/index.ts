@@ -882,6 +882,17 @@ export const SpotifyPreviewStateSchema = z
   })
   .refine(matchesInterruptedSnapshot);
 
+export const LatestSpotifyPreviewSchema = z
+  .strictObject({
+    previewId: SpotifyPreviewIdSchema,
+    createdAt: z.iso.datetime(),
+    expiresAt: z.iso.datetime(),
+    playlist: SpotifyPreviewPlaylistSchema,
+    interruption: SpotifyPreviewInterruptionSchema.optional(),
+    request: z.union([GenerateMixRequestSchema, GenerateDiscoverRequestSchema]),
+  })
+  .refine(matchesInterruptedSnapshot);
+
 export const SaveToSpotifyRequestSchema = z.strictObject({
   name: PlaylistNameSchema,
   coverImageBase64: z.string().min(1).max(400_000).optional(),
@@ -1465,6 +1476,9 @@ export type SpotifyPreviewStreamEvent = z.infer<
 >;
 export type SpotifyDestinationDto = z.infer<typeof SpotifyDestinationSchema>;
 export type SpotifyPreviewStateDto = z.infer<typeof SpotifyPreviewStateSchema>;
+export type LatestSpotifyPreviewDto = z.infer<
+  typeof LatestSpotifyPreviewSchema
+>;
 export type SaveToSpotifyRequest = z.input<typeof SaveToSpotifyRequestSchema>;
 export type StartPlaybackRequest = z.infer<typeof StartPlaybackRequestSchema>;
 export type PlaybackDeviceDto = z.infer<typeof PlaybackDeviceSchema>;

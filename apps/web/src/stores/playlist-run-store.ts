@@ -2,6 +2,7 @@ import { interruptionRetryAt, type InterruptedPreviewConfirmation } from '@/lib/
 import { create } from 'zustand'
 import {
   PLAYLIST_NAME_MAX_LENGTH,
+  type LatestSpotifyPreviewDto,
   type PlaylistTransferDto,
   type SpotifyDestinationDto,
   type TrackSelection,
@@ -100,6 +101,9 @@ type PlaylistRunState = {
   saveController: AbortController | null
   restoreController: AbortController | null
   returnTarget: ReturnTarget | null
+  resumeOffer: LatestSpotifyPreviewDto | null
+  offerResume: (offer: LatestSpotifyPreviewDto) => void
+  withdrawResumeOffer: () => void
   keepForReturn: (target: ReturnTarget) => void
   begin: (spec: PlaylistRunSpec) => { id: number; signal: AbortSignal } | null
   reportProgress: (id: number, progress: GenerationProgress) => void
@@ -124,6 +128,7 @@ type PlaylistRunState = {
     outcome: SpotifyGenerationOutcome,
     session: SpotifySession,
     curation: TrackCuration,
+    options?: { seen: boolean },
   ) => boolean
   setTitle: (id: number, title: string) => void
   setCoverOption: (id: number, coverOption: boolean) => void
@@ -276,17 +281,27 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
     saveController: null,
     restoreController: null,
     returnTarget: null,
+    resumeOffer: null,
+    offerResume: (resumeOffer) => {
+      if (!get().run) {
+        set({ resumeOffer })
+      }
+    },
+    withdrawResumeOffer: () => set({ resumeOffer: null }),
     keepForReturn: (returnTarget) => set({ returnTarget }),
     begin: (spec) => {
       const { run, lastId } = get()
       if (isRunBusy(run)) {
         return null
       }
+      get().restoreController?.abort()
       const controller = new AbortController()
       const id = lastId + 1
       set({
         lastId: id,
         controller,
+        restoreController: null,
+        resumeOffer: null,
         run: {
           id,
           spec,
@@ -399,6 +414,7 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
       const id = lastId + 1
       set({
         lastId: id,
+        resumeOffer: null,
         run: {
           id,
           spec,
@@ -416,9 +432,9 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
     },
     abortRestore: () => {
       get().restoreController?.abort()
-      set({ restoreController: null })
+      set({ restoreController: null, resumeOffer: null })
     },
-    restoreSpotify: (spec, outcome, session, curation) => {
+    restoreSpotify: (spec, outcome, session, curation, options = { seen: true }) => {
       const { run, lastId } = get()
       if (run) {
         return false
@@ -426,6 +442,7 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
       const id = lastId + 1
       set({
         lastId: id,
+        resumeOffer: null,
         run: {
           id,
           spec,
@@ -436,7 +453,7 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
             spotify: session,
             curation,
           },
-          seen: true,
+          seen: options.seen,
         },
       })
       return true
@@ -576,7 +593,7 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
       get().controller?.abort()
       get().saveController?.abort()
       get().restoreController?.abort()
-      set({ run: null, controller: null, saveController: null, restoreController: null })
+      set({ run: null, controller: null, saveController: null, restoreController: null, resumeOffer: null })
     },
   }
 })

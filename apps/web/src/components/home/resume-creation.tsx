@@ -1,8 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { X } from 'lucide-react'
 import { GenerationProgressBar } from '@/components/playlist/generation-progress-bar'
 import { PLAYLIST_RUN_COPY } from '@/components/playlist/playlist-run-copy'
+import {
+  DismissNoticeButton,
+  resumeCardClass,
+} from '@/components/playlist/resume-card'
+import { ResumePreviewOffer } from '@/components/playlist/resume-preview-offer'
 import { describeRun } from '@/components/playlist/playlist-run-presentation'
 import { buttonVariants } from '@/components/ui/button'
 import { useT } from '@/i18n/use-t'
@@ -16,35 +20,12 @@ import {
   type StoredAiSession,
 } from '@/lib/ai-session-storage'
 import { AI_PATH } from '@/lib/app-routes'
-import { cn, focusRing } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 import {
   isRunBusy,
   usePlaylistRunStore,
   type PlaylistRun,
 } from '@/stores/playlist-run-store'
-
-const resumeCardClass =
-  'space-y-3 rounded-panel border border-seed-line bg-panel p-4 shadow-panel sm:p-5'
-
-function DismissNoticeButton({
-  onDismiss,
-}: Readonly<{ onDismiss: () => void }>) {
-  const t = useT()
-
-  return (
-    <button
-      type="button"
-      aria-label={t('runStatus.dismiss')}
-      onClick={onDismiss}
-      className={cn(
-        'inline-flex size-9 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-hover hover:text-ink',
-        focusRing,
-      )}
-    >
-      <X aria-hidden className="size-4.5" />
-    </button>
-  )
-}
 
 function RunResumeCard({ run }: Readonly<{ run: PlaylistRun }>) {
   const t = useT()
@@ -127,6 +108,7 @@ function AiResumeCard({
 
 export function ResumeCreation() {
   const run = usePlaylistRunStore((state) => state.run)
+  const hasResumeOffer = usePlaylistRunStore((state) => state.resumeOffer !== null)
   const [aiSession, setAiSession] = useState<StoredAiSession | null>(() =>
     isAiCreationEnabled() ? readStoredAiSession() : null,
   )
@@ -136,12 +118,13 @@ export function ResumeCreation() {
   const aiDismissible =
     !aiSession?.homeNotice || aiSession.homeNotice.kind === 'preview'
 
-  if (!resumableRun && !aiPrompt) {
+  if (!resumableRun && !aiPrompt && !hasResumeOffer) {
     return null
   }
 
   return (
     <div className="space-y-3">
+      <ResumePreviewOffer />
       {resumableRun ? <RunResumeCard run={resumableRun} /> : null}
       {aiPrompt ? (
         <AiResumeCard
