@@ -6,6 +6,7 @@ import {
   type SelectionFilters,
   type TrackOrderMode,
 } from '@melofuse/contracts'
+import { maxArtistsValueText } from '@/components/playlist/discover-max-artists'
 import {
   SeedArtwork,
   SeedTitle,
@@ -100,7 +101,7 @@ export function DiscoverRecipePanel({
           : [
               {
                 label: t('library.recipeMaxArtists'),
-                value: t('discover.maxArtists.value', { count: maxArtists }),
+                value: maxArtistsValueText(maxArtists, t),
               },
             ]),
         {

@@ -13,6 +13,7 @@ type RangeSliderProps = {
   onChange: (value: number) => void
   onBlur?: () => void
   adjustment?: string | null
+  readOnly?: boolean
 }
 
 export function RangeSlider({
@@ -26,6 +27,7 @@ export function RangeSlider({
   onChange,
   onBlur,
   adjustment,
+  readOnly = false,
 }: Readonly<RangeSliderProps>) {
   const hintId = hint ? `${id}-hint` : undefined
   const current = Number.isFinite(value)
@@ -37,8 +39,8 @@ export function RangeSlider({
   return (
     <div className="min-w-0">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <Label htmlFor={id}>{label}</Label>
-        <span className="min-w-28 shrink-0 text-end font-semibold tabular-nums text-ink">
+        <Label htmlFor={readOnly ? undefined : id}>{label}</Label>
+        <span className="ms-auto min-w-28 shrink-0 text-end font-semibold tabular-nums text-ink">
           {valueText}
         </span>
       </div>
@@ -47,44 +49,46 @@ export function RangeSlider({
           {hint}
         </p>
       ) : null}
-      <div className="mt-3 flex items-center gap-4">
-        <span
-          aria-hidden
-          className="w-8 shrink-0 text-end type-caption tabular-nums text-ink-muted"
-        >
-          {min}
-        </span>
-        <input
-          id={id}
-          type="range"
-          min={min}
-          max={max}
-          step={1}
-          value={current}
-          aria-valuetext={valueText}
-          aria-describedby={hintId}
-          onChange={(event) => {
-            const next = event.currentTarget.valueAsNumber
-            if (Number.isFinite(next)) {
-              onChange(next)
-            }
-          }}
-          onBlur={onBlur}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault()
-            }
-          }}
-          className={cn('track-count-slider min-w-0 flex-1', focusRing)}
-          style={{ '--track-fill': `${fill}%` } as CSSProperties}
-        />
-        <span
-          aria-hidden
-          className="w-8 shrink-0 type-caption tabular-nums text-ink-muted"
-        >
-          {max}
-        </span>
-      </div>
+      {readOnly ? null : (
+        <div className="mt-3 flex items-center gap-4">
+          <span
+            aria-hidden
+            className="w-8 shrink-0 text-end type-caption tabular-nums text-ink-muted"
+          >
+            {min}
+          </span>
+          <input
+            id={id}
+            type="range"
+            min={min}
+            max={max}
+            step={1}
+            value={current}
+            aria-valuetext={valueText}
+            aria-describedby={hintId}
+            onChange={(event) => {
+              const next = event.currentTarget.valueAsNumber
+              if (Number.isFinite(next)) {
+                onChange(next)
+              }
+            }}
+            onBlur={onBlur}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+              }
+            }}
+            className={cn('track-count-slider min-w-0 flex-1', focusRing)}
+            style={{ '--track-fill': `${fill}%` } as CSSProperties}
+          />
+          <span
+            aria-hidden
+            className="w-8 shrink-0 type-caption tabular-nums text-ink-muted"
+          >
+            {max}
+          </span>
+        </div>
+      )}
       {adjustment ? (
         <p role="status" aria-live="polite" className="sr-only">
           {adjustment}
