@@ -28,6 +28,8 @@ import {
   MAX_TRACKS,
   MIN_DISCOVER_ARTISTS,
   MIN_DISCOVER_TRACKS,
+  MAX_DISCOVER_ARTIST_SEEDS,
+  discoverArtistSeeds,
   discoverMaxArtistsBounds,
   PlaylistDetailSchema,
   PlaylistLibraryQuerySchema,
@@ -1218,6 +1220,120 @@ describe("discover max artists", () => {
     const stored = { ...recipe, targetTrackCount: 3, maxArtists: 8 };
 
     expect(PlaylistGenerationSchema.parse(stored)).toEqual(stored);
+  });
+});
+
+describe("discover several artist seeds", () => {
+  const request = {
+    kind: "discover_artist",
+    artistId: "artist-1",
+    targetTrackCount: 30,
+    popularity: "balanced",
+  };
+  const recipe = {
+    version: 2 as const,
+    exclusions: { artists: [], tracks: [] },
+    targetDurationMinutes: null,
+    kind: "discover_artist" as const,
+    targetTrackCount: 30,
+    seed: { id: "artist-1", name: "Sade" },
+    filters: emptySelectionFilters(),
+    popularity: "balanced" as const,
+    orderMode: "random" as const,
+  };
+  const additionalIds = (count: number) =>
+    Array.from({ length: count }, (_, index) => `artist-${index + 2}`);
+
+  it("limits Discover to five seed artists", () => {
+    expect(MAX_DISCOVER_ARTIST_SEEDS).toBe(5);
+  });
+
+  it.each([1, MAX_DISCOVER_ARTIST_SEEDS - 1])(
+    "accepts %i additional seed artists",
+    (count) => {
+      const body = { ...request, additionalArtistIds: additionalIds(count) };
+
+      expect(GenerateDiscoverRequestSchema.parse(body)).toMatchObject(body);
+    },
+  );
+
+  it.each([
+    ["an empty list", []],
+    ["more seeds than the limit", additionalIds(MAX_DISCOVER_ARTIST_SEEDS)],
+    ["a blank id", [""]],
+    ["a repeated id", ["artist-2", "artist-2"]],
+    ["the first seed again", ["artist-2", "artist-1"]],
+  ])("rejects %s", (_case, additionalArtistIds) => {
+    const result = GenerateDiscoverRequestSchema.safeParse({
+      ...request,
+      additionalArtistIds,
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((issue) => issue.path[0])).toContain(
+      "additionalArtistIds",
+    );
+  });
+
+  it("leaves a single-seed request untouched", () => {
+    expect(GenerateDiscoverRequestSchema.parse(request)).not.toHaveProperty(
+      "additionalArtistIds",
+    );
+  });
+
+  it.each([2, MAX_ARTISTS])(
+    "keeps the artist maximum of %i independent of the number of seeds",
+    (maxArtists) => {
+      const body = {
+        ...request,
+        additionalArtistIds: additionalIds(MAX_DISCOVER_ARTIST_SEEDS - 1),
+        maxArtists,
+      };
+
+      expect(GenerateDiscoverRequestSchema.parse(body)).toMatchObject({
+        maxArtists,
+      });
+    },
+  );
+
+  it("keeps every seed of a recipe in order", () => {
+    const stored = {
+      ...recipe,
+      additionalSeeds: [{ id: "artist-2", name: "Maxwell" }],
+    };
+
+    const parsed = PlaylistGenerationSchema.parse(stored);
+
+    expect(parsed).toEqual(stored);
+    if (parsed.kind !== "discover_artist") {
+      throw new Error("unexpected recipe kind");
+    }
+    expect(discoverArtistSeeds(parsed).map((seed) => seed.id)).toEqual([
+      "artist-1",
+      "artist-2",
+    ]);
+  });
+
+  it("reads a recipe without additional seeds as a single seed", () => {
+    const parsed = PlaylistGenerationSchema.parse(recipe);
+
+    expect(parsed).toEqual(recipe);
+    expect(parsed).not.toHaveProperty("additionalSeeds");
+    if (parsed.kind !== "discover_artist") {
+      throw new Error("unexpected recipe kind");
+    }
+    expect(discoverArtistSeeds(parsed)).toEqual([recipe.seed]);
+  });
+
+  it("rejects a recipe with more seeds than the limit", () => {
+    const additionalSeeds = additionalIds(MAX_DISCOVER_ARTIST_SEEDS).map(
+      (id) => ({ id, name: id }),
+    );
+
+    expect(
+      PlaylistGenerationSchema.safeParse({ ...recipe, additionalSeeds })
+        .success,
+    ).toBe(false);
   });
 });
 

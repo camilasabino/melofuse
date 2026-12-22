@@ -63,6 +63,7 @@ type GenerationCounters = {
   resolutions: Resolutions;
   spend: GenerationSpend;
   delivered: DeliveredTrack[];
+  seedCount?: number;
   interruption?: {
     stop: SpotifyPreviewInterruption;
     coveredArtistCount: number;
@@ -107,6 +108,9 @@ export async function measureGeneration<T>(
           ? { errorCode: safeErrorCode(errorCode) }
           : {}),
         durationMs: Math.max(0, Date.now() - startedAt),
+        ...(counters.seedCount === undefined
+          ? {}
+          : { seedCount: counters.seedCount }),
         ...(interruption
           ? {
               provider: interruption.stop.provider,
@@ -227,6 +231,13 @@ export function recordDeliveredTracks(tracks: readonly Track[]): void {
         ...track.artists.flatMap((artist) => artist.id ?? []),
       ],
     }));
+  }
+}
+
+export function recordSeedCount(seedCount: number): void {
+  const counters = scope.getStore();
+  if (counters) {
+    counters.seedCount = seedCount;
   }
 }
 

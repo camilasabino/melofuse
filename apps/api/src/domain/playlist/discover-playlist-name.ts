@@ -1,3 +1,4 @@
+import { buildMixPlaylistName } from '@melofuse/contracts';
 import { MAX_ARTISTS, MAX_TRACKS } from '@/domain/constants';
 
 /** Similar artists fetched from Last.fm (over-fetch for resolve misses). */
@@ -39,9 +40,20 @@ export function tracksPerSeedForDiscoverTarget(
   return Math.min(MAX_TRACKS, Math.max(1, raw));
 }
 
-export function buildDiscoverPlaylistName(seedName: string): string {
-  const seed = seedName.trim() || 'Discover';
-  return truncate(`Melofuse · Discover · ${seed}`);
+export function buildDiscoverPlaylistName(...seedNames: string[]): string {
+  return buildMixPlaylistName({
+    seedNames,
+    format: (seeds) => `Melofuse · Discover · ${seeds}`,
+    emptyName: 'Melofuse · Discover · Discover',
+  });
+}
+
+export function discoverSeedPhrase(seedNames: readonly string[]): string {
+  const names = seedNames.map((name) => name.trim()).filter(Boolean);
+  if (names.length < 2) {
+    return names[0] ?? '';
+  }
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
 export function buildDiscoverPlaylistDescription(input: {
@@ -60,6 +72,6 @@ export function buildDiscoverPlaylistDescription(input: {
   return truncate(`In the orbit of ${seed}. Made with Melofuse.`, 300);
 }
 
-function truncate(value: string, max = 100): string {
+function truncate(value: string, max: number): string {
   return value.length <= max ? value : `${value.slice(0, max - 1)}…`;
 }

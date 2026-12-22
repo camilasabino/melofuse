@@ -1,4 +1,8 @@
-import type { PlaylistGeneration, PlaylistSeedDto } from '@melofuse/contracts';
+import {
+  discoverArtistSeeds,
+  type PlaylistGeneration,
+  type PlaylistSeedDto,
+} from '@melofuse/contracts';
 import type { SeedUsageInput } from '@/domain/repositories/usage-stats.repository.port';
 
 export interface UsageRecord {
@@ -26,13 +30,11 @@ export function usageRecordFor(generated: UsagePlaylist): UsageRecord {
     case 'discover_artist':
       return {
         kind: 'artist',
-        seeds: [
-          {
-            kind: 'artist',
-            seedKey: generation.seed.id,
-            name: generation.seed.name,
-          },
-        ],
+        seeds: discoverArtistSeeds(generation).map((seed) => ({
+          kind: 'artist',
+          seedKey: seed.id,
+          name: seed.name,
+        })),
       };
     case 'discover_track':
       return {
