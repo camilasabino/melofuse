@@ -1,4 +1,6 @@
+import { MAX_ARTISTS, MAX_TRACKS } from '@/domain/constants';
 import {
+  DISCOVER_MIN_SIMILAR,
   buildDiscoverPlaylistDescription,
   buildDiscoverPlaylistName,
   discoverSimilarTargetForTracks,
@@ -41,8 +43,24 @@ describe('discover playlist naming helpers', () => {
 
   it('sizes similar-artist and per-seed targets', () => {
     expect(discoverSimilarTargetForTracks(10)).toBe(10);
-    expect(tracksPerSeedForDiscoverTarget(30, 0, 10)).toBe(1);
-    expect(tracksPerSeedForDiscoverTarget(30, 5, 10)).toBe(6);
-    expect(tracksPerSeedForDiscoverTarget(30, 5, 4)).toBe(4);
+    expect(tracksPerSeedForDiscoverTarget(30, 0)).toBe(1);
+    expect(tracksPerSeedForDiscoverTarget(30, 5)).toBe(6);
+    expect(tracksPerSeedForDiscoverTarget(50, 12)).toBe(5);
+    expect(tracksPerSeedForDiscoverTarget(1, 2)).toBe(1);
+  });
+
+  it('keeps the previous per-artist share wherever floor(50 / artists) could fill the target', () => {
+    for (
+      let artists = DISCOVER_MIN_SIMILAR;
+      artists <= MAX_ARTISTS;
+      artists++
+    ) {
+      const cap = Math.floor(MAX_TRACKS / artists);
+      for (let target = 1; target <= artists * cap; target++) {
+        expect(tracksPerSeedForDiscoverTarget(target, artists)).toBe(
+          Math.min(cap, Math.max(1, Math.ceil(target / artists))),
+        );
+      }
+    }
   });
 });

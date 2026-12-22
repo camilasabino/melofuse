@@ -1,4 +1,4 @@
-import { MAX_ARTISTS } from '@/domain/constants';
+import { MAX_ARTISTS, MAX_TRACKS } from '@/domain/constants';
 
 /** Similar artists fetched from Last.fm (over-fetch for resolve misses). */
 export const DISCOVER_SIMILAR_FETCH = 40;
@@ -31,13 +31,12 @@ export function minimumResolvedDiscoverTracks(
 export function tracksPerSeedForDiscoverTarget(
   trackTarget: number,
   artistCount: number,
-  maxPerArtist: number,
 ): number {
   if (artistCount <= 0) {
     return 1;
   }
   const raw = Math.ceil(trackTarget / artistCount);
-  return Math.min(maxPerArtist, Math.max(1, raw));
+  return Math.min(MAX_TRACKS, Math.max(1, raw));
 }
 
 export function buildDiscoverPlaylistName(seedName: string): string {

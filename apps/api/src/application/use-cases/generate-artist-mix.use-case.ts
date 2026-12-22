@@ -79,7 +79,9 @@ import {
   withTrackSelectionFilters,
 } from '@/domain/selection-filters/track-selection-filters';
 import {
+  ARTIST_MIX_SEED_BUDGET,
   ARTIST_MIX_WORK_POLICY,
+  type ArtistMixSeedBudget,
   bindCatalogWorkBudget,
   createCoverageFirstWorkBudget,
   initialCoverageQuotas,
@@ -158,6 +160,7 @@ export class GenerateArtistMixUseCase {
       onProgress?: ProgressReporter;
       acceptTrack?: TrackAcceptance;
       workPolicy?: ArtistMixWorkPolicy;
+      seedBudget?: ArtistMixSeedBudget;
       onSpotifyStop?: (error: SpotifyQuotaStopError) => void;
     },
   ): Promise<GeneratedPlaylist> {
@@ -175,7 +178,10 @@ export class GenerateArtistMixUseCase {
       tracker,
     );
     const maxPerArtist = maxTracksPerSeedForCount(artists.length);
-    if (input.tracksPerSeed > maxPerArtist) {
+    if (
+      options?.seedBudget !== ARTIST_MIX_SEED_BUDGET.DERIVED_SEEDS &&
+      input.tracksPerSeed > maxPerArtist
+    ) {
       throw BusinessRuleError.trackBudgetExceeded(
         'artist',
         maxPerArtist,

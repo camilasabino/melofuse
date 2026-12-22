@@ -10,6 +10,7 @@ export const MAX_GENRES = 5;
 export const PLAYLIST_NAME_MAX_LENGTH = 100;
 export const MAX_TRACKS = 50;
 export const MIN_DISCOVER_TRACKS = 1;
+export const MIN_DISCOVER_ARTISTS = 2;
 export const TRANSFER_TOKEN_MAX_LENGTH = 48_000;
 export const MIN_RELEASE_YEAR = 1900;
 export const MAX_RELEASE_YEAR = 2100;
@@ -84,6 +85,21 @@ export const DiscoverTrackTargetSchema = z
   .int()
   .min(MIN_DISCOVER_TRACKS)
   .max(MAX_TRACKS);
+export const DiscoverMaxArtistsSchema = z
+  .number()
+  .int()
+  .min(MIN_DISCOVER_ARTISTS)
+  .max(MAX_ARTISTS);
+
+export function discoverMaxArtistsBounds(
+  targetTrackCount: number,
+): { min: number; max: number } | null {
+  const max = Math.min(MAX_ARTISTS, targetTrackCount);
+  return max < MIN_DISCOVER_ARTISTS
+    ? null
+    : { min: MIN_DISCOVER_ARTISTS, max };
+}
+
 export const BulkLibraryActionSchema = z.enum(BULK_LIBRARY_ACTIONS);
 export const MusicRegionSchema = z.enum(MUSIC_REGIONS);
 export const ReleaseDatePrecisionSchema = z.enum(RELEASE_DATE_PRECISIONS);
@@ -392,6 +408,7 @@ export const PlaylistGenerationSchema = z.discriminatedUnion("kind", [
   GenerationSettingsSchema.extend({
     kind: z.literal("discover_artist"),
     targetTrackCount: DiscoverTrackTargetSchema,
+    maxArtists: DiscoverMaxArtistsSchema.optional(),
     seed: ArtistSchema,
     filters: selectionFiltersFor("discover_artist"),
   }),
@@ -439,11 +456,26 @@ export const DiscoverArtistRequestSchema = PlaylistMetadataSchema.extend({
   artistId: z.string().min(1),
   artist: ArtistSchema.optional(),
   targetTrackCount: DiscoverTrackTargetSchema,
+  maxArtists: DiscoverMaxArtistsSchema.optional(),
   filters: selectionFiltersFieldFor("discover_artist"),
   popularity: PopularityModeSchema,
   orderMode: TrackOrderModeSchema.default("random"),
   ...recipeConstraintRequestFields,
-}).strict();
+})
+  .strict()
+  .superRefine((request, ctx) => {
+    if (request.maxArtists === undefined) {
+      return;
+    }
+    const bounds = discoverMaxArtistsBounds(request.targetTrackCount);
+    if (!bounds || request.maxArtists > bounds.max) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["maxArtists"],
+        message: "maxArtists cannot exceed targetTrackCount",
+      });
+    }
+  });
 
 export const DiscoverTrackRequestSchema = PlaylistMetadataSchema.extend({
   kind: z.literal("discover_track"),

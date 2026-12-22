@@ -26,7 +26,9 @@ import {
   AvailabilityCheckResultSchema,
   MAX_ARTISTS,
   MAX_TRACKS,
+  MIN_DISCOVER_ARTISTS,
   MIN_DISCOVER_TRACKS,
+  discoverMaxArtistsBounds,
   PlaylistDetailSchema,
   PlaylistLibraryQuerySchema,
   PlaylistGenerationSchema,
@@ -1059,6 +1061,163 @@ describe("discover track targets", () => {
         }).generation,
       ).toEqual(artistRecipe);
     }
+  });
+});
+
+describe("discover max artists", () => {
+  const request = {
+    kind: "discover_artist",
+    artistId: "artist-1",
+    targetTrackCount: 30,
+    popularity: "balanced",
+  };
+  const trackRequest = {
+    kind: "discover_track",
+    trackId: "track-1",
+    track: {
+      id: "track-1",
+      name: "Stay",
+      artistId: "artist-1",
+      artistName: "Sade",
+    },
+    targetTrackCount: 30,
+    popularity: "balanced",
+  };
+  const recipe = {
+    version: 2 as const,
+    exclusions: { artists: [], tracks: [] },
+    targetDurationMinutes: null,
+    kind: "discover_artist" as const,
+    targetTrackCount: 30,
+    seed: { id: "artist-1", name: "Sade" },
+    filters: emptySelectionFilters(),
+    popularity: "balanced" as const,
+    orderMode: "random" as const,
+  };
+
+  it.each([
+    [1, null],
+    [2, { min: 2, max: 2 }],
+    [3, { min: 2, max: 3 }],
+    [12, { min: 2, max: MAX_ARTISTS }],
+    [50, { min: 2, max: MAX_ARTISTS }],
+  ])("bounds %i requested songs", (targetTrackCount, bounds) => {
+    expect(discoverMaxArtistsBounds(targetTrackCount)).toEqual(bounds);
+  });
+
+  it.each([
+    [2, 2],
+    [5, 5],
+    [30, MIN_DISCOVER_ARTISTS],
+    [30, MAX_ARTISTS],
+    [50, 7],
+  ])(
+    "accepts %i songs from at most %i artists",
+    (targetTrackCount, maxArtists) => {
+      const body = { ...request, targetTrackCount, maxArtists };
+
+      expect(GenerateDiscoverRequestSchema.parse(body)).toMatchObject({
+        kind: "discover_artist",
+        maxArtists,
+      });
+    },
+  );
+
+  it.each([
+    [30, 1],
+    [30, 0],
+    [30, MAX_ARTISTS + 1],
+    [30, 2.5],
+    [30, "5"],
+    [30, null],
+    [5, 6],
+    [2, 3],
+    [1, 2],
+  ])(
+    "rejects %i songs with a max of %j artists",
+    (targetTrackCount, maxArtists) => {
+      const result = GenerateDiscoverRequestSchema.safeParse({
+        ...request,
+        targetTrackCount,
+        maxArtists,
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error?.issues.map((issue) => issue.path)).toContainEqual([
+        "maxArtists",
+      ]);
+    },
+  );
+
+  it("leaves a request without the control untouched", () => {
+    expect(GenerateDiscoverRequestSchema.parse(request)).not.toHaveProperty(
+      "maxArtists",
+    );
+  });
+
+  it("keeps rejecting unknown fields after the cross-field check", () => {
+    expect(
+      DiscoverArtistRequestSchema.safeParse({ ...request, maxArtist: 3 })
+        .success,
+    ).toBe(false);
+  });
+
+  it("is only accepted by Discover by artist", () => {
+    for (const body of [
+      trackRequest,
+      {
+        kind: "artist_mix",
+        artistIds: ["artist-1"],
+        tracksPerSeed: 10,
+        popularity: "balanced",
+      },
+    ]) {
+      const schema =
+        body.kind === "artist_mix"
+          ? GenerateMixRequestSchema
+          : GenerateDiscoverRequestSchema;
+
+      expect(schema.safeParse(body).success).toBe(true);
+      expect(schema.safeParse({ ...body, maxArtists: 3 }).success).toBe(false);
+    }
+    expect(
+      GenerateMixRequestSchema.safeParse({
+        kind: "genre_mix",
+        genreIds: ["jazz"],
+        tracksPerSeed: 10,
+        popularity: "balanced",
+        maxArtists: 3,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("keeps the max in a recipe and in a generated playlist", () => {
+    const capped = { ...recipe, maxArtists: 4 };
+
+    expect(PlaylistGenerationSchema.parse(capped)).toEqual(capped);
+    expect(
+      GeneratedPlaylistSchema.parse({
+        name: "Melofuse · Discover · Sade",
+        description: "In the orbit of Sade.",
+        generation: capped,
+        seeds: [{ type: "artist", id: "artist-1", name: "Sade" }],
+        tracks: [],
+        transfer: null,
+      }).generation,
+    ).toEqual(capped);
+  });
+
+  it("re-serializes a recipe without the max byte for byte", () => {
+    const parsed = PlaylistGenerationSchema.parse(recipe);
+
+    expect(parsed).not.toHaveProperty("maxArtists");
+    expect(parsed).toEqual(recipe);
+  });
+
+  it("does not fail a stored recipe whose max exceeds its song count", () => {
+    const stored = { ...recipe, targetTrackCount: 3, maxArtists: 8 };
+
+    expect(PlaylistGenerationSchema.parse(stored)).toEqual(stored);
   });
 });
 

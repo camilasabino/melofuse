@@ -1,4 +1,5 @@
 import {
+  discoverMaxArtistsBounds,
   emptySelectionFilters,
   PopularityMode,
   type SelectionFilters,
@@ -437,6 +438,65 @@ describe(`generation invariants (rotating seed: INVARIANTS_SEED=${ROTATING_SEED}
       expect(
         violations(tracks, creditableIds(world), targetTrackCount),
       ).toEqual(NO_VIOLATIONS);
+    });
+
+    it('Discover Artist never credits more artists than the requested maximum', async () => {
+      const { random, int, world, popularity } = draw();
+      const seedArtist = { id: 'sp-seed', name: 'Xylograph' };
+      const guest = { id: 'sp-guest', name: 'Zither' };
+      const credited = world.acts.filter((act) => act.id !== null);
+      const featured = credited.flatMap((act, index) => [
+        {
+          id: `tr-guest-first-${index}`,
+          title: `${act.songs[0]} Duet`,
+          artistIds: [guest.id, act.id!],
+        },
+        {
+          id: `tr-guest-second-${index}`,
+          title: `${act.songs[0]} Reprise`,
+          artistIds: [act.id!, guest.id],
+        },
+      ]);
+      for (const act of credited) {
+        world.charts[act.lastFmName].push(
+          `${act.songs[0]} Duet`,
+          `${act.songs[0]} Reprise`,
+        );
+      }
+      const targetTrackCount = int(2, MAX_TRACKS);
+      const bounds = discoverMaxArtistsBounds(targetTrackCount)!;
+      const maxArtists = int(bounds.min, bounds.max);
+      const { discover } = generators(
+        {
+          artists: [seedArtist, guest, ...world.artists],
+          tracks: [...world.tracks, ...featured],
+        },
+        lastFm(world, {
+          similarArtists: world.acts.map((act, index) => ({
+            name: act.lastFmName,
+            match: 1 - index / 100,
+          })),
+        }),
+        random,
+      );
+
+      const tracks = await outcome(() =>
+        discover.execute({
+          kind: 'discover_artist',
+          artistId: seedArtist.id,
+          artist: seedArtist,
+          targetTrackCount,
+          maxArtists,
+          popularity,
+        }),
+      );
+
+      expect(
+        violations(tracks, creditableIds(world), targetTrackCount),
+      ).toEqual(NO_VIOLATIONS);
+      expect(
+        new Set(tracks.map((track) => track.artistId.getValue())).size,
+      ).toBeLessThanOrEqual(maxArtists);
     });
 
     it('Discover Track excludes the seed song and keeps the seed artist within its share', async () => {

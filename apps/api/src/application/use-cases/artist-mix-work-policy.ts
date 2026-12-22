@@ -11,6 +11,14 @@ export const ARTIST_MIX_WORK_POLICY = {
 export type ArtistMixWorkPolicy =
   (typeof ARTIST_MIX_WORK_POLICY)[keyof typeof ARTIST_MIX_WORK_POLICY];
 
+export const ARTIST_MIX_SEED_BUDGET = {
+  USER_SEEDS: 'user-seeds',
+  DERIVED_SEEDS: 'derived-seeds',
+} as const;
+
+export type ArtistMixSeedBudget =
+  (typeof ARTIST_MIX_SEED_BUDGET)[keyof typeof ARTIST_MIX_SEED_BUDGET];
+
 export type CoverageFirstResolveTranche = 'coverage' | 'redistribution';
 
 export type CoverageFirstWorkPlan = {

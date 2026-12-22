@@ -188,6 +188,25 @@ const recipes: Array<
     },
   ],
   [
+    'artist discovery with a maximum of artists',
+    { type: 'artist', ...artistWithMetadata },
+    {
+      ...settings,
+      kind: 'discover_artist',
+      targetTrackCount: 20,
+      maxArtists: 4,
+      seed: artistWithMetadata,
+    },
+    { type: 'artist', ...bareArtist },
+    {
+      ...settings,
+      kind: 'discover_artist',
+      targetTrackCount: 20,
+      maxArtists: 4,
+      seed: bareArtist,
+    },
+  ],
+  [
     'track discovery',
     { type: 'track', ...trackWithMetadata },
     {

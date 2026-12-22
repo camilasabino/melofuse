@@ -48,7 +48,6 @@ import {
   DiscoveryProviderError,
   isDiscoveryHalt,
 } from '@/domain/errors/discovery-provider.error';
-import { maxTracksPerSeedForCount } from '@/domain/constants';
 import {
   DISCOVER_FALLBACK_SIMILAR_ARTISTS_LIMIT,
   DISCOVER_FALLBACK_TOP_TRACKS_PER_ARTIST,
@@ -82,7 +81,10 @@ import {
   GenerateDiscoverPlaylistDto,
   GenerateDiscoverPlaylistSchema,
 } from '@/application/dto/generate-discover-playlist.dto';
-import { ARTIST_MIX_WORK_POLICY } from './artist-mix-work-policy';
+import {
+  ARTIST_MIX_SEED_BUDGET,
+  ARTIST_MIX_WORK_POLICY,
+} from './artist-mix-work-policy';
 import { GenerateArtistMixUseCase } from './generate-artist-mix.use-case';
 import { searchArtistIdentity } from '@/application/services/artist-search-metrics';
 import { CatalogArtistIdentity } from '@/application/services/catalog-artist-identity';
@@ -179,9 +181,13 @@ export class GenerateDiscoverPlaylistUseCase {
     const similarTarget = discoverSimilarTargetForTracks(
       input.targetTrackCount,
     );
+    const artistTarget = Math.min(
+      similarTarget,
+      input.maxArtists ?? similarTarget,
+    );
     // The seed is one unit. Each similar artist still to resolve is another.
     // Last.fm has no progress unit, so the band stays on the seed until artists match.
-    const preparationTotal = 1 + similarTarget;
+    const preparationTotal = 1 + artistTarget;
     tracker.report('resolving_seeds', 0, preparationTotal);
     const seed = await this.resolveSeedArtist(catalog, input);
     tracker.report('resolving_seeds', 1, preparationTotal);
@@ -224,7 +230,7 @@ export class GenerateDiscoverPlaylistUseCase {
       catalog,
       similarArtists,
       seed.id.getValue(),
-      similarTarget,
+      artistTarget,
       (resolvedCount) => {
         tracker.report('resolving_seeds', 1 + resolvedCount, preparationTotal);
       },
@@ -242,11 +248,9 @@ export class GenerateDiscoverPlaylistUseCase {
 
     const artists = resolvedSimilar;
 
-    const maxPerArtist = maxTracksPerSeedForCount(artists.length);
     const tracksPerSeed = tracksPerSeedForDiscoverTarget(
       input.targetTrackCount,
       artists.length,
-      maxPerArtist,
     );
 
     const name = buildDiscoverPlaylistName(seed.name);
@@ -287,6 +291,9 @@ export class GenerateDiscoverPlaylistUseCase {
           ...emptyRecipeConstraints(),
           kind: 'discover_artist',
           targetTrackCount: input.targetTrackCount,
+          ...(input.maxArtists === undefined
+            ? {}
+            : { maxArtists: input.maxArtists }),
           seed: {
             id: seed.id.getValue(),
             name: seed.name,
@@ -301,6 +308,7 @@ export class GenerateDiscoverPlaylistUseCase {
         onProgress,
         acceptTrack,
         workPolicy: ARTIST_MIX_WORK_POLICY.COVERAGE_FIRST_BOUNDED,
+        seedBudget: ARTIST_MIX_SEED_BUDGET.DERIVED_SEEDS,
       },
     );
   }

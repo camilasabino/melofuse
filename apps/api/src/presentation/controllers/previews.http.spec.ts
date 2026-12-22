@@ -620,8 +620,51 @@ describe('Spotify previews over HTTP', () => {
 
       const preview = SpotifyPreviewSchema.parse(res.body);
       expect(preview.playlist.generation.kind).toBe('discover_artist');
+      expect(preview.playlist.generation).not.toHaveProperty('maxArtists');
       expect(preview.playlist.tracks.length).toBeGreaterThan(0);
       expect(world.provider.createPlaylist).not.toHaveBeenCalled();
+    });
+
+    it('keeps the maximum of artists in the preview and rejects an impossible one before any provider call', async () => {
+      const similar = ['Portishead', 'Morcheeba', 'Zero 7', 'Lamb', 'Bonobo'];
+      world = createWorld({
+        charts: Object.fromEntries(
+          similar.map((name) => [name, titles(name, 8)]),
+        ),
+        similarArtists: similar,
+      });
+      await app.close();
+      app = await createApp(world);
+      const body = {
+        kind: 'discover_artist',
+        artistId: SADE.id,
+        artist: SADE,
+        targetTrackCount: 6,
+        popularity: 'balanced',
+      };
+
+      const rejected = await post('/api/previews/discover')
+        .send({ ...body, maxArtists: 7 })
+        .expect(400);
+      expect(bodyOf(rejected).code).toBe('VALIDATION_ERROR');
+      expect(world.generation.spotify.calls).toHaveLength(0);
+      expect(
+        world.generation.discovery.getSimilarArtists,
+      ).not.toHaveBeenCalled();
+
+      const res = await post('/api/previews/discover')
+        .send({ ...body, maxArtists: 2 })
+        .expect(201);
+      const preview = SpotifyPreviewSchema.parse(res.body);
+      const read = await get(`/api/previews/${preview.previewId}`).expect(200);
+
+      const reread = SpotifyPreviewStateSchema.parse(read.body);
+      for (const playlist of [preview.playlist, reread.playlist]) {
+        expect(playlist?.generation).toMatchObject({ maxArtists: 2 });
+        expect(
+          new Set(playlist?.tracks.map((track) => track.artistName)).size,
+        ).toBe(2);
+      }
     });
 
     it.each([
