@@ -13,15 +13,39 @@ boundary is documented in
 Default: **work autonomously with the product and its integrations; keep
 secrets, private data and irreversible actions out of reach.**
 
-## Two different contexts
+## Providers, mocks and validation
+
+### Obligations
 
 - **Automated tests and CI** never call real providers. They use mocks, fakes,
   synthetic fixtures and disposable local infrastructure, and need no provider
   credentials. This is a determinism and cost rule for test suites. It does
   not restrict investigation.
+- Real calls respect provider terms, rate limits, the app's request budget,
+  costs and operational risk. Stop on a rate-limit response instead of pushing
+  past it.
+- Report what was validated against real providers and what only against mocks
+  or simulations.
+
+### Recommendations
+
 - **Investigation, debugging, QA and documentation** may use the real product
   and real providers, within the rules below. "Tests must be mocked" is never
-  a reason to refuse one of these tasks.
+  a reason to refuse one of these tasks. Make a real call when it gives
+  evidence a mock cannot: provider behavior, response shapes, limits, latency
+  or match quality.
+- Cover a confirmed bug with a deterministic regression test when practical.
+- Local runs can consume the same provider quota as production without showing
+  in its counters. Keep them small.
+
+### Left to judgment
+
+- Choose tests, mocks, a local run or a real call in proportion to the
+  problem, and prefer the simplest one that answers the question. A dedicated
+  simulator or harness is never required by default.
+- A restriction set for one intervention (a request budget, "no real calls",
+  an experiment that was not authorized) does not carry over to other work
+  unless the owner says so or this policy records it.
 
 ## Allowed by default
 
@@ -49,6 +73,8 @@ secrets, private data and irreversible actions out of reach.**
   the task calls for it and the owner has completed the login. This includes
   generating previews and Product Tour captures. Saving or changing playlists
   is included when the task asks for it.
+- Minimal read-only smoke tests as part of an authorized deploy. This does not
+  cover paid calls or writes.
 
 An authorization covers every operation reasonably contained in it, for the
 duration of the task. Do not ask again for each query, screenshot, generation
@@ -57,15 +83,18 @@ next section.
 
 ## Needs specific authorization
 
-- Additional spend, including calls to a paid model provider. An approval
-  states a scope (a task, a number of runs or a budget) and covers the calls
-  inside it. A configured API key is not an approval.
-- Intensive benchmarks and load tests, including each `eval:ai` run, and each
-  remote Langfuse export.
+- Additional spend, including calls to a paid model provider. A configured API
+  key is not an approval.
+- Formal live benchmarks (`scripts/generation-benchmark/run.cjs`), intensive
+  tests and load tests.
+- Paid evals (`eval:ai`) and remote Langfuse exports.
 - Sensitive production changes: deploys, configuration, infrastructure,
   production data.
 - Destructive or irreversible actions: account deletion, mass playlist
   deletion, infrastructure teardown, credential rotation, history rewrites.
+
+An approval states a scope (a task, a number of runs or a budget) and covers
+everything inside it, including several runs.
 
 ## Never
 

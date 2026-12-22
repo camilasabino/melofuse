@@ -160,5 +160,6 @@ Tests use fakes and mocks for Spotify, Last.fm, Soundiiz, and the AI service.
 Redis integration specs run only when `REDIS_TEST_URL` is set, and the PostgreSQL
 ones only when `POSTGRES_TEST_URL` points to a disposable database; otherwise they
 are skipped. CI sets both, together with `REQUIRE_REDIS_TESTS=true` and
-`REQUIRE_POSTGRES_TESTS=true`, which make a missing URL fail. No command here calls a
-real provider or model, and none should: paid AI calls need explicit approval per run.
+`REQUIRE_POSTGRES_TESTS=true`, which make a missing URL fail. Tests never call a
+real provider or model. For real calls outside the test suites, see the
+[AI-assisted development policy](../../docs/engineering/ai-development.md#providers-mocks-and-validation).
