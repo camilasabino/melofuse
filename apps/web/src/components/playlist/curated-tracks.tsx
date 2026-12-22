@@ -9,6 +9,8 @@ import {
 } from 'react'
 import { Check, ListX, RotateCcw, Undo2, X } from 'lucide-react'
 import type { TrackDto, TrackOccurrence } from '@melofuse/contracts'
+import { useDiscoverFromResult } from '@/components/playlist/discover-from-result-context'
+import { TrackDiscoverMenu } from '@/components/playlist/track-discover-menu'
 import { Button } from '@/components/ui/button'
 import { useT } from '@/i18n/use-t'
 import { formatSongCount } from '@/lib/song-count'
@@ -92,6 +94,7 @@ export function CuratedTracks({
   children: (view: CuratedTrackView) => ReactNode
 }>) {
   const t = useT()
+  const discover = useDiscoverFromResult()
   const lastTrackHintId = useId()
   const containerRef = useRef<HTMLDivElement>(null)
   const undoRef = useRef<HTMLButtonElement>(null)
@@ -169,19 +172,24 @@ export function CuratedTracks({
     change(UNCURATED, t('curation.restoredAnnouncement'))
   }
 
-  const rowAction: TrackRowAction | undefined = isEditMode
-    ? (track) => {
-        const occurrence = occurrences.get(track)
-        return occurrence ? (
-          <TrackRemoveButton
-            track={track}
-            isLastTrack={isLastTrack}
-            lastTrackHintId={lastTrackHintId}
-            onRemove={() => remove(track, occurrence)}
-          />
-        ) : null
-      }
-    : undefined
+  function removeAction(track: TrackDto) {
+    const occurrence = occurrences.get(track)
+    return occurrence ? (
+      <TrackRemoveButton
+        track={track}
+        isLastTrack={isLastTrack}
+        lastTrackHintId={lastTrackHintId}
+        onRemove={() => remove(track, occurrence)}
+      />
+    ) : null
+  }
+
+  let rowAction: TrackRowAction | undefined
+  if (isEditMode) {
+    rowAction = removeAction
+  } else if (discover) {
+    rowAction = (track) => <TrackDiscoverMenu track={track} discover={discover} />
+  }
 
   return (
     <div ref={containerRef} className="space-y-3">

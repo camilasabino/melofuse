@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { TrackDto } from '@melofuse/contracts'
 import { CuratedTracks } from '@/components/playlist/curated-tracks'
+import { DiscoverFromResultContext } from '@/components/playlist/discover-from-result-context'
 import { PlaylistPreview } from '@/components/playlist/playlist-preview'
 import { UNCURATED } from '@/components/playlist/track-curation'
 import { api, ApiError } from '@/lib/api'
@@ -54,6 +55,25 @@ function stubDevice() {
 describe('Curated playback on a device', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+  })
+
+  it('offers Discover from each row while playing on a device', async () => {
+    const user = userEvent.setup()
+    stubDevice()
+    const selectTrack = vi.fn()
+    renderWithProviders(
+      <DiscoverFromResultContext.Provider value={{ selectTrack, selectArtist: vi.fn() }}>
+        <CuratedPreview />
+      </DiscoverFromResultContext.Provider>,
+    )
+
+    await user.click(screen.getByRole('tab', { name: 'Play on a device' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'More actions for Second song by Artist 2' }),
+    )
+    await user.click(screen.getByRole('menuitem', { name: 'Discover from this song' }))
+
+    expect(selectTrack).toHaveBeenCalledWith(tracks[1])
   })
 
   it('plays only the kept songs, in order', async () => {

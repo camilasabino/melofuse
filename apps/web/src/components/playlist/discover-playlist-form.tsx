@@ -47,6 +47,15 @@ import {
 import { runFailureView } from '@/components/playlist/generation-result-helpers'
 import { generationFormCopy, PLAYLIST_RUN_COPY } from '@/components/playlist/playlist-run-copy'
 import { ReplacePreviewDialog } from '@/components/playlist/replace-preview-dialog'
+import { DiscoverBackLink } from '@/components/playlist/discover-back-link'
+import { DiscoverFromResultProvider } from '@/components/playlist/discover-from-result'
+import { runResultSource } from '@/components/playlist/discover-result-source'
+import {
+  resultSeedId,
+  resultSeedName,
+  type DiscoverResultSeed,
+  type DiscoverSeedArrival,
+} from '@/components/playlist/discover-seed-handoff'
 import { ResultFilterFields } from '@/components/playlist/result-filter-fields'
 import {
   buildGenerationSummary,
@@ -62,6 +71,7 @@ import { useT } from '@/i18n/use-t'
 import { formatCreditedArtists } from '@/lib/utils'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { useCopiedLink } from '@/hooks/use-generation-feedback'
+import { useDiscoverSeedArrival } from '@/hooks/use-discover-seed-arrival'
 import {
   outcomeFillRequestCount,
   outcomePlaylist,
@@ -71,6 +81,7 @@ import { useGenerationSettingsCollapse } from '@/hooks/use-generation-settings-c
 import { usePlaylistRun } from '@/hooks/use-playlist-run'
 import { useRecipeArtwork } from '@/hooks/use-recipe-artwork'
 import { useRecipeReuse } from '@/hooks/use-recipe-reuse'
+import { useSeedPresentation } from '@/hooks/use-seed-presentation'
 import { useUnsavedWork } from '@/hooks/use-unsaved-work'
 import { formatSongCount } from '@/lib/song-count'
 import {
@@ -148,7 +159,9 @@ export function DiscoverPlaylistForm() {
   const [filters, setFilters] = useState<SelectionFilters>(emptySelectionFilters)
   const [advancedExpanded, setAdvancedExpanded] = useState(false)
   const copiedLink = useCopiedLink()
+  const [offeredSeedId, setOfferedSeedId] = useState<string | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
+  const seedPresentation = useSeedPresentation(formRef)
   const seedSearchId = useId()
   const rootErrorId = useId()
   const formId = useId()
@@ -234,8 +247,14 @@ export function DiscoverPlaylistForm() {
       hydratedKey !== null &&
       ((seedMode === 'artist' && artist !== null) || (seedMode === 'track' && track !== null)),
     scopeKey: hydratedKey,
-    artistIds: seedMode === 'artist' && artist && !artist.imageUrl ? [artist.id] : [],
-    trackIds: seedMode === 'track' && track && !track.albumImageUrl ? [track.id] : [],
+    artistIds:
+      seedMode === 'artist' && artist && !artist.imageUrl && artist.id !== offeredSeedId
+        ? [artist.id]
+        : [],
+    trackIds:
+      seedMode === 'track' && track && !track.albumImageUrl && track.id !== offeredSeedId
+        ? [track.id]
+        : [],
   })
   const shownArtist = artist ? artistWithArtwork(artist, artwork.artists) : null
   const shownTrack = trackWithArtwork(track, artwork.tracks)
@@ -250,17 +269,20 @@ export function DiscoverPlaylistForm() {
   )
 
   function changeSeedMode(next: SeedMode) {
+    seedPresentation.clearAnnouncement()
     setSeedMode(next)
     form.clearErrors('root')
   }
 
   function selectArtist(next: Artist) {
+    seedPresentation.clearAnnouncement()
     setArtist(next)
     form.clearErrors('root')
     playlistRun.dismiss()
   }
 
   function selectTrack(next: DiscoverTrackSeed) {
+    seedPresentation.clearAnnouncement()
     setTrack(next)
     form.clearErrors('root')
     playlistRun.dismiss()
@@ -429,6 +451,48 @@ export function DiscoverPlaylistForm() {
     }
   }
 
+  function placeResultSeed(seed: DiscoverResultSeed) {
+    const kind = seed.kind === 'artist' ? 'discover_artist' : 'discover_track'
+    setSeedMode(seed.kind)
+    if (seed.kind === 'artist') {
+      setArtist(seed.artist)
+    } else {
+      setTrack(seed.track)
+    }
+    setFilters((current) => supportedSelectionFilters(kind, current))
+    setOfferedSeedId(resultSeedId(seed))
+    setMaxArtistsNotice(null)
+    form.clearErrors('root')
+    settingsCollapse.expandSettings()
+  }
+
+  function selectFromResult(seed: DiscoverResultSeed) {
+    placeResultSeed(seed)
+    seedPresentation.present(
+      t('discoverFrom.seedChanged', { seed: resultSeedName(seed) }),
+      result !== null,
+    )
+  }
+
+  function arriveFromResult({ seed, carry }: DiscoverSeedArrival) {
+    const kind = seed.kind === 'artist' ? 'discover_artist' : 'discover_track'
+    const carried = supportedSelectionFilters(kind, carry.filters)
+    placeResultSeed(seed)
+    setFilters(carried)
+    setAdvancedExpanded(activeSelectionFilters(carried).length > 0)
+    form.reset({
+      ...DEFAULT_VALUES,
+      popularity: carry.popularity ?? DEFAULT_VALUES.popularity,
+      orderMode: carry.orderMode ?? DEFAULT_VALUES.orderMode,
+    })
+    seedPresentation.present(
+      t('discoverFrom.seedReady', { seed: resultSeedName(seed) }),
+      result !== null,
+    )
+  }
+
+  const seedOrigin = useDiscoverSeedArrival(arriveFromResult)
+
   const requestedTrackCount = result ? outcomeFillRequestCount(result) : 0
   const omittedNames =
     resultGeneration &&
@@ -482,7 +546,17 @@ export function DiscoverPlaylistForm() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('discover.title')} description={t('discover.subtitle')} />
+      <div className="space-y-3">
+        <DiscoverBackLink origin={seedOrigin} />
+        <PageHeader
+          title={t('discover.title')}
+          description={t('discover.subtitle')}
+          headingRef={seedPresentation.headingRef}
+        />
+        <p aria-live="polite" aria-atomic="true" className="sr-only">
+          {seedPresentation.announcement}
+        </p>
+      </div>
 
       <GenerationWorkspace aside={!formReady || settingsCollapse.collapsed ? null : recipe}>
         <div
@@ -494,42 +568,47 @@ export function DiscoverPlaylistForm() {
             omittedNames={omittedNames}
             durationMinutes={resultDuration}
           />
-          <GenerationResultPanel
-            mode={submittedMode}
-            isGenerating={isGenerating}
-            result={result}
-            progress={progress}
-            failure={failureView}
-            requestedTrackCount={requestedTrackCount}
-            workingTitleKey={workingCopy.workingTitle}
-            workingHintKey={workingCopy.workingHint}
-            requestStarted={playlistRun.isActive}
-            preparedTransfer={playlistRun.preparedTransfer}
-            onTransferPrepared={playlistRun.attachTransfer}
-            editing={
-              playlistRun.curation
-                ? {
-                    curation: playlistRun.curation,
-                    canEdit: playlistRun.canEditTracks,
-                    onChange: playlistRun.setCuration,
-                  }
-                : null
-            }
-            spotify={
-              playlistRun.spotifySession && playlistRun.run
-                ? {
-                    session: playlistRun.spotifySession,
-                    actions: playlistRun.spotifyActions,
-                    focusOnArrival: !playlistRun.run.seen,
-                  }
-                : null
-            }
-            copied={copiedLink.copied}
-            onCopy={(url) => void copiedLink.copy(url)}
-            onRetry={() => void playlistRun.rerun()}
-            onAdjust={adjustAndRecreate}
-            onCreateAnother={createAnother}
-          />
+          <DiscoverFromResultProvider
+            source={runResultSource(playlistRun.run)}
+            onSamePage={selectFromResult}
+          >
+            <GenerationResultPanel
+              mode={submittedMode}
+              isGenerating={isGenerating}
+              result={result}
+              progress={progress}
+              failure={failureView}
+              requestedTrackCount={requestedTrackCount}
+              workingTitleKey={workingCopy.workingTitle}
+              workingHintKey={workingCopy.workingHint}
+              requestStarted={playlistRun.isActive}
+              preparedTransfer={playlistRun.preparedTransfer}
+              onTransferPrepared={playlistRun.attachTransfer}
+              editing={
+                playlistRun.curation
+                  ? {
+                      curation: playlistRun.curation,
+                      canEdit: playlistRun.canEditTracks,
+                      onChange: playlistRun.setCuration,
+                    }
+                  : null
+              }
+              spotify={
+                playlistRun.spotifySession && playlistRun.run
+                  ? {
+                      session: playlistRun.spotifySession,
+                      actions: playlistRun.spotifyActions,
+                      focusOnArrival: !playlistRun.run.seen,
+                    }
+                  : null
+              }
+              copied={copiedLink.copied}
+              onCopy={(url) => void copiedLink.copy(url)}
+              onRetry={() => void playlistRun.rerun()}
+              onAdjust={adjustAndRecreate}
+              onCreateAnother={createAnother}
+            />
+          </DiscoverFromResultProvider>
         </div>
 
         <GenerationSettingsCollapse
@@ -555,7 +634,7 @@ export function DiscoverPlaylistForm() {
             ref={formRef}
             tabIndex={-1}
             onSubmit={(event) => void submit(event)}
-            className="outline-none"
+            className="scroll-mt-24 outline-none"
           >
             <fieldset
               disabled={isGenerating}
@@ -579,6 +658,7 @@ export function DiscoverPlaylistForm() {
                 seedErrorId={rootError ? rootErrorId : undefined}
                 selectedArtistIds={selectedArtistIds}
                 selectedTrackIds={selectedTrackIds}
+                chipRef={seedPresentation.chipRef}
                 onSelectArtist={selectArtist}
                 onSelectTrack={selectTrack}
                 onRemoveArtist={() => {

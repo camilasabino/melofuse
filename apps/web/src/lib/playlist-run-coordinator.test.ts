@@ -13,7 +13,11 @@ import {
   type PendingNdjsonStream,
 } from '@/test/app-harness'
 import { UNCURATED } from '@/components/playlist/track-curation'
-import { guestJazzPlaylist, jazzPreview } from '@/test/playlist-fixtures'
+import {
+  guestJazzPlaylist,
+  jazzPreview,
+  publishedDestination,
+} from '@/test/playlist-fixtures'
 
 const request: PlaylistRunSpec['request'] = {
   kind: 'genre_mix',
@@ -259,7 +263,7 @@ describe('playlist run coordinator', () => {
     expect(posts[1].body).toEqual(request)
   })
 
-  describe('replacing an unsaved preview (D4)', () => {
+  describe('replacing the current result', () => {
     async function previewOf(spec: PlaylistRunSpec, route: string) {
       const streams: PendingNdjsonStream[] = []
       const api = stubApi({ [`POST ${route}`]: pendingRoute(streams) })
@@ -288,15 +292,39 @@ describe('playlist run coordinator', () => {
       expect(usePlaylistRunStore.getState().run?.spec.feature).toBe('discover')
     })
 
-    it('needs no confirmation for the same feature and keeps the previous preview meanwhile', async () => {
+    it('asks before the same feature replaces an unsaved preview, then keeps it while generating', async () => {
       await previewOf(spotifySpec, '/api/previews/mix')
-      stubApi({ 'POST /api/previews/mix': pendingRoute([]) })
+      const { calls } = stubApi({ 'POST /api/previews/mix': pendingRoute([]) })
 
-      expect(startPlaylistRun(spotifySpec)).toBe('started')
+      expect(startPlaylistRun(spotifySpec)).toBe('needs_confirmation')
+      expect(calls).toHaveLength(0)
+      expect(phase()).toBe('succeeded')
 
+      expect(startPlaylistRun(spotifySpec, { confirmedReplacement: true })).toBe('started')
       expect(usePlaylistRunStore.getState().run?.status).toMatchObject({
         phase: 'active',
         previous: { outcome: { mode: 'spotify' } },
+      })
+    })
+
+    it('restores the previous preview when a confirmed regeneration fails', async () => {
+      await previewOf(spotifySpec, '/api/previews/mix')
+      const streams: PendingNdjsonStream[] = []
+      stubApi({ 'POST /api/previews/mix': pendingRoute(streams) })
+
+      startPlaylistRun(spotifySpec, { confirmedReplacement: true })
+      streams[0].push({
+        type: 'error',
+        statusCode: 502,
+        code: 'CATALOG_UNAVAILABLE',
+        message: 'Catalog unavailable',
+      })
+      streams[0].close()
+      await settle()
+
+      expect(usePlaylistRunStore.getState().run?.status).toMatchObject({
+        phase: 'succeeded',
+        outcome: { mode: 'spotify' },
       })
     })
 
@@ -308,11 +336,46 @@ describe('playlist run coordinator', () => {
       expect(startPlaylistRun(discoverSpec)).toBe('started')
     })
 
-    it('never asks Guest runs for confirmation', async () => {
-      stubApi({ 'POST /api/generate/discover': pendingRoute([]) })
-      usePlaylistRunStore.getState().restore(guestSpec, { mode: 'guest', playlist: guestJazzPlaylist }, null, UNCURATED)
+    it('needs no confirmation once the save settled', async () => {
+      await previewOf(spotifySpec, '/api/previews/mix')
+      const { id } = usePlaylistRunStore.getState().run!
+      usePlaylistRunStore.getState().beginSave(id)
+      usePlaylistRunStore.getState().settleSave(id, publishedDestination)
+      stubApi({ 'POST /api/previews/discover': pendingRoute([]) })
 
-      expect(startPlaylistRun({ ...discoverSpec, mode: 'guest' })).toBe('started')
+      expect(startPlaylistRun(discoverSpec)).toBe('started')
     })
+
+    function restoreGuestResult() {
+      usePlaylistRunStore
+        .getState()
+        .restore(guestSpec, { mode: 'guest', playlist: guestJazzPlaylist }, null, UNCURATED)
+    }
+
+    it.each([
+      ['the same feature', guestSpec],
+      ['another feature', { ...discoverSpec, mode: 'guest' } as const],
+    ])('asks before %s replaces a Guest result', async (_label, spec) => {
+      const { calls } = stubApi({
+        'POST /api/generate/mix': pendingRoute([]),
+        'POST /api/generate/discover': pendingRoute([]),
+      })
+      restoreGuestResult()
+
+      expect(startPlaylistRun(spec)).toBe('needs_confirmation')
+      expect(calls).toHaveLength(0)
+
+      expect(startPlaylistRun(spec, { confirmedReplacement: true })).toBe('started')
+      expect(calls).toHaveLength(1)
+    })
+
+    it('reruns a Guest result without asking', async () => {
+      stubApi({ 'POST /api/generate/mix': pendingRoute([]) })
+      restoreGuestResult()
+
+      expect(rerunPlaylistRun()).toBe(true)
+      expect(phase()).toBe('active')
+    })
+
   })
 })

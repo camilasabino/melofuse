@@ -268,6 +268,8 @@ describe("Guest result persistence", () => {
     await user.click(
       screen.getByRole("button", { name: 'Fuse again' }),
     );
+    expect(sessionStorage.getItem(STORAGE_KEY)).not.toBeNull();
+    await user.click(screen.getByRole("button", { name: "Replace Fuselist" }));
     await screen.findByText('Melofusing your songs');
 
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();

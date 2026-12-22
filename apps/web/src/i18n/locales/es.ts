@@ -1185,6 +1185,16 @@ export const es: Record<MessageKey, string> = {
     'Volver a fusionar',
   'spotifyPreview.regenerationFailed':
     'No pudimos crear una Fuselist nueva. Esta sigue aquí.',
+  'discoverFrom.trigger': 'Más acciones para {song} de {artists}',
+  'discoverFrom.song': 'Descubrir a partir de esta canción',
+  'discoverFrom.artist': 'Descubrir a partir de {artist}',
+  'discoverFrom.seedReady': '{seed} es tu punto de partida. Tu Fuselist se mantiene igual hasta que crees una nueva.',
+  'discoverFrom.seedChanged': 'El punto de partida ahora es {seed}. Tu Fuselist actual se mantiene hasta que crees una nueva.',
+  'discoverFrom.backToMix': 'Volver a tu mezcla',
+  'discoverFrom.backToAi': 'Volver a tu Fuselist de Crear con IA',
+  'guestResult.replaceTitle': '¿Reemplazar tu Fuselist actual?',
+  'guestResult.replaceBody.mix': 'Tu mezcla solo se conserva en esta pestaña del navegador. Si creas una Fuselist nueva, la reemplazará.',
+  'guestResult.replaceBody.discover': 'Tu Fuselist de Descubrir solo se conserva en esta pestaña del navegador. Si creas una nueva, la reemplazará.',
   'spotifyPreview.replaceTitle':
     '¿Reemplazar tu Fuselist sin guardar?',
   'spotifyPreview.replaceBody.mix':

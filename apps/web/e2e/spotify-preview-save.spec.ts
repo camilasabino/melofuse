@@ -436,8 +436,8 @@ test.describe('Spotify Mix preview and save', () => {
 
     await page.getByRole('button', { name: 'Try different settings' }).click()
     await page.getByRole('button', { name: 'Fuse again' }).click()
+    await page.getByRole('button', { name: 'Replace Fuselist' }).click()
 
-    await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(
       page.getByText('We couldn’t create a new Fuselist. This one is still here.'),
     ).toBeVisible()

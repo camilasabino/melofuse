@@ -1,14 +1,17 @@
+import type { Ref } from 'react'
+
 type PageHeaderProps = Readonly<{
   eyebrow?: string
   title: string
   description?: string
+  headingRef?: Ref<HTMLHeadingElement>
 }>
 
-export function PageHeader({ eyebrow, title, description }: PageHeaderProps) {
+export function PageHeader({ eyebrow, title, description, headingRef }: PageHeaderProps) {
   return (
     <header className="space-y-2">
       {eyebrow ? <p className="text-eyebrow text-accent-fg">{eyebrow}</p> : null}
-      <h1 className="type-headline text-ink">
+      <h1 ref={headingRef} tabIndex={headingRef ? -1 : undefined} className="type-headline text-ink">
         {title}
       </h1>
       {description ? (

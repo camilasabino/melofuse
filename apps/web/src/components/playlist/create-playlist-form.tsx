@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useForm, Controller, type Control } from 'react-hook-form'
+import { useLocation, useNavigationType } from 'react-router-dom'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
@@ -41,6 +42,8 @@ import {
 import { generationFormCopy, PLAYLIST_RUN_COPY } from '@/components/playlist/playlist-run-copy'
 import { MixRecipePanel } from '@/components/playlist/mix-recipe-panel'
 import { ReplacePreviewDialog } from '@/components/playlist/replace-preview-dialog'
+import { DiscoverFromResultProvider } from '@/components/playlist/discover-from-result'
+import { runResultSource } from '@/components/playlist/discover-result-source'
 import { ResultFilterFields } from '@/components/playlist/result-filter-fields'
 import {
   buildGenerationSummary,
@@ -199,6 +202,8 @@ export function MixPlaylistForm() {
   const formId = useId()
   const budgetId = useId()
   const reuse = useRecipeReuse('mix')
+  const { search } = useLocation()
+  const navigationType = useNavigationType()
   const [exclusions, setExclusions] = useState<RecipeExclusionsDraft>(emptyExclusions)
   const [unavailableGenres, setUnavailableGenres] = useState<UnavailableGenre[]>([])
   const [targetDurationMinutes, setTargetDurationMinutes] = useState<number | null>(null)
@@ -365,18 +370,25 @@ export function MixPlaylistForm() {
     })
     form.clearErrors()
     setHydratedKey(key)
-    const run = usePlaylistRunStore.getState().run
-    if (run?.spec.feature === 'mix' && !isRunBusy(run)) {
+    const { run, returnTarget } = usePlaylistRunStore.getState()
+    const isReturningToResult =
+      navigationType === 'POP' &&
+      returnTarget !== null &&
+      returnTarget.runId === run?.id &&
+      returnTarget.search === search
+    if (run?.spec.feature === 'mix' && !isRunBusy(run) && !isReturningToResult) {
       usePlaylistRunStore.getState().discard()
     }
   }, [
     catalogQuery.data,
     form,
     hydratedKey,
+    navigationType,
     reuse.generation,
     reuse.phase,
     reuse.reuseId,
     reuse.userId,
+    search,
   ])
 
   const artwork = useRecipeArtwork({
@@ -693,42 +705,46 @@ export function MixPlaylistForm() {
             omittedNames={omittedNames}
             durationMinutes={resultDuration}
           />
-          <GenerationResultPanel
-            mode={submittedMode}
-            isGenerating={isGenerating}
-            result={result}
-            progress={progress}
-            failure={failureView}
-            requestedTrackCount={requestedTrackCount}
-            workingTitleKey={workingCopy.workingTitle}
-            workingHintKey={workingCopy.workingHint}
-            requestStarted={playlistRun.isActive}
-            preparedTransfer={playlistRun.preparedTransfer}
-            onTransferPrepared={playlistRun.attachTransfer}
-            editing={
-              playlistRun.curation
-                ? {
-                    curation: playlistRun.curation,
-                    canEdit: playlistRun.canEditTracks,
-                    onChange: playlistRun.setCuration,
-                  }
-                : null
-            }
-            spotify={
-              playlistRun.spotifySession && playlistRun.run
-                ? {
-                    session: playlistRun.spotifySession,
-                    actions: playlistRun.spotifyActions,
-                    focusOnArrival: !playlistRun.run.seen,
-                  }
-                : null
-            }
-            copied={copiedLink.copied}
-            onCopy={(url) => void copiedLink.copy(url)}
-            onRetry={() => void playlistRun.rerun()}
-            onAdjust={adjustAndRecreate}
-            onCreateAnother={createAnother}
-          />
+          <DiscoverFromResultProvider
+            source={runResultSource(playlistRun.run)}
+          >
+            <GenerationResultPanel
+              mode={submittedMode}
+              isGenerating={isGenerating}
+              result={result}
+              progress={progress}
+              failure={failureView}
+              requestedTrackCount={requestedTrackCount}
+              workingTitleKey={workingCopy.workingTitle}
+              workingHintKey={workingCopy.workingHint}
+              requestStarted={playlistRun.isActive}
+              preparedTransfer={playlistRun.preparedTransfer}
+              onTransferPrepared={playlistRun.attachTransfer}
+              editing={
+                playlistRun.curation
+                  ? {
+                      curation: playlistRun.curation,
+                      canEdit: playlistRun.canEditTracks,
+                      onChange: playlistRun.setCuration,
+                    }
+                  : null
+              }
+              spotify={
+                playlistRun.spotifySession && playlistRun.run
+                  ? {
+                      session: playlistRun.spotifySession,
+                      actions: playlistRun.spotifyActions,
+                      focusOnArrival: !playlistRun.run.seen,
+                    }
+                  : null
+              }
+              copied={copiedLink.copied}
+              onCopy={(url) => void copiedLink.copy(url)}
+              onRetry={() => void playlistRun.rerun()}
+              onAdjust={adjustAndRecreate}
+              onCreateAnother={createAnother}
+            />
+          </DiscoverFromResultProvider>
         </div>
 
         <GenerationSettingsCollapse

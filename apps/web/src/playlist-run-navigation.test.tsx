@@ -978,7 +978,7 @@ describe("Spotify preview save across navigation and reloads", () => {
     await user.click(
       screen.getByRole("button", { name: 'Fuse again' }),
     );
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Replace Fuselist" }));
     await screen.findByText('Melofusing your songs');
     api.streams[1].push({
       type: "error",

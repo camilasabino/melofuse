@@ -21,10 +21,14 @@ export const POPOVER_ITEM_SELECTOR = '[data-popover-item]:not(:disabled)'
 
 type UsePopoverOptions = Readonly<{
   align?: PopoverAlign
+  strategy?: 'anchored' | 'viewport'
 }>
+
+const VIEWPORT_ORIGIN = { top: 0, bottom: 0, left: 0, right: 0 }
 
 export function usePopover<TPanel extends HTMLElement = HTMLDivElement>({
   align = 'end',
+  strategy = 'anchored',
 }: UsePopoverOptions = {}) {
   const [open, setOpen] = useState(false)
   const [position, setPosition] = useState<PopoverPosition | null>(null)
@@ -51,7 +55,8 @@ export function usePopover<TPanel extends HTMLElement = HTMLDivElement>({
       return
     }
     const isOutside = (target: EventTarget | null) =>
-      !rootRef.current?.contains(target as Node)
+      !rootRef.current?.contains(target as Node) &&
+      !panelRef.current?.contains(target as Node)
     const onPointerDown = (event: PointerEvent) => {
       if (isOutside(event.target)) {
         close(false)
@@ -94,7 +99,7 @@ export function usePopover<TPanel extends HTMLElement = HTMLDivElement>({
       setPosition(
         computePopoverPosition({
           trigger: trigger.getBoundingClientRect(),
-          anchor: root.getBoundingClientRect(),
+          anchor: strategy === 'viewport' ? VIEWPORT_ORIGIN : root.getBoundingClientRect(),
           panel: { width: panel.offsetWidth, height: panel.scrollHeight },
           viewport: {
             width: document.documentElement.clientWidth,
@@ -117,7 +122,7 @@ export function usePopover<TPanel extends HTMLElement = HTMLDivElement>({
       window.removeEventListener('scroll', update, true)
       observer?.disconnect()
     }
-  }, [open, align])
+  }, [open, align, strategy])
 
   const panelStyle: CSSProperties = position
     ? { top: position.top, left: position.left, maxHeight: position.maxHeight }
