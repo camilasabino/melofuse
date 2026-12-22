@@ -13,6 +13,8 @@ export interface SearchTracksOptions {
 export interface ResolveTrackOptions {
   /** When set, only accept Spotify tracks that include this artist. */
   artistId?: string;
+  /** Called when a `null` answer does not prove the track is missing. */
+  onInconclusiveMiss?: () => void;
 }
 
 export interface CatalogProviderPort {

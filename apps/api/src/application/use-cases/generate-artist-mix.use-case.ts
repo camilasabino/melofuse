@@ -83,9 +83,12 @@ import {
   ARTIST_MIX_WORK_POLICY,
   type ArtistMixSeedBudget,
   bindCatalogWorkBudget,
+  type CatalogResolutionTally,
   createCoverageFirstWorkBudget,
   initialCoverageQuotas,
+  neverResolves,
   planCoverageFirstBoundedWork,
+  tallyCatalogResolutions,
   type ArtistMixWorkPolicy,
   type CoverageFirstResolveTranche,
 } from './artist-mix-work-policy';
@@ -123,6 +126,7 @@ type ArtistTrackSource = {
   searched: boolean;
   exhausted: boolean;
   chartExhausted: boolean;
+  resolutions: CatalogResolutionTally;
   fallbackPage?: Track[];
   releaseSpan: ClosedReleaseSpan | null;
   fetchCeiling: number;
@@ -785,7 +789,7 @@ export class GenerateArtistMixUseCase {
       }
 
       const added = await resolveChartIntoPool(
-        catalog,
+        tallyCatalogResolutions(catalog, source.resolutions),
         source.chart,
         source.pool,
         {
@@ -796,7 +800,9 @@ export class GenerateArtistMixUseCase {
         },
       );
       source.attempted += added;
-      if (added === 0) {
+      const givenUp =
+        source.pool.size === 0 && neverResolves(source.resolutions);
+      if (added === 0 || givenUp) {
         source.chartExhausted = true;
       }
     } catch (error) {
@@ -856,6 +862,7 @@ export class GenerateArtistMixUseCase {
       searched: false,
       exhausted: false,
       chartExhausted: false,
+      resolutions: { found: 0, misses: 0 },
       releaseSpan: releaseSpan ?? null,
       fetchCeiling,
     };

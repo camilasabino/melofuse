@@ -6,10 +6,10 @@ const MIN_ANSWERS_TO_SHARE_AN_ARTIST = 2;
 
 type SimilarArtistAnswer = readonly SimilarArtistCandidate[];
 
-export function orderMultiSeedSimilarArtists(
+export function similarArtistQueues(
   answers: readonly SimilarArtistAnswer[],
   seedNames: readonly string[],
-): SimilarArtistCandidate[] {
+): SimilarArtistCandidate[][] {
   const seedKeys = new Set(seedNames.map(normalizeArtistName));
   const isEligible = ({ name }: SimilarArtistCandidate) =>
     name !== '' && !seedKeys.has(normalizeArtistName(name));
@@ -18,11 +18,22 @@ export function orderMultiSeedSimilarArtists(
   );
 
   if (lanes.length === 1) {
-    return lanes[0];
+    return lanes;
   }
 
   const shared = sharedArtists(answers).filter(isEligible);
-  return takeInTurns([orderBySimilarityRankingBands(shared), ...lanes]);
+  return [orderBySimilarityRankingBands(shared), ...lanes];
+}
+
+export function countSimilarArtists(
+  queues: readonly (readonly SimilarArtistCandidate[])[],
+): number {
+  if (queues.length === 1) {
+    return queues[0].length;
+  }
+
+  return new Set(queues.flat().map(({ name }) => normalizeArtistName(name)))
+    .size;
 }
 
 function sharedArtists(
@@ -54,32 +65,6 @@ function sharedArtists(
     .filter((total) => total.answers >= MIN_ANSWERS_TO_SHARE_AN_ARTIST)
     .sort((a, b) => b.similarity - a.similarity)
     .map((total) => total.artist);
-}
-
-function takeInTurns(
-  queues: SimilarArtistCandidate[][],
-): SimilarArtistCandidate[] {
-  const ordered: SimilarArtistCandidate[] = [];
-  const taken = new Set<string>();
-  const cursors = queues.map((queue) => queue.values());
-  let open = true;
-
-  while (open) {
-    open = false;
-    for (const cursor of cursors) {
-      for (let next = cursor.next(); !next.done; next = cursor.next()) {
-        const key = normalizeArtistName(next.value.name);
-        if (!taken.has(key)) {
-          taken.add(key);
-          ordered.push(next.value);
-          open = true;
-          break;
-        }
-      }
-    }
-  }
-
-  return ordered;
 }
 
 function trimName(artist: SimilarArtistCandidate): SimilarArtistCandidate {

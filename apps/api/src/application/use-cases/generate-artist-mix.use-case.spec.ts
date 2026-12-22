@@ -270,6 +270,7 @@ describe('GenerateArtistMixUseCase selected identity', () => {
 
     expect(resolveTrack).toHaveBeenCalledWith('Sade', 'Smooth Operator', {
       artistId: 'artist-1',
+      onInconclusiveMiss: expect.any(Function),
     });
   });
 });
