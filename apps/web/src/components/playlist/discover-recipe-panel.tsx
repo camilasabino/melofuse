@@ -102,6 +102,7 @@ export function DiscoverRecipePanel({
       songs={songs}
       songsDetail={songsDetail}
       budgetId={budgetId}
+      actionFirstWhenStacked
     >
       {children}
     </RecipePanel>

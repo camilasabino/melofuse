@@ -2,6 +2,10 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { emptySelectionFilters, type GeneratedPlaylistDto } from '@melofuse/contracts'
 import App from '@/App'
+import {
+  forgetVerifiedRoutes,
+  verifyRoutesLoadable,
+} from '@/lib/runtime-recovery/route-preflight'
 import { usePlaylistRunStore } from '@/stores/playlist-run-store'
 import {
   ACCEPTED_TERMS,
@@ -105,7 +109,7 @@ async function generateJazzMix(user: User, streams: PendingNdjsonStream[], resul
   await user.click(await screen.findByRole('button', { name: /Jazz/ }))
   await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
   await screen.findByText('Melofusing your songs')
-  deliver(streams.at(-1)!, result)
+  await act(async () => deliver(streams.at(-1)!, result))
   await screen.findByRole('button', { name: /More actions for So What/ })
 }
 
@@ -118,13 +122,16 @@ async function generateSadeDiscover(
   await user.click((await screen.findByRole('option', { name: 'Sade' })).firstElementChild!)
   await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
   await screen.findByText('Melofusing your songs')
-  deliver(streams.at(-1)!, result)
+  await act(async () => deliver(streams.at(-1)!, result))
   await screen.findByRole('button', { name: /More actions for So What/ })
 }
 
 async function discoverFrom(user: User, song: string, item: string) {
   await user.click(screen.getByRole('button', { name: new RegExp(`More actions for ${song}`) }))
-  await user.click(screen.getByRole('menuitem', { name: item }))
+  const menuItem = screen.getByRole('menuitem', { name: item })
+  await act(async () => {
+    fireEvent.click(menuItem)
+  })
 }
 
 function seedChip(name: string) {
@@ -137,12 +144,28 @@ function requestsTo(calls: FetchCall[], pattern: RegExp) {
 
 const GENERATION = /^\/api\/(previews|generate)\/(mix|discover)$/
 const PROVIDER_LOOKUP = /\/api\/(artists|tracks|playlists\/recipe-artwork|recipes)/
+const ARTWORK = /^\/api\/catalog\/artwork$/
+const COLTRANE_PHOTO = 'https://i.scdn.co/image/coltrane'
 
+function coltraneArtwork() {
+  return jsonResponse({ artists: { 'artist-2': COLTRANE_PHOTO }, tracks: {} })
+}
+
+// Loads every lazy chunk and resolves App's React.lazy wrappers up front, so the
+// assertions below never race a cold import against the findBy timeout.
 beforeAll(async () => {
-  await Promise.all([
-    import('@/pages/mix-playlist-page'),
-    import('@/pages/discover-playlist-page'),
-  ])
+  await verifyRoutesLoadable()
+  forgetVerifiedRoutes()
+  setAuthState(testUser)
+  stubRoutes()
+  for (const route of ['/create/mix', '/create/discover', '/create/ai']) {
+    let unmount = () => {}
+    await act(async () => {
+      ;({ unmount } = renderWithProviders(<App />, { route }))
+    })
+    unmount()
+  }
+  vi.unstubAllGlobals()
 })
 
 beforeEach(() => {
@@ -158,7 +181,7 @@ afterEach(() => {
 })
 
 describe('Discover from a Mix result', () => {
-  it('prefills the artist without requests and returns to the untouched result', async () => {
+  it('prefills the artist without generating and returns to the untouched result', async () => {
     const user = userEvent.setup()
     const { calls, streams } = stubRoutes()
     const { router } = renderWithProviders(<App />, { route: '/create/mix' })
@@ -186,6 +209,71 @@ describe('Discover from a Mix result', () => {
     expect(await screen.findByText('1 song removed')).toBeVisible()
     expect(screen.getByText('Fuselist · not saved yet')).toBeVisible()
     expect(requestsTo(calls, GENERATION)).toHaveLength(1)
+  })
+
+  it('looks up the photo of an artist the result had no image for', async () => {
+    const user = userEvent.setup()
+    const { calls, streams } = stubRoutes({ 'POST /api/catalog/artwork': coltraneArtwork })
+    renderWithProviders(<App />, { route: '/create/mix' })
+    await generateJazzMix(user, streams, mixPreview)
+
+    await discoverFrom(user, 'So What', 'Discover from John Coltrane')
+
+    const chip = await seedChip('John Coltrane')
+    await waitFor(() =>
+      expect(chip.querySelector('li img')).toHaveAttribute('src', COLTRANE_PHOTO),
+    )
+    expect(requestsTo(calls, ARTWORK).map((call) => call.body)).toEqual([
+      { artistIds: ['artist-2'], trackIds: [] },
+    ])
+    expect(requestsTo(calls, GENERATION)).toHaveLength(1)
+  })
+
+  it.each([
+    ['the lookup fails', () => jsonResponse({ statusCode: 500, code: 'ERROR', message: 'x' }, 500)],
+    ['the image does not load', coltraneArtwork],
+  ])('keeps the initial and still generates when %s', async (_case, artwork) => {
+    const user = userEvent.setup()
+    const { calls, streams } = stubRoutes({ 'POST /api/catalog/artwork': artwork })
+    renderWithProviders(<App />, { route: '/create/mix' })
+    await generateJazzMix(user, streams, mixPreview)
+
+    await discoverFrom(user, 'So What', 'Discover from John Coltrane')
+    const chip = await seedChip('John Coltrane')
+    await waitFor(() => expect(requestsTo(calls, ARTWORK)).toHaveLength(1))
+    if (artwork === coltraneArtwork) {
+      await waitFor(() => expect(chip.querySelector('li img')).not.toBeNull())
+      fireEvent.error(chip.querySelector('li img')!)
+    }
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
+    await user.click(await screen.findByRole('button', { name: 'Replace Fuselist' }))
+
+    expect(chip.querySelector('li img')).toBeNull()
+    expect(within(chip).getByText('J')).toBeInTheDocument()
+    expect(requestsTo(calls, /discover$/).map((call) => call.body)).toMatchObject([
+      { kind: 'discover_artist', artistId: 'artist-2' },
+    ])
+  })
+
+  it('reuses the photo the result already had', async () => {
+    const user = userEvent.setup()
+    const { calls, streams } = stubRoutes({ 'POST /api/catalog/artwork': coltraneArtwork })
+    renderWithProviders(<App />, { route: '/create/discover' })
+    await generateSadeDiscover(user, streams, {
+      ...jazzPreview(),
+      playlist: {
+        ...discoverPreviewPlaylist,
+        seeds: [
+          { type: 'artist', id: 'artist-2', name: 'John Coltrane', imageUrl: COLTRANE_PHOTO },
+        ],
+      },
+    })
+
+    await discoverFrom(user, 'So What', 'Discover from John Coltrane')
+
+    const chip = await seedChip('John Coltrane')
+    expect(chip.querySelector('li img')).toHaveAttribute('src', COLTRANE_PHOTO)
+    expect(requestsTo(calls, ARTWORK)).toEqual([])
   })
 
   it('carries popularity, order and supported filters, and confirms before replacing', async () => {
@@ -377,6 +465,48 @@ describe('Discover from a Discover result', () => {
   })
 })
 
+describe('Discover artist photo after changing the seed', () => {
+  it('never shows the photo of the previous seed', async () => {
+    const user = userEvent.setup()
+    const lookups: ((response: Response) => void)[] = []
+    const { streams } = stubRoutes({
+      'POST /api/catalog/artwork': () =>
+        new Promise<Response>((resolve) => {
+          lookups.push(resolve)
+        }),
+    })
+    renderWithProviders(<App />, { route: '/create/discover' })
+    await generateSadeDiscover(user, streams, {
+      ...jazzPreview(),
+      playlist: discoverPreviewPlaylist,
+    })
+
+    await discoverFrom(user, 'So What', 'Discover from John Coltrane')
+    await waitFor(() => expect(lookups).toHaveLength(1))
+    await discoverFrom(user, 'So What', 'Discover from Miles Davis')
+    await waitFor(() => expect(lookups).toHaveLength(2))
+    const chip = await seedChip('Miles Davis')
+    await act(async () => lookups[0](coltraneArtwork()))
+
+    expect(chip.querySelector('li img')).toBeNull()
+
+    const milesPhoto = 'https://i.scdn.co/image/miles'
+    await act(async () =>
+      lookups[1](jsonResponse({ artists: { 'artist-1': milesPhoto }, tracks: {} })),
+    )
+    await waitFor(() =>
+      expect(chip.querySelector('li img')).toHaveAttribute('src', milesPhoto),
+    )
+
+    await discoverFrom(user, 'So What', 'Discover from John Coltrane')
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Remove John Coltrane' })).toBeVisible(),
+    )
+    expect((await seedChip('John Coltrane')).querySelector(`img[src="${milesPhoto}"]`)).toBeNull()
+  })
+})
+
 describe('Discover from a result made with several artists', () => {
   it('replaces every chosen artist with the one from the result', async () => {
     const user = userEvent.setup()
@@ -428,6 +558,7 @@ describe('Discover from a Guest result', () => {
 
     await seedChip('Miles Davis')
     expect(screen.queryByRole('dialog')).toBeNull()
+    expect(requestsTo(calls, ARTWORK)).toEqual([])
     await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
     expect(await screen.findByRole('dialog')).toHaveTextContent(
       'Your Mix only lives in this browser tab.',

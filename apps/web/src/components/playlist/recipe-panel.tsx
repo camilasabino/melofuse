@@ -98,6 +98,7 @@ export function RecipePanel({
   songs,
   songsDetail,
   budgetId,
+  actionFirstWhenStacked = false,
   children,
 }: Readonly<{
   lead: ReactNode
@@ -105,16 +106,14 @@ export function RecipePanel({
   songs: number
   songsDetail: string | null
   budgetId: string
+  actionFirstWhenStacked?: boolean
   children: ReactNode
 }>) {
   const t = useT()
   const titleId = useId()
 
-  return (
-    <section
-      aria-labelledby={titleId}
-      className="space-y-5 rounded-panel border border-divider bg-panel p-5 shadow-panel sm:p-6"
-    >
+  const summary = (
+    <>
       <h2 id={titleId} className="type-heading text-ink">
         {t('recipe.title')}
       </h2>
@@ -142,6 +141,29 @@ export function RecipePanel({
           </p>
         ) : null}
       </div>
+    </>
+  )
+
+  if (actionFirstWhenStacked) {
+    return (
+      <div className="flex flex-col gap-5 lg:rounded-panel lg:border lg:border-divider lg:bg-panel lg:p-6 lg:shadow-panel">
+        <div className="lg:order-last">{children}</div>
+        <section
+          aria-labelledby={titleId}
+          className="space-y-5 max-lg:rounded-panel max-lg:border max-lg:border-divider max-lg:bg-panel max-lg:p-5 max-lg:shadow-panel max-lg:sm:p-6"
+        >
+          {summary}
+        </section>
+      </div>
+    )
+  }
+
+  return (
+    <section
+      aria-labelledby={titleId}
+      className="space-y-5 rounded-panel border border-divider bg-panel p-5 shadow-panel sm:p-6"
+    >
+      {summary}
       {children}
     </section>
   )
