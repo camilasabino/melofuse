@@ -2,43 +2,43 @@ import { useId, useState, type Ref } from 'react'
 import { X } from 'lucide-react'
 import type { Artist } from '@/lib/api'
 import type { DiscoverTrackSeed } from '@/lib/recipe-reuse'
-import { ArtistSearch } from '@/components/artists/artist-search'
 import { ExplicitBadge } from '@/components/brand/explicit-badge'
 import { ProviderCredits } from '@/components/brand/provider-credits'
 import { SpotifyArtwork } from '@/components/brand/spotify-artwork'
+import { DiscoverArtistSeeds } from '@/components/playlist/discover-artist-seeds'
 import { TrackSearch } from '@/components/tracks/track-search'
 import { Label } from '@/components/ui/label'
 import type { useT } from '@/i18n/use-t'
-import { artistSpotifyUrl, trackSpotifyUrl } from '@/lib/spotify-links'
+import { trackSpotifyUrl } from '@/lib/spotify-links'
 import { cn, focusRing, formatCreditedArtists, toSpotifyUrl } from '@/lib/utils'
 
 export type DiscoverSeedMode = 'artist' | 'track'
 
 export function DiscoverSeedField({
   seedMode,
-  artist,
+  artists,
   track,
   seedSearchId,
   seedErrorId,
-  selectedArtistIds,
   selectedTrackIds,
   onSelectArtist,
   onSelectTrack,
   onRemoveArtist,
+  onClearArtists,
   onRemoveTrack,
   chipRef,
   t,
 }: Readonly<{
   seedMode: DiscoverSeedMode
-  artist: Artist | null
+  artists: Artist[]
   track: DiscoverTrackSeed | null
   seedSearchId: string
   seedErrorId?: string
-  selectedArtistIds: Set<string>
   selectedTrackIds: Set<string>
   onSelectArtist: (artist: Artist) => void
   onSelectTrack: (track: DiscoverTrackSeed) => void
-  onRemoveArtist: () => void
+  onRemoveArtist: (id: string) => void
+  onClearArtists: () => void
   onRemoveTrack: () => void
   chipRef?: Ref<HTMLDivElement>
   t: ReturnType<typeof useT>
@@ -46,31 +46,16 @@ export function DiscoverSeedField({
   const labelId = useId()
   if (seedMode === 'artist') {
     return (
-      <div className="space-y-3">
-        <Label id={labelId} htmlFor={artist ? undefined : seedSearchId}>
-          {t('discover.artist')}
-        </Label>
-        {artist ? (
-          <SelectedSeed
-            chipRef={chipRef}
-            labelId={labelId}
-            imageUrl={artist.imageUrl}
-            title={artist.name}
-            href={artistSpotifyUrl(artist)}
-            linkLabel={t('spotify.openArtist', { name: artist.name })}
-            imageRounded
-            removeLabel={t('create.removeArtist', { name: artist.name })}
-            onRemove={onRemoveArtist}
-          />
-        ) : (
-          <ArtistSearch
-            inputId={seedSearchId}
-            errorId={seedErrorId}
-            selectedIds={selectedArtistIds}
-            onSelect={onSelectArtist}
-          />
-        )}
-      </div>
+      <DiscoverArtistSeeds
+        artists={artists}
+        seedSearchId={seedSearchId}
+        seedErrorId={seedErrorId}
+        chipRef={chipRef}
+        onSelect={onSelectArtist}
+        onRemove={onRemoveArtist}
+        onClear={onClearArtists}
+        t={t}
+      />
     )
   }
   return (
@@ -198,7 +183,6 @@ function SelectedSeed({
   explicit,
   href,
   linkLabel,
-  imageRounded = false,
   removeLabel,
   onRemove,
 }: Readonly<{
@@ -210,7 +194,6 @@ function SelectedSeed({
   explicit?: boolean
   href: string | null
   linkLabel: string
-  imageRounded?: boolean
   removeLabel: string
   onRemove: () => void
 }>) {
@@ -227,7 +210,7 @@ function SelectedSeed({
         <SeedArtwork
           imageUrl={imageUrl}
           title={title}
-          rounded={imageRounded}
+          rounded={false}
           className="size-12 @min-[17rem]:size-14 @min-[30rem]:size-20"
           initialClassName="text-2xl"
         />

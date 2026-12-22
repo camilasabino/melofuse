@@ -57,14 +57,19 @@ export const pt: Record<MessageKey, string> = {
   'preferences.persistToLibrary': 'Salvar na biblioteca',
   'preferences.persistToLibraryHint':
     'Guarda a receita de cada playlist que você salva, não as músicas, como uma Melofusão na sua biblioteca. Desative para salvar só no Spotify.',
-  'discover.title': 'Comece por uma música ou um artista que você ama',
+  'discover.title': 'Comece com a música que você gosta de ouvir',
   'discover.subtitle':
-    'Escolha um e a gente segue o fio até a música que está por perto.',
+    'Escolha seus pontos de partida e descubra músicas relacionadas.',
   'discover.modeArtist': 'Artista',
   'discover.modeTrack': 'Música',
   'discover.stepSeed': 'Ponto de partida',
   'discover.stepDetails': 'Quantas músicas',
-  'discover.artist': 'Artista',
+  'discover.artists': 'Artistas',
+  'discover.selectedArtists': 'Artistas selecionados: {names}',
+  'discover.seedsHint':
+    'Descubra outros artistas relacionados com as suas escolhas.',
+  'discover.seedLimitReached':
+    'Até {max} artistas. Remova um para adicionar outro.',
   'discover.track': 'Música',
   'discover.addArtist': 'Escolha um artista primeiro.',
   'discover.addTrack': 'Escolha uma música primeiro.',
@@ -74,7 +79,7 @@ export const pt: Record<MessageKey, string> = {
   'discover.workingHint': 'Seguindo o fio até músicas relacionadas…',
   'discover.failed': 'Não conseguimos criar sua Fuselist. Tente de novo.',
   'discover.noTracksFound':
-    'Não encontramos músicas a partir dessa escolha. Tente outro ponto de partida ou remova algum filtro.',
+    'Não encontramos músicas a partir da sua seleção. Tente outro ponto de partida ou remova algum filtro.',
   'discover.resolveFailed':
     'Não encontramos essa música no Spotify. Tente outra.',
   'create.title': 'O que entra na sua mistura?',
@@ -453,6 +458,7 @@ export const pt: Record<MessageKey, string> = {
   'discover.coverHintTrack':
     'Uma capa original, feita a partir do título.',
   'discover.summarySeed': 'a partir de {seed}',
+  'discover.summaryArtists': 'a partir dos seus {count} artistas',
   'create.estimateSongsOne': '≈ 1 música',
   'create.estimateSongs': '≈ {count} músicas',
   'create.artistsEmpty': 'Busque ou cole até {max} artistas.',

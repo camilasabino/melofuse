@@ -368,6 +368,38 @@ describe('Discover from a Discover result', () => {
   })
 })
 
+describe('Discover from a result made with several artists', () => {
+  it('replaces every chosen artist with the one from the result', async () => {
+    const user = userEvent.setup()
+    const { streams } = stubRoutes({
+      'GET /api/artists/search': () =>
+        jsonResponse({
+          artists: [
+            { id: 'artist-1', name: 'Sade', imageUrl: null },
+            { id: 'artist-2', name: 'Maxwell', imageUrl: null },
+          ],
+        }),
+    })
+    renderWithProviders(<App />, { route: '/create/discover' })
+    for (const name of ['Sade', 'Maxwell']) {
+      await user.type(await screen.findByRole('combobox'), 'ar')
+      await user.click((await screen.findByRole('option', { name })).firstElementChild!)
+    }
+    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
+    await screen.findByText('Melofusing your songs')
+    deliver(streams.at(-1)!, { ...jazzPreview(), playlist: discoverPreviewPlaylist })
+    await screen.findByRole('button', { name: /More actions for So What/ })
+
+    await discoverFrom(user, 'So What', 'Discover from Miles Davis')
+
+    const chips = await seedChip('Miles Davis')
+    await waitFor(() => expect(chips).toHaveFocus())
+    expect(chips).toHaveAccessibleName('Selected artists: Miles Davis')
+    expect(screen.queryByRole('button', { name: 'Remove Sade' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Remove Maxwell' })).toBeNull()
+  })
+})
+
 describe('Discover from a Guest result', () => {
   beforeEach(() => {
     setAuthState(null)

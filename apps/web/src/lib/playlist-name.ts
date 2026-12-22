@@ -24,6 +24,8 @@ type NameTranslate = (
 
 export const GENERATED_NAME_PREFIX = 'Melofuse · '
 
+const PLAYLIST_DESCRIPTION_MAX_LENGTH = 300
+
 export function buildDefaultPlaylistName(input: {
   names: string[]
   regionLabel?: string | null
@@ -54,6 +56,21 @@ export function buildDiscoverPlaylistName(
     translate
       ? translate('playlist.name.discover', { seed })
       : `${GENERATED_NAME_PREFIX}Discover · ${seed}`,
+  )
+}
+
+export function buildDiscoverArtistDescription(
+  names: string[],
+  locale: string,
+  translate: (
+    key: 'playlist.discoverDescription.artist',
+    vars: Record<string, string>,
+  ) => string,
+): string {
+  const seed = new Intl.ListFormat(locale, { type: 'conjunction' }).format(names)
+  return truncate(
+    translate('playlist.discoverDescription.artist', { seed }),
+    PLAYLIST_DESCRIPTION_MAX_LENGTH,
   )
 }
 

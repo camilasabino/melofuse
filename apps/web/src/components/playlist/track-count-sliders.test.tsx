@@ -391,7 +391,7 @@ describe('Discover track-count slider', () => {
     expect(screen.getByText('23 songs')).toBeVisible()
     expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0)
 
-    await user.type(screen.getByRole('combobox', { name: 'Artist' }), 'sade')
+    await user.type(screen.getByRole('combobox', { name: 'Artists' }), 'sade')
     await user.click(
       (await screen.findByRole('option', { name: 'Sade' }, { timeout: 3_000 }))
         .firstElementChild!,
@@ -447,7 +447,7 @@ describe('Discover track-count slider', () => {
     renderWithProviders(<DiscoverPlaylistForm />, { route: '/create/discover' })
 
     expect(slider('How many songs')).toHaveValue('10')
-    await user.type(screen.getByRole('combobox', { name: 'Artist' }), 'sade')
+    await user.type(screen.getByRole('combobox', { name: 'Artists' }), 'sade')
     await user.click(
       (await screen.findByRole('option', { name: 'Sade' }, { timeout: 3_000 }))
         .firstElementChild!,
@@ -477,7 +477,7 @@ describe('Discover track-count slider', () => {
 
     setSlider('How many songs', 1)
     expect(screen.getByText('1 song')).toBeVisible()
-    await user.type(screen.getByRole('combobox', { name: 'Artist' }), 'sade')
+    await user.type(screen.getByRole('combobox', { name: 'Artists' }), 'sade')
     await user.click(
       (await screen.findByRole('option', { name: 'Sade' }, { timeout: 3_000 }))
         .firstElementChild!,
@@ -500,7 +500,7 @@ describe('Discover track-count slider', () => {
     renderWithProviders(<DiscoverPlaylistForm />, { route: '/create/discover' })
 
     setSlider('How many songs', 30)
-    await user.type(screen.getByRole('combobox', { name: 'Artist' }), 'sade')
+    await user.type(screen.getByRole('combobox', { name: 'Artists' }), 'sade')
     await user.click(
       (await screen.findByRole('option', { name: 'Sade' }, { timeout: 3_000 }))
         .firstElementChild!,

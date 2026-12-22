@@ -429,7 +429,10 @@ export function SpotifyPreviewResult({
               </p>
             ) : null}
             {playlist ? (
-              <PreviewRecipe generation={playlist.generation} />
+              <PreviewRecipe
+                generation={playlist.generation}
+                playlistSeeds={playlist.seeds}
+              />
             ) : null}
           </div>
         }

@@ -1,4 +1,8 @@
-import type { PlaylistDetail, PlaylistGeneration } from '@melofuse/contracts'
+import {
+  discoverArtistSeeds,
+  type PlaylistDetail,
+  type PlaylistGeneration,
+} from '@melofuse/contracts'
 import {
   ORDER_OPTIONS,
   POPULARITY_OPTIONS,
@@ -48,14 +52,12 @@ export function libraryRecipeSeeds(
         genre: { id: seed.id, name: seed.name },
       }))
     case 'discover_artist':
-      return [
-        {
-          id: generation.seed.id,
-          name: generation.seed.name,
-          imageUrl: generation.seed.imageUrl,
-          link: artistLink(generation.seed, t),
-        },
-      ]
+      return discoverArtistSeeds(generation).map((seed) => ({
+        id: seed.id,
+        name: seed.name,
+        imageUrl: seed.id === generation.seed.id ? generation.seed.imageUrl : null,
+        link: artistLink(seed, t),
+      }))
     case 'discover_track':
       return [
         {
@@ -134,7 +136,7 @@ function requestedSize(
   }
 }
 
-function artistLink(
+export function artistLink(
   seed: { id: string; name: string },
   t: Translate,
 ): LibraryRecipeSeed['link'] {

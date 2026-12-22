@@ -105,7 +105,10 @@ function GuestReadyResult({
               />
             </div>
           </div>
-          <PreviewRecipe generation={playlist.generation} />
+          <PreviewRecipe
+            generation={playlist.generation}
+            playlistSeeds={playlist.seeds}
+          />
         </div>
       }
       actions={

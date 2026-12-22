@@ -34,7 +34,11 @@ export function runResultSource(run: PlaylistRun | null): DiscoverResultSource |
     recipeArtists.push(...generation.seeds)
   }
   if (generation.kind === 'discover_artist') {
-    recipeArtists.push(generation.seed)
+    const playlistSeeds = outcomePlaylist(run.status.outcome)?.seeds ?? []
+    recipeArtists.push(
+      ...playlistSeeds.filter((seed) => seed.type === 'artist'),
+      generation.seed,
+    )
   }
 
   return {

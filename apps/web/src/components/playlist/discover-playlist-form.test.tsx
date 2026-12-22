@@ -193,7 +193,7 @@ describe("DiscoverPlaylistForm region filter", () => {
     await user.click(await screen.findByRole("option", { name: "Argentina" }));
     expect(region).toHaveTextContent("Argentina");
 
-    await user.type(screen.getByRole("combobox", { name: "Artist" }), "sade");
+    await user.type(screen.getByRole("combobox", { name: "Artists" }), "sade");
     await user.click(
       (await screen.findByRole("option", { name: /Sade/ }, { timeout: 3_000 }))
         .firstElementChild!,
@@ -310,7 +310,7 @@ describe("DiscoverPlaylistForm region filter", () => {
     await user.click(live);
     expect(live).toHaveAttribute("aria-checked", "true");
 
-    await user.type(screen.getByRole("combobox", { name: "Artist" }), "sade");
+    await user.type(screen.getByRole("combobox", { name: "Artists" }), "sade");
     await user.click(
       (await screen.findByRole("option", { name: /Sade/ }, { timeout: 3_000 }))
         .firstElementChild!,
@@ -649,7 +649,9 @@ describe("DiscoverPlaylistForm artist limit", () => {
       expect(limitSlider()).toBeNull();
       expect(screen.getAllByText(value)).toHaveLength(2);
       expect(within(recipe()).getByText(value)).toBeVisible();
-      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+      for (const status of screen.getAllByRole("status")) {
+        expect(status).toBeEmptyDOMElement();
+      }
       expect(await submittedBody(user, calls)).not.toHaveProperty("maxArtists");
     },
   );

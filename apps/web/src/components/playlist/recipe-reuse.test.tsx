@@ -435,7 +435,9 @@ describe('reusing a Discover recipe with an artist limit', () => {
     await reuse(discoverGeneration({ maxArtists: 5 }))
 
     expect(limitSlider()).toHaveValue('5')
-    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    for (const status of screen.getAllByRole('status')) {
+      expect(status).toBeEmptyDOMElement()
+    }
   })
 
   it('shows the dynamic default for a recipe saved without a limit', async () => {
@@ -448,9 +450,9 @@ describe('reusing a Discover recipe with an artist limit', () => {
     await reuse(discoverGeneration({ targetTrackCount: 3, maxArtists: 8 }))
 
     expect(limitSlider()).toHaveValue('3')
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Artist limit lowered to 3 to fit the song count.',
-    )
+    expect(
+      screen.getByText('Artist limit lowered to 3 to fit the song count.'),
+    ).toHaveAttribute('role', 'status')
   })
 
   it('forgets the limit when reuse ends', async () => {

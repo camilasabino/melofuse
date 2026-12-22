@@ -1,4 +1,3 @@
-import { Fragment } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ProviderCredits } from '@/components/brand/provider-credits'
 import { GenreIcon } from '@/components/genres/genre-icon'
@@ -6,9 +5,8 @@ import { useGenreLabel } from '@/components/genres/genre-labels'
 import {
   buildLibraryRecipeItems,
   libraryRecipeSeeds,
-  type LibraryRecipeSeed,
 } from '@/components/playlist/library-recipe-items'
-import { RecipeSeeds } from '@/components/playlist/recipe-panel'
+import { LinkedSeedNames, RecipeSeeds } from '@/components/playlist/recipe-panel'
 import { RecipeSummary } from '@/components/playlist/recipe-summary'
 import type { StackSeed } from '@/components/playlist/seed-stack'
 import { ErrorState } from '@/components/ui/feedback'
@@ -16,38 +14,7 @@ import { LoadingState } from '@/components/ui/spinner'
 import { recipeReuseQueryKey } from '@/hooks/use-recipe-reuse'
 import { useT } from '@/i18n/use-t'
 import { api } from '@/lib/api'
-import { cn, focusRing } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
-
-function LinkedSeedNames({
-  seeds,
-}: Readonly<{ seeds: readonly LibraryRecipeSeed[] }>) {
-  return (
-    <>
-      {seeds.map((seed, index) => (
-        <Fragment key={seed.id}>
-          {index > 0 ? ', ' : null}
-          {seed.link ? (
-            <a
-              href={seed.link.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={seed.link.label}
-              className={cn(
-                'rounded-sm underline-offset-4 hover:underline',
-                focusRing,
-              )}
-            >
-              {seed.name}
-            </a>
-          ) : (
-            seed.name
-          )}
-        </Fragment>
-      ))}
-    </>
-  )
-}
 
 export function LibraryRecipePanel({
   playlistId,
@@ -117,6 +84,7 @@ export function LibraryRecipePanel({
         stackLabel={stackLabel}
         emptyHint={t('recipe.emptySeed')}
         ringClassName="ring-card"
+        wrapNames={generation.kind === 'discover_artist'}
       />
       <RecipeSummary
         items={buildLibraryRecipeItems(query.data, t)}

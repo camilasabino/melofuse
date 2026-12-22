@@ -133,7 +133,7 @@ describe('Guest routing', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: 'Start with a song or artist you love',
+        name: 'Start with music you love',
       }),
     ).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Your recipe' })).toBeVisible()
