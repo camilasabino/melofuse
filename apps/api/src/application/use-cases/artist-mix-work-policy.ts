@@ -30,6 +30,8 @@ export type CoverageFirstWorkPlan = {
   maxInspectedCandidates: number;
 };
 
+export const MAX_UNRESOLVED_ATTEMPTS_FOR_EMPTY_SOURCE = 5;
+
 const COVERAGE_FIRST_CHART_RESOLVE_CAP = 50;
 const COVERAGE_FIRST_ATTEMPT_MULTIPLIER = 3;
 const COVERAGE_FIRST_ATTEMPT_MIN_OVER_FETCH = 12;
@@ -161,6 +163,42 @@ export function bindCatalogWorkBudget(
       return catalog.searchTracks(query, options);
     },
   };
+}
+
+export type CatalogResolutionTally = { found: number; misses: number };
+
+export function tallyCatalogResolutions(
+  catalog: CatalogProviderPort,
+  tally: CatalogResolutionTally,
+): CatalogProviderPort {
+  return {
+    getArtistsByIds: (ids) => catalog.getArtistsByIds(ids),
+    getTracksByIds: (ids) => catalog.getTracksByIds(ids),
+    searchArtists: (query, limit) => catalog.searchArtists(query, limit),
+    searchTracks: (query, options) => catalog.searchTracks(query, options),
+    resolveTrack: async (artistName, trackName, options) => {
+      let conclusive = true;
+      const track = await catalog.resolveTrack(artistName, trackName, {
+        ...options,
+        onInconclusiveMiss: () => {
+          conclusive = false;
+        },
+      });
+      if (track) {
+        tally.found += 1;
+      } else if (conclusive) {
+        tally.misses += 1;
+      }
+      return track;
+    },
+  };
+}
+
+export function neverResolves(tally: CatalogResolutionTally): boolean {
+  return (
+    tally.found === 0 &&
+    tally.misses >= MAX_UNRESOLVED_ATTEMPTS_FOR_EMPTY_SOURCE
+  );
 }
 
 function coverageFirstAttemptLimit(totalNeeded: number): number {

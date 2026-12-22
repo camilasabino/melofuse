@@ -25,11 +25,7 @@ import {
   type DiscoveryCatalogPort,
   type SimilarArtistCandidate,
 } from '@/domain/repositories/discovery-catalog.port';
-import {
-  ARTIST_IDENTITY_SEARCH_WINDOW,
-  normalizeArtistName,
-  pickUnambiguousArtist,
-} from '@/domain/artist/artist-name-match';
+import { normalizeArtistName } from '@/domain/artist/artist-name-match';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
 import { readTrackPopularity } from '@/domain/track/track-popularity';
 import { Track } from '@/domain/track/track.entity';
@@ -71,7 +67,10 @@ import {
   seedResolveAttemptLimit,
 } from '@/domain/genre/catalog-resolve';
 import { CatalogWorkBudgetExhaustedError } from '@/domain/errors/catalog-work-budget.error';
-import { orderMultiSeedSimilarArtists } from '@/domain/discovery/multi-seed-similar-artists';
+import {
+  countSimilarArtists,
+  similarArtistQueues,
+} from '@/domain/discovery/multi-seed-similar-artists';
 import {
   isSeedArtistCandidate,
   isSeedArtistTrack,
@@ -87,7 +86,6 @@ import {
   ARTIST_MIX_WORK_POLICY,
 } from './artist-mix-work-policy';
 import { GenerateArtistMixUseCase } from './generate-artist-mix.use-case';
-import { searchArtistIdentity } from '@/application/services/artist-search-metrics';
 import { CatalogArtistIdentity } from '@/application/services/catalog-artist-identity';
 import { discoveryFailureLog } from '@/application/services/discovery-failure-log';
 import {
@@ -100,9 +98,10 @@ import {
   type ProgressReporter,
 } from '@/application/services/generation-progress.tracker';
 import {
-  ARTIST_FILTER_QUALIFICATION_CONCURRENCY,
   ArtistFilterQualifier,
+  qualifiesInOrder,
 } from '@/application/services/artist-filter-qualifier';
+import { resolveSimilarArtistQueues } from '@/application/services/discover-similar-artist-resolution';
 import {
   artistSelectionFilters,
   hasArtistSelectionFilters,
@@ -202,9 +201,9 @@ export class GenerateDiscoverPlaylistUseCase {
     tracker.report('resolving_seeds', seeds.length, preparationTotal);
     const seedNames = seeds.map((seed) => seed.name);
 
-    let similarArtists: SimilarArtistCandidate[];
+    let similarQueues: SimilarArtistCandidate[][];
     try {
-      similarArtists = await this.collectSimilarArtists(seedNames);
+      similarQueues = await this.collectSimilarArtists(seedNames);
     } catch (error) {
       if (isDiscoveryHalt(error) || error instanceof GenerationStoppedError) {
         throw error;
@@ -220,29 +219,30 @@ export class GenerateDiscoverPlaylistUseCase {
       );
     }
 
-    if (similarArtists.length < DISCOVER_MIN_SIMILAR) {
+    const similarCount = countSimilarArtists(similarQueues);
+    if (similarCount < DISCOVER_MIN_SIMILAR) {
       throw new BusinessRuleError(
         'Not enough similar artists to build a Discover mix. Try another seed.',
         'DISCOVER_NOT_ENOUGH_SIMILAR',
-        { seed: seedNames.join(', '), found: similarArtists.length },
+        { seed: seedNames.join(', '), found: similarCount },
       );
     }
 
     const artistQualifier = this.artistQualifier(input);
-    const resolvedSimilar = await this.resolveSimilarArtists(
+    const resolvedSimilar = await resolveSimilarArtistQueues({
       catalog,
-      similarArtists,
-      seeds.map((seed) => seed.id.getValue()),
-      artistTarget,
-      (resolvedCount) => {
+      queues: similarQueues,
+      seedIds: seeds.map((seed) => seed.id.getValue()),
+      limit: artistTarget,
+      artistQualifier,
+      onResolved: (resolvedCount) => {
         tracker.report(
           'resolving_seeds',
           seeds.length + resolvedCount,
           preparationTotal,
         );
       },
-      artistQualifier,
-    );
+    });
     artistQualifier?.assertEnforceable();
 
     if (resolvedSimilar.length < DISCOVER_MIN_SIMILAR) {
@@ -690,7 +690,7 @@ export class GenerateDiscoverPlaylistUseCase {
 
   private async collectSimilarArtists(
     seedNames: string[],
-  ): Promise<SimilarArtistCandidate[]> {
+  ): Promise<SimilarArtistCandidate[][]> {
     const answers: SimilarArtistCandidate[][] = [];
     for (const seedName of seedNames) {
       answers.push(
@@ -700,7 +700,7 @@ export class GenerateDiscoverPlaylistUseCase {
         ),
       );
     }
-    return orderMultiSeedSimilarArtists(answers, seedNames);
+    return similarArtistQueues(answers, seedNames);
   }
 
   private async resolveSeedTrack(
@@ -760,56 +760,6 @@ export class GenerateDiscoverPlaylistUseCase {
       }
       throw error;
     }
-  }
-
-  private async resolveSimilarArtists(
-    catalog: CatalogProviderPort,
-    candidates: SimilarArtistCandidate[],
-    seedIds: readonly string[],
-    limit: number,
-    onResolved?: (resolvedCount: number) => void,
-    artistQualifier?: ArtistFilterQualifier | null,
-  ): Promise<Array<{ id: string; name: string; imageUrl?: string | null }>> {
-    const resolved: Array<{
-      id: string;
-      name: string;
-      imageUrl?: string | null;
-    }> = [];
-    const seen = new Set<string>(seedIds);
-
-    for (const [index, candidate] of candidates.entries()) {
-      if (resolved.length >= limit) {
-        break;
-      }
-      if (
-        artistQualifier &&
-        !(await qualifiesInOrder(artistQualifier, candidates, index, (c) => c))
-      ) {
-        continue;
-      }
-      const name = candidate.name;
-      const { match: best } = await searchArtistIdentity(
-        name,
-        () => catalog.searchArtists(name, ARTIST_IDENTITY_SEARCH_WINDOW),
-        pickUnambiguousArtist,
-      );
-      if (!best) {
-        continue;
-      }
-      const id = best.id.getValue();
-      if (seen.has(id)) {
-        continue;
-      }
-      seen.add(id);
-      resolved.push({
-        id,
-        name: best.name,
-        imageUrl: best.imageUrl ?? null,
-      });
-      onResolved?.(resolved.length);
-    }
-
-    return resolved;
   }
 
   private async collectSimilarTrackCandidates(
@@ -1161,20 +1111,6 @@ function candidateArtist(candidate: SimilarTrackRef): DiscoveryArtistIdentity {
       name: primaryArtistName(candidate.artistName) || candidate.artistName,
     }
   );
-}
-
-async function qualifiesInOrder<T>(
-  qualifier: ArtistFilterQualifier,
-  candidates: readonly T[],
-  index: number,
-  identityOf: (candidate: T) => DiscoveryArtistIdentity,
-): Promise<boolean> {
-  await qualifier.prefetch(
-    candidates
-      .slice(index, index + ARTIST_FILTER_QUALIFICATION_CONCURRENCY)
-      .map(identityOf),
-  );
-  return qualifier.qualifies(identityOf(candidates[index]));
 }
 
 function stopsDiscoveryFallbacks(error: unknown): boolean {

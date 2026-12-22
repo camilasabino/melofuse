@@ -263,6 +263,8 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
       // An unreadable item may have been the match, so a miss proves nothing.
       if (picked || page.unreadable.length === 0) {
         await this.cacheResolution(key, picked);
+      } else {
+        options.onInconclusiveMiss?.();
       }
       return picked;
     } catch (error) {
@@ -271,6 +273,7 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
       }
       recordResolution('track', 'provider_error');
       this.logger.warn(`resolveTrack failed: ${errorMessage(error)}`);
+      options.onInconclusiveMiss?.();
       return null;
     }
   }

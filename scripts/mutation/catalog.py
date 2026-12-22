@@ -8,6 +8,7 @@ SV = "application/services/"
 SP = "infrastructure/spotify/"
 LF = "infrastructure/lastfm/lastfm.client.ts"
 DISCOVER_UC = UC + "generate-discover-playlist.use-case.ts"
+DISCOVER_RESOLUTION = SV + "discover-similar-artist-resolution.ts"
 MIX_UC = UC + "generate-artist-mix.use-case.ts"
 GENRE_SV = SV + "genre-track-catalog.service.ts"
 CACHE = "infrastructure/cache/redis-cache.service.ts"
@@ -150,8 +151,18 @@ m("C07", "constraints", "A request over the per-seed budget is rejected", MIX_UC
   MIX + ["generate-artist-mix.dto", "guest-mode", "previews.http"])
 m("C08", "constraints", "Discover Track never returns the seed song", DISCOVER_UC,
   "        excludedTracks: [seedTrack],\n        limit: target,", "        excludedTracks: [],\n        limit: target,", DISCOVER)
-m("C09", "constraints", "Discover Artist never counts a seed artist as a similar artist", DISCOVER_UC,
-  "    const seen = new Set<string>(seedIds);", "    const seen = new Set<string>();", DISCOVER + ["discover-multi-seed"])
+m("C09", "constraints", "Discover Artist never counts a seed artist as a similar artist", DISCOVER_RESOLUTION,
+  "  const takenIds = new Set<string>(seedIds);", "  const takenIds = new Set<string>();", DISCOVER + ["discover-multi-seed"])
+m("C20", "constraints", "An unidentified candidate does not use up its seed's turn", DISCOVER_RESOLUTION,
+  "        queue.consecutiveMisses += 1;\n        continue;", "        queue.consecutiveMisses += 1;\n        return;",
+  ["discover-seed-representation"])
+m("C21", "constraints", "A Discover seed is given up after consecutive unidentified candidates", DISCOVER_RESOLUTION,
+  "    queue.consecutiveMisses < maxConsecutiveMisses;", "    queue.consecutiveMisses < Number.POSITIVE_INFINITY;",
+  ["discover-seed-representation"])
+m("C22", "constraints", "A Discover source with no resolvable song is given up", MIX_UC,
+  "      if (added === 0 || givenUp) {", "      if (added === 0) {", ["discover-seed-representation"])
+m("C23", "constraints", "An inconclusive lookup does not count against a source", UC + "artist-mix-work-policy.ts",
+  "      } else if (conclusive) {", "      } else {", ["discover-seed-representation"])
 m("C10", "constraints", "Exclude-live is applied to generated tracks", "domain/selection-filters/track-selection-filters.ts",
   "    (!filters.excludeLive || !isLiveVersion(track))", "    true",
   ["track-selection-filters", "selection-filters-fulfillment", "release-range", "generation-invariants"])

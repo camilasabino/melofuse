@@ -82,3 +82,17 @@ export class ArtistFilterQualifier {
     return evidence;
   }
 }
+
+export async function qualifiesInOrder<T>(
+  qualifier: ArtistFilterQualifier,
+  candidates: readonly T[],
+  index: number,
+  identityOf: (candidate: T) => DiscoveryArtistIdentity,
+): Promise<boolean> {
+  await qualifier.prefetch(
+    candidates
+      .slice(index, index + ARTIST_FILTER_QUALIFICATION_CONCURRENCY)
+      .map(identityOf),
+  );
+  return qualifier.qualifies(identityOf(candidates[index]));
+}

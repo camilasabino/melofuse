@@ -933,6 +933,31 @@ describe('SpotifyCatalogClient.resolveTrack cache', () => {
     expect(raw).toHaveBeenCalledTimes(2);
   });
 
+  it('flags a refused lookup as not proving the track is missing', async () => {
+    const { api, raw } = createApi();
+    raw.mockRejectedValueOnce(httpError(408));
+    const client = new SpotifyCatalogClient(api, createTokens(), 'AR');
+    const onInconclusiveMiss = jest.fn();
+
+    await expect(
+      client.resolveTrack('Sade', 'Smooth Operator', { onInconclusiveMiss }),
+    ).resolves.toBeNull();
+    expect(onInconclusiveMiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not flag a confirmed miss, cached or not', async () => {
+    const { api } = createApi({ tracks: { items: [] } });
+    const { cache } = createCache();
+    const client = new SpotifyCatalogClient(api, createTokens(), 'AR', cache);
+    const onInconclusiveMiss = jest.fn();
+
+    for (let lookup = 0; lookup < 2; lookup += 1) {
+      await client.resolveTrack('Sade', 'Unknown Song', { onInconclusiveMiss });
+    }
+
+    expect(onInconclusiveMiss).not.toHaveBeenCalled();
+  });
+
   it('keeps resolutions separate per expected artist id', async () => {
     const { api, raw } = createApi({ tracks: { items: [smoothOperator] } });
     const { cache } = createCache();

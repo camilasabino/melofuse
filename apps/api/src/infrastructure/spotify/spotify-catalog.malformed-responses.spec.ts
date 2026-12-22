@@ -274,6 +274,22 @@ describe('what a partially readable resolve page may conclude', () => {
     expect(spotify.cacheKeys()).toEqual([]);
     await expect(resolvedId(spotify, artistId)).resolves.toBe(own.id);
   });
+
+  it('a miss is flagged as inconclusive', async () => {
+    const spotify = catalog();
+    answerTracks(spotify, RESOLVE, [
+      without('uri')(json(spotify, own)),
+      json(spotify, other),
+    ]);
+    const onInconclusiveMiss = jest.fn();
+
+    await spotify.catalog.resolveTrack('Zephyrine', 'Lantern', {
+      onInconclusiveMiss,
+    });
+
+    expect(spotify.requests).toEqual([RESOLVE]);
+    expect(onInconclusiveMiss).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('a homonym recording that arrives unreadable', () => {
