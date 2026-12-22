@@ -33,6 +33,7 @@ export function DiscoverRecipePanel({
   popularity,
   orderMode,
   songs,
+  maxArtists,
   budgetId,
   children,
 }: Readonly<{
@@ -42,6 +43,7 @@ export function DiscoverRecipePanel({
   popularity: PopularityMode
   orderMode: TrackOrderMode
   songs: number
+  maxArtists: number | null
   budgetId: string
   children: ReactNode
 }>) {
@@ -93,6 +95,14 @@ export function DiscoverRecipePanel({
           label: t('create.order'),
           value: orderOption ? t(orderOption.labelKey) : null,
         },
+        ...(maxArtists === null
+          ? []
+          : [
+              {
+                label: t('library.recipeMaxArtists'),
+                value: t('discover.maxArtists.value', { count: maxArtists }),
+              },
+            ]),
         {
           label: t('recipe.filters'),
           value:

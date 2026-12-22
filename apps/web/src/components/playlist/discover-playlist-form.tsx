@@ -10,6 +10,7 @@ import {
 import {
   MAX_TRACKS,
   MIN_DISCOVER_TRACKS,
+  DiscoverMaxArtistsSchema,
   DiscoverTrackTargetSchema,
   activeSelectionFilters,
   emptySelectionFilters,
@@ -20,6 +21,14 @@ import {
   DiscoverRecipePanel,
   type DiscoverRecipeSeed,
 } from '@/components/playlist/discover-recipe-panel'
+import {
+  fitMaxArtists,
+  type MaxArtistsNotice,
+} from '@/components/playlist/discover-max-artists'
+import {
+  DiscoverMaxArtistsControl,
+  DiscoverMaxArtistsNotice,
+} from '@/components/playlist/discover-max-artists-control'
 import {
   DiscoverSeedField,
   type DiscoverSeedMode,
@@ -93,6 +102,7 @@ const formSchema = z.object({
   popularity: z.enum(['popular', 'balanced', 'rarities']),
   targetTrackCount: DiscoverTrackTargetSchema,
   orderMode: z.enum(GENERATION_ORDER_MODES),
+  maxArtists: DiscoverMaxArtistsSchema.nullable(),
 })
 
 type FormValues = z.infer<typeof formSchema>
@@ -101,6 +111,7 @@ const DEFAULT_VALUES: FormValues = {
   popularity: 'balanced',
   targetTrackCount: DEFAULT_DISCOVER_TRACK_COUNT,
   orderMode: 'random',
+  maxArtists: null,
 }
 
 function discoverDisabledReason(
@@ -130,6 +141,7 @@ export function DiscoverPlaylistForm() {
   const [exclusions, setExclusions] = useState<RecipeExclusionsDraft>(emptyExclusions)
   const [targetDurationMinutes, setTargetDurationMinutes] = useState<number | null>(null)
   const [constraintNote, setConstraintNote] = useState<string | null>(null)
+  const [maxArtistsNotice, setMaxArtistsNotice] = useState<MaxArtistsNotice | null>(null)
   const [submittedSeeds, setSubmittedSeeds] = useState<{ id: string; name: string }[]>([])
   const [hydratedKey, setHydratedKey] = useState<string | null>(null)
   const clearDraftRef = useRef<() => void>(() => {})
@@ -157,6 +169,7 @@ export function DiscoverPlaylistForm() {
     setExclusions(emptyExclusions())
     setTargetDurationMinutes(null)
     setConstraintNote(null)
+    setMaxArtistsNotice(null)
     setSubmittedSeeds([])
     setAdvancedExpanded(false)
     form.reset(DEFAULT_VALUES)
@@ -197,11 +210,16 @@ export function DiscoverPlaylistForm() {
     setTargetDurationMinutes(draft.targetDurationMinutes)
     setConstraintNote(null)
     setSubmittedSeeds([])
-    setAdvancedExpanded(activeSelectionFilters(draft.filters).length > 0)
+    const fitted = fitMaxArtists(draft.maxArtists, draft.targetTrackCount)
+    setMaxArtistsNotice(fitted.notice)
+    setAdvancedExpanded(
+      activeSelectionFilters(draft.filters).length > 0 || draft.maxArtists !== null,
+    )
     form.reset({
       popularity: draft.popularity,
       targetTrackCount: draft.targetTrackCount,
       orderMode: draft.orderMode,
+      maxArtists: fitted.value,
     })
     form.clearErrors()
     setHydratedKey(key)
@@ -254,6 +272,19 @@ export function DiscoverPlaylistForm() {
     }
     setTargetDurationMinutes(null)
     setConstraintNote(t('reuse.durationCleared'))
+  }
+
+  function changeMaxArtists(next: number | null) {
+    form.setValue('maxArtists', next, { shouldDirty: true })
+    setMaxArtistsNotice(null)
+  }
+
+  function fitMaxArtistsToSongs(songs: number) {
+    const fitted = fitMaxArtists(form.getValues('maxArtists'), songs)
+    if (fitted.notice) {
+      form.setValue('maxArtists', fitted.value, { shouldDirty: true })
+    }
+    setMaxArtistsNotice(fitted.notice)
   }
 
   function onSubmit(values: FormValues) {
@@ -314,6 +345,7 @@ export function DiscoverPlaylistForm() {
           seed: artist.name,
         }),
         ...sharedBase,
+        ...(values.maxArtists === null ? {} : { maxArtists: values.maxArtists }),
       }
     } else {
       return
@@ -337,7 +369,8 @@ export function DiscoverPlaylistForm() {
   function adjustAndRecreate() {
     if (
       activeSelectionFilters(supportedSelectionFilters(discoverKind, filters))
-        .length > 0
+        .length > 0 ||
+      artistLimit !== null
     ) {
       setAdvancedExpanded(true)
     }
@@ -366,7 +399,9 @@ export function DiscoverPlaylistForm() {
   const targetTrackCount = form.watch('targetTrackCount')
   const popularity = form.watch('popularity')
   const orderMode = form.watch('orderMode')
-  const advancedSummary = useAdvancedSummary(discoverKind, filters, orderMode)
+  const maxArtists = form.watch('maxArtists')
+  const artistLimit = seedMode === 'artist' ? maxArtists : null
+  const advancedSummary = useAdvancedSummary(discoverKind, filters, orderMode, artistLimit)
   const resultGeneration = result ? outcomePlaylist(result)?.generation : null
   const settingsSummary = result && resultGeneration
     ? buildRecipeSummary(resultGeneration, outcomeTrackCount(result), t, genreLabel)
@@ -377,6 +412,7 @@ export function DiscoverPlaylistForm() {
           popularity,
           orderMode,
           trackCount: targetTrackCount,
+          maxArtists: artistLimit,
         },
         t,
       )
@@ -427,6 +463,7 @@ export function DiscoverPlaylistForm() {
       popularity={popularity}
       orderMode={orderMode}
       songs={targetTrackCount}
+      maxArtists={artistLimit}
       budgetId={budgetId}
     >
       <GenerationSubmitBar
@@ -561,19 +598,25 @@ export function DiscoverPlaylistForm() {
                   control={form.control}
                   name="targetTrackCount"
                   render={({ field }) => (
-                    <RangeSlider
-                      id="discoverTargetTrackCount"
-                      label={t('discover.stepDetails')}
-                      min={MIN_DISCOVER_TRACKS}
-                      max={MAX_TRACKS}
-                      value={field.value}
-                      valueText={formatSongCount(field.value, t)}
-                      onChange={(next) => {
-                        chooseExplicitSize()
-                        field.onChange(next)
-                      }}
-                      onBlur={field.onBlur}
-                    />
+                    <div>
+                      <RangeSlider
+                        id="discoverTargetTrackCount"
+                        label={t('discover.stepDetails')}
+                        min={MIN_DISCOVER_TRACKS}
+                        max={MAX_TRACKS}
+                        value={field.value}
+                        valueText={formatSongCount(field.value, t)}
+                        onChange={(next) => {
+                          chooseExplicitSize()
+                          field.onChange(next)
+                          fitMaxArtistsToSongs(next)
+                        }}
+                        onBlur={field.onBlur}
+                      />
+                      <DiscoverMaxArtistsNotice
+                        notice={seedMode === 'artist' ? maxArtistsNotice : null}
+                      />
+                    </div>
                   )}
                 />
               </div>
@@ -613,6 +656,13 @@ export function DiscoverPlaylistForm() {
                   onChange={setFilters}
                   regionHintKey="discover.regionHint"
                 />
+                {seedMode === 'artist' ? (
+                  <DiscoverMaxArtistsControl
+                    value={maxArtists}
+                    songs={targetTrackCount}
+                    onChange={changeMaxArtists}
+                  />
+                ) : null}
               </AdvancedOptions>
             </fieldset>
           </form>

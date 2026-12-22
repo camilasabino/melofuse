@@ -106,6 +106,15 @@ export const pt: Record<MessageKey, string> = {
   'create.regionAny': 'Qualquer região',
   'create.regionHint': 'Opcional · Filtra os artistas por região para todos os gêneros selecionados.',
   'discover.regionHint': 'Opcional · Limita os resultados a uma cena ou região.',
+  'discover.maxArtists.label': 'Limitar a quantidade de artistas',
+  'discover.maxArtists.hint':
+    'Com menos artistas pode haver menos músicas se os catálogos deles forem curtos.',
+  'discover.maxArtists.value': 'Até {count} artistas',
+  'discover.maxArtists.unavailable': 'Escolha pelo menos 3 músicas para limitar artistas.',
+  'discover.maxArtists.removed':
+    'Desativamos o limite de artistas: são necessárias pelo menos 3 músicas.',
+  'discover.maxArtists.clamped':
+    'Reduzimos o limite para {count} artistas para ajustá-lo à quantidade de músicas.',
   'create.vocals': 'Vocais',
   'create.vocalsAny': 'Qualquer',
   'create.femaleVocals': 'Vocais femininos',
@@ -506,6 +515,7 @@ export const pt: Record<MessageKey, string> = {
   'library.recipeResult': 'Resultado original',
   'library.recipeTrackSeed': '{title} — {artist}',
   'library.recipeMinutes': '{count} min',
+  'library.recipeMaxArtists': 'Limite de artistas',
   'library.checkedOn': 'Verificado em {date}',
   'landing.accessNote':
     'A conexão com o Spotify está limitada a contas habilitadas.',

@@ -107,3 +107,29 @@ describe('buildLibraryRecipeItems', () => {
     expect(String(valueOf(items, 'Filters'))).toContain('No live versions')
   })
 })
+
+describe('buildLibraryRecipeItems artist limit', () => {
+  const generation: PlaylistGeneration = {
+    version: 2,
+    kind: 'discover_artist',
+    targetTrackCount: 30,
+    seed: { id: 'artist-1', name: 'Sade' },
+    filters: { region: null, femaleVocals: false, releaseRange: null, excludeLive: false },
+    popularity: 'balanced',
+    orderMode: 'random',
+    exclusions: { artists: [], tracks: [] },
+    targetDurationMinutes: null,
+  }
+  const items = (recipe: PlaylistGeneration) =>
+    buildLibraryRecipeItems(
+      { ...spotifyJazzPlaylist, kind: 'discover_artist', generation: recipe },
+      translate,
+    )
+
+  it('shows the limit of a recipe that has one', () => {
+    expect(valueOf(items({ ...generation, maxArtists: 4 }), 'Artist limit')).toBe(
+      'Up to 4 artists',
+    )
+    expect(valueOf(items(generation), 'Artist limit')).toBeUndefined()
+  })
+})

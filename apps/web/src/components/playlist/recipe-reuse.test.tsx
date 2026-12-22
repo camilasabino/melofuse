@@ -396,3 +396,74 @@ function RecipeSurfaces() {
   }
   return <MixPlaylistForm />
 }
+
+describe('reusing a Discover recipe with an artist limit', () => {
+  function discoverGeneration(
+    overrides: { targetTrackCount?: number; maxArtists?: number } = {},
+  ): PlaylistGeneration {
+    return {
+      version: 2,
+      kind: 'discover_artist',
+      targetTrackCount: 30,
+      seed: { id: 'sade', name: 'Sade' },
+      filters: { region: null, femaleVocals: false, releaseRange: null, excludeLive: false },
+      popularity: 'balanced',
+      orderMode: 'random',
+      exclusions: { artists: [], tracks: [] },
+      targetDurationMinutes: null,
+      ...overrides,
+    }
+  }
+
+  async function reuse(generation: PlaylistGeneration) {
+    setAuthState(testUser)
+    stubApi({ 'GET /api/playlists/playlist-1': () => jsonResponse(detail(generation)) })
+    renderWithProviders(<DiscoverPlaylistForm />, {
+      route: '/create/discover?reuse=playlist-1',
+    })
+    await screen.findByRole('button', { name: 'Remove Sade' })
+  }
+
+  const limitSwitch = () => screen.getByRole('switch', { name: 'Limit how many artists' })
+
+  beforeEach(() => {
+    usePlaylistRunStore.getState().discard()
+  })
+
+  it('restores the saved limit', async () => {
+    await reuse(discoverGeneration({ maxArtists: 5 }))
+
+    expect(limitSwitch()).toBeChecked()
+    expect(screen.getByRole('slider', { name: 'Artist limit' })).toHaveValue('5')
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+  })
+
+  it('leaves the control off for a recipe saved without it', async () => {
+    const user = userEvent.setup()
+    await reuse(discoverGeneration())
+
+    await user.click(screen.getByRole('button', { name: 'Advanced' }))
+
+    expect(limitSwitch()).not.toBeChecked()
+    expect(screen.queryByRole('slider', { name: 'Artist limit' })).toBeNull()
+  })
+
+  it('lowers a stored limit that no longer fits its song count', async () => {
+    await reuse(discoverGeneration({ targetTrackCount: 3, maxArtists: 8 }))
+
+    expect(screen.getByRole('slider', { name: 'Artist limit' })).toHaveValue('3')
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Artist limit lowered to 3 to fit the song count.',
+    )
+  })
+
+  it('forgets the limit when reuse ends', async () => {
+    const user = userEvent.setup()
+    await reuse(discoverGeneration({ maxArtists: 5 }))
+
+    await user.click(screen.getByRole('button', { name: 'Start without this recipe' }))
+    await user.click(screen.getByRole('button', { name: 'Advanced' }))
+
+    expect(limitSwitch()).not.toBeChecked()
+  })
+})

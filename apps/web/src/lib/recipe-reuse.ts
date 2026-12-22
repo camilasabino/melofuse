@@ -60,6 +60,7 @@ export type DiscoverRecipeDraft = {
   popularity: PopularityMode
   orderMode: TrackOrderMode
   targetTrackCount: number
+  maxArtists: number | null
   exclusions: RecipeExclusionsDraft
   targetDurationMinutes: number | null
 }
@@ -154,6 +155,7 @@ export function discoverDraftFromRecipe(
       },
       track: null,
       targetTrackCount: generation.targetTrackCount,
+      maxArtists: generation.maxArtists ?? null,
     }
   }
 
@@ -173,6 +175,7 @@ export function discoverDraftFromRecipe(
       ...(seed.popularity !== undefined ? { popularity: seed.popularity } : {}),
     },
     targetTrackCount: generation.targetTrackCount,
+    maxArtists: null,
   }
 }
 

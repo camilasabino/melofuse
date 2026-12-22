@@ -79,12 +79,14 @@ export function buildGenerationSummary(
     popularity,
     orderMode,
     trackCount,
+    maxArtists,
   }: Readonly<{
     seedNames: string[]
     filters?: SelectionFilters | null
     popularity: PopularityMode
     orderMode: TrackOrderMode
     trackCount: number
+    maxArtists?: number | null
   }>,
   t: ReturnType<typeof useT>,
 ): string[] {
@@ -105,6 +107,7 @@ export function buildGenerationSummary(
     popularityOption ? t(popularityOption.labelKey) : null,
     orderOption ? t(orderOption.labelKey) : null,
     trackCount > 0 ? formatSongCount(trackCount, t) : null,
+    maxArtists ? t('discover.maxArtists.value', { count: maxArtists }) : null,
   ].filter((item): item is string => Boolean(item))
 }
 
@@ -146,6 +149,8 @@ export function buildRecipeSummary(
       popularity: generation.popularity,
       orderMode: generation.orderMode,
       trackCount,
+      maxArtists:
+        generation.kind === 'discover_artist' ? generation.maxArtists : null,
     },
     t,
   )

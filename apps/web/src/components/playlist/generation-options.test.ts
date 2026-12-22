@@ -86,4 +86,26 @@ describe("selection filter summaries", () => {
       "10 songs",
     ]);
   });
+
+  it("adds the artist limit of a Discover recipe only when it has one", () => {
+    const t = translator("en");
+    const generation: PlaylistGeneration = {
+      version: 2,
+      exclusions: { artists: [], tracks: [] },
+      targetDurationMinutes: null,
+      kind: "discover_artist",
+      targetTrackCount: 30,
+      seed: { id: "soda", name: "Soda Stereo" },
+      filters: INACTIVE,
+      popularity: "balanced",
+      orderMode: "random",
+    };
+    const summary = (recipe: PlaylistGeneration) =>
+      buildRecipeSummary(recipe, 30, t, (genre) => genre.name);
+
+    expect(summary({ ...generation, maxArtists: 4 })).toEqual([
+      ...summary(generation),
+      "Up to 4 artists",
+    ]);
+  });
 });
