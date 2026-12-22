@@ -11,6 +11,7 @@ import {
   mockEmptyLibrary,
   mockEmptyUsageStats,
   mockGenres,
+  testUser,
 } from './fixtures/api-mocks'
 import { jazzPreview, jazzTracks, PREVIEW_ID, publishedDestination } from './fixtures/playlists'
 
@@ -74,11 +75,12 @@ async function setup(page: Page, locale: string) {
   await mockEmptyUsageStats(page)
   await mockGenres(page)
   await page.route('**/api/player/devices', (route) => route.fulfill({ json: { devices: [] } }))
-  await page.addInitScript(({ locale, preview, settings, title }) => {
+  await page.addInitScript(({ locale, preview, settings, title, ownerId }) => {
     localStorage.setItem('melofuse.locale', locale)
     if (!sessionStorage.getItem('melofuse.spotifyPreview')) {
       sessionStorage.setItem('melofuse.spotifyPreview', JSON.stringify({
-        version: 2,
+        version: 3,
+        ownerId,
         feature: 'mix',
         request: settings,
         previewId: preview.previewId,
@@ -89,7 +91,7 @@ async function setup(page: Page, locale: string) {
         removedPositions: [],
       }))
     }
-  }, { locale, preview, settings, title: TITLE })
+  }, { locale, preview, settings, title: TITLE, ownerId: testUser.id })
 }
 
 const locales = [

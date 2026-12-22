@@ -114,7 +114,9 @@ Zod, Tailwind CSS 4, and Zustand.
   finished Mix/Discover run, including its Spotify preview and save state, which
   survives navigation inside the app; a Spotify preview also survives a refresh
   through the `melofuse.spotifyPreview` reference in `sessionStorage`, restored
-  with `GET /api/previews/:previewId`), `stores/generation-store.ts` (epoch and
+  with `GET /api/previews/:previewId`. The reference belongs to one account and
+  survives a lapsed session so only that account can recover the preview; logout,
+  account deletion (in any open tab) and an account change clear it), `stores/generation-store.ts` (epoch and
   `AbortController` for Create with AI) and `stores/auth-store.ts` (current
   user; its migration to TanStack Query is tracked in the code conventions).
 - **Design system**: Tailwind tokens in `src/index.css` (charcoal and amber

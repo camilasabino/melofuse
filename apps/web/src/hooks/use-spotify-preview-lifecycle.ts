@@ -4,8 +4,10 @@ import {
   removedPositions,
   type TrackCuration,
 } from '@/components/playlist/track-curation'
+import { refreshSession } from '@/hooks/use-auth'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { onPageResume } from '@/lib/page-resume'
+import { onSessionEndedElsewhere } from '@/lib/session-end-broadcast'
 import type { SpotifyGenerationOutcome } from '@/lib/playlist-generation'
 import { restoreSpotifyPreview } from '@/lib/spotify-preview-save'
 import {
@@ -14,6 +16,7 @@ import {
   writeStoredSpotifyPreview,
   type StoredSpotifyPreview,
 } from '@/lib/spotify-preview-storage'
+import { useAuthStore } from '@/stores/auth-store'
 import {
   isUnsavedSave,
   usePlaylistRunStore,
@@ -23,6 +26,7 @@ import {
 } from '@/stores/playlist-run-store'
 
 function referenceOf(
+  ownerId: string,
   spec: PlaylistRunSpec,
   outcome: SpotifyGenerationOutcome,
   session: SpotifySession,
@@ -32,6 +36,7 @@ function referenceOf(
     return null
   }
   const shared = {
+    ownerId,
     previewId: outcome.preview.previewId,
     expiresAt: outcome.preview.expiresAt,
     title: session.title,
@@ -44,32 +49,61 @@ function referenceOf(
     : { ...shared, feature: 'discover', request: spec.request }
 }
 
-function storedReferenceOf(run: PlaylistRun | null): StoredSpotifyPreview | null {
+function storedReferenceOf(
+  ownerId: string,
+  run: PlaylistRun | null,
+): StoredSpotifyPreview | null {
   if (!run) {
     return null
   }
   const { status } = run
   if (status.phase === 'active' && status.previous) {
     const { spec, outcome, spotify, curation } = status.previous
-    return referenceOf(spec, outcome, spotify, curation)
+    return referenceOf(ownerId, spec, outcome, spotify, curation)
   }
   if (
     status.phase === 'succeeded' &&
     status.outcome.mode === 'spotify' &&
     status.spotify
   ) {
-    return referenceOf(run.spec, status.outcome, status.spotify, status.curation)
+    return referenceOf(
+      ownerId,
+      run.spec,
+      status.outcome,
+      status.spotify,
+      status.curation,
+    )
   }
   return null
 }
 
 function persist(run: PlaylistRun | null): void {
-  const stored = storedReferenceOf(run)
+  const ownerId = useAuthStore.getState().user?.id
+  if (!ownerId) {
+    if (run?.spec.mode === 'guest') {
+      clearStoredSpotifyPreview()
+    }
+    return
+  }
+  const stored = storedReferenceOf(ownerId, run)
   if (stored) {
     writeStoredSpotifyPreview(stored)
     return
   }
   clearStoredSpotifyPreview()
+}
+
+function dropSpotifyRun(): void {
+  const runs = usePlaylistRunStore.getState()
+  runs.abortRestore()
+  if (runs.run?.spec.mode === 'spotify') {
+    runs.discard()
+  }
+}
+
+function forgetSpotifyPreview(): void {
+  clearStoredSpotifyPreview()
+  dropSpotifyRun()
 }
 
 const EXPIRY_KEY_SEPARATOR = '|'
@@ -89,8 +123,19 @@ function unsavedExpiryKey(run: PlaylistRun | null): string | null {
 
 export function useSpotifyPreviewLifecycle(): void {
   const queryClient = useQueryClient()
-  const { isResolved, mode, canGenerate } = useCapabilities()
+  const { isResolved, canGenerate } = useCapabilities()
+  const userId = useAuthStore((state) => state.user?.id ?? null)
   const restoreStarted = useRef(false)
+  const lastUserId = useRef<string | null>(null)
+
+  useEffect(
+    () =>
+      onSessionEndedElsewhere(() => {
+        forgetSpotifyPreview()
+        void refreshSession({ retries: false })
+      }),
+    [],
+  )
 
   useEffect(
     () =>
@@ -110,25 +155,33 @@ export function useSpotifyPreviewLifecycle(): void {
     if (!isResolved) {
       return
     }
-    const runs = usePlaylistRunStore.getState()
-    if (mode !== 'spotify' || !canGenerate) {
+    if (userId === null) {
       restoreStarted.current = false
-      runs.abortRestore()
-      clearStoredSpotifyPreview()
-      if (runs.run?.spec.mode === 'spotify') {
-        runs.discard()
-      }
+      dropSpotifyRun()
       return
     }
-    if (restoreStarted.current || runs.run) {
+    const accountChanged =
+      lastUserId.current !== null && lastUserId.current !== userId
+    lastUserId.current = userId
+    if (accountChanged || !canGenerate) {
+      restoreStarted.current = false
+      forgetSpotifyPreview()
+      return
+    }
+    if (restoreStarted.current || usePlaylistRunStore.getState().run) {
       return
     }
     restoreStarted.current = true
     const stored = readStoredSpotifyPreview()
-    if (stored) {
-      void restoreSpotifyPreview(stored, queryClient)
+    if (!stored) {
+      return
     }
-  }, [isResolved, mode, canGenerate, queryClient])
+    if (stored.ownerId !== userId) {
+      clearStoredSpotifyPreview()
+      return
+    }
+    void restoreSpotifyPreview(stored, queryClient)
+  }, [isResolved, userId, canGenerate, queryClient])
 
   const expiryKey = usePlaylistRunStore((state) => unsavedExpiryKey(state.run))
 
