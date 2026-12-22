@@ -104,13 +104,11 @@ export const en = {
   'create.regionAny': 'Any region',
   'create.regionHint': 'Optional · Filters artists by region for all selected genres.',
   'discover.regionHint': 'Optional · Limits results to a scene or region.',
-  'discover.maxArtists.label': 'Limit how many artists',
+  'discover.maxArtists.label': 'Maximum number of artists',
   'discover.maxArtists.hint':
-    'Fewer artists can mean fewer songs if their catalogs are short.',
+    'Choose fewer artists to explore more songs from each one. You may get fewer songs if their catalogs are limited.',
   'discover.maxArtists.value': 'Up to {count} artists',
-  'discover.maxArtists.unavailable': 'Choose at least 3 songs to limit artists.',
-  'discover.maxArtists.removed':
-    'Artist limit turned off: it needs at least 3 songs.',
+  'discover.maxArtists.valueOne': 'Up to 1 artist',
   'discover.maxArtists.clamped':
     'Artist limit lowered to {count} to fit the song count.',
   'create.vocals': 'Vocals',

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { fitMaxArtists, selectableArtistRange } from '@/components/playlist/discover-max-artists'
+import {
+  appliedMaxArtists,
+  fitMaxArtists,
+  selectableArtistRange,
+} from '@/components/playlist/discover-max-artists'
 
 describe('Discover artist limit bounds', () => {
   it.each([
@@ -16,9 +20,19 @@ describe('Discover artist limit bounds', () => {
     [null, 30, null, null],
     [5, 30, 5, null],
     [12, 12, 12, null],
-    [12, 7, 7, { kind: 'clamped', count: 7 }],
-    [3, 2, null, { kind: 'unavailable' }],
-  ])('fits a limit of %j into %i songs', (value, songs, fitted, notice) => {
-    expect(fitMaxArtists(value, songs)).toEqual({ value: fitted, notice })
+    [12, 7, 7, 7],
+    [5, 2, 5, null],
+  ])('fits a limit of %j into %i songs', (value, songs, fitted, clampedTo) => {
+    expect(fitMaxArtists(value, songs)).toEqual({ value: fitted, clampedTo })
+  })
+
+  it.each([
+    [null, 30, null],
+    [5, 30, 5],
+    [8, 4, 4],
+    [5, 2, null],
+    [5, 1, null],
+  ])('applies a limit of %j to %i songs', (value, songs, applied) => {
+    expect(appliedMaxArtists(value, songs)).toBe(applied)
   })
 })

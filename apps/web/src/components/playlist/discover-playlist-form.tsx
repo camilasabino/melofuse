@@ -22,13 +22,11 @@ import {
   type DiscoverRecipeSeed,
 } from '@/components/playlist/discover-recipe-panel'
 import {
+  appliedMaxArtists,
+  effectiveMaxArtists,
   fitMaxArtists,
-  type MaxArtistsNotice,
 } from '@/components/playlist/discover-max-artists'
-import {
-  DiscoverMaxArtistsControl,
-  DiscoverMaxArtistsNotice,
-} from '@/components/playlist/discover-max-artists-control'
+import { DiscoverMaxArtistsControl } from '@/components/playlist/discover-max-artists-control'
 import {
   DiscoverSeedField,
   type DiscoverSeedMode,
@@ -152,7 +150,7 @@ export function DiscoverPlaylistForm() {
   const [exclusions, setExclusions] = useState<RecipeExclusionsDraft>(emptyExclusions)
   const [targetDurationMinutes, setTargetDurationMinutes] = useState<number | null>(null)
   const [constraintNote, setConstraintNote] = useState<string | null>(null)
-  const [maxArtistsNotice, setMaxArtistsNotice] = useState<MaxArtistsNotice | null>(null)
+  const [maxArtistsClampedTo, setMaxArtistsClampedTo] = useState<number | null>(null)
   const [submittedSeeds, setSubmittedSeeds] = useState<{ id: string; name: string }[]>([])
   const [hydratedKey, setHydratedKey] = useState<string | null>(null)
   const clearDraftRef = useRef<() => void>(() => {})
@@ -182,7 +180,7 @@ export function DiscoverPlaylistForm() {
     setExclusions(emptyExclusions())
     setTargetDurationMinutes(null)
     setConstraintNote(null)
-    setMaxArtistsNotice(null)
+    setMaxArtistsClampedTo(null)
     setSubmittedSeeds([])
     setAdvancedExpanded(false)
     form.reset(DEFAULT_VALUES)
@@ -224,10 +222,8 @@ export function DiscoverPlaylistForm() {
     setConstraintNote(null)
     setSubmittedSeeds([])
     const fitted = fitMaxArtists(draft.maxArtists, draft.targetTrackCount)
-    setMaxArtistsNotice(fitted.notice)
-    setAdvancedExpanded(
-      activeSelectionFilters(draft.filters).length > 0 || draft.maxArtists !== null,
-    )
+    setMaxArtistsClampedTo(fitted.clampedTo)
+    setAdvancedExpanded(activeSelectionFilters(draft.filters).length > 0)
     form.reset({
       popularity: draft.popularity,
       targetTrackCount: draft.targetTrackCount,
@@ -296,17 +292,17 @@ export function DiscoverPlaylistForm() {
     setConstraintNote(t('reuse.durationCleared'))
   }
 
-  function changeMaxArtists(next: number | null) {
+  function changeMaxArtists(next: number) {
     form.setValue('maxArtists', next, { shouldDirty: true })
-    setMaxArtistsNotice(null)
+    setMaxArtistsClampedTo(null)
   }
 
   function fitMaxArtistsToSongs(songs: number) {
     const fitted = fitMaxArtists(form.getValues('maxArtists'), songs)
-    if (fitted.notice) {
+    if (fitted.clampedTo !== null) {
       form.setValue('maxArtists', fitted.value, { shouldDirty: true })
     }
-    setMaxArtistsNotice(fitted.notice)
+    setMaxArtistsClampedTo(fitted.clampedTo)
   }
 
   function onSubmit(values: FormValues) {
@@ -328,6 +324,7 @@ export function DiscoverPlaylistForm() {
       return
     }
 
+    const requestedMaxArtists = appliedMaxArtists(values.maxArtists, values.targetTrackCount)
     const sharedBase = {
       targetTrackCount: values.targetTrackCount,
       filters,
@@ -367,7 +364,7 @@ export function DiscoverPlaylistForm() {
           seed: artist.name,
         }),
         ...sharedBase,
-        ...(values.maxArtists === null ? {} : { maxArtists: values.maxArtists }),
+        ...(requestedMaxArtists === null ? {} : { maxArtists: requestedMaxArtists }),
       }
     } else {
       return
@@ -391,8 +388,7 @@ export function DiscoverPlaylistForm() {
   function adjustAndRecreate() {
     if (
       activeSelectionFilters(supportedSelectionFilters(discoverKind, filters))
-        .length > 0 ||
-      artistLimit !== null
+        .length > 0
     ) {
       setAdvancedExpanded(true)
     }
@@ -422,8 +418,9 @@ export function DiscoverPlaylistForm() {
   const popularity = form.watch('popularity')
   const orderMode = form.watch('orderMode')
   const maxArtists = form.watch('maxArtists')
-  const artistLimit = seedMode === 'artist' ? maxArtists : null
-  const advancedSummary = useAdvancedSummary(discoverKind, filters, orderMode, artistLimit)
+  const artistLimit =
+    seedMode === 'artist' ? appliedMaxArtists(maxArtists, targetTrackCount) : null
+  const advancedSummary = useAdvancedSummary(discoverKind, filters, orderMode)
   const resultGeneration = result ? outcomePlaylist(result)?.generation : null
   const settingsSummary = result && resultGeneration
     ? buildRecipeSummary(resultGeneration, outcomeTrackCount(result), t, genreLabel)
@@ -527,7 +524,9 @@ export function DiscoverPlaylistForm() {
       popularity={popularity}
       orderMode={orderMode}
       songs={targetTrackCount}
-      maxArtists={artistLimit}
+      maxArtists={
+        seedMode === 'artist' ? effectiveMaxArtists(maxArtists, targetTrackCount) : null
+      }
       budgetId={budgetId}
     >
       <GenerationSubmitBar
@@ -693,12 +692,17 @@ export function DiscoverPlaylistForm() {
                         }}
                         onBlur={field.onBlur}
                       />
-                      <DiscoverMaxArtistsNotice
-                        notice={seedMode === 'artist' ? maxArtistsNotice : null}
-                      />
                     </div>
                   )}
                 />
+                {seedMode === 'artist' ? (
+                  <DiscoverMaxArtistsControl
+                    value={maxArtists}
+                    songs={targetTrackCount}
+                    clampedTo={maxArtistsClampedTo}
+                    onChange={changeMaxArtists}
+                  />
+                ) : null}
               </div>
 
               <RecipeDurationControl
@@ -736,13 +740,6 @@ export function DiscoverPlaylistForm() {
                   onChange={setFilters}
                   regionHintKey="discover.regionHint"
                 />
-                {seedMode === 'artist' ? (
-                  <DiscoverMaxArtistsControl
-                    value={maxArtists}
-                    songs={targetTrackCount}
-                    onChange={changeMaxArtists}
-                  />
-                ) : null}
               </AdvancedOptions>
             </fieldset>
           </form>

@@ -106,13 +106,11 @@ export const pt: Record<MessageKey, string> = {
   'create.regionAny': 'Qualquer região',
   'create.regionHint': 'Opcional · Filtra os artistas por região para todos os gêneros selecionados.',
   'discover.regionHint': 'Opcional · Limita os resultados a uma cena ou região.',
-  'discover.maxArtists.label': 'Limitar a quantidade de artistas',
+  'discover.maxArtists.label': 'Quantidade máxima de artistas',
   'discover.maxArtists.hint':
-    'Com menos artistas pode haver menos músicas se os catálogos deles forem curtos.',
+    'Escolha menos artistas para explorar mais músicas de cada um. Você pode receber menos músicas se os catálogos deles forem limitados.',
   'discover.maxArtists.value': 'Até {count} artistas',
-  'discover.maxArtists.unavailable': 'Escolha pelo menos 3 músicas para limitar artistas.',
-  'discover.maxArtists.removed':
-    'Desativamos o limite de artistas: são necessárias pelo menos 3 músicas.',
+  'discover.maxArtists.valueOne': 'Até 1 artista',
   'discover.maxArtists.clamped':
     'Reduzimos o limite para {count} artistas para ajustá-lo à quantidade de músicas.',
   'create.vocals': 'Vocais',

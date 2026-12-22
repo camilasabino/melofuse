@@ -531,15 +531,12 @@ describe("DiscoverPlaylistForm artist limit", () => {
     });
   }
 
-  async function openAdvanced(user: ReturnType<typeof userEvent.setup>) {
+  function renderForm() {
     renderWithProviders(<DiscoverPlaylistForm />, { route: "/create/discover" });
-    await user.click(screen.getByRole("button", { name: "Advanced" }));
   }
 
-  const limitSwitch = () =>
-    screen.getByRole("switch", { name: "Limit how many artists" });
   const limitSlider = () =>
-    screen.queryByRole("slider", { name: "Artist limit" });
+    screen.queryByRole("slider", { name: "Maximum number of artists" });
   const songs = (count: number) =>
     fireEvent.change(screen.getByRole("slider", { name: "How many songs" }), {
       target: { value: String(count) },
@@ -564,82 +561,61 @@ describe("DiscoverPlaylistForm artist limit", () => {
     return calls.find((call) => call.url === "/api/generate/discover")!.body;
   }
 
-  it("is off by default and leaves the field out of the request", async () => {
+  it("shows the default maximum and leaves the field out of the request", async () => {
     const { calls } = stubDiscover();
     const user = userEvent.setup();
-    await openAdvanced(user);
+    renderForm();
     await pickSade(user);
 
-    expect(limitSwitch()).not.toBeChecked();
-    expect(limitSwitch()).toHaveAccessibleDescription(
-      "Fewer artists can mean fewer songs if their catalogs are short.",
+    expect(limitSlider()).toHaveValue("10");
+    expect(limitSlider()).toHaveAccessibleDescription(
+      "Choose fewer artists to explore more songs from each one. You may get fewer songs if their catalogs are limited.",
     );
-    expect(limitSlider()).toBeNull();
-    expect(within(recipe()).queryByText("Artist limit")).toBeNull();
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(within(recipe()).getByText("Up to 10 artists")).toBeVisible();
     expect(await submittedBody(user, calls)).not.toHaveProperty("maxArtists");
   });
 
   it.each([
+    [3, "3"],
     [10, "10"],
     [50, "12"],
-  ])(
-    "starts at the most artists %i songs can use",
-    async (count, upperBound) => {
-      stubDiscover();
-      const user = userEvent.setup();
-      await openAdvanced(user);
-      songs(count);
+  ])("follows the song count by default with %i songs", (count, upperBound) => {
+    stubDiscover();
+    renderForm();
+    songs(count);
 
-      await user.click(limitSwitch());
-
-      expect(limitSlider()).toHaveValue(upperBound);
-      expect(limitSlider()).toHaveAttribute("max", upperBound);
-      expect(limitSlider()).toHaveAttribute("min", "2");
-      expect(limitSlider()).toHaveAttribute(
-        "aria-valuetext",
-        `Up to ${upperBound} artists`,
-      );
-    },
-  );
-
-  it("sends the chosen limit and shows it in the summaries", async () => {
-    const { calls } = stubDiscover();
-    const user = userEvent.setup();
-    await openAdvanced(user);
-    await pickSade(user);
-    await user.click(limitSwitch());
-    limit(5);
-
-    expect(within(recipe()).getByText("Up to 5 artists")).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Advanced" }));
-    expect(
-      screen.getByText("No filters · Order: Random · Up to 5 artists"),
-    ).toBeVisible();
-    expect(await submittedBody(user, calls)).toMatchObject({
-      kind: "discover_artist",
-      targetTrackCount: 10,
-      maxArtists: 5,
-    });
+    expect(limitSlider()).toHaveValue(upperBound);
+    expect(limitSlider()).toHaveAttribute("max", upperBound);
+    expect(limitSlider()).toHaveAttribute("min", "2");
+    expect(limitSlider()).toHaveAttribute(
+      "aria-valuetext",
+      `Up to ${upperBound} artists`,
+    );
   });
 
-  it("drops the field again when the limit is switched off", async () => {
+  it("sends the chosen limit, keeps it while valid and shows it in Your recipe", async () => {
     const { calls } = stubDiscover();
     const user = userEvent.setup();
-    await openAdvanced(user);
+    renderForm();
     await pickSade(user);
-    await user.click(limitSwitch());
-    await user.click(limitSwitch());
+    limit(5);
+    songs(30);
 
-    expect(limitSlider()).toBeNull();
-    expect(await submittedBody(user, calls)).not.toHaveProperty("maxArtists");
+    expect(limitSlider()).toHaveValue("5");
+    expect(within(recipe()).getByText("Up to 5 artists")).toBeVisible();
+    expect(await submittedBody(user, calls)).toMatchObject({
+      kind: "discover_artist",
+      targetTrackCount: 30,
+      maxArtists: 5,
+    });
   });
 
   it("lowers the limit with the song count and announces it", async () => {
     const { calls } = stubDiscover();
     const user = userEvent.setup();
-    await openAdvanced(user);
+    renderForm();
     await pickSade(user);
-    await user.click(limitSwitch());
     limit(8);
 
     songs(4);
@@ -658,63 +634,48 @@ describe("DiscoverPlaylistForm artist limit", () => {
     });
   });
 
-  it.each([1, 2])(
-    "switches the limit off and explains why with %i songs",
-    async (count) => {
+  it.each([
+    [1, "Up to 1 artist"],
+    [2, "Up to 2 artists"],
+  ])(
+    "shows the applicable value without a slider for %i songs",
+    async (count, value) => {
       const { calls } = stubDiscover();
       const user = userEvent.setup();
-      await openAdvanced(user);
+      renderForm();
       await pickSade(user);
-      await user.click(limitSwitch());
+      limit(5);
 
       songs(count);
 
-      expect(limitSwitch()).toBeDisabled();
-      expect(limitSwitch()).not.toBeChecked();
-      expect(limitSwitch()).toHaveAccessibleDescription(
-        "Choose at least 3 songs to limit artists.",
-      );
       expect(limitSlider()).toBeNull();
-      const notice = screen.getByRole("status");
-      expect(notice).toHaveTextContent(
-        "Artist limit turned off: it needs at least 3 songs.",
-      );
-      expect(notice).not.toHaveClass("sr-only");
+      expect(screen.getAllByText(value)).toHaveLength(2);
+      expect(within(recipe()).getByText(value)).toBeVisible();
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
       expect(await submittedBody(user, calls)).not.toHaveProperty("maxArtists");
     },
   );
 
-  it("shows the adjustment with Advanced closed, only for an artist seed", async () => {
+  it("restores the manual choice after passing through two songs", () => {
     stubDiscover();
-    const user = userEvent.setup();
-    await openAdvanced(user);
-    await user.click(limitSwitch());
-    await user.click(screen.getByRole("button", { name: "Advanced" }));
-    const message = "Artist limit lowered to 4 to fit the song count.";
+    renderForm();
+    limit(5);
 
-    songs(4);
+    songs(2);
+    songs(30);
 
-    expect(screen.getByText(message)).not.toHaveClass("sr-only");
-
-    await user.click(screen.getByRole("radio", { name: "Song" }));
-    expect(screen.queryByText(message)).toBeNull();
-
-    await user.click(screen.getByRole("radio", { name: "Artist" }));
-    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(limitSlider()).toHaveValue("5");
   });
 
   it("is absent for a song seed and never sent with it", async () => {
     const { calls } = stubDiscover();
     const user = userEvent.setup();
-    await openAdvanced(user);
-    await user.click(limitSwitch());
+    renderForm();
     limit(3);
 
     await user.click(screen.getByRole("radio", { name: "Song" }));
 
-    expect(
-      screen.queryByRole("switch", { name: "Limit how many artists" }),
-    ).toBeNull();
+    expect(limitSlider()).toBeNull();
     expect(within(recipe()).queryByText("Up to 3 artists")).toBeNull();
     await user.type(screen.getByRole("combobox", { name: "Song" }), "stay");
     await user.click(
