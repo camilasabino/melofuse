@@ -10,10 +10,11 @@ import {
 } from '@melofuse/contracts'
 
 const STORAGE_KEY = 'melofuse.spotifyPreview'
-const STORAGE_VERSION = 2
+const STORAGE_VERSION = 3
 
 const StoredReferenceBaseSchema = z.object({
   version: z.literal(STORAGE_VERSION),
+  ownerId: z.string().min(1),
   previewId: SpotifyPreviewIdSchema,
   expiresAt: z.iso.datetime(),
   title: z.string().max(PLAYLIST_NAME_MAX_LENGTH),
@@ -38,6 +39,7 @@ const StoredSpotifyPreviewSchema = z.discriminatedUnion('feature', [
 
 export type StoredSpotifyPreview = Readonly<
   {
+    ownerId: string
     previewId: string
     expiresAt: string
     title: string
@@ -76,6 +78,7 @@ export function readStoredSpotifyPreview(): StoredSpotifyPreview | null {
 
   const stored = result.data
   const reference = {
+    ownerId: stored.ownerId,
     previewId: stored.previewId,
     expiresAt: stored.expiresAt,
     title: stored.title,
@@ -94,6 +97,7 @@ export function writeStoredSpotifyPreview(preview: StoredSpotifyPreview): boolea
       STORAGE_KEY,
       JSON.stringify({
         version: STORAGE_VERSION,
+        ownerId: preview.ownerId,
         feature: preview.feature,
         request: preview.request,
         previewId: preview.previewId,

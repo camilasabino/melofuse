@@ -18,6 +18,7 @@ import {
   readStoredAiSession,
 } from '@/lib/ai-session-storage'
 import { clearStoredGuestResult } from '@/lib/guest-result-storage'
+import { announceSessionEnd } from '@/lib/session-end-broadcast'
 import { clearStoredSpotifyPreview } from '@/lib/spotify-preview-storage'
 import { consumeAppReturnTarget } from '@/lib/app-return-target'
 import {
@@ -86,6 +87,7 @@ export function AppShell() {
 
   function forgetUserScopedQueries() {
     clearStoredAiSession()
+    clearStoredSpotifyPreview()
     for (const queryKey of USER_SCOPED_QUERY_KEYS) {
       void queryClient.cancelQueries({ queryKey })
       queryClient.removeQueries({ queryKey })
@@ -107,6 +109,7 @@ export function AppShell() {
         signal: AbortSignal.timeout(AI_CANCEL_BEFORE_LOGOUT_TIMEOUT_MS),
       })
       await logout()
+      announceSessionEnd()
     } finally {
       forgetUserScopedQueries()
     }
@@ -136,6 +139,7 @@ export function AppShell() {
     setDeleteFailure(null)
     try {
       await deleteAccount()
+      announceSessionEnd()
       // Only the deleted session navigates, and only once it is really gone.
       // Navigating before the request and undoing it on failure raced with the
       // route guard's own redirect and could strand the user on the App Home.
@@ -143,7 +147,6 @@ export function AppShell() {
       setDeleteOpen(false)
       cancelActiveGenerations()
       forgetUserScopedQueries()
-      clearStoredSpotifyPreview()
       clearStoredGuestResult()
     } catch (error) {
       setDeleteFailure(

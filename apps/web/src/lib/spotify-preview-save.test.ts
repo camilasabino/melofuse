@@ -564,6 +564,7 @@ describe('an unavailable preview', () => {
 describe('restoring a preview', () => {
   const stored = {
     feature: 'mix' as const,
+    ownerId: 'user-1',
     request: spec.request as Extract<PlaylistRunSpec, { feature: 'mix' }>['request'],
     previewId: PREVIEW_ID,
     expiresAt: '2026-01-01T00:20:00.000Z',

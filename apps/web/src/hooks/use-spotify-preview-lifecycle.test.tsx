@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useSpotifyPreviewLifecycle } from "@/hooks/use-spotify-preview-lifecycle";
@@ -201,7 +201,8 @@ describe("useSpotifyPreviewLifecycle", () => {
     sessionStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
-        version: 2,
+        version: 3,
+        ownerId: testUser.id,
         feature: "mix",
         request: spec.request,
         previewId: PREVIEW_ID,
@@ -234,7 +235,8 @@ describe("useSpotifyPreviewLifecycle", () => {
     sessionStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
-        version: 2,
+        version: 3,
+        ownerId: testUser.id,
         feature: "mix",
         request: spec.request,
         previewId: PREVIEW_ID,
@@ -292,7 +294,7 @@ describe("useSpotifyPreviewLifecycle", () => {
     });
     const read = () =>
       JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "null");
-    expect(read()).toMatchObject({ version: 2, saveAttempted: false });
+    expect(read()).toMatchObject({ version: 3, saveAttempted: false });
 
     act(() => {
       usePlaylistRunStore.getState().beginSave(id);
@@ -324,6 +326,7 @@ describe("useSpotifyPreviewLifecycle", () => {
       "coverOption",
       "expiresAt",
       "feature",
+      "ownerId",
       "previewId",
       "removedPositions",
       "request",
@@ -344,7 +347,8 @@ describe("useSpotifyPreviewLifecycle", () => {
     sessionStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
-        version: 2,
+        version: 3,
+        ownerId: testUser.id,
         feature: "mix",
         request: spec.request,
         previewId: PREVIEW_ID,
@@ -367,7 +371,7 @@ describe("useSpotifyPreviewLifecycle", () => {
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 
-  it("ignores a restore that resolves after leaving Spotify Mode", async () => {
+  it("ignores a restore that resolves after the session lapsed", async () => {
     let release!: (response: Response) => void;
     stubApi({
       [`GET /api/previews/${PREVIEW_ID}`]: () =>
@@ -378,7 +382,8 @@ describe("useSpotifyPreviewLifecycle", () => {
     sessionStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
-        version: 2,
+        version: 3,
+        ownerId: testUser.id,
         feature: "mix",
         request: spec.request,
         previewId: PREVIEW_ID,
@@ -401,7 +406,7 @@ describe("useSpotifyPreviewLifecycle", () => {
     });
 
     expect(usePlaylistRunStore.getState().run).toBeNull();
-    expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect(sessionStorage.getItem(STORAGE_KEY)).not.toBeNull();
   });
 
   it("ignores a restore that resolves after the run was discarded on sign-out", async () => {
@@ -415,7 +420,8 @@ describe("useSpotifyPreviewLifecycle", () => {
     sessionStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
-        version: 2,
+        version: 3,
+        ownerId: testUser.id,
         feature: "mix",
         request: spec.request,
         previewId: PREVIEW_ID,
@@ -457,16 +463,154 @@ describe("useSpotifyPreviewLifecycle", () => {
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 
-  it("drops the reference and the run when the listener is no longer in Spotify Mode", async () => {
+  describe("when the session lapses", () => {
+    function curatedPreview() {
+      const { result } = renderHook(() => useSpotifyPreviewLifecycle(), {
+        wrapper,
+      });
+      let id = 0;
+      act(() => {
+        id = previewReady("2026-01-01T00:30:00.000Z");
+        usePlaylistRunStore.getState().setTitle(id, "Edited");
+        usePlaylistRunStore.getState().setCoverOption(id, false);
+      });
+      return result;
+    }
+
+    function storedReference() {
+      return JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "null");
+    }
+
+    async function signIn(user = testUser) {
+      await act(async () => {
+        setAuthState(user);
+        await vi.advanceTimersByTimeAsync(0);
+      });
+    }
+
+    it.each([
+      ["Guest Mode is available", true],
+      ["Guest Mode is off", false],
+    ])(
+      "hides the preview and keeps its reference when %s",
+      (_label, spotifyAccess) => {
+        stubApi({});
+        curatedPreview();
+        const reference = storedReference();
+
+        act(() => setAuthState(null, true, spotifyAccess));
+
+        expect(usePlaylistRunStore.getState().run).toBeNull();
+        expect(storedReference()).toEqual(reference);
+      },
+    );
+
+    it("recovers the preview for the same account with a single read and its original expiry", async () => {
+      const { calls } = stubApi({
+        [`GET /api/previews/${PREVIEW_ID}`]: () =>
+          jsonResponse(
+            previewState(null, { expiresAt: "2026-01-01T00:30:00.000Z" }),
+          ),
+      });
+      curatedPreview();
+      act(() => setAuthState(null));
+      vi.setSystemTime(new Date("2026-01-01T00:10:00.000Z"));
+
+      await signIn();
+
+      expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
+        `GET /api/previews/${PREVIEW_ID}`,
+      ]);
+      expect(usePlaylistRunStore.getState().run?.status).toMatchObject({
+        outcome: { preview: { expiresAt: "2026-01-01T00:30:00.000Z" } },
+        spotify: { title: "Edited", coverOption: false },
+      });
+      expect(storedReference()).toMatchObject({
+        ownerId: testUser.id,
+        expiresAt: "2026-01-01T00:30:00.000Z",
+      });
+    });
+
+    it("restores a preview that expired meanwhile as expired", async () => {
+      stubApi({
+        [`GET /api/previews/${PREVIEW_ID}`]: () =>
+          jsonResponse(
+            { statusCode: 404, code: "PREVIEW_NOT_FOUND", message: "gone" },
+            404,
+          ),
+      });
+      curatedPreview();
+      act(() => setAuthState(null));
+      vi.setSystemTime(new Date("2026-01-01T00:31:00.000Z"));
+
+      await signIn();
+
+      expect(savePhase()).toBe("expired");
+      expect(storedReference()).toBeNull();
+    });
+
+    it("forgets the reference without any request when another account signs in", async () => {
+      const { calls } = stubApi({});
+      curatedPreview();
+      act(() => setAuthState(null));
+
+      await signIn({ ...testUser, id: "user-2" });
+
+      expect(calls).toHaveLength(0);
+      expect(usePlaylistRunStore.getState().run).toBeNull();
+      expect(storedReference()).toBeNull();
+    });
+
+    it("does not offer another account's reference after a full page load", async () => {
+      const { calls } = stubApi({});
+      curatedPreview();
+      const reference = sessionStorage.getItem(STORAGE_KEY)!;
+      act(() => usePlaylistRunStore.getState().discard());
+      cleanup();
+      sessionStorage.setItem(STORAGE_KEY, reference);
+      setAuthState({ ...testUser, id: "user-2" });
+
+      renderHook(() => useSpotifyPreviewLifecycle(), { wrapper });
+
+      expect(calls).toHaveLength(0);
+      expect(usePlaylistRunStore.getState().run).toBeNull();
+      expect(storedReference()).toBeNull();
+    });
+  });
+
+  it.each([
+    ["the account changes", () => setAuthState({ ...testUser, id: "user-2" })],
+    ["Spotify access is withdrawn", () => setAuthState(testUser, true, false)],
+  ])("drops the reference and the run when %s", (_label, change) => {
     stubApi({});
     renderHook(() => useSpotifyPreviewLifecycle(), { wrapper });
     act(() => {
       previewReady("2026-01-01T00:30:00.000Z");
     });
 
-    act(() => setAuthState(null));
+    act(change);
 
     expect(usePlaylistRunStore.getState().run).toBeNull();
+    expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it("drops the reference and the run when the session ends in another tab", async () => {
+    vi.useRealTimers();
+    stubApi({
+      "GET /api/auth/me": () => jsonResponse({ user: null, spotifyAccess: true }),
+    });
+    renderHook(() => useSpotifyPreviewLifecycle(), { wrapper });
+    act(() => {
+      previewReady("2099-01-01T00:00:00.000Z");
+    });
+
+    const otherTab = new BroadcastChannel("melofuse.sessionEnd");
+    otherTab.postMessage(null);
+    otherTab.close();
+
+    await waitFor(() =>
+      expect(usePlaylistRunStore.getState().run).toBeNull(),
+    );
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 });

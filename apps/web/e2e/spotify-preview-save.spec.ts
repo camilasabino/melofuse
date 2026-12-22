@@ -3,6 +3,7 @@ import type {
   SpotifyDestinationDto,
   SpotifyPreviewStateDto,
 } from '@melofuse/contracts'
+import { TERMS_VERSION } from '@melofuse/contracts'
 import { expect, test } from './fixtures/test'
 import { goTo } from './fixtures/navigation'
 import {
@@ -11,6 +12,8 @@ import {
   mockEmptyUsageStats,
   mockGenerationStream,
   mockGenres,
+  mockGuestSession,
+  testUser,
 } from './fixtures/api-mocks'
 import {
   generationProgress,
@@ -117,6 +120,83 @@ test.describe('Spotify Mix preview and save', () => {
     await pending!.fallback()
     await expect(page.getByRole('heading', { name: 'Melofuse · Mix · Jazz' })).toBeFocused()
     await expect(saveButton(page)).toBeEnabled()
+  })
+
+  test('recovers the preview for the same account after the session lapses', async ({
+    page,
+  }) => {
+    const { generations, saves } = trackRequests(page)
+    await page.route(STATE_URL, (route) => fulfillState(route, null))
+    await generateJazzPreview(page)
+    await page.getByRole('button', { name: 'Edit title' }).click()
+    await page.getByRole('textbox', { name: 'Playlist title' }).fill('Kept after lapse')
+    await page.getByRole('button', { name: 'Done' }).click()
+
+    await page.unroute('**/api/auth/me')
+    await mockGuestSession(page)
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Connect Spotify' })).toBeVisible()
+    await expect(saveButton(page)).toHaveCount(0)
+    expect(
+      await page.evaluate((key) => sessionStorage.getItem(key), STORAGE_KEY),
+    ).toContain(PREVIEW_ID)
+
+    await page.unroute('**/api/auth/me')
+    await mockAuthenticatedSession(page)
+    await page.reload()
+
+    await expect(page.getByRole('heading', { name: 'Kept after lapse' })).toBeVisible()
+    await expect(saveButton(page)).toBeEnabled()
+    expect(generations).toHaveLength(1)
+    expect(saves).toHaveLength(0)
+  })
+
+  test('logging out in one real tab clears the preview in another open tab', async ({
+    context,
+    page,
+  }) => {
+    let signedIn = true
+    const routeSession = async (tab: Page) => {
+      await tab.route('**/api/auth/me', (route) =>
+        route.fulfill({
+          json: {
+            user: signedIn ? testUser : null,
+            spotifyAccess: true,
+            terms: { version: TERMS_VERSION, accepted: true },
+          },
+        }),
+      )
+      await tab.route('**/api/auth/logout', (route) => {
+        signedIn = false
+        return route.fulfill({ json: { ok: true } })
+      })
+      await tab.route(STATE_URL, (route) => fulfillState(route, null))
+      await mockGenres(tab)
+      await mockEmptyLibrary(tab)
+      await mockEmptyUsageStats(tab)
+    }
+    await page.unroute('**/api/auth/me')
+    await routeSession(page)
+    const second = await context.newPage()
+    await routeSession(second)
+
+    await generateJazzPreview(page)
+    const stream = previewStream(second)
+    await chooseJazz(second)
+    await second.getByRole('button', { name: 'Create Fuselist' }).click()
+    stream.release()
+    await expect(second.getByText('Fuselist · not saved yet')).toBeVisible()
+    const stored = (tab: Page) =>
+      tab.evaluate((key) => sessionStorage.getItem(key), STORAGE_KEY)
+    expect(await stored(second)).toContain(PREVIEW_ID)
+
+    await page.getByRole('button', { name: /Account menu/ }).click()
+    await page.getByRole('menuitem', { name: 'Log out' }).click()
+
+    await expect(second.getByText('Fuselist · not saved yet')).toHaveCount(0)
+    await expect(second.getByRole('button', { name: 'Connect Spotify' })).toBeVisible()
+    expect(await stored(second)).toBeNull()
+    expect(await stored(page)).toBeNull()
   })
 
   test('recovers a stale result module without generating twice', async ({ page }) => {
