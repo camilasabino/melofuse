@@ -51,6 +51,12 @@ function previewReady(expiresAt: string) {
   return id;
 }
 
+const LATEST_OFFER_LOOKUP = "/api/previews/latest";
+
+function urlsOf(calls: ReadonlyArray<{ url: string }>) {
+  return calls.map((call) => call.url);
+}
+
 function clearStoredReference() {
   sessionStorage.removeItem(STORAGE_KEY);
 }
@@ -76,7 +82,7 @@ afterEach(() => {
 });
 
 describe("useSpotifyPreviewLifecycle", () => {
-  it("expires an unsaved preview at its expiry time without any request", () => {
+  it("expires an unsaved preview at its expiry time without a preview read", () => {
     const { calls } = stubApi({});
     renderHook(() => useSpotifyPreviewLifecycle(), { wrapper });
 
@@ -92,7 +98,7 @@ describe("useSpotifyPreviewLifecycle", () => {
     });
 
     expect(savePhase()).toBe("expired");
-    expect(calls).toHaveLength(0);
+    expect(urlsOf(calls)).toEqual([LATEST_OFFER_LOOKUP]);
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 
@@ -259,7 +265,7 @@ describe("useSpotifyPreviewLifecycle", () => {
     });
   });
 
-  it("discards a reference from the previous storage version without any request", async () => {
+  it("discards a reference from the previous storage version without reading it", async () => {
     const { calls } = stubApi({});
     sessionStorage.setItem(
       STORAGE_KEY,
@@ -281,7 +287,7 @@ describe("useSpotifyPreviewLifecycle", () => {
       await vi.advanceTimersByTimeAsync(0);
     });
 
-    expect(calls).toHaveLength(0);
+    expect(urlsOf(calls)).toEqual([LATEST_OFFER_LOOKUP]);
     expect(usePlaylistRunStore.getState().run).toBeNull();
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
   });
@@ -450,7 +456,7 @@ describe("useSpotifyPreviewLifecycle", () => {
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 
-  it("discards an invalid stored reference without any request", async () => {
+  it("discards an invalid stored reference without reading it", async () => {
     const { calls } = stubApi({});
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 99 }));
 
@@ -459,7 +465,7 @@ describe("useSpotifyPreviewLifecycle", () => {
       await vi.advanceTimersByTimeAsync(0);
     });
 
-    expect(calls).toHaveLength(0);
+    expect(urlsOf(calls)).toEqual([LATEST_OFFER_LOOKUP]);
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 
@@ -519,6 +525,7 @@ describe("useSpotifyPreviewLifecycle", () => {
       await signIn();
 
       expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
+        `GET ${LATEST_OFFER_LOOKUP}`,
         `GET /api/previews/${PREVIEW_ID}`,
       ]);
       expect(usePlaylistRunStore.getState().run?.status).toMatchObject({
@@ -549,14 +556,14 @@ describe("useSpotifyPreviewLifecycle", () => {
       expect(storedReference()).toBeNull();
     });
 
-    it("forgets the reference without any request when another account signs in", async () => {
+    it("forgets the reference without reading it when another account signs in", async () => {
       const { calls } = stubApi({});
       curatedPreview();
       act(() => setAuthState(null));
 
       await signIn({ ...testUser, id: "user-2" });
 
-      expect(calls).toHaveLength(0);
+      expect(urlsOf(calls)).toEqual([LATEST_OFFER_LOOKUP]);
       expect(usePlaylistRunStore.getState().run).toBeNull();
       expect(storedReference()).toBeNull();
     });
@@ -572,7 +579,7 @@ describe("useSpotifyPreviewLifecycle", () => {
 
       renderHook(() => useSpotifyPreviewLifecycle(), { wrapper });
 
-      expect(calls).toHaveLength(0);
+      expect(urlsOf(calls)).toEqual([LATEST_OFFER_LOOKUP, LATEST_OFFER_LOOKUP]);
       expect(usePlaylistRunStore.getState().run).toBeNull();
       expect(storedReference()).toBeNull();
     });

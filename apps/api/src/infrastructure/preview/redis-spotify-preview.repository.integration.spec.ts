@@ -130,6 +130,26 @@ describeWithRedis('RedisSpotifyPreviewRepository against real Redis', () => {
     await expect(repository.find(preview.id)).resolves.toBeNull();
   });
 
+  it('expires and purges the latest pointer with its owner', async () => {
+    const cache = new RedisCacheService(connection, 'fail-closed');
+    const writer = new RedisSpotifyPreviewRepository(cache);
+    const ownerUserId = randomUUID();
+    const preview = { ...newPreview(), ownerUserId };
+
+    await writer.markLatest(preview, 2_000);
+
+    await expect(writer.findLatestId(ownerUserId)).resolves.toBe(preview.id);
+    const ttl = await connection
+      .readyClient()!
+      .pttl(`melofuse:preview:latest:${ownerUserId}`);
+    expect(ttl).toBeGreaterThan(0);
+    expect(ttl).toBeLessThanOrEqual(2_000);
+
+    await cache.purgeOwner(ownerUserId);
+    await writer.markLatest(preview, 2_000);
+    await expect(writer.findLatestId(ownerUserId)).resolves.toBeNull();
+  });
+
   it('keeps the destination alive after the preview has expired', async () => {
     const preview = newPreview();
     await repository.create(preview, 1_000);

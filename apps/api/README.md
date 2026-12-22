@@ -14,7 +14,8 @@ operations: [`docs/deployment.md`](../../docs/deployment.md).
 - Access to Spotify-backed routes (see below).
 - Playlist generation for Mix and Discover (streamed as NDJSON progress).
   Spotify Mode generates a temporary preview (`/api/previews`) and writes to
-  Spotify only on an explicit save (`POST /api/previews/:previewId/save`).
+  Spotify only on an explicit save (`POST /api/previews/:previewId/save`). `GET /api/previews/latest` returns the
+  caller's newest unsaved preview so another tab or device can resume it.
 - Library, Stats, and playback control.
 - Create with AI sessions: interpretation, clarification, generation,
   refinement, publishing, and transfer (`/api/ai/sessions`).

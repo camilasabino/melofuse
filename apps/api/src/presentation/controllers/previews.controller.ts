@@ -19,6 +19,7 @@ import {
   SpotifyPreviewIdSchema,
   SPOTIFY_INTERRUPTED_PREVIEW_MEDIA_TYPE,
   SPOTIFY_INTERRUPTED_RETRY_HEADER,
+  type LatestSpotifyPreviewDto,
   type SpotifyPreviewDto,
   type SpotifyPreviewStateDto,
 } from '@melofuse/contracts';
@@ -26,6 +27,7 @@ import type { Request, Response } from 'express';
 import type { z } from 'zod';
 import { JwtAuthGuard } from '@/infrastructure/auth/jwt-auth.guard';
 import { CreateSpotifyPreviewUseCase } from '@/application/use-cases/create-spotify-preview.use-case';
+import { GetLatestSpotifyPreviewUseCase } from '@/application/use-cases/get-latest-spotify-preview.use-case';
 import { GetSpotifyPreviewUseCase } from '@/application/use-cases/get-spotify-preview.use-case';
 import { SaveSpotifyPreviewUseCase } from '@/application/use-cases/save-spotify-preview.use-case';
 import { PreviewError } from '@/domain/errors/preview.error';
@@ -53,6 +55,7 @@ export class PreviewsController {
     private readonly createPreview: CreateSpotifyPreviewUseCase,
     private readonly getPreview: GetSpotifyPreviewUseCase,
     private readonly savePreview: SaveSpotifyPreviewUseCase,
+    private readonly getLatestPreview: GetLatestSpotifyPreviewUseCase,
   ) {}
 
   @Post('mix')
@@ -80,6 +83,20 @@ export class PreviewsController {
     @Res({ passthrough: true }) res: Response,
   ) {
     return this.respond(user.id, body, req, res);
+  }
+
+  @Get('latest')
+  @ApiOperation({ summary: 'Read your latest unsaved preview' })
+  latest(
+    @CurrentUser() user: User,
+    @Res({ passthrough: true }) res: Response,
+    @Headers('accept') accept?: string,
+  ): Promise<LatestSpotifyPreviewDto> {
+    res.vary('Accept');
+    return this.getLatestPreview.execute({
+      userId: user.id,
+      supportsInterruption: acceptsInterruptedPreview(accept),
+    });
   }
 
   @Get(':previewId')

@@ -44,6 +44,7 @@ import { MixRecipePanel } from '@/components/playlist/mix-recipe-panel'
 import { ReplacePreviewDialog } from '@/components/playlist/replace-preview-dialog'
 import { DiscoverFromResultProvider } from '@/components/playlist/discover-from-result'
 import { runResultSource } from '@/components/playlist/discover-result-source'
+import { ResumePreviewOffer } from '@/components/playlist/resume-preview-offer'
 import { ResultFilterFields } from '@/components/playlist/result-filter-fields'
 import {
   buildGenerationSummary,
@@ -76,6 +77,7 @@ import { useGenerationSettingsCollapse } from '@/hooks/use-generation-settings-c
 import { usePlaylistRun } from '@/hooks/use-playlist-run'
 import { useRecipeArtwork } from '@/hooks/use-recipe-artwork'
 import { useIsWaiting } from '@/hooks/use-retry-wait'
+import { dismissResultOffer } from '@/lib/spotify-preview-offer'
 import { interruptionRetryAt } from '@/lib/spotify-preview-interruption'
 import { useRecipeReuse } from '@/hooks/use-recipe-reuse'
 import { useUnsavedWork } from '@/hooks/use-unsaved-work'
@@ -587,6 +589,11 @@ export function MixPlaylistForm() {
     focusSettings()
   }
 
+  function createAnotherFromResult() {
+    dismissResultOffer(playlistRun.result)
+    createAnother()
+  }
+
   function createAnother() {
     clearReuseDraft()
     reuse.leave()
@@ -701,6 +708,7 @@ export function MixPlaylistForm() {
           tabIndex={-1}
           className="scroll-mt-24 outline-none empty:hidden"
         >
+          <ResumePreviewOffer feature="mix" />
           <RecipeOutcomeNotes
             omittedNames={omittedNames}
             durationMinutes={resultDuration}
@@ -742,7 +750,7 @@ export function MixPlaylistForm() {
               onCopy={(url) => void copiedLink.copy(url)}
               onRetry={() => void playlistRun.rerun()}
               onAdjust={adjustAndRecreate}
-              onCreateAnother={createAnother}
+              onCreateAnother={createAnotherFromResult}
             />
           </DiscoverFromResultProvider>
         </div>

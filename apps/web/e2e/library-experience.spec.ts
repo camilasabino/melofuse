@@ -130,7 +130,11 @@ test.describe('Library experience', () => {
       /spotify\.com|last\.fm|api\.spotify|\/api\/ai|generativelanguage|openai/i.test(url),
     )
     expect(providerCalls).toEqual([])
-    expect(requests.some((url) => url.includes('/api/previews'))).toBe(false)
+    expect(
+      requests.filter(
+        (url) => url.includes('/api/previews') && !url.endsWith('/api/previews/latest'),
+      ),
+    ).toEqual([])
   })
 
   test('explains a partial availability check and a mixed selection', async ({ page }) => {

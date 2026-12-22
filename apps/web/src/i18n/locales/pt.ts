@@ -1125,6 +1125,18 @@ export const pt: Record<MessageKey, string> = {
     'Unindo suas músicas',
   'spotifyPreview.leaveNote':
     'Você pode passear por outras seções enquanto isso, só mantenha esta aba aberta. Nada é salvo no Spotify até você escolher Salvar no Spotify.',
+  'spotifyPreview.resume.title':
+    'Retome sua Fuselist',
+  'spotifyPreview.resume.ageNow':
+    'Criada agora mesmo',
+  'spotifyPreview.resume.ageOne':
+    'Criada há 1 min',
+  'spotifyPreview.resume.age':
+    'Criada há {count} min',
+  'spotifyPreview.resume.action':
+    'Retomar',
+  'spotifyPreview.resume.failed':
+    'Não foi possível abri-la. Tente novamente.',
   'spotifyPreview.eyebrow':
     'Fuselist · ainda não salva',
   'previewExpiry.minutes': 'Expira em {minutes} min',

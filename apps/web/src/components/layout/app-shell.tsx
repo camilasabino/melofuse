@@ -19,7 +19,10 @@ import {
 } from '@/lib/ai-session-storage'
 import { clearStoredGuestResult } from '@/lib/guest-result-storage'
 import { announceSessionEnd } from '@/lib/session-end-broadcast'
-import { clearStoredSpotifyPreview } from '@/lib/spotify-preview-storage'
+import {
+  clearDismissedOffer,
+  clearStoredSpotifyPreview,
+} from '@/lib/spotify-preview-storage'
 import { consumeAppReturnTarget } from '@/lib/app-return-target'
 import {
   appSectionOf,
@@ -88,6 +91,7 @@ export function AppShell() {
   function forgetUserScopedQueries() {
     clearStoredAiSession()
     clearStoredSpotifyPreview()
+    clearDismissedOffer()
     for (const queryKey of USER_SCOPED_QUERY_KEYS) {
       void queryClient.cancelQueries({ queryKey })
       queryClient.removeQueries({ queryKey })

@@ -14,6 +14,7 @@ import type { Server } from 'http';
 import request from 'supertest';
 import {
   ApiErrorResponseSchema,
+  LatestSpotifyPreviewSchema,
   SPOTIFY_INTERRUPTED_PREVIEW_MEDIA_TYPE,
   SPOTIFY_INTERRUPTED_RETRY_HEADER,
   SpotifyPreviewSchema,
@@ -28,6 +29,7 @@ import { PublishPlaylistService } from '@/application/services/publish-playlist.
 import { SpotifyPublicationRunner } from '@/application/services/spotify-publication.runner';
 import { CreateSpotifyPreviewUseCase } from '@/application/use-cases/create-spotify-preview.use-case';
 import { GeneratePlaylistUseCase } from '@/application/use-cases/generate-playlist.use-case';
+import { GetLatestSpotifyPreviewUseCase } from '@/application/use-cases/get-latest-spotify-preview.use-case';
 import { GetSpotifyPreviewUseCase } from '@/application/use-cases/get-spotify-preview.use-case';
 import { SaveSpotifyPreviewUseCase } from '@/application/use-cases/save-spotify-preview.use-case';
 import {
@@ -158,6 +160,7 @@ async function createApp(world: World): Promise<INestApplication> {
       CreateSpotifyPreviewUseCase,
       CreationUsageRecorder,
       GetSpotifyPreviewUseCase,
+      GetLatestSpotifyPreviewUseCase,
       SaveSpotifyPreviewUseCase,
       { provide: PROVIDER_QUOTA, useValue: { assertAvailable: jest.fn() } },
       SpotifyPublicationRunner,
@@ -375,6 +378,19 @@ describe('Spotify previews over HTTP', () => {
         destination: null,
       });
 
+      await get('/api/previews/latest').expect(404);
+      await get('/api/previews/latest', 'user-2')
+        .set('Accept', SPOTIFY_INTERRUPTED_PREVIEW_MEDIA_TYPE)
+        .expect(404);
+      const offered = await get('/api/previews/latest')
+        .set('Accept', SPOTIFY_INTERRUPTED_PREVIEW_MEDIA_TYPE)
+        .expect('Vary', /Accept/i)
+        .expect(200);
+      expect(LatestSpotifyPreviewSchema.parse(offered.body)).toMatchObject({
+        previewId: preview.previewId,
+        interruption: preview.interruption,
+      });
+
       const selected = preview.playlist.tracks[1];
       const trackSelection = [{ position: 2, trackId: selected.id }];
       const missing = await save(preview.previewId).expect(409);
@@ -454,6 +470,9 @@ describe('Spotify previews over HTTP', () => {
       try {
         await waitUntil(() => Boolean(staged), 'staged preview');
         await get(`/api/previews/${staged}`)
+          .set('Accept', SPOTIFY_INTERRUPTED_PREVIEW_MEDIA_TYPE)
+          .expect(404);
+        await get('/api/previews/latest')
           .set('Accept', SPOTIFY_INTERRUPTED_PREVIEW_MEDIA_TYPE)
           .expect(404);
         client.abort();
@@ -790,6 +809,103 @@ describe('Spotify previews over HTTP', () => {
       for (let i = 0; i < 30; i += 1) {
         await get(`/api/previews/${preview.previewId}`).expect(200);
       }
+    });
+  });
+
+  describe('reading the latest preview', () => {
+    async function latest(user = 'user-1') {
+      const res = await get('/api/previews/latest', user).expect(200);
+      return LatestSpotifyPreviewSchema.parse(res.body);
+    }
+
+    it('returns the newest preview with its request and original expiry', async () => {
+      await generate();
+      const newest = await generate();
+
+      const found = await latest();
+
+      expect(found.previewId).toBe(newest.previewId);
+      expect(found.expiresAt).toBe(newest.expiresAt);
+      expect(found.playlist).toEqual(newest.playlist);
+      expect(found.request).toMatchObject(MIX_BODY);
+      expect((await latest()).expiresAt).toBe(newest.expiresAt);
+    });
+
+    it('requires a session', async () => {
+      await get('/api/previews/latest', null).expect(401);
+    });
+
+    it('never returns the preview of another account', async () => {
+      const mine = await generate('user-1');
+      await get('/api/previews/latest', 'user-2').expect(404);
+
+      const theirs = await generate('user-2');
+
+      expect((await latest('user-1')).previewId).toBe(mine.previewId);
+      expect((await latest('user-2')).previewId).toBe(theirs.previewId);
+    });
+
+    it('generates nothing, writes nothing to Spotify and counts nothing', async () => {
+      await generate();
+      world.usageStats.recordCreation.mockClear();
+      const writes = spotifyWrites();
+
+      await latest();
+
+      expect(world.usageStats.recordCreation).not.toHaveBeenCalled();
+      expect(spotifyWrites()).toBe(writes);
+    });
+
+    it('does not offer a saved preview, nor fall back to an older one', async () => {
+      await generate();
+      const newest = await generate();
+      await save(newest.previewId).expect(200);
+
+      await get('/api/previews/latest').expect(404);
+    });
+
+    it('stays on the newest preview when an older one is saved', async () => {
+      const older = await generate();
+      const newest = await generate();
+      await save(older.previewId).expect(200);
+
+      expect((await latest()).previewId).toBe(newest.previewId);
+    });
+
+    it('is gone once the preview expires', async () => {
+      const preview = await generate();
+      jest
+        .spyOn(Date, 'now')
+        .mockReturnValue(Date.parse(preview.expiresAt) + 1);
+
+      await get('/api/previews/latest').expect(404);
+
+      jest.restoreAllMocks();
+    });
+
+    it('keeps a preview stored without its request usable, but does not offer it', async () => {
+      const preview = await generate();
+      const find = world.repository.find.bind(world.repository);
+      jest.spyOn(world.repository, 'find').mockImplementation(async (id) => {
+        const record = await find(id);
+        return record ? { ...record, request: undefined } : null;
+      });
+
+      await get('/api/previews/latest').expect(404);
+      await get(`/api/previews/${preview.previewId}`).expect(200);
+      await save(preview.previewId).expect(200);
+
+      jest.restoreAllMocks();
+    });
+
+    it('delivers the preview even when the pointer cannot be written', async () => {
+      jest
+        .spyOn(world.repository, 'markLatest')
+        .mockRejectedValue(new Error('unavailable'));
+
+      await generate();
+
+      await get('/api/previews/latest').expect(404);
     });
   });
 
