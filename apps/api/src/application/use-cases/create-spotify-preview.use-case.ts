@@ -18,7 +18,10 @@ import {
   type SpotifyPreviewRepositoryPort,
 } from '@/domain/repositories/spotify-preview.repository.port';
 import { toTrackResponse } from '@/application/dto/playlist-response.dto';
-import { throwIfGenerationCancelled } from '@/application/services/generation-cancellation';
+import {
+  throwIfGenerationStopped,
+  withinGenerationDeadline,
+} from '@/application/services/generation-cancellation';
 import { toSpotifyPreviewResponse } from '@/application/dto/spotify-preview-response.dto';
 import type { ProgressReporter } from '@/application/services/generation-progress.tracker';
 import {
@@ -75,20 +78,22 @@ export class CreateSpotifyPreviewUseCase {
     supportsInterruption = false,
   ): Promise<SpotifyPreviewDto> {
     let interruption: SpotifyPreviewInterruption | undefined;
-    const generated = await this.generator.execute(
-      input.request,
-      onProgress || supportsInterruption
-        ? {
-            onProgress,
-            ...(supportsInterruption
-              ? {
-                  onInterruption: (value) => {
-                    interruption = value;
-                  },
-                }
-              : {}),
-          }
-        : undefined,
+    const generated = await withinGenerationDeadline(() =>
+      this.generator.execute(
+        input.request,
+        onProgress || supportsInterruption
+          ? {
+              onProgress,
+              ...(supportsInterruption
+                ? {
+                    onInterruption: (value) => {
+                      interruption = value;
+                    },
+                  }
+                : {}),
+            }
+          : undefined,
+      ),
     );
     if (generated.tracks.length === 0) {
       throw BusinessRuleError.noTracksFound();
@@ -113,7 +118,7 @@ export class CreateSpotifyPreviewUseCase {
     );
     assertWithinSizeCap(preview);
 
-    throwIfGenerationCancelled();
+    throwIfGenerationStopped();
     if (supportsInterruption) {
       await this.completeStaged(preview);
     } else {
@@ -138,7 +143,7 @@ export class CreateSpotifyPreviewUseCase {
     await this.previews.stage(preview, SPOTIFY_PREVIEW_TTL_MS);
     const ttlMs = Date.parse(preview.expiresAt) - Date.now();
     // The staged record is unreadable. This check authorizes the atomic promotion.
-    throwIfGenerationCancelled();
+    throwIfGenerationStopped();
     if (ttlMs <= 0 || !(await this.previews.completeStaged(preview, ttlMs))) {
       throw new CoordinationUnavailableError();
     }
@@ -149,7 +154,7 @@ export class CreateSpotifyPreviewUseCase {
     previewId: string,
   ): Promise<void> {
     const retry = await this.previews.find(previewId);
-    throwIfGenerationCancelled();
+    throwIfGenerationStopped();
     const preview =
       retry?.ownerUserId === userId
         ? readableLivePreview(retry, userId, new Date())

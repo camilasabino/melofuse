@@ -17,6 +17,7 @@ import {
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { CatalogUnavailableError } from '@/domain/errors/catalog-unavailable.error';
 import { CoordinationUnavailableError } from '@/domain/errors/coordination-unavailable.error';
+import { GenerationDeadlineExceededError } from '@/domain/errors/generation-deadline-exceeded.error';
 import { isDiscoveryHalt } from '@/domain/errors/discovery-provider.error';
 import { PlaylistPublishIncompleteError } from '@/domain/errors/playlist-publish-incomplete.error';
 import {
@@ -145,6 +146,14 @@ export function toApiErrorResponse(exception: unknown): ApiErrorResponse {
       code: exception.code,
       message: exception.message,
       details: { retryAfterSeconds: SERVICE_UNAVAILABLE_RETRY_AFTER_SECONDS },
+    };
+  }
+
+  if (exception instanceof GenerationDeadlineExceededError) {
+    return {
+      statusCode: HttpStatus.GATEWAY_TIMEOUT,
+      code: exception.code,
+      message: exception.message,
     };
   }
 

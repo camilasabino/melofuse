@@ -40,7 +40,7 @@ import { unmetGenerationConstraints } from '@/domain/ai/ai-unmet-constraints';
 import { AiGenerationError } from '@/domain/errors/ai-generation.error';
 import { AiSessionError } from '@/domain/errors/ai-session.error';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
-import { GenerationCancelledError } from '@/domain/errors/generation-cancelled.error';
+import { GenerationStoppedError } from '@/domain/errors/generation-stopped.error';
 import {
   GeneratedPlaylist,
   pickLinkedCoverArtwork,
@@ -116,7 +116,7 @@ export class AiRefinementCandidateBuilder {
     } catch (error) {
       if (
         error instanceof AiSessionError ||
-        error instanceof GenerationCancelledError
+        error instanceof GenerationStoppedError
       ) {
         throw error;
       }
@@ -170,7 +170,7 @@ export class AiRefinementCandidateBuilder {
     } catch (error) {
       if (
         error instanceof AiSessionError ||
-        error instanceof GenerationCancelledError
+        error instanceof GenerationStoppedError
       ) {
         throw error;
       }

@@ -7,8 +7,8 @@ import axios, {
 import { Logger } from '@nestjs/common';
 import type { SpotifyWaitSource } from '@melofuse/contracts';
 import {
-  throwIfGenerationCancelled,
-  unlessCancelled,
+  throwIfGenerationStopped,
+  unlessStopped,
 } from '@/application/services/generation-cancellation';
 import {
   parseSpotifyCatalogPacing,
@@ -186,12 +186,12 @@ export function __setSpotifyPacingClockForTests(
 
 async function waitUntilPacingDeadline(deadline: number): Promise<void> {
   for (;;) {
-    throwIfGenerationCancelled();
+    throwIfGenerationStopped();
     const remaining = deadline - pacingClock.now();
     if (remaining <= 0) {
       return;
     }
-    await unlessCancelled(pacingClock.sleep(remaining));
+    await unlessStopped(pacingClock.sleep(remaining));
   }
 }
 
@@ -234,7 +234,7 @@ export function attachSpotifyRateLimit(
 
   api.interceptors.request.use(async (config) => {
     const cfg = config as RateLimitedConfig;
-    throwIfGenerationCancelled();
+    throwIfGenerationStopped();
 
     // Honor Spotify's Retry-After fully — never probe again until it expires.
     if (isSpotifyQuotaBlocked()) {
@@ -249,14 +249,14 @@ export function attachSpotifyRateLimit(
     const previous = mutex;
     mutex = previous.then(() => gate).catch(() => gate);
     try {
-      await unlessCancelled(previous.catch(() => undefined));
+      await unlessStopped(previous.catch(() => undefined));
 
       if (isSpotifyQuotaBlocked()) {
         throw blockedRejection(cfg, logger);
       }
 
       await waitUntilPacingDeadline(pacingDeadline());
-      throwIfGenerationCancelled();
+      throwIfGenerationStopped();
     } catch (error) {
       release();
       throw error;

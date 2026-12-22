@@ -889,6 +889,72 @@ describe('Create with AI session restore', () => {
     ])
   })
 
+  it('keeps checking long enough to see a failure written after the API deadline and drain', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    storeAiSession()
+    const WRITTEN_AT_MS = 292_000
+    const started = Date.now()
+    const { calls } = stubApi({
+      [SESSION_ROUTE]: () =>
+        jsonResponse(
+          Date.now() - started < WRITTEN_AT_MS
+            ? generatingAiSessionState()
+            : failedAiSessionState({
+                code: 'GENERATION_DEADLINE_EXCEEDED',
+                category: 'failed',
+                retryAfterSeconds: null,
+                seedNotFound: null,
+              }),
+        ),
+    })
+    renderPage()
+    expect(
+      await screen.findByRole('heading', { name: 'Melofusing your songs…' }),
+    ).toBeVisible()
+
+    for (let elapsed = 0; elapsed < WRITTEN_AT_MS + 6_000; elapsed += 3_000) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3_000)
+      })
+    }
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'We couldn’t create your Fuselist',
+      }),
+    ).toBeVisible()
+    expect(calls.length).toBeGreaterThan(90)
+  })
+
+  it('stops checking after six minutes and says the generation is taking longer', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    storeAiSession()
+    const { calls } = stubApi({
+      [SESSION_ROUTE]: () => jsonResponse(generatingAiSessionState()),
+    })
+    renderPage()
+    expect(
+      await screen.findByRole('heading', { name: 'Melofusing your songs…' }),
+    ).toBeVisible()
+
+    for (let elapsed = 0; elapsed < 360_000; elapsed += 3_000) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3_000)
+      })
+    }
+    const checksAtSixMinutes = calls.length
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000)
+    })
+
+    expect(calls.length).toBe(checksAtSixMinutes)
+    expect(checksAtSixMinutes).toBe(121)
+    expect(
+      screen.getAllByText('This is taking longer than usual.').length,
+    ).toBeGreaterThan(0)
+  })
+
   it('cancels a generation still running after a refresh when the request is replaced', async () => {
     const user = userEvent.setup()
     storeAiSession()

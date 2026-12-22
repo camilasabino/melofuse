@@ -1,5 +1,6 @@
 import { MAX_ARTISTS } from '@melofuse/contracts';
 import { AiGenerationError } from '@/domain/errors/ai-generation.error';
+import { GenerationDeadlineExceededError } from '@/domain/errors/generation-deadline-exceeded.error';
 import { CatalogUnavailableError } from '@/domain/errors/catalog-unavailable.error';
 import { ProviderOutcomeUnknownError } from '@/domain/errors/provider-outcome-unknown.error';
 import { SpotifyProviderError } from '@/domain/errors/spotify-provider.error';
@@ -8,6 +9,17 @@ import { createSpotifyQuotaError } from '@/infrastructure/spotify/spotify-quota-
 import { describeAiGenerationFailure } from './ai-generation-failure';
 
 describe('describeAiGenerationFailure', () => {
+  it('describes a deadline as a retryable failure with its own code', () => {
+    expect(
+      describeAiGenerationFailure(new GenerationDeadlineExceededError()),
+    ).toEqual({
+      code: 'GENERATION_DEADLINE_EXCEEDED',
+      category: 'failed',
+      retryAfterSeconds: null,
+      seedNotFound: null,
+    });
+  });
+
   it('keeps only the user-authored names of a missing seed, bounded by the seed limit', () => {
     const names = Array.from(
       { length: MAX_ARTISTS + 3 },

@@ -24,7 +24,7 @@ import {
 const SESSION_URL = `**/api/ai/sessions/${AI_REVIEW_SESSION_ID}`
 const SCREENSHOT_DIR = 'visual-review-screens'
 const STATUS_CHECK_INTERVAL_MS = 3_000
-const MAX_STATUS_CHECKS = 60
+const MAX_STATUS_CHECKS = 120
 const COVER_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b2f6b"/><stop offset="1" stop-color="#e8a838"/></linearGradient></defs><rect width="300" height="300" fill="url(#g)"/></svg>'
 

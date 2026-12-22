@@ -57,6 +57,7 @@ describe('generation error classification', () => {
     ['SPOTIFY_RATE_LIMITED', 429, 'errors.spotifyLimit.unknown'],
     ['SPOTIFY_QUOTA_EXCEEDED', 429, 'errors.spotifyLimit.unknown'],
     ['CATALOG_UNAVAILABLE', 503, 'errors.catalogUnavailable'],
+    ['GENERATION_DEADLINE_EXCEEDED', 504, 'errors.generationDeadlineExceeded'],
     ['SPOTIFY_UNAVAILABLE', 503, 'errors.spotifyUnavailable'],
     ['SPOTIFY_REQUEST_REJECTED', 502, 'errors.spotifyRequestRejected'],
     ['LASTFM_SIMILAR_FAILED', 422, 'errors.lastfmSimilar'],

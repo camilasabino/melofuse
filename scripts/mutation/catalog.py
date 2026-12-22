@@ -250,7 +250,7 @@ m("R02", "ratelimit", "An HTTP-date Retry-After is honored", RL,
 m("R03", "ratelimit", "Successful Spotify calls keep the minimum gap", RL,
   "const MIN_GAP_MS = 400;", "const MIN_GAP_MS = 0;", RATE)
 m("R04", "ratelimit", "Only one Spotify request is in flight at a time", RL,
-  "      await unlessCancelled(previous.catch(() => undefined));\n", "", RATE)
+  "      await unlessStopped(previous.catch(() => undefined));\n", "", RATE)
 m("R05", "ratelimit", "A token-endpoint 429 arms the shared cooldown", SP + "spotify-app-token.provider.ts",
   "      armSpotifyQuotaCooldown(error, this.logger);\n", "", RATE)
 m("R06", "ratelimit", "The app token is reused until it expires", SP + "spotify-app-token.provider.ts",
@@ -268,8 +268,8 @@ m("R10", "ratelimit", "A 429 in the Artist Mix search fallback is not a partial 
   "      for (const track of page) {\n        if (source.pool.offer(track)) {\n          onMatched?.();\n        }\n      }\n    } catch (error) {\n      if (isFatalCatalogError(error) && source.pool.size === 0) {",
   ["spotify-quota-fail-fast", "ai-generation-quota", "malformed-spotify"])
 m("R11", "ratelimit", "A rate-limited Last.fm stops further discovery fallbacks", DISCOVER_UC,
-  "      if (isDiscoveryHalt(error) || error instanceof GenerationCancelledError) {\n        throw error;\n      }\n      this.logger.warn(\n        discoveryFailureLog('discover_fallback_failed', error, {\n          fallback,\n",
-  "      if ((isDiscoveryHalt(error) && error.category !== 'rate_limited') || error instanceof GenerationCancelledError) {\n        throw error;\n      }\n      this.logger.warn(\n        discoveryFailureLog('discover_fallback_failed', error, {\n          fallback,\n",
+  "      if (isDiscoveryHalt(error) || error instanceof GenerationStoppedError) {\n        throw error;\n      }\n      this.logger.warn(\n        discoveryFailureLog('discover_fallback_failed', error, {\n          fallback,\n",
+  "      if ((isDiscoveryHalt(error) && error.category !== 'rate_limited') || error instanceof GenerationStoppedError) {\n        throw error;\n      }\n      this.logger.warn(\n        discoveryFailureLog('discover_fallback_failed', error, {\n          fallback,\n",
   ["generate-discover"])
 m("R12", "ratelimit", "The request limit allows exactly the configured number of requests", LIMITER,
   "    if (hit.count <= policy.limit) {", "    if (hit.count < policy.limit) {", LIMITS)

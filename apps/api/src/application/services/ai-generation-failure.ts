@@ -7,6 +7,7 @@ import type { AiGenerationFailure } from '@/domain/ai/ai-session';
 import { AiGenerationError } from '@/domain/errors/ai-generation.error';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { CatalogUnavailableError } from '@/domain/errors/catalog-unavailable.error';
+import { GenerationDeadlineExceededError } from '@/domain/errors/generation-deadline-exceeded.error';
 import { isDiscoveryHalt } from '@/domain/errors/discovery-provider.error';
 import { ProviderOutcomeUnknownError } from '@/domain/errors/provider-outcome-unknown.error';
 import { SpotifyProviderError } from '@/domain/errors/spotify-provider.error';
@@ -37,6 +38,9 @@ export function describeAiGenerationFailure(
         names: error.details.names.slice(0, MAX_ARTISTS),
       },
     };
+  }
+  if (error instanceof GenerationDeadlineExceededError) {
+    return failure(error.code, 'failed');
   }
   if (isDiscoveryHalt(error)) {
     return failure(

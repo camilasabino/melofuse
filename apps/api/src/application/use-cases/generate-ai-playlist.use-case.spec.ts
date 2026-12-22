@@ -29,6 +29,11 @@ import {
 } from '@/application/services/generation-lease.policy';
 import { waitUntil } from '@/wait-until.testing';
 import { AiAttemptRegistry } from '@/application/services/ai-attempt-registry';
+import { GENERATION_DEADLINE_MS } from '@/application/services/generation-deadline.policy';
+import {
+  holdUntilSettled,
+  unlessStopped,
+} from '@/application/services/generation-cancellation';
 import { CancelAiAttemptUseCase } from './cancel-ai-attempt.use-case';
 import { GenerateAiPlaylistUseCase } from './generate-ai-playlist.use-case';
 import type {
@@ -1295,6 +1300,155 @@ describe('GenerateAiPlaylistUseCase', () => {
 
       await expect(attempt).resolves.toMatchObject({
         session: { execution: { status: 'generated' } },
+      });
+    });
+  });
+
+  describe('generation deadline', () => {
+    const FIRST = '0b7b6f0e-7b0a-4e0a-9f2e-0000000000d1';
+
+    beforeEach(() => {
+      jest.useFakeTimers({ doNotFake: ['setImmediate'] });
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    function stallOnProvider(
+      world: ReturnType<typeof createWorld>,
+      sentRequest?: Promise<unknown>,
+    ) {
+      world.generator.execute.mockImplementation(async () => {
+        if (sentRequest) {
+          void holdUntilSettled(sentRequest);
+        }
+        return unlessStopped(new Promise<GeneratedPlaylist>(() => undefined));
+      });
+    }
+
+    function deferred() {
+      let resolve!: () => void;
+      const promise = new Promise<void>((done) => {
+        resolve = done;
+      });
+      return { promise, resolve };
+    }
+
+    function start(world: ReturnType<typeof createWorld>) {
+      return world.useCase.execute({
+        token: TOKEN,
+        userId: null,
+        attemptId: FIRST,
+      });
+    }
+
+    async function expire() {
+      await jest.advanceTimersByTimeAsync(GENERATION_DEADLINE_MS);
+    }
+
+    it('persists a failed execution with the deadline code and releases the lock', async () => {
+      const world = createWorld();
+      stallOnProvider(world);
+      const attempt = start(world);
+      const outcome = attempt.catch((error: unknown) => error);
+      await flush();
+
+      await expire();
+
+      await expect(outcome).resolves.toMatchObject({
+        code: 'GENERATION_DEADLINE_EXCEEDED',
+      });
+      expect(world.stored.get(TOKEN)?.execution).toMatchObject({
+        status: 'generation_failed',
+        failure: { code: 'GENERATION_DEADLINE_EXCEEDED', category: 'failed' },
+      });
+      expect(world.locks.has(TOKEN)).toBe(false);
+    });
+
+    it('lets the user generate again after the failure', async () => {
+      const world = createWorld();
+      stallOnProvider(world);
+      const outcome = start(world).catch((error: unknown) => error);
+      await flush();
+      await expire();
+      await outcome;
+      world.generator.execute.mockImplementation(() =>
+        Promise.resolve(generated([track('r1', 'Radiohead')])),
+      );
+
+      await expect(run(world)).resolves.toMatchObject({
+        session: { execution: { status: 'generated' } },
+      });
+    });
+
+    it('waits for the request already sent before persisting the failure and releasing the lock', async () => {
+      const world = createWorld();
+      const sent = deferred();
+      stallOnProvider(world, sent.promise);
+      const settled = jest.fn();
+      void start(world).then(settled, settled);
+      await flush();
+
+      await expire();
+      await flush();
+
+      expect(settled).not.toHaveBeenCalled();
+      expect(world.stored.get(TOKEN)?.execution?.status).toBe('generating');
+      expect(world.locks.has(TOKEN)).toBe(true);
+
+      sent.resolve();
+      await flush();
+
+      expect(settled).toHaveBeenCalledWith(
+        expect.objectContaining({ code: 'GENERATION_DEADLINE_EXCEEDED' }),
+      );
+      expect(world.stored.get(TOKEN)?.execution?.status).toBe(
+        'generation_failed',
+      );
+      expect(world.locks.has(TOKEN)).toBe(false);
+    });
+
+    it('lets an explicit cancel win while the run drains: one terminal state, back to review', async () => {
+      const world = createWorld();
+      const sent = deferred();
+      stallOnProvider(world, sent.promise);
+      const outcome = start(world).catch((error: unknown) => error);
+      await flush();
+      await expire();
+
+      await world.cancellation.execute({
+        token: TOKEN,
+        userId: null,
+        attemptId: FIRST,
+      });
+      expect(world.stored.get(TOKEN)?.execution).toBeNull();
+      sent.resolve();
+
+      await expect(outcome).resolves.toMatchObject({
+        code: 'AI_GENERATION_SUPERSEDED',
+      });
+      expect(world.stored.get(TOKEN)?.execution).toBeNull();
+      expect(world.locks.has(TOKEN)).toBe(false);
+    });
+
+    it('keeps the persisted deadline failure when the cancel arrives afterwards', async () => {
+      const world = createWorld();
+      stallOnProvider(world);
+      const outcome = start(world).catch((error: unknown) => error);
+      await flush();
+      await expire();
+      await outcome;
+
+      await world.cancellation.execute({
+        token: TOKEN,
+        userId: null,
+        attemptId: FIRST,
+      });
+
+      expect(world.stored.get(TOKEN)?.execution).toMatchObject({
+        status: 'generation_failed',
+        failure: { code: 'GENERATION_DEADLINE_EXCEEDED' },
       });
     });
   });

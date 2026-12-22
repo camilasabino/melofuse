@@ -7,7 +7,7 @@ import axios, {
 } from 'axios';
 import { Logger } from '@nestjs/common';
 import { currentRequestId } from '@/application/services/request-correlation';
-import { GenerationCancelledError } from '@/domain/errors/generation-cancelled.error';
+import { GenerationStoppedError } from '@/domain/errors/generation-stopped.error';
 
 const logger = new Logger('OutboundHttp');
 
@@ -156,7 +156,7 @@ export function attachOutboundHttpLogging(client: AxiosInstance): void {
         logOutbound(ax.config, ax.response?.status ?? ax.code ?? 'ERROR');
         return Promise.reject(error);
       }
-      if (error instanceof GenerationCancelledError) {
+      if (error instanceof GenerationStoppedError) {
         return Promise.reject(error);
       }
       logger.warn(

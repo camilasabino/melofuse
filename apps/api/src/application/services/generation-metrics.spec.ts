@@ -17,7 +17,12 @@ import { SpotifyApiClient } from '@/infrastructure/spotify/spotify-api.client';
 import { SpotifyCatalogClient } from '@/infrastructure/spotify/spotify-catalog.client';
 import { __resetSpotifyRateLimitForTests } from '@/infrastructure/spotify/spotify-rate-limit';
 import { GenerationCancelledError } from '@/domain/errors/generation-cancelled.error';
-import { runCancellable } from './generation-cancellation';
+import {
+  runCancellable,
+  unlessStopped,
+  withinGenerationDeadline,
+} from './generation-cancellation';
+import { GENERATION_DEADLINE_MS } from './generation-deadline.policy';
 import { CatalogArtistIdentity } from './catalog-artist-identity';
 import {
   asFallback,
@@ -155,6 +160,35 @@ describe('metrics of a cancelled generation', () => {
       expect.objectContaining({ outcome: 'cancelled' }),
     ]);
     expect(metrics()[0]).not.toHaveProperty('errorCode');
+  });
+});
+
+describe('metrics of a generation that exceeded its deadline', () => {
+  beforeEach(() => {
+    lines = [];
+  });
+
+  it('reports a failure with the deadline code, never a cancellation', async () => {
+    jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
+    try {
+      const run = measureGeneration('genre_mix', () =>
+        withinGenerationDeadline(() =>
+          unlessStopped(new Promise(() => undefined)),
+        ),
+      ).catch(() => undefined);
+      jest.advanceTimersByTime(GENERATION_DEADLINE_MS);
+      await run;
+    } finally {
+      jest.useRealTimers();
+    }
+
+    expect(metrics()).toEqual([
+      expect.objectContaining({
+        kind: 'genre_mix',
+        outcome: 'failure',
+        errorCode: 'GENERATION_DEADLINE_EXCEEDED',
+      }),
+    ]);
   });
 });
 

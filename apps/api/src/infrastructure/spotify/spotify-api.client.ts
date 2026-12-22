@@ -19,8 +19,8 @@ import {
   recordProviderRetry,
 } from '@/application/services/generation-metrics';
 import {
-  throwIfGenerationCancelled,
-  unlessCancelled,
+  throwIfGenerationStopped,
+  unlessStopped,
   holdUntilSettled,
 } from '@/application/services/generation-cancellation';
 import { currentRequestId } from '@/application/services/request-correlation';
@@ -134,7 +134,7 @@ export class SpotifyApiClient {
   ): Promise<AxiosResponse<T>> {
     const retriesReads = isReadRequest(config);
     for (let attempt = 1; ; attempt += 1) {
-      throwIfGenerationCancelled();
+      throwIfGenerationStopped();
       try {
         return await this.send<T>(token, config);
       } catch (error) {
@@ -142,7 +142,7 @@ export class SpotifyApiClient {
         if (delay === null) {
           throw error;
         }
-        throwIfGenerationCancelled();
+        throwIfGenerationStopped();
         recordProviderRetry('spotify');
         this.logger.warn(
           JSON.stringify({
@@ -157,7 +157,7 @@ export class SpotifyApiClient {
             requestId: currentRequestId(),
           }),
         );
-        await unlessCancelled(
+        await unlessStopped(
           this.sleep(delay.ms, config.signal as AbortSignal | undefined),
         );
       }

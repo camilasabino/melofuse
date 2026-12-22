@@ -27,7 +27,7 @@ import {
   currentRequestId,
   REQUEST_ID_HEADER,
 } from '@/application/services/request-correlation';
-import { throwIfGenerationCancelled } from '@/application/services/generation-cancellation';
+import { throwIfGenerationStopped } from '@/application/services/generation-cancellation';
 import { createOutboundHttp } from '@/infrastructure/http/outbound-http.logging';
 
 export const AI_SERVICE_TIMEOUT_MS = 30_000;
@@ -126,7 +126,7 @@ export class AiServiceIntentInterpreterAdapter
       throw this.fail(operation, 'not_configured', startedAt);
     }
 
-    throwIfGenerationCancelled();
+    throwIfGenerationStopped();
 
     let data: unknown;
     try {

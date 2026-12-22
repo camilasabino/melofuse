@@ -45,6 +45,7 @@ import { DestinationLease } from '@/application/services/destination-lease';
 import { AiAttemptRegistry } from '@/application/services/ai-attempt-registry';
 import {
   isGenerationCancelled,
+  withinGenerationDeadline,
   runCancellable,
 } from '@/application/services/generation-cancellation';
 import {
@@ -137,38 +138,55 @@ export class ProposeAiRefinementUseCase {
     await this.saveOrSupersede(command.token, reserved, current);
 
     const { intent, preservation } = current.aiSafe;
-    const interpretationStartedAt = trace.elapsedMs();
-    const plan = await this.planner.planRefinement({
-      intent: requiredIntent(intent),
-      preservation,
-      refinement: command.refinement,
-    });
-    const interpretationMs = trace.elapsedMs() - interpretationStartedAt;
-
-    const settled = await this.find(command);
-    this.requireAuthority(lease);
-    if (
-      settled.updatedAt !== reserved.updatedAt ||
-      settled.destination !== null
-    ) {
-      throw this.superseded();
-    }
-
-    const evaluation = evaluateRefinement({
-      intent: requiredIntent(intent),
-      preservation,
-      interpretation: plan.result,
-      playlistTrackCount: generatedTrackCount(settled),
-      explicitPositions: command.preservePositions,
-    });
-    const candidateStartedAt = trace.elapsedMs();
-    const { outcome, strategy, candidateAttempted } = await this.outcomeOf(
-      evaluation,
-      requiredIntent(intent),
+    const {
+      plan,
       settled,
-      lease,
-    );
-    const candidateMs = trace.elapsedMs() - candidateStartedAt;
+      interpretationMs,
+      candidateMs,
+      outcome,
+      strategy,
+      candidateAttempted,
+    } = await withinGenerationDeadline(async () => {
+      const interpretationStartedAt = trace.elapsedMs();
+      const planned = await this.planner.planRefinement({
+        intent: requiredIntent(intent),
+        preservation,
+        refinement: command.refinement,
+      });
+      const interpretationElapsedMs =
+        trace.elapsedMs() - interpretationStartedAt;
+
+      const found = await this.find(command);
+      this.requireAuthority(lease);
+      if (
+        found.updatedAt !== reserved.updatedAt ||
+        found.destination !== null
+      ) {
+        throw this.superseded();
+      }
+
+      const evaluation = evaluateRefinement({
+        intent: requiredIntent(intent),
+        preservation,
+        interpretation: planned.result,
+        playlistTrackCount: generatedTrackCount(found),
+        explicitPositions: command.preservePositions,
+      });
+      const candidateStartedAt = trace.elapsedMs();
+      const built = await this.outcomeOf(
+        evaluation,
+        requiredIntent(intent),
+        found,
+        lease,
+      );
+      return {
+        plan: planned,
+        settled: found,
+        interpretationMs: interpretationElapsedMs,
+        candidateMs: trace.elapsedMs() - candidateStartedAt,
+        ...built,
+      };
+    });
     this.requireAuthority(lease);
     const proposed = withPendingRefinement(
       settled,

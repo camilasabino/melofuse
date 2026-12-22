@@ -2,8 +2,8 @@ import {
   currentCancellationSignal,
   holdUntilSettled,
   runCancellable,
-  throwIfGenerationCancelled,
-  unlessCancelled,
+  throwIfGenerationStopped,
+  unlessStopped,
 } from '@/application/services/generation-cancellation';
 
 type SharedRead = {
@@ -22,7 +22,7 @@ export class InFlightRequests {
    * caller waiting for it has cancelled.
    */
   async share<T>(key: string, run: () => Promise<T>): Promise<T> {
-    throwIfGenerationCancelled();
+    throwIfGenerationStopped();
     const pending = this.shared.get(key);
     const read =
       pending && !pending.abandoned.signal.aborted
@@ -44,7 +44,7 @@ export class InFlightRequests {
     };
     signal.addEventListener('abort', leave, { once: true });
     try {
-      return await unlessCancelled(read.result as Promise<T>);
+      return await unlessStopped(read.result as Promise<T>);
     } finally {
       signal.removeEventListener('abort', leave);
       // Nobody else holds a slot for a read its last caller has left.

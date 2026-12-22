@@ -1,0 +1,1 @@
+export const GENERATION_DEADLINE_MS = 270_000;

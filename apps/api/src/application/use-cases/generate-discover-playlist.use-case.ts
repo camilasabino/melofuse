@@ -43,7 +43,7 @@ import {
   trackCoverSource,
 } from '@/domain/playlist/generated-playlist';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
-import { GenerationCancelledError } from '@/domain/errors/generation-cancelled.error';
+import { GenerationStoppedError } from '@/domain/errors/generation-stopped.error';
 import {
   DiscoveryProviderError,
   isDiscoveryHalt,
@@ -197,7 +197,7 @@ export class GenerateDiscoverPlaylistUseCase {
         .map((a) => ({ ...a, name: a.name.trim() }))
         .filter((a) => a.name && normalizeArtistName(a.name) !== seedKey);
     } catch (error) {
-      if (isDiscoveryHalt(error) || error instanceof GenerationCancelledError) {
+      if (isDiscoveryHalt(error) || error instanceof GenerationStoppedError) {
         throw error;
       }
       this.logger.warn(
@@ -333,7 +333,7 @@ export class GenerateDiscoverPlaylistUseCase {
         DISCOVER_TRACK_PREPARATION_STEPS,
       );
     } catch (error) {
-      if (isDiscoveryHalt(error) || error instanceof GenerationCancelledError) {
+      if (isDiscoveryHalt(error) || error instanceof GenerationStoppedError) {
         throw error;
       }
       this.logger.warn(
@@ -870,7 +870,7 @@ export class GenerateDiscoverPlaylistUseCase {
       await load();
       return { error: null, stop: false };
     } catch (error) {
-      if (isDiscoveryHalt(error) || error instanceof GenerationCancelledError) {
+      if (isDiscoveryHalt(error) || error instanceof GenerationStoppedError) {
         throw error;
       }
       this.logger.warn(
@@ -903,7 +903,7 @@ export class GenerateDiscoverPlaylistUseCase {
         seedArtistName(seedTrack),
       );
     } catch (error) {
-      if (isDiscoveryHalt(error) || error instanceof GenerationCancelledError) {
+      if (isDiscoveryHalt(error) || error instanceof GenerationStoppedError) {
         throw error;
       }
       this.logger.warn(

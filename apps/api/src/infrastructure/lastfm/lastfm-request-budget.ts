@@ -1,10 +1,10 @@
 import { Logger } from '@nestjs/common';
 import type Redis from 'ioredis';
 import {
-  throwIfGenerationCancelled,
-  unlessCancelled,
+  throwIfGenerationStopped,
+  unlessStopped,
 } from '@/application/services/generation-cancellation';
-import { GenerationCancelledError } from '@/domain/errors/generation-cancelled.error';
+import { GenerationStoppedError } from '@/domain/errors/generation-stopped.error';
 import type { RedisConnection } from '@/infrastructure/cache/redis-connection';
 import { RedisLastFmBudgetStore } from './lastfm-budget.redis-store';
 import {
@@ -99,7 +99,7 @@ export class LastFmRequestBudget {
   }
 
   async acquire(): Promise<LastFmAdmission> {
-    throwIfGenerationCancelled();
+    throwIfGenerationStopped();
     const monthKey = this.monthKey();
     const decision = await this.admit(monthKey);
     if (decision.outcome !== 'admitted') {
@@ -112,9 +112,9 @@ export class LastFmRequestBudget {
       if (refused) {
         return this.rejection(refused);
       }
-      throwIfGenerationCancelled();
+      throwIfGenerationStopped();
     } catch (error) {
-      if (error instanceof GenerationCancelledError) {
+      if (error instanceof GenerationStoppedError) {
         await this.apply((store) =>
           store.release(monthKey, decision.reservationId),
         );
@@ -128,8 +128,8 @@ export class LastFmRequestBudget {
 
   /** Waits on the same clock the budget measures with. */
   async pause(ms: number): Promise<void> {
-    throwIfGenerationCancelled();
-    await unlessCancelled(this.clock.sleep(ms));
+    throwIfGenerationStopped();
+    await unlessStopped(this.clock.sleep(ms));
   }
 
   async succeeded(): Promise<void> {
@@ -203,9 +203,9 @@ export class LastFmRequestBudget {
     if (waitMs <= 0) {
       return null;
     }
-    throwIfGenerationCancelled();
+    throwIfGenerationStopped();
     this.counters.burstWaits += 1;
-    await unlessCancelled(this.clock.sleep(waitMs));
+    await unlessStopped(this.clock.sleep(waitMs));
     return this.refusedWhileWaiting();
   }
 
