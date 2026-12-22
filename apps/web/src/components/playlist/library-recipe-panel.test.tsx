@@ -90,6 +90,28 @@ describe('LibraryRecipePanel provider presentation', () => {
     expect(screen.getAllByRole('img', { name: 'Content from Spotify' })).toHaveLength(1)
   })
 
+  it('lists every song seed of a track recipe with its own Spotify link', async () => {
+    renderPanel({
+      ...shared,
+      kind: 'discover_track',
+      targetTrackCount: 20,
+      seed: { id: TRACK_ID, name: 'So What', artistName: 'Miles Davis' },
+      additionalSeeds: [
+        { id: '7ouMYWpwJ422jRcDASZB7P', name: 'Naima', artistName: 'John Coltrane' },
+      ],
+    } as unknown as PlaylistGeneration)
+
+    expect(
+      await screen.findByRole('link', { name: 'Open So What by Miles Davis in Spotify' }),
+    ).toHaveTextContent('So What')
+    expect(
+      screen.getByRole('link', { name: 'Open Naima by John Coltrane in Spotify' }),
+    ).toHaveAttribute('href', 'https://open.spotify.com/track/7ouMYWpwJ422jRcDASZB7P')
+    expect(screen.getByText('John Coltrane')).toBeVisible()
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.getAllByRole('img', { name: 'Content from Spotify' })).toHaveLength(1)
+  })
+
   it('does not credit Spotify or link anything for a genre recipe', async () => {
     renderPanel({
       ...shared,

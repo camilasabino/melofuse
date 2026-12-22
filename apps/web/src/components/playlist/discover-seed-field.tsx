@@ -1,49 +1,41 @@
-import { useId, useState, type Ref } from 'react'
-import { X } from 'lucide-react'
+import type { Ref } from 'react'
 import type { Artist } from '@/lib/api'
 import type { DiscoverTrackSeed } from '@/lib/recipe-reuse'
-import { ExplicitBadge } from '@/components/brand/explicit-badge'
-import { ProviderCredits } from '@/components/brand/provider-credits'
-import { SpotifyArtwork } from '@/components/brand/spotify-artwork'
 import { DiscoverArtistSeeds } from '@/components/playlist/discover-artist-seeds'
-import { TrackSearch } from '@/components/tracks/track-search'
-import { Label } from '@/components/ui/label'
+import { DiscoverTrackSeeds } from '@/components/playlist/discover-track-seeds'
 import type { useT } from '@/i18n/use-t'
-import { trackSpotifyUrl } from '@/lib/spotify-links'
-import { cn, focusRing, formatCreditedArtists, toSpotifyUrl } from '@/lib/utils'
 
 export type DiscoverSeedMode = 'artist' | 'track'
 
 export function DiscoverSeedField({
   seedMode,
   artists,
-  track,
+  tracks,
   seedSearchId,
   seedErrorId,
-  selectedTrackIds,
   onSelectArtist,
   onSelectTrack,
   onRemoveArtist,
   onClearArtists,
   onRemoveTrack,
+  onClearTracks,
   chipRef,
   t,
 }: Readonly<{
   seedMode: DiscoverSeedMode
   artists: Artist[]
-  track: DiscoverTrackSeed | null
+  tracks: DiscoverTrackSeed[]
   seedSearchId: string
   seedErrorId?: string
-  selectedTrackIds: Set<string>
   onSelectArtist: (artist: Artist) => void
   onSelectTrack: (track: DiscoverTrackSeed) => void
   onRemoveArtist: (id: string) => void
   onClearArtists: () => void
-  onRemoveTrack: () => void
+  onRemoveTrack: (id: string) => void
+  onClearTracks: () => void
   chipRef?: Ref<HTMLDivElement>
   t: ReturnType<typeof useT>
 }>) {
-  const labelId = useId()
   if (seedMode === 'artist') {
     return (
       <DiscoverArtistSeeds
@@ -59,188 +51,15 @@ export function DiscoverSeedField({
     )
   }
   return (
-    <div className="space-y-3">
-      <Label id={labelId} htmlFor={track ? undefined : seedSearchId}>
-        {t('discover.track')}
-      </Label>
-      {track ? (
-        <SelectedSeed
-          chipRef={chipRef}
-          labelId={labelId}
-          imageUrl={track.albumImageUrl}
-          title={track.name}
-          subtitle={formatCreditedArtists(track)}
-          explicit={track.explicit}
-          href={trackSpotifyUrl(track)}
-          linkLabel={t('guestResult.openTrackInSpotify', {
-            track: track.name,
-            artists: formatCreditedArtists(track),
-          })}
-          removeLabel={t('discover.removeTrack', { name: track.name })}
-          onRemove={onRemoveTrack}
-        />
-      ) : (
-        <TrackSearch
-          inputId={seedSearchId}
-          errorId={seedErrorId}
-          selectedIds={selectedTrackIds}
-          onSelect={onSelectTrack}
-        />
-      )}
-    </div>
-  )
-}
-
-export function SeedArtwork({
-  imageUrl,
-  title,
-  rounded,
-  className,
-  initialClassName,
-}: Readonly<{
-  imageUrl?: string | null
-  title: string
-  rounded: boolean
-  className: string
-  initialClassName: string
-}>) {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null)
-  if (imageUrl && imageUrl !== failedUrl) {
-    return (
-      <SpotifyArtwork
-        src={imageUrl}
-        shape={rounded ? 'circle' : 'square'}
-        className={className}
-        onError={() => setFailedUrl(imageUrl)}
-      />
-    )
-  }
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'flex shrink-0 items-center justify-center bg-selected-strong font-display font-semibold text-ink-secondary',
-        rounded ? 'rounded-full' : 'rounded-art',
-        className,
-        initialClassName,
-      )}
-    >
-      {title.trim().slice(0, 1).toUpperCase()}
-    </span>
-  )
-}
-
-export function SeedTitle({
-  name,
-  explicit,
-  href,
-  linkLabel,
-  className,
-}: Readonly<{
-  name: string
-  explicit?: boolean
-  href?: string | null
-  linkLabel?: string
-  className?: string
-}>) {
-  const url = toSpotifyUrl(href)
-  return (
-    <span className={cn('block min-w-0 break-words', className)}>
-      {url ? (
-        <a
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={linkLabel}
-          className={cn(
-            'rounded-sm underline-offset-4 hover:underline',
-            focusRing,
-          )}
-        >
-          {name}
-        </a>
-      ) : (
-        name
-      )}
-      {explicit ? (
-        <>
-          {' '}
-          <span className="inline-flex align-middle font-sans">
-            <ExplicitBadge explicit />
-          </span>
-        </>
-      ) : null}
-    </span>
-  )
-}
-
-function SelectedSeed({
-  chipRef,
-  labelId,
-  imageUrl,
-  title,
-  subtitle,
-  explicit,
-  href,
-  linkLabel,
-  removeLabel,
-  onRemove,
-}: Readonly<{
-  chipRef?: Ref<HTMLDivElement>
-  labelId: string
-  imageUrl?: string | null
-  title: string
-  subtitle?: string
-  explicit?: boolean
-  href: string | null
-  linkLabel: string
-  removeLabel: string
-  onRemove: () => void
-}>) {
-  const titleId = useId()
-  return (
-    <div
-      ref={chipRef}
-      role="group"
-      tabIndex={-1}
-      aria-labelledby={`${labelId} ${titleId}`}
-      className={cn('@container space-y-3 rounded-card', focusRing)}
-    >
-      <div className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-2 rounded-card border border-seed-line bg-accent-soft p-2.5 @min-[17rem]:grid-cols-[3.5rem_minmax(0,1fr)_auto] @min-[17rem]:gap-x-3 @min-[17rem]:p-3 @min-[30rem]:grid-cols-[5rem_minmax(0,1fr)_auto] @min-[30rem]:gap-x-4 @min-[30rem]:p-4">
-        <SeedArtwork
-          imageUrl={imageUrl}
-          title={title}
-          rounded={false}
-          className="size-12 @min-[17rem]:size-14 @min-[30rem]:size-20"
-          initialClassName="text-2xl"
-        />
-        <div id={titleId} className="min-w-0">
-          <SeedTitle
-            name={title}
-            explicit={explicit}
-            href={href}
-            linkLabel={linkLabel}
-            className="font-display text-xl font-semibold leading-tight text-ink @min-[30rem]:type-title"
-          />
-          {subtitle ? (
-            <p className="break-words text-sm text-ink-secondary @min-[30rem]:text-base">
-              {subtitle}
-            </p>
-          ) : null}
-        </div>
-        <button
-          type="button"
-          onClick={onRemove}
-          className={cn(
-            '-mr-2 flex size-10 shrink-0 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-hover-strong hover:text-ink @min-[17rem]:mr-0',
-            focusRing,
-          )}
-          aria-label={removeLabel}
-        >
-          <X aria-hidden className="size-4" />
-        </button>
-      </div>
-      <ProviderCredits spotify className="justify-end" />
-    </div>
+    <DiscoverTrackSeeds
+      tracks={tracks}
+      seedSearchId={seedSearchId}
+      seedErrorId={seedErrorId}
+      chipRef={chipRef}
+      onSelect={onSelectTrack}
+      onRemove={onRemoveTrack}
+      onClear={onClearTracks}
+      t={t}
+    />
   )
 }

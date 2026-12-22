@@ -213,7 +213,7 @@ describe("DiscoverPlaylistForm region filter", () => {
     expect(screen.getByRole("button", { name: /Region/ })).toHaveTextContent(
       "Argentina",
     );
-    await user.type(screen.getByRole("combobox", { name: "Song" }), "stay");
+    await user.type(screen.getByRole("combobox", { name: "Songs" }), "stay");
     await user.click(
       (await screen.findByRole("option", { name: /Stay/ }, { timeout: 3_000 }))
         .firstElementChild!,
@@ -677,7 +677,7 @@ describe("DiscoverPlaylistForm artist limit", () => {
 
     expect(limitSlider()).toBeNull();
     expect(within(recipe()).queryByText("Up to 3 artists")).toBeNull();
-    await user.type(screen.getByRole("combobox", { name: "Song" }), "stay");
+    await user.type(screen.getByRole("combobox", { name: "Songs" }), "stay");
     await user.click(
       (await screen.findByRole("option", { name: /Stay/ }, { timeout: 3_000 }))
         .firstElementChild!,

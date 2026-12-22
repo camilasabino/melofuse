@@ -1,5 +1,6 @@
 import {
   discoverArtistSeeds,
+  discoverTrackSeeds,
   type PlaylistGeneration,
   type PlaylistSeedDto,
 } from '@melofuse/contracts'
@@ -17,10 +18,12 @@ import {
   RecipeSummary,
   type RecipeSummaryItem,
 } from '@/components/playlist/recipe-summary'
+import { SeedSongList, type SeedSong } from '@/components/playlist/seed-song-list'
 import type { StackSeed } from '@/components/playlist/seed-stack'
 import { useT } from '@/i18n/use-t'
 import type { MessageKey } from '@/i18n/messages'
 import { formatSongCount } from '@/lib/song-count'
+import { resolveSpotifyUrl } from '@/lib/spotify-links'
 
 type Translate = ReturnType<typeof useT>
 
@@ -61,17 +64,34 @@ function stackSeeds(
     case 'discover_artist':
       return discoverArtistStack(generation, playlistSeeds)
     case 'discover_track':
-      return [
-        {
-          id: generation.seed.id,
-          name: generation.seed.artistName
-            ? `${generation.seed.name} — ${generation.seed.artistName}`
-            : generation.seed.name,
-          imageUrl: generation.seed.albumImageUrl,
-          artwork: 'album',
-        },
-      ]
+      return discoverTrackSeeds(generation).map((seed) => ({
+        id: seed.id,
+        name: seed.artistName ? `${seed.name} — ${seed.artistName}` : seed.name,
+        imageUrl: seed.albumImageUrl,
+        artwork: 'album',
+      }))
   }
+}
+
+function seedSongs(
+  generation: PlaylistGeneration,
+  playlistSeeds: readonly PlaylistSeedDto[],
+): SeedSong[] {
+  if (generation.kind !== 'discover_track') {
+    return []
+  }
+  const images = new Map(
+    playlistSeeds
+      .filter((seed) => seed.type === 'track')
+      .map((seed) => [seed.id, seed.albumImageUrl]),
+  )
+  return discoverTrackSeeds(generation).map((seed) => ({
+    id: seed.id,
+    title: seed.name,
+    credit: seed.artistName,
+    imageUrl: images.get(seed.id) ?? seed.albumImageUrl,
+    href: resolveSpotifyUrl('track', null, seed.id),
+  }))
 }
 
 function discoverArtistStack(
@@ -135,6 +155,7 @@ export function PreviewRecipe({
   const t = useT()
   const genreLabel = useGenreLabel()
   const seeds = stackSeeds(generation, genreLabel, playlistSeeds)
+  const songs = seedSongs(generation, playlistSeeds)
   const names = seeds.map((seed) => seed.name).join(', ')
   const filters = selectionFilterLabels(generation.filters, t)
   const exclusions = exclusionValue(generation, t)
@@ -170,24 +191,28 @@ export function PreviewRecipe({
   return (
     <div className="space-y-4">
       <h3 className="type-heading text-ink">{t('recipe.title')}</h3>
-      <RecipeSeeds
-        seeds={seeds}
-        names={names}
-        namesContent={
-          generation.kind === 'discover_artist' && seeds.length > 1 ? (
-            <LinkedSeedNames
-              seeds={seeds.map((seed) => ({
-                id: seed.id,
-                name: seed.name,
-                link: artistLink(seed, t),
-              }))}
-            />
-          ) : undefined
-        }
-        stackLabel={stackLabel}
-        emptyHint={t('recipe.emptySeed')}
-        wrapNames={generation.kind === 'discover_artist'}
-      />
+      {songs.length > 1 ? (
+        <SeedSongList songs={songs} />
+      ) : (
+        <RecipeSeeds
+          seeds={seeds}
+          names={names}
+          namesContent={
+            generation.kind === 'discover_artist' && seeds.length > 1 ? (
+              <LinkedSeedNames
+                seeds={seeds.map((seed) => ({
+                  id: seed.id,
+                  name: seed.name,
+                  link: artistLink(seed, t),
+                }))}
+              />
+            ) : undefined
+          }
+          stackLabel={stackLabel}
+          emptyHint={t('recipe.emptySeed')}
+          wrapNames={generation.kind === 'discover_artist'}
+        />
+      )}
       <RecipeSummary items={items} layout="compact" />
     </div>
   )

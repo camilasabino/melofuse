@@ -406,7 +406,7 @@ describe('Discover track-count slider', () => {
     expect(slider('How many songs')).toHaveValue('23')
     setSlider('How many songs', 31)
 
-    await user.type(screen.getByRole('combobox', { name: 'Song' }), 'stay')
+    await user.type(screen.getByRole('combobox', { name: 'Songs' }), 'stay')
     await user.click(
       (
         await screen.findByRole('option', { name: /Stay/ }, { timeout: 3_000 })

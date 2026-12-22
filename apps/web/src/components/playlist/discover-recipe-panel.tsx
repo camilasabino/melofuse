@@ -8,10 +8,6 @@ import {
 } from '@melofuse/contracts'
 import { maxArtistsValueText } from '@/components/playlist/discover-max-artists'
 import {
-  SeedArtwork,
-  SeedTitle,
-} from '@/components/playlist/discover-seed-field'
-import {
   ORDER_OPTIONS,
   POPULARITY_OPTIONS,
   selectionFilterLabels,
@@ -21,6 +17,8 @@ import {
   RecipePanel,
   RecipeSeeds,
 } from '@/components/playlist/recipe-panel'
+import { SeedSongList } from '@/components/playlist/seed-song-list'
+import { SeedArtwork, SeedTitle } from '@/components/playlist/seed-visuals'
 import { useT } from '@/i18n/use-t'
 import { artistSpotifyUrl } from '@/lib/spotify-links'
 
@@ -31,6 +29,7 @@ export type DiscoverRecipeSeed = Readonly<{
   imageUrl?: string | null
   credit?: string
   explicit?: boolean
+  href?: string | null
 }>
 
 export function DiscoverRecipePanel({
@@ -68,7 +67,10 @@ export function DiscoverRecipePanel({
   if (seeds.length === 1) {
     songsDetail = t('discover.summarySeed', { seed: seeds[0].name })
   } else if (seeds.length > 1) {
-    songsDetail = t('discover.summaryArtists', { count: seeds.length })
+    songsDetail =
+      kind === 'discover_track'
+        ? t('discover.summarySongs', { count: seeds.length })
+        : t('discover.summaryArtists', { count: seeds.length })
   }
 
   return (
@@ -113,6 +115,21 @@ function DiscoverRecipeLead({
   seeds,
 }: Readonly<{ seeds: readonly DiscoverRecipeSeed[] }>) {
   const t = useT()
+
+  if (seeds.length > 1 && seeds[0].kind === 'track') {
+    return (
+      <SeedSongList
+        songs={seeds.map((seed) => ({
+          id: seed.id,
+          title: seed.name,
+          credit: seed.credit,
+          imageUrl: seed.imageUrl,
+          explicit: seed.explicit,
+          href: seed.href,
+        }))}
+      />
+    )
+  }
 
   if (seeds.length > 1) {
     const names = seeds.map((seed) => seed.name).join(', ')

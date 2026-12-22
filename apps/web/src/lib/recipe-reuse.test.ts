@@ -10,7 +10,7 @@ import {
   recipeConstraintPayload,
   reusePath,
   reuseSurface,
-  trackWithArtwork,
+  tracksWithArtwork,
 } from '@/lib/recipe-reuse'
 
 const filters = {
@@ -144,14 +144,14 @@ describe('recipe reuse drafts', () => {
     expect(draft?.seedMode).toBe('track')
     expect(draft?.targetTrackCount).toBe(42)
     expect(draft?.targetDurationMinutes).toBeNull()
-    expect(draft?.track).toEqual({
+    expect(draft?.tracks).toEqual([{
       id: 'track-1',
       name: 'Smooth Operator',
       artistId: 'sade',
       artistName: 'Sade',
       albumImageUrl: null,
-    })
-    expect(discoverTrackRequestSeed(draft!.track!)).toEqual({
+    }])
+    expect(discoverTrackRequestSeed(draft!.tracks[0])).toEqual({
       id: 'track-1',
       name: 'Smooth Operator',
       artistId: 'sade',
@@ -162,6 +162,27 @@ describe('recipe reuse drafts', () => {
       [{ id: 'track-1', name: 'Smooth Operator' }],
       ['other'],
     )).toEqual(['Smooth Operator'])
+  })
+})
+
+describe('discover track seeds', () => {
+  it('hydrates every stored song in order', () => {
+    const song = (id: string) => ({ id, name: id, artistId: 'sade', artistName: 'Sade' })
+    const draft = discoverDraftFromRecipe({
+      version: 2,
+      kind: 'discover_track',
+      targetTrackCount: 10,
+      seed: song('first'),
+      additionalSeeds: [song('second'), song('third')],
+      filters,
+      popularity: 'balanced',
+      orderMode: 'random',
+      exclusions: { artists: [], tracks: [] },
+      targetDurationMinutes: null,
+    })
+
+    expect(draft?.tracks.map((track) => track.id)).toEqual(['first', 'second', 'third'])
+    expect(draft?.artists).toEqual([])
   })
 })
 
@@ -214,10 +235,9 @@ describe('recipe artwork overlay', () => {
       albumImageUrl: null as string | null,
     }
 
-    expect(trackWithArtwork(track, { 'track-1': 'https://i.scdn.co/image/diamond' })).toEqual({
-      ...track,
-      albumImageUrl: 'https://i.scdn.co/image/diamond',
-    })
+    expect(
+      tracksWithArtwork([track], { 'track-1': 'https://i.scdn.co/image/diamond' }),
+    ).toEqual([{ ...track, albumImageUrl: 'https://i.scdn.co/image/diamond' }])
     expect(track.albumImageUrl).toBeNull()
   })
 })

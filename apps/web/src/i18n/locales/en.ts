@@ -42,6 +42,9 @@ export const en = {
     'Inspired by {seed}. Made with Melofuse.',
   'playlist.discoverDescription.track':
     'Inspired by “{seed}” by {artist}. Made with Melofuse.',
+  'playlist.discoverDescription.tracks':
+    'Around {seeds}. Made with Melofuse.',
+  'playlist.discoverDescription.quotedTitle': '“{title}”',
   'lang.label': 'Language',
   'lang.en': 'EN',
   'lang.es': 'ES',
@@ -68,7 +71,12 @@ export const en = {
     'Discover other artists related to your picks.',
   'discover.seedLimitReached':
     'Up to {max} artists. Remove one to add another.',
-  'discover.track': 'Song',
+  'discover.songs': 'Songs',
+  'discover.selectedSongs': 'Selected songs: {names}',
+  'discover.songSeedsHint':
+    'Discover songs related to your picks.',
+  'discover.songLimitReached':
+    'Up to {max} songs. Remove one to add another.',
   'discover.addArtist': 'Choose an artist first.',
   'discover.addTrack': 'Choose a song first.',
   'discover.needArtist': 'Choose an artist to continue.',
@@ -451,6 +459,7 @@ export const en = {
     'An original cover, made from the title.',
   'discover.summarySeed': 'based on {seed}',
   'discover.summaryArtists': 'based on your {count} artists',
+  'discover.summarySongs': 'based on your {count} songs',
   'create.estimateSongsOne': '≈ 1 song',
   'create.estimateSongs': '≈ {count} songs',
   'create.artistsEmpty': 'Search or paste up to {max} artists.',

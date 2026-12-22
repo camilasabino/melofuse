@@ -60,7 +60,7 @@ Melofuse builds playlists from music you already know. It combines the Spotify
 catalog with Last.fm discovery data, in three ways to start:
 
 - **Mix** — mix up to 12 artists, or up to 5 MusicBrainz genres.
-- **Discover** — branch out from one artist or one song.
+- **Discover** — branch out from up to five artists or up to five songs.
 - **Create with AI** — describe the playlist in natural language, review what
   Melofuse understood, then create it.
 
