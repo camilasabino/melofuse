@@ -410,8 +410,9 @@ export function SpotifyPreviewResult({
                     </p>
                     {interruptionWait ? <p>{interruptionWait}</p> : null}
                   </div>
-                ) : isUnsaved ? (
+                ) : isUnsaved && playlist ? (
                   <FillStatusMessages
+                    kind={playlist.generation.kind}
                     trackCount={trackCount}
                     requestedTrackCount={requestedTrackCount}
                     isNearCompleteFill={isNearCompleteFill}
@@ -435,12 +436,7 @@ export function SpotifyPreviewResult({
         actions={
           <>
             {isUnsaved ? (
-              <div className="space-y-2">
-                <p className="text-sm leading-relaxed text-ink-secondary">
-                  {t('spotifyPreview.temporary')}
-                </p>
-                <PreviewExpiry expiresAt={outcome.preview.expiresAt} />
-              </div>
+              <PreviewExpiry expiresAt={outcome.preview.expiresAt} />
             ) : null}
             {isUnsaved || save.phase === 'saving' ? (
               <SpotifySavePanel

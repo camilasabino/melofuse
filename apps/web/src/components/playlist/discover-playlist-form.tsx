@@ -738,7 +738,6 @@ export function DiscoverPlaylistForm() {
                   kind={discoverKind}
                   filters={filters}
                   onChange={setFilters}
-                  regionHintKey="discover.regionHint"
                 />
               </AdvancedOptions>
             </fieldset>

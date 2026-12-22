@@ -205,7 +205,8 @@ describe('PlaylistPreview Connect playback', () => {
     renderPreview()
 
     await openDeviceMode(user)
-    expect(screen.getByText('Playing on Mac.')).toBeVisible()
+    expect(screen.getByLabelText('Device')).toHaveValue('mac')
+    expect(screen.getByText('Requires Spotify Premium and a Spotify Connect device.')).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Play all' }))
 
     await waitFor(() => {

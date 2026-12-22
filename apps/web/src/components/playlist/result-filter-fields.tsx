@@ -16,21 +16,18 @@ import {
 } from '@/components/playlist/release-decades'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import type { MessageKey } from '@/i18n/messages'
 import { useT } from '@/i18n/use-t'
 
 type ResultFilterFieldsProps = Readonly<{
   kind: PlaylistKind
   filters: SelectionFilters
   onChange: (filters: SelectionFilters) => void
-  regionHintKey: MessageKey
 }>
 
 export function ResultFilterFields({
   kind,
   filters,
   onChange,
-  regionHintKey,
 }: ResultFilterFieldsProps) {
   const t = useT()
 
@@ -48,7 +45,7 @@ export function ResultFilterFields({
         {supported.region ? (
           <RegionSelect
             value={filters.region}
-            hintKey={regionHintKey}
+            hintKey={kind === 'genre_mix' ? 'create.regionHint' : undefined}
             onChange={(region) => onChange({ ...filters, region })}
           />
         ) : null}

@@ -143,9 +143,6 @@ function GenreExploreSection({
             ? t('create.suggestions')
             : t('create.suggestionsFor', { name: label(seed) })}
         </p>
-        <p className="type-caption text-ink-muted">
-          {t('create.suggestionsHint')}
-        </p>
       </div>
 
       {selected.length > 1 ? (

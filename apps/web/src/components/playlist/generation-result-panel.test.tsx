@@ -140,13 +140,48 @@ describe("GenerationResultPanel", () => {
     ).toBeVisible();
     expect(screen.getByText('Fuselist · not saved yet')).toBeVisible();
     expect(screen.getByText("10 songs · 40 min")).toBeVisible();
-    expect(
-      screen.getByText(/This Fuselist is temporary/),
-    ).toBeVisible();
+    expect(screen.getByText(/Expires in/)).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Save to Spotify" }),
     ).toBeEnabled();
     expect(screen.queryByRole("link", { name: /Open in Spotify/ })).toBeNull();
+  });
+
+  it.each([
+    [10, null],
+    [11, "Found 10 of 11 songs."],
+    [16, "Found 10 of 16 songs. Try a different starting point or request fewer songs."],
+  ])("shows contextual Discover guidance for 10 of %i requested songs", (requestedTrackCount, notice) => {
+    renderPanel({
+      spotify: spotifyBinding(),
+      requestedTrackCount,
+      result: {
+        ...readyOutcome,
+        preview: {
+          ...readyOutcome.preview,
+          playlist: {
+            ...guesterPlaylist,
+            generation: {
+              version: 2,
+              kind: "discover_artist",
+              seed: { id: "artist-1", name: "Guster" },
+              targetTrackCount: requestedTrackCount,
+              filters: guesterPlaylist.generation.filters,
+              popularity: "balanced",
+              orderMode: "random",
+              exclusions: { artists: [], tracks: [] },
+              targetDurationMinutes: null,
+            },
+          },
+        },
+      },
+    });
+
+    if (notice) {
+      expect(screen.getByText(notice)).toBeVisible();
+    } else {
+      expect(screen.queryByText(/Found 10 of/)).toBeNull();
+    }
   });
 
   it("tells people they can browse Melofuse while a Spotify preview generates, without promising a save", () => {
@@ -397,7 +432,9 @@ describe("GenerationResultPanel in Guest Mode", () => {
     expect(
       screen.getByRole("heading", { name: "Melofuse · Mix · Jazz" }),
     ).toBeVisible();
-    expect(screen.getByText(/Found 6 of 10 songs/)).toBeVisible();
+    expect(
+      screen.getByText("Found 6 of 10 songs. Try different artists or genres, or a broader Familiarity setting."),
+    ).toBeVisible();
     expect(screen.queryByText("Finding songs")).toBeNull();
     expect(screen.queryByText("58%")).toBeNull();
     expect(screen.queryByText(/10 of 10/)).toBeNull();

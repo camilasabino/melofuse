@@ -188,9 +188,7 @@ describe("DiscoverPlaylistForm region filter", () => {
     const region = screen.getByRole("button", { name: /Region/ });
     expect(section).toContainElement(region);
     expect(region).toHaveTextContent("Any region");
-    expect(region).toHaveAccessibleDescription(
-      "Optional · Limits results to a scene or region.",
-    );
+    expect(region).not.toHaveAttribute("aria-describedby");
     await user.click(region);
     await user.click(await screen.findByRole("option", { name: "Argentina" }));
     expect(region).toHaveTextContent("Argentina");
@@ -569,7 +567,7 @@ describe("DiscoverPlaylistForm artist limit", () => {
 
     expect(limitSlider()).toHaveValue("10");
     expect(limitSlider()).toHaveAccessibleDescription(
-      "Choose fewer artists to explore more songs from each one. You may get fewer songs if their catalogs are limited.",
+      "Choose fewer artists to explore more songs from each one.",
     );
     expect(screen.queryByRole("switch")).toBeNull();
     expect(within(recipe()).getByText("Up to 10 artists")).toBeVisible();

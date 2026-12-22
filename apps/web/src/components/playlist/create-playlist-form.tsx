@@ -902,7 +902,6 @@ export function MixPlaylistForm() {
                   kind={mixKind}
                   filters={filters}
                   onChange={setFilters}
-                  regionHintKey="create.regionHint"
                 />
               </AdvancedOptions>
             </fieldset>

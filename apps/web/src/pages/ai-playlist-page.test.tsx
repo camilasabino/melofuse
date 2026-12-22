@@ -168,9 +168,7 @@ describe('Create with AI page', () => {
     expect(
       within(summary).getByText('You’ll see the songs before anything is saved.'),
     ).toBeVisible()
-    expect(
-      within(summary).getByText('Does it sound right? If not, edit your request.'),
-    ).toBeVisible()
+    expect(within(summary).queryByText(/Does it sound right\?/)).toBeNull()
     expect(sessionCalls(calls)).toHaveLength(1)
 
     expect(queryPromptField()).toBeNull()

@@ -104,10 +104,9 @@ export const es: Record<MessageKey, string> = {
   'create.region': 'Región',
   'create.regionAny': 'Cualquier región',
   'create.regionHint': 'Opcional · Filtra los artistas por región para todos los géneros seleccionados.',
-  'discover.regionHint': 'Opcional · Limita los resultados a una escena o región.',
   'discover.maxArtists.label': 'Cantidad máxima de artistas',
   'discover.maxArtists.hint':
-    'Elige menos artistas para explorar más canciones de cada uno. Puede que obtengas menos canciones si sus catálogos son limitados.',
+    'Elige menos artistas para explorar más canciones de cada uno.',
   'discover.maxArtists.value': 'Hasta {count} artistas',
   'discover.maxArtists.valueOne': 'Hasta 1 artista',
   'discover.maxArtists.clamped':
@@ -201,10 +200,11 @@ export const es: Record<MessageKey, string> = {
   'create.progressResolving': 'Reuniendo lo que elegiste',
   'create.progressMatching': 'Buscando canciones',
   'create.progressCount': '{current} de {total} canciones',
-  'create.nearCompleteTracks':
-    'Agregamos {count} de {requested} canciones: casi el total solicitado.',
-  'create.partialTracks':
-    'Encontramos {count} de {requested} canciones. Prueba con otros artistas, géneros u otra opción de familiaridad.',
+  'create.partialTracks': 'Encontramos {count} de {requested} canciones.',
+  'create.partialTracksHint':
+    'Prueba con otros artistas o géneros, o elige una opción de familiaridad más amplia.',
+  'discover.partialTracksHint':
+    'Prueba con otro punto de partida o pide menos canciones.',
   'create.noTracksFound':
     'Esta vez no encontramos canciones. Prueba con otros artistas o géneros, o quita algún filtro.',
   'create.openSpotify': 'Abrir en Spotify',
@@ -217,7 +217,7 @@ export const es: Record<MessageKey, string> = {
   'preview.playOnDevice': 'Reproducir todo',
   'preview.connectList': 'Reproducir en Spotify',
   'preview.connectHint':
-    'Reproduce en un dispositivo de Spotify Connect. Requiere Spotify Premium. Elige un dispositivo y pulsa Reproducir; esto no abre Spotify en una pestaña nueva.',
+    'Requiere Spotify Premium y un dispositivo compatible con Spotify Connect.',
   'preview.show': 'Vista previa',
   'preview.hide': 'Ocultar vista previa',
   'preview.playSending': 'Enviando a Spotify…',
@@ -238,7 +238,6 @@ export const es: Record<MessageKey, string> = {
     'No hay dispositivos de Spotify compatibles. Abre Spotify en un celular, computadora o altavoz y actualiza.',
   'preview.deviceSelectPlaceholder': 'Elige un dispositivo',
   'preview.deviceSelectNeeded': 'Elige un dispositivo antes de reproducir.',
-  'preview.deviceReady': 'Reproduciendo en {device}.',
   'preview.deviceActive': 'Activo',
   'preview.deviceRefresh': 'Actualizar dispositivos',
   'preview.deviceMissing':
@@ -347,8 +346,7 @@ export const es: Record<MessageKey, string> = {
   'library.refresh': 'Comprobar disponibilidad',
   'library.refreshError':
     'No se pudo comprobar la disponibilidad. Vuelve a intentarlo en un rato.',
-  'library.refreshHint':
-    'Comprueba si estas playlists siguen en tu biblioteca de Spotify. Tus Melofusiones no cambian.',
+  'library.refreshHint': 'Comprueba si estas playlists siguen en tu biblioteca de Spotify.',
   'library.refreshChecked': 'Comprobado. {details}.',
   'library.refreshAvailable': '{count} siguen en tu biblioteca de Spotify',
   'library.refreshAbsent': '{count} no están en tu biblioteca de Spotify',
@@ -464,7 +462,6 @@ export const es: Record<MessageKey, string> = {
   'create.pasteHint': 'Un artista por línea.',
   'create.suggestions': 'Sugerencias',
   'create.suggestionsFor': 'Sugerencias basadas en {name}',
-  'create.suggestionsHint': 'Selecciona una para agregarla.',
   'create.addSuggestion': 'Agregar {name}',
   'artist.viewOnLastfm': 'Ver a {name} en Last.fm',
   'create.recreateNote':
@@ -804,8 +801,6 @@ export const es: Record<MessageKey, string> = {
   'ai.category.genre_exclusion': 'Exclusión de género',
   'ai.category.other': 'Otro',
   'ai.summary.title': 'Esto es lo que entendimos',
-  'ai.summary.subtitle':
-    '¿Suena bien? Si no, edita tu pedido.',
   'ai.summary.contextSubtitle': 'El pedido detrás de esta Fuselist.',
   'ai.summary.contextSubtitlePublished': 'El pedido detrás de esta playlist.',
   'ai.summary.basedOn': 'Basado en',
@@ -831,10 +826,6 @@ export const es: Record<MessageKey, string> = {
   'ai.summary.avoiding': 'Evitando',
   'ai.summary.trackBy': '{title} de {artist}',
   'ai.summary.unmet': 'No se usarán',
-  'ai.summary.unmetHint':
-    'Todavía no podemos usar estos detalles, así que no afectarán esta Fuselist.',
-  'ai.summary.unmetHintPublished':
-    'Todavía no podemos usar estos detalles, así que no afectarán esta playlist.',
   'ai.editRequest': 'Editar pedido',
   'ai.startOver': 'Empezar de nuevo',
   'ai.createPlaylist': 'Crear Fuselist',
@@ -1134,8 +1125,6 @@ export const es: Record<MessageKey, string> = {
     'Puedes recorrer otras secciones mientras tanto; solo mantén esta pestaña abierta. No se guarda nada en Spotify hasta que elijas Guardar en Spotify.',
   'spotifyPreview.eyebrow':
     'Fuselist · aún sin guardar',
-  'spotifyPreview.temporary':
-    'Esta Fuselist es temporal. Solo se convierte en una playlist en tu cuenta de Spotify cuando eliges Guardar en Spotify.',
   'previewExpiry.minutes': 'Expira en {minutes} min',
   'previewExpiry.underOneMinute': 'Expira en menos de 1 min',
   'previewExpiry.expired': 'Esta Fuselist expiró. Crea una nueva para continuar.',
@@ -1266,13 +1255,10 @@ export const es: Record<MessageKey, string> = {
   'home.recentViewAll': 'Ver biblioteca',
   'home.resumeAi': 'Tu pedido de Crear con IA',
   'home.resumeAiAction': 'Continuar',
-  'reuse.loaded':
-    'Estos ajustes vienen de una receta guardada. No se crea nada hasta que lo pidas.',
+  'reuse.loaded': 'Estos ajustes vienen de una receta guardada.',
   'reuse.startFresh': 'Empezar sin esta receta',
   'reuse.loading': 'Cargando la receta guardada…',
   'reuse.unavailable': 'Esta receta no está disponible.',
-  'reuse.unavailableHint':
-    'Puede que se haya quitado de Melofuse o que pertenezca a otra cuenta.',
   'reuse.error': 'No se pudo cargar la receta.',
   'reuse.retry': 'Reintentar',
   'reuse.genreUnavailable': 'Ya no está disponible',
@@ -1284,8 +1270,7 @@ export const es: Record<MessageKey, string> = {
   'reuse.durationCleared':
     'Se quitó la duración objetivo. Ahora el límite es la cantidad de canciones.',
   'reuse.durationResult': 'Ajustamos las canciones a unos {minutes} minutos.',
-  'reuse.omittedSeeds':
-    'No pudimos usar {names}. Todo lo demás está incluido.',
+  'reuse.omittedSeeds': 'No pudimos usar {names}.',
   'recovery.update.title': 'Hay una nueva versión de Melofuse',
   'recovery.update.body':
     'Publicamos una actualización mientras esta página estaba abierta y no pudo terminar de cargar. Recarga para continuar con la última versión.',

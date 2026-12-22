@@ -1,40 +1,39 @@
+import type { PlaylistKind } from '@melofuse/contracts'
 import { Plus, SlidersHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useT } from '@/i18n/use-t'
 
 export function FillStatusMessages({
+  kind,
   trackCount,
   requestedTrackCount,
   isNearCompleteFill,
   isShortFill,
 }: Readonly<{
+  kind: PlaylistKind
   trackCount: number
   requestedTrackCount: number
   isNearCompleteFill: boolean
   isShortFill: boolean
 }>) {
   const t = useT()
-  if (isNearCompleteFill) {
-    return (
-      <p className="mt-2 text-sm text-ink-secondary">
-        {t('create.nearCompleteTracks', {
-          count: trackCount,
-          requested: requestedTrackCount,
-        })}
-      </p>
-    )
+  if (!isNearCompleteFill && !isShortFill) {
+    return null
   }
-  if (isShortFill) {
-    return (
-      <p className="mt-2 text-sm text-warning">
-        {t('create.partialTracks', {
-          count: trackCount,
-          requested: requestedTrackCount,
-        })}
-      </p>
-    )
-  }
-  return null
+
+  const count = t('create.partialTracks', {
+    count: trackCount,
+    requested: requestedTrackCount,
+  })
+  const guidanceKey = kind === 'discover_artist' || kind === 'discover_track'
+    ? 'discover.partialTracksHint'
+    : 'create.partialTracksHint'
+
+  return (
+    <p className={isShortFill ? 'mt-2 text-sm text-warning' : 'mt-2 text-sm text-ink-secondary'}>
+      {isShortFill ? `${count} ${t(guidanceKey)}` : count}
+    </p>
+  )
 }
 
 export function CreateAnotherButton({
