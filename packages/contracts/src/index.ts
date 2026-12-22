@@ -12,6 +12,7 @@ export const MAX_TRACKS = 50;
 export const MIN_DISCOVER_TRACKS = 1;
 export const MIN_DISCOVER_ARTISTS = 2;
 export const MAX_DISCOVER_ARTIST_SEEDS = 5;
+export const MAX_DISCOVER_TRACK_SEEDS = 5;
 export const TRANSFER_TOKEN_MAX_LENGTH = 48_000;
 export const MIN_RELEASE_YEAR = 1900;
 export const MAX_RELEASE_YEAR = 2100;
@@ -102,6 +103,7 @@ export function discoverMaxArtistsBounds(
 }
 
 const MAX_DISCOVER_ADDITIONAL_ARTIST_SEEDS = MAX_DISCOVER_ARTIST_SEEDS - 1;
+const MAX_DISCOVER_ADDITIONAL_TRACK_SEEDS = MAX_DISCOVER_TRACK_SEEDS - 1;
 
 export const BulkLibraryActionSchema = z.enum(BULK_LIBRARY_ACTIONS);
 export const MusicRegionSchema = z.enum(MUSIC_REGIONS);
@@ -424,6 +426,11 @@ export const PlaylistGenerationSchema = z.discriminatedUnion("kind", [
     kind: z.literal("discover_track"),
     targetTrackCount: DiscoverTrackTargetSchema,
     seed: TrackSeedSchema,
+    additionalSeeds: z
+      .array(TrackSeedSchema)
+      .min(1)
+      .max(MAX_DISCOVER_ADDITIONAL_TRACK_SEEDS)
+      .optional(),
     filters: selectionFiltersFor("discover_track"),
   }),
 ]);
@@ -502,12 +509,31 @@ export const DiscoverTrackRequestSchema = PlaylistMetadataSchema.extend({
   kind: z.literal("discover_track"),
   trackId: z.string().min(1),
   track: TrackSeedSchema,
+  additionalTracks: z
+    .array(TrackSeedSchema)
+    .min(1)
+    .max(MAX_DISCOVER_ADDITIONAL_TRACK_SEEDS)
+    .optional(),
   targetTrackCount: DiscoverTrackTargetSchema,
   filters: selectionFiltersFieldFor("discover_track"),
   popularity: PopularityModeSchema,
   orderMode: TrackOrderModeSchema.default("random"),
   ...recipeConstraintRequestFields,
-}).strict();
+})
+  .strict()
+  .superRefine((request, ctx) => {
+    const seedIds = [
+      request.trackId,
+      ...(request.additionalTracks ?? []).map((track) => track.id),
+    ];
+    if (new Set(seedIds).size !== seedIds.length) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["additionalTracks"],
+        message: "seed tracks must be distinct",
+      });
+    }
+  });
 
 export const GenerateMixRequestSchema = z.discriminatedUnion("kind", [
   ArtistMixRequestSchema,
@@ -699,7 +725,7 @@ const CatalogSeedIdSchema = z
 export const RecipeArtworkRequestSchema = z
   .object({
     artistIds: z.array(CatalogSeedIdSchema).max(MAX_ARTISTS),
-    trackIds: z.array(CatalogSeedIdSchema).max(1),
+    trackIds: z.array(CatalogSeedIdSchema).max(MAX_DISCOVER_TRACK_SEEDS),
   })
   .strict();
 
@@ -1432,6 +1458,12 @@ export type PlaylistGeneration = z.infer<typeof PlaylistGenerationSchema>;
 
 export function discoverArtistSeeds(
   generation: Extract<PlaylistGeneration, { kind: "discover_artist" }>,
+) {
+  return [generation.seed, ...(generation.additionalSeeds ?? [])];
+}
+
+export function discoverTrackSeeds(
+  generation: Extract<PlaylistGeneration, { kind: "discover_track" }>,
 ) {
   return [generation.seed, ...(generation.additionalSeeds ?? [])];
 }

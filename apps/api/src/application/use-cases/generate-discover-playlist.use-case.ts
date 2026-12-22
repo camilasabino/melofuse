@@ -10,7 +10,6 @@ import {
 } from '@melofuse/contracts';
 import type { z } from 'zod';
 import {
-  CATALOG_MATCH_SEARCH_LIMIT,
   CATALOG_PROVIDER_FACTORY,
   type CatalogProviderFactoryPort,
   type CatalogProviderPort,
@@ -21,62 +20,27 @@ import {
 } from '@/domain/repositories/provider-quota.port';
 import {
   DISCOVERY_CATALOG,
-  type DiscoveryArtistIdentity,
   type DiscoveryCatalogPort,
   type SimilarArtistCandidate,
 } from '@/domain/repositories/discovery-catalog.port';
-import { normalizeArtistName } from '@/domain/artist/artist-name-match';
-import { ArtistId } from '@/domain/value-objects/artist-id.vo';
-import { readTrackPopularity } from '@/domain/track/track-popularity';
-import { Track } from '@/domain/track/track.entity';
 import type { TrackAcceptance } from '@/domain/services/accepted-track-pool';
-import { DuplicateTrackSpecification } from '@/domain/services/specifications/duplicate-track.specification';
-import { TrackId } from '@/domain/value-objects/track-id.vo';
-import { SpotifyProviderError } from '@/domain/errors/spotify-provider.error';
-import {
-  GeneratedPlaylist,
-  pickLinkedCoverArtwork,
-  trackCoverSource,
-} from '@/domain/playlist/generated-playlist';
+import type { GeneratedPlaylist } from '@/domain/playlist/generated-playlist';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { GenerationStoppedError } from '@/domain/errors/generation-stopped.error';
+import { isDiscoveryHalt } from '@/domain/errors/discovery-provider.error';
 import {
-  DiscoveryProviderError,
-  isDiscoveryHalt,
-} from '@/domain/errors/discovery-provider.error';
-import {
-  DISCOVER_FALLBACK_SIMILAR_ARTISTS_LIMIT,
-  DISCOVER_FALLBACK_TOP_TRACKS_PER_ARTIST,
-  DISCOVER_FALLBACK_TOP_TRACKS_MAX,
-  DISCOVER_FALLBACK_TOP_TRACKS_MIN,
   DISCOVER_MIN_SIMILAR,
-  DISCOVER_MIN_SIMILAR_TRACKS,
-  minimumResolvedDiscoverTracks,
   DISCOVER_SIMILAR_FETCH,
-  DISCOVER_SIMILAR_TRACK_FETCH,
   buildDiscoverPlaylistDescription,
   buildDiscoverPlaylistName,
   discoverSeedPhrase,
   discoverSimilarTargetForTracks,
   tracksPerSeedForDiscoverTarget,
 } from '@/domain/playlist/discover-playlist-name';
-import { primaryArtistName } from '@/domain/discovery/similar-track-query';
-import { orderSimilarTrackCandidates } from '@/domain/discovery/similar-track-familiarity';
-import {
-  isFatalCatalogError,
-  seedResolveAttemptLimit,
-} from '@/domain/genre/catalog-resolve';
-import { CatalogWorkBudgetExhaustedError } from '@/domain/errors/catalog-work-budget.error';
 import {
   countSimilarArtists,
   similarArtistQueues,
 } from '@/domain/discovery/multi-seed-similar-artists';
-import {
-  isSeedArtistCandidate,
-  isSeedArtistTrack,
-  seedArtistTrackAllowance,
-} from '@/domain/discovery/seed-artist-share';
-import { createOrderingStrategy } from '@/domain/services/strategies/track-ordering.strategy';
 import {
   GenerateDiscoverPlaylistDto,
   GenerateDiscoverPlaylistSchema,
@@ -85,22 +49,15 @@ import {
   ARTIST_MIX_SEED_BUDGET,
   ARTIST_MIX_WORK_POLICY,
 } from './artist-mix-work-policy';
+import { DiscoverTrackGeneration } from './discover-track-generation';
 import { GenerateArtistMixUseCase } from './generate-artist-mix.use-case';
-import { CatalogArtistIdentity } from '@/application/services/catalog-artist-identity';
 import { discoveryFailureLog } from '@/application/services/discovery-failure-log';
-import {
-  asFallback,
-  recordSeedCount,
-} from '@/application/services/generation-metrics';
-import type { FallbackName } from '@/application/services/generation-spend';
+import { recordSeedCount } from '@/application/services/generation-metrics';
 import {
   GenerationProgressTracker,
   type ProgressReporter,
 } from '@/application/services/generation-progress.tracker';
-import {
-  ArtistFilterQualifier,
-  qualifiesInOrder,
-} from '@/application/services/artist-filter-qualifier';
+import { ArtistFilterQualifier } from '@/application/services/artist-filter-qualifier';
 import { resolveSimilarArtistQueues } from '@/application/services/discover-similar-artist-resolution';
 import {
   artistSelectionFilters,
@@ -111,25 +68,13 @@ import {
   withTrackSelectionFilters,
 } from '@/domain/selection-filters/track-selection-filters';
 
-const DISCOVER_TRACK_PREPARATION_STEPS = 2;
-const HTTP_NOT_FOUND = 404;
-
-const duplicateTrack = new DuplicateTrackSpecification();
-
 type DiscoverInput = z.output<typeof GenerateDiscoverPlaylistSchema>;
 type ArtistDiscoverInput = Extract<DiscoverInput, { kind: 'discover_artist' }>;
-type TrackDiscoverInput = Extract<DiscoverInput, { kind: 'discover_track' }>;
-type SimilarTrackRef = {
-  name: string;
-  artistName: string;
-  playcount?: number;
-  artist?: DiscoveryArtistIdentity;
-  fallback?: FallbackName;
-};
 
 @Injectable()
 export class GenerateDiscoverPlaylistUseCase {
   private readonly logger = new Logger(GenerateDiscoverPlaylistUseCase.name);
+  private readonly trackGeneration: DiscoverTrackGeneration;
 
   constructor(
     private readonly artistMix: GenerateArtistMixUseCase,
@@ -140,8 +85,14 @@ export class GenerateDiscoverPlaylistUseCase {
     @Inject(PROVIDER_QUOTA) private readonly quota: ProviderQuotaPort,
     @Optional()
     @Inject(RANDOM_SOURCE)
-    private readonly random: RandomSource = systemRandom,
-  ) {}
+    random: RandomSource = systemRandom,
+  ) {
+    this.trackGeneration = new DiscoverTrackGeneration(
+      discoveryCatalog,
+      random,
+      this.logger,
+    );
+  }
 
   async execute(
     raw: GenerateDiscoverPlaylistDto,
@@ -159,13 +110,19 @@ export class GenerateDiscoverPlaylistUseCase {
     }
 
     if (input.kind === 'discover_track') {
-      return this.executeFromTrack(
+      this.quota.assertAvailable();
+
+      return this.trackGeneration.execute(
+        this.catalogs.forMarket(input.market),
         input,
-        onProgress,
-        withTrackSelectionFilters(
-          trackSelectionFilters(input.filters),
-          options?.acceptTrack,
-        ),
+        {
+          onProgress,
+          acceptTrack: withTrackSelectionFilters(
+            trackSelectionFilters(input.filters),
+            options?.acceptTrack,
+          ),
+          artistQualifier: this.artistQualifier(input),
+        },
       );
     }
     return this.executeFromArtist(input, onProgress, options?.acceptTrack);
@@ -321,345 +278,6 @@ export class GenerateDiscoverPlaylistUseCase {
     );
   }
 
-  private async executeFromTrack(
-    input: TrackDiscoverInput,
-    onProgress?: ProgressReporter,
-    acceptTrack?: TrackAcceptance,
-  ): Promise<GeneratedPlaylist> {
-    const tracker = new GenerationProgressTracker(onProgress);
-
-    this.quota.assertAvailable();
-
-    const catalog = this.catalogs.forMarket(input.market);
-    // Two checkpoints: the seed track, then the similar-candidate list.
-    // Last.fm sits between them and does not move the band.
-    tracker.report('resolving_seeds', 0, DISCOVER_TRACK_PREPARATION_STEPS);
-    const seedTrack = await this.resolveSeedTrack(catalog, input);
-    tracker.report('resolving_seeds', 1, DISCOVER_TRACK_PREPARATION_STEPS);
-
-    let similarRaw: SimilarTrackCandidateList;
-    try {
-      similarRaw = await this.collectSimilarTrackCandidates(
-        seedTrack,
-        DISCOVER_SIMILAR_TRACK_FETCH,
-      );
-      tracker.report(
-        'resolving_seeds',
-        DISCOVER_TRACK_PREPARATION_STEPS,
-        DISCOVER_TRACK_PREPARATION_STEPS,
-      );
-    } catch (error) {
-      if (isDiscoveryHalt(error) || error instanceof GenerationStoppedError) {
-        throw error;
-      }
-      this.logger.warn(
-        discoveryFailureLog('lastfm_similar_failed', error, {
-          flow: 'discover_track',
-        }),
-      );
-      throw new BusinessRuleError(
-        'Could not load similar tracks from Last.fm.',
-        'LASTFM_SIMILAR_FAILED',
-      );
-    }
-
-    const artistQualifier = this.artistQualifier(input);
-    const selected = await this.selectDiverseTracks(
-      catalog,
-      seedTrack,
-      similarRaw,
-      input,
-      {
-        tracker,
-        acceptTrack,
-        artistQualifier,
-        identity: new CatalogArtistIdentity(
-          catalog,
-          DISCOVER_FALLBACK_SIMILAR_ARTISTS_LIMIT,
-        ),
-      },
-    );
-
-    const tracksByArtist = groupTracksByArtist(selected);
-    const ordered = createOrderingStrategy(input.orderMode, this.random).order(
-      tracksByArtist,
-    );
-    const tracks = ordered.slice(0, input.targetTrackCount);
-
-    if (tracks.length === 0) {
-      throw BusinessRuleError.noTracksFound({
-        names: [seedTrack.name],
-        popularity: input.popularity,
-        source: 'artists',
-      });
-    }
-
-    const playlistName = buildDiscoverPlaylistName(seedTrack.name);
-    const description =
-      input.description?.trim() ||
-      buildDiscoverPlaylistDescription({
-        seedName: seedTrack.name,
-        seedType: 'track',
-        artistName: seedTrack.artistName,
-      });
-
-    this.logger.debug(
-      `Discover track mix: ${tracks.length}/${input.targetTrackCount}`,
-    );
-
-    return GeneratedPlaylist.create({
-      name: playlistName,
-      description,
-      seeds: [
-        {
-          type: 'track',
-          id: seedTrack.id.getValue(),
-          name: seedTrack.name,
-          artistId: seedTrack.artistId.getValue(),
-          artistName: seedTrack.artistName,
-          albumImageUrl: seedTrack.albumImageUrl ?? null,
-          uri: seedTrack.uri,
-          durationMs: seedTrack.durationMs,
-          popularity: seedTrack.popularity,
-        },
-      ],
-      tracks,
-      generation: {
-        version: 2,
-        ...emptyRecipeConstraints(),
-        kind: 'discover_track',
-        targetTrackCount: input.targetTrackCount,
-        seed: {
-          id: seedTrack.id.getValue(),
-          name: seedTrack.name,
-          artistId: seedTrack.artistId.getValue(),
-          artistName: seedTrack.artistName,
-          albumImageUrl: seedTrack.albumImageUrl ?? null,
-          uri: seedTrack.uri,
-          durationMs: seedTrack.durationMs,
-          popularity: seedTrack.popularity,
-        },
-        filters: input.filters,
-        popularity: input.popularity,
-        orderMode: input.orderMode,
-      },
-      coverArtwork: pickLinkedCoverArtwork(
-        [seedTrack, ...tracks].map(trackCoverSource),
-      ),
-    });
-  }
-
-  private async selectDiverseTracks(
-    catalog: CatalogProviderPort,
-    seedTrack: Track,
-    candidateList: SimilarTrackCandidateList,
-    input: TrackDiscoverInput,
-    context: TrackSelectionContext,
-  ): Promise<Track[]> {
-    const target = input.targetTrackCount;
-    const minimumTracks = minimumResolvedDiscoverTracks(target);
-    const seedArtist = seedArtistName(seedTrack);
-    const candidates = candidateList.items;
-    const relatedCandidates = candidates.filter(
-      (candidate) => !isSeedArtistCandidate(candidate.artistName, seedArtist),
-    );
-    const seedArtistCandidates = candidates.filter((candidate) =>
-      isSeedArtistCandidate(candidate.artistName, seedArtist),
-    );
-    const reachable =
-      relatedCandidates.length +
-      seedArtistTrackAllowance(relatedCandidates.length, target);
-
-    if (reachable < minimumTracks) {
-      this.logger.debug(
-        `Discover track diversity: ${relatedCandidates.length} related candidate(s), ${seedArtistCandidates.length} from the seed artist`,
-      );
-      throw new BusinessRuleError(
-        'Not enough related tracks to build a Discover mix. Try another song.',
-        'DISCOVER_NOT_ENOUGH_SIMILAR',
-        { seed: seedTrack.name, found: relatedCandidates.length },
-      );
-    }
-
-    const { relatedTracks, seedArtistTracks } = await this.resolveByArtistShare(
-      catalog,
-      seedTrack,
-      { related: relatedCandidates, seedArtist: seedArtistCandidates },
-      candidateList,
-      input,
-      context,
-    );
-    context.artistQualifier?.assertEnforceable();
-    const allowance = seedArtistTrackAllowance(relatedTracks.length, target);
-    const keptSeedArtistTracks = seedArtistTracks.slice(0, allowance);
-    const selected = [...relatedTracks, ...keptSeedArtistTracks];
-
-    if (seedArtistTracks.length > 0 || seedArtistCandidates.length > 0) {
-      this.logger.debug(
-        `Discover track diversity: ${relatedTracks.length} related track(s), kept ${keptSeedArtistTracks.length}/${seedArtistTracks.length} seed-artist track(s) (allowance ${allowance})`,
-      );
-    }
-
-    if (selected.length >= minimumTracks) {
-      return selected;
-    }
-    if (relatedTracks.length + seedArtistTracks.length >= minimumTracks) {
-      throw new BusinessRuleError(
-        'Not enough related tracks from other artists to build a Discover mix. Try another song.',
-        'DISCOVER_NOT_ENOUGH_SIMILAR',
-        { seed: seedTrack.name, found: relatedTracks.length },
-      );
-    }
-    throw new BusinessRuleError(
-      'Could not match enough related tracks on Spotify. Try another song.',
-      'DISCOVER_RESOLVE_FAILED',
-      { seed: seedTrack.name, resolved: selected.length },
-    );
-  }
-
-  private async resolveByArtistShare(
-    catalog: CatalogProviderPort,
-    seedTrack: Track,
-    candidates: { related: SimilarTrackRef[]; seedArtist: SimilarTrackRef[] },
-    candidateList: SimilarTrackCandidateList,
-    input: TrackDiscoverInput,
-    context: TrackSelectionContext,
-  ): Promise<{ relatedTracks: Track[]; seedArtistTracks: Track[] }> {
-    const { tracker, acceptTrack, artistQualifier, identity } = context;
-    const target = input.targetTrackCount;
-    const seedArtistId = seedTrack.artistId.getValue();
-    const isRelated = (track: Track) => !isSeedArtistTrack(track, seedArtistId);
-    const reportMatched = (matched: number): void => {
-      tracker.report(
-        'matching_tracks',
-        Math.min(matched, target),
-        Math.max(1, target),
-      );
-    };
-
-    reportMatched(0);
-    const related = await this.resolveSimilarTracks(
-      catalog,
-      orderSimilarTrackCandidates(
-        candidates.related,
-        input.popularity,
-        target,
-        this.random,
-      ),
-      {
-        excludedTracks: [seedTrack],
-        limit: target,
-        maxAttempts: seedResolveAttemptLimit(target),
-        onMatched: reportMatched,
-        countsTowardLimit: isRelated,
-        acceptTrack,
-        artistQualifier,
-        identity,
-      },
-    );
-    const resolved = [
-      ...related.tracks,
-      ...(await this.resolveSimilarArtistSupplement(
-        catalog,
-        seedTrack,
-        candidateList,
-        input,
-        {
-          resolved: related.tracks,
-          attemptsLeft: seedResolveAttemptLimit(target) - related.attempted,
-          isRelated,
-          reportMatched,
-          acceptTrack,
-          artistQualifier,
-          identity,
-        },
-      )),
-    ];
-    const relatedTracks = resolved.filter(isRelated);
-    const seedArtistTracks = resolved.filter((track) => !isRelated(track));
-    const missing =
-      seedArtistTrackAllowance(relatedTracks.length, target) -
-      seedArtistTracks.length;
-
-    if (missing > 0 && candidates.seedArtist.length > 0) {
-      const extra = await this.resolveSimilarTracks(
-        catalog,
-        orderSimilarTrackCandidates(
-          candidates.seedArtist,
-          input.popularity,
-          missing,
-          this.random,
-        ),
-        {
-          excludedTracks: [seedTrack, ...resolved],
-          limit: missing,
-          maxAttempts: seedResolveAttemptLimit(missing),
-          onMatched: (matched) => reportMatched(relatedTracks.length + matched),
-          acceptTrack,
-          artistQualifier,
-          identity,
-          artistId: seedArtistId,
-        },
-      );
-      seedArtistTracks.push(...extra.tracks);
-    }
-
-    return { relatedTracks, seedArtistTracks };
-  }
-
-  private async resolveSimilarArtistSupplement(
-    catalog: CatalogProviderPort,
-    seedTrack: Track,
-    candidateList: SimilarTrackCandidateList,
-    input: TrackDiscoverInput,
-    state: {
-      resolved: Track[];
-      attemptsLeft: number;
-      isRelated: (track: Track) => boolean;
-      reportMatched: (matched: number) => void;
-      acceptTrack?: TrackAcceptance;
-      artistQualifier: ArtistFilterQualifier | null;
-      identity: CatalogArtistIdentity;
-    },
-  ): Promise<Track[]> {
-    const found = state.resolved.filter(state.isRelated).length;
-    const missing = input.targetTrackCount - found;
-    if (
-      missing <= 0 ||
-      state.attemptsLeft <= 0 ||
-      candidateList.similarArtistsUsed
-    ) {
-      return [];
-    }
-
-    const seedArtist = seedArtistName(seedTrack);
-    const supplement = (
-      await this.appendSimilarArtistCandidates(candidateList, seedTrack)
-    ).filter(
-      (candidate) => !isSeedArtistCandidate(candidate.artistName, seedArtist),
-    );
-    const more = await this.resolveSimilarTracks(
-      catalog,
-      orderSimilarTrackCandidates(
-        supplement,
-        input.popularity,
-        missing,
-        this.random,
-      ),
-      {
-        excludedTracks: [seedTrack, ...state.resolved],
-        limit: missing,
-        maxAttempts: state.attemptsLeft,
-        onMatched: (matched) => state.reportMatched(found + matched),
-        countsTowardLimit: state.isRelated,
-        acceptTrack: state.acceptTrack,
-        artistQualifier: state.artistQualifier,
-        identity: state.identity,
-      },
-    );
-    return more.tracks;
-  }
-
   private artistQualifier(input: DiscoverInput): ArtistFilterQualifier | null {
     const filters = artistSelectionFilters(input.filters);
     return hasArtistSelectionFilters(filters)
@@ -702,439 +320,4 @@ export class GenerateDiscoverPlaylistUseCase {
     }
     return similarArtistQueues(answers, seedNames);
   }
-
-  private async resolveSeedTrack(
-    catalog: CatalogProviderPort,
-    input: TrackDiscoverInput,
-  ): Promise<Track> {
-    const snapshot = input.track;
-    const trackId = input.trackId;
-
-    const hits = await catalog.searchTracks(
-      `track:"${snapshot.name}" artist:"${snapshot.artistName}"`,
-      { limit: CATALOG_MATCH_SEARCH_LIMIT, offset: 0 },
-    );
-    const byId = hits.find((t) => t.id.getValue() === trackId);
-    if (byId) {
-      return byId;
-    }
-
-    if (snapshot.uri === `spotify:track:${trackId}`) {
-      return Track.create({
-        id: TrackId.create(trackId),
-        name: snapshot.name,
-        artistId: ArtistId.create(snapshot.artistId),
-        artistName: snapshot.artistName,
-        durationMs: snapshot.durationMs ?? 0,
-        popularity: readTrackPopularity(snapshot.popularity),
-        uri: snapshot.uri,
-        albumImageUrl: snapshot.albumImageUrl ?? undefined,
-      });
-    }
-
-    const selected = await this.findTrackById(catalog, trackId);
-    if (selected?.id.getValue() === trackId) {
-      return selected;
-    }
-
-    throw new BusinessRuleError(
-      'Seed track could not be resolved on Spotify.',
-      'TRACK_RESOLVE_FAILED',
-      { id: trackId, name: snapshot.name },
-    );
-  }
-
-  private async findTrackById(
-    catalog: CatalogProviderPort,
-    trackId: string,
-  ): Promise<Track | undefined> {
-    try {
-      const [track] = await catalog.getTracksByIds([trackId]);
-      return track;
-    } catch (error) {
-      if (
-        error instanceof SpotifyProviderError &&
-        error.failure.status === HTTP_NOT_FOUND
-      ) {
-        return undefined;
-      }
-      throw error;
-    }
-  }
-
-  private async collectSimilarTrackCandidates(
-    seedTrack: Track,
-    limit: number,
-  ): Promise<SimilarTrackCandidateList> {
-    const seedArtist = seedArtistName(seedTrack);
-    const list = new SimilarTrackCandidateList(seedTrack, seedArtist, limit);
-
-    const similar = await this.discoveryCatalog.getSimilarTracks(
-      seedTrack.artistName,
-      seedTrack.name,
-      limit,
-    );
-    list.push(
-      similar.map((t) => ({
-        name: t.name,
-        artistName: t.artistName,
-        playcount: t.playcount,
-      })),
-    );
-
-    let providerFailure: Error | null = null;
-
-    if (list.relatedCount < DISCOVER_MIN_SIMILAR_TRACKS) {
-      this.logger.debug(
-        `Discover track fallback: similar artists (have ${list.relatedCount} related)`,
-      );
-      const outcome = await this.useDiscoveryFallback(
-        list,
-        'similar_artists',
-        () => this.pushSimilarArtistTracks(list, seedArtist),
-      );
-      providerFailure = outcome.error;
-      if (outcome.stop) {
-        return this.finishSimilarTrackCandidates(list, providerFailure);
-      }
-    }
-
-    if (list.relatedCount < DISCOVER_MIN_SIMILAR_TRACKS) {
-      this.logger.debug(
-        `Discover track fallback: seed artist top tracks (have ${list.relatedCount} related)`,
-      );
-      const outcome = await this.useDiscoveryFallback(
-        list,
-        'seed_artist_top_tracks',
-        async () => {
-          const top = await asFallback('seed_artist_top_tracks', () =>
-            this.discoveryCatalog.getTopTracksForArtist(
-              { name: seedArtist },
-              Math.min(
-                DISCOVER_FALLBACK_TOP_TRACKS_MAX,
-                Math.max(limit, DISCOVER_FALLBACK_TOP_TRACKS_MIN),
-              ),
-            ),
-          );
-          list.push(
-            top.map((t) => ({
-              name: t.trackName,
-              artistName: t.artistName,
-              playcount: t.playcount,
-              fallback: 'seed_artist_top_tracks',
-            })),
-          );
-        },
-      );
-      providerFailure ??= outcome.error;
-    }
-
-    return this.finishSimilarTrackCandidates(list, providerFailure);
-  }
-
-  private finishSimilarTrackCandidates(
-    list: SimilarTrackCandidateList,
-    providerFailure: Error | null,
-  ): SimilarTrackCandidateList {
-    if (list.items.length === 0 && providerFailure instanceof Error) {
-      throw providerFailure;
-    }
-    return list;
-  }
-
-  private async useDiscoveryFallback(
-    list: SimilarTrackCandidateList,
-    fallback: string,
-    load: () => Promise<unknown>,
-  ): Promise<{ error: Error | null; stop: boolean }> {
-    try {
-      await load();
-      return { error: null, stop: false };
-    } catch (error) {
-      if (isDiscoveryHalt(error) || error instanceof GenerationStoppedError) {
-        throw error;
-      }
-      this.logger.warn(
-        discoveryFailureLog('discover_fallback_failed', error, {
-          fallback,
-          keptCandidates: list.items.length,
-        }),
-      );
-      return {
-        error:
-          error instanceof Error
-            ? error
-            : new Error('Last.fm discovery fallback failed'),
-        stop: stopsDiscoveryFallbacks(error),
-      };
-    }
-  }
-
-  /** Later similar-artist candidates when the similar-track answer underfills. */
-  private async appendSimilarArtistCandidates(
-    list: SimilarTrackCandidateList,
-    seedTrack: Track,
-  ): Promise<SimilarTrackRef[]> {
-    this.logger.debug(
-      `Discover track supplement: similar artists (have ${list.relatedCount} related)`,
-    );
-    try {
-      return await this.pushSimilarArtistTracks(
-        list,
-        seedArtistName(seedTrack),
-      );
-    } catch (error) {
-      if (isDiscoveryHalt(error) || error instanceof GenerationStoppedError) {
-        throw error;
-      }
-      this.logger.warn(
-        discoveryFailureLog('discover_fallback_failed', error, {
-          fallback: 'similar_artist_supplement',
-          keptCandidates: list.items.length,
-        }),
-      );
-      return [];
-    }
-  }
-
-  private pushSimilarArtistTracks(
-    list: SimilarTrackCandidateList,
-    seedArtist: string,
-  ): Promise<SimilarTrackRef[]> {
-    return asFallback('similar_artists', () =>
-      this.loadSimilarArtistTracks(list, seedArtist),
-    );
-  }
-
-  private async loadSimilarArtistTracks(
-    list: SimilarTrackCandidateList,
-    seedArtist: string,
-  ): Promise<SimilarTrackRef[]> {
-    list.similarArtistsUsed = true;
-    const added: SimilarTrackRef[] = [];
-    const similarArtists = await this.discoveryCatalog.getSimilarArtists(
-      seedArtist,
-      DISCOVER_FALLBACK_SIMILAR_ARTISTS_LIMIT,
-    );
-    for (const artist of similarArtists) {
-      if (list.isFull) {
-        break;
-      }
-      const top = await this.discoveryCatalog.getTopTracksForArtist(
-        artist,
-        DISCOVER_FALLBACK_TOP_TRACKS_PER_ARTIST,
-      );
-      added.push(
-        ...list.push(
-          top.map((t) => ({
-            name: t.trackName,
-            artistName: t.artistName || artist.name,
-            playcount: t.playcount,
-            artist: { name: artist.name, mbid: artist.mbid },
-            fallback: 'similar_artists',
-          })),
-        ),
-      );
-    }
-    return added;
-  }
-
-  private async resolveSimilarTracks(
-    catalog: CatalogProviderPort,
-    candidates: SimilarTrackRef[],
-    options: {
-      excludedTracks: readonly Track[];
-      limit: number;
-      maxAttempts: number;
-      onMatched?: (matched: number) => void;
-      countsTowardLimit?: (track: Track) => boolean;
-      acceptTrack?: TrackAcceptance;
-      artistQualifier?: ArtistFilterQualifier | null;
-      identity: CatalogArtistIdentity;
-      artistId?: string;
-    },
-  ): Promise<{ tracks: Track[]; attempted: number }> {
-    const resolved: Track[] = [];
-    const seen = new Set<string>(options.excludedTracks.flatMap(songKeys));
-    const countsTowardLimit = options.countsTowardLimit ?? (() => true);
-    let counted = 0;
-    let attempted = 0;
-
-    for (const [index, candidate] of candidates.entries()) {
-      if (counted >= options.limit || attempted >= options.maxAttempts) {
-        break;
-      }
-      if (
-        options.artistQualifier &&
-        !(await qualifiesInOrder(
-          options.artistQualifier,
-          candidates,
-          index,
-          candidateArtist,
-        ))
-      ) {
-        continue;
-      }
-      const scope = await asFallback(candidate.fallback, () =>
-        candidateArtistScopeOf(options.identity, candidate, options.artistId),
-      );
-      if (scope === null) {
-        continue;
-      }
-
-      attempted += 1;
-      const track = await asFallback(candidate.fallback, () =>
-        scope
-          ? catalog.resolveTrack(candidate.artistName, candidate.name, {
-              artistId: scope,
-            })
-          : catalog.resolveTrack(candidate.artistName, candidate.name),
-      );
-      if (!track) {
-        options.onMatched?.(counted);
-        continue;
-      }
-      const keys = songKeys(track);
-      if (
-        keys.some((key) => seen.has(key)) ||
-        !(options.acceptTrack?.(track) ?? true)
-      ) {
-        continue;
-      }
-      for (const key of keys) {
-        seen.add(key);
-      }
-      resolved.push(track);
-      if (countsTowardLimit(track)) {
-        counted += 1;
-      }
-      options.onMatched?.(counted);
-    }
-
-    return { tracks: resolved, attempted };
-  }
-}
-
-function songKeys(track: Track): string[] {
-  return [`id:${track.id.getValue()}`, `song:${duplicateTrack.keyFor(track)}`];
-}
-
-async function candidateArtistScopeOf(
-  identity: CatalogArtistIdentity,
-  candidate: SimilarTrackRef,
-  knownArtistId: string | undefined,
-): Promise<string | null | undefined> {
-  if (knownArtistId) {
-    return knownArtistId;
-  }
-  if (!candidate.artist) {
-    return undefined;
-  }
-
-  try {
-    const artist = await identity.resolveCreditedArtist(candidate.artist.name);
-    return artist?.id.getValue() ?? null;
-  } catch (error) {
-    if (
-      isFatalCatalogError(error) ||
-      error instanceof CatalogWorkBudgetExhaustedError
-    ) {
-      throw error;
-    }
-    return null;
-  }
-}
-
-class SimilarTrackCandidateList {
-  readonly items: SimilarTrackRef[] = [];
-  relatedCount = 0;
-  similarArtistsUsed = false;
-  private readonly seen: Set<string>;
-
-  constructor(
-    seedTrack: Track,
-    private readonly seedArtist: string,
-    private readonly limit: number,
-  ) {
-    this.seen = new Set([
-      normalizeTrackKey(seedTrack.artistName, seedTrack.name),
-    ]);
-  }
-
-  get isFull(): boolean {
-    return this.relatedCount >= this.limit;
-  }
-
-  push(items: SimilarTrackRef[]): SimilarTrackRef[] {
-    const added: SimilarTrackRef[] = [];
-    for (const item of items) {
-      if (this.isFull) {
-        break;
-      }
-      const name = item.name.trim();
-      const artistName = item.artistName.trim();
-      if (!name || !artistName) {
-        continue;
-      }
-      const key = normalizeTrackKey(artistName, name);
-      if (this.seen.has(key)) {
-        continue;
-      }
-      this.seen.add(key);
-      const candidate = {
-        name,
-        artistName,
-        playcount: item.playcount,
-        artist: item.artist,
-        fallback: item.fallback,
-      };
-      this.items.push(candidate);
-      added.push(candidate);
-      if (!isSeedArtistCandidate(artistName, this.seedArtist)) {
-        this.relatedCount += 1;
-      }
-    }
-    return added;
-  }
-}
-
-type TrackSelectionContext = {
-  tracker: GenerationProgressTracker;
-  acceptTrack?: TrackAcceptance;
-  artistQualifier: ArtistFilterQualifier | null;
-  identity: CatalogArtistIdentity;
-};
-
-function candidateArtist(candidate: SimilarTrackRef): DiscoveryArtistIdentity {
-  return (
-    candidate.artist ?? {
-      name: primaryArtistName(candidate.artistName) || candidate.artistName,
-    }
-  );
-}
-
-function stopsDiscoveryFallbacks(error: unknown): boolean {
-  return (
-    error instanceof DiscoveryProviderError &&
-    error.category === 'authentication'
-  );
-}
-
-function seedArtistName(seedTrack: Track): string {
-  return primaryArtistName(seedTrack.artistName) || seedTrack.artistName;
-}
-
-function normalizeTrackKey(artistName: string, trackName: string): string {
-  return `${normalizeArtistName(artistName)}|${normalizeArtistName(trackName)}`;
-}
-
-function groupTracksByArtist(tracks: Track[]): Map<string, Track[]> {
-  const map = new Map<string, Track[]>();
-  for (const track of tracks) {
-    const key = track.artistId.getValue();
-    const list = map.get(key) ?? [];
-    list.push(track);
-    map.set(key, list);
-  }
-  return map;
 }

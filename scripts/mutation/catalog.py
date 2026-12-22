@@ -9,6 +9,10 @@ SP = "infrastructure/spotify/"
 LF = "infrastructure/lastfm/lastfm.client.ts"
 DISCOVER_UC = UC + "generate-discover-playlist.use-case.ts"
 DISCOVER_RESOLUTION = SV + "discover-similar-artist-resolution.ts"
+TRACK_UC = UC + "discover-track-generation.ts"
+TRACK_CANDIDATES = SV + "discover-similar-track-candidates.ts"
+TRACK_RESOLUTION = SV + "discover-similar-track-resolution.ts"
+TRACK_QUEUES = "domain/discovery/multi-seed-similar-tracks.ts"
 MIX_UC = UC + "generate-artist-mix.use-case.ts"
 GENRE_SV = SV + "genre-track-catalog.service.ts"
 CACHE = "infrastructure/cache/redis-cache.service.ts"
@@ -45,14 +49,14 @@ def m(id, area, invariant, file, old, new, tests, **extra):
 
 
 # ---------------------------------------------------------------- identity
-m("I01", "identity", "A selected Discover seed track id is not replaced by whatever id the lookup returns", DISCOVER_UC,
+m("I01", "identity", "A selected Discover seed track id is not replaced by whatever id the lookup returns", TRACK_UC,
   "    if (selected?.id.getValue() === trackId) {", "    if (selected) {", DISCOVER)
-m("I02", "identity", "A seed track snapshot is trusted only when its uri names the selected id", DISCOVER_UC,
+m("I02", "identity", "A seed track snapshot is trusted only when its uri names the selected id", TRACK_UC,
   "    if (snapshot.uri === `spotify:track:${trackId}`) {", "    if (snapshot.uri) {", DISCOVER)
-m("I03", "identity", "A selected seed track is never replaced by another search hit", DISCOVER_UC,
+m("I03", "identity", "A selected seed track is never replaced by another search hit", TRACK_UC,
   "    const byId = hits.find((t) => t.id.getValue() === trackId);",
   "    const byId = hits.find((t) => t.id.getValue() === trackId) ?? hits[0];", DISCOVER)
-m("I04", "identity", "Only a 404 means the seed track is gone; other provider failures propagate", DISCOVER_UC,
+m("I04", "identity", "Only a 404 means the seed track is gone; other provider failures propagate", TRACK_UC,
   "        error instanceof SpotifyProviderError &&\n        error.failure.status === HTTP_NOT_FOUND",
   "        error instanceof SpotifyProviderError", DISCOVER + ["spotify-quota-fail-fast", "malformed-spotify"])
 m("I05", "identity", "Two selected homonyms with distinct ids both stay in an Artist Mix", MIX_UC,
@@ -67,8 +71,8 @@ m("I07", "identity", "Artist Mix chart resolution is scoped to the selected arti
 m("I08", "identity", "Coverage-first chart resolution is scoped to the selected artist id", MIX_UC,
   "          concurrency: 1,\n          artistId: source.artist.id.getValue(),\n          maxAttempts: 1,",
   "          concurrency: 1,\n          maxAttempts: 1,", MIX + DISCOVER)
-m("I09", "identity", "Discover Track seed-artist extras are scoped to the seed artist id", DISCOVER_UC,
-  "          identity,\n          artistId: seedArtistId,", "          identity,", DISCOVER + ["catalog-artist-identity"])
+m("I09", "identity", "Discover Track seed-artist extras are scoped to the seed artist id", TRACK_RESOLUTION,
+  "  if (candidate.seedArtistId) {\n    return candidate.seedArtistId;\n  }\n", "", DISCOVER + ["catalog-artist-identity"])
 m("I10", "identity", "Genre regional chart tracks are resolved within the credited artist id", GENRE_SV,
   "        const track = await resolveCatalogRef(provider, entry, artistId);",
   "        const track = await resolveCatalogRef(provider, entry);", GENRE)
@@ -149,8 +153,8 @@ m("C06", "constraints", "A request at exactly the per-seed budget is accepted", 
 m("C07", "constraints", "A request over the per-seed budget is rejected", MIX_UC,
   "      input.tracksPerSeed > maxPerArtist\n", "      input.tracksPerSeed > maxPerArtist * 100\n",
   MIX + ["generate-artist-mix.dto", "guest-mode", "previews.http"])
-m("C08", "constraints", "Discover Track never returns the seed song", DISCOVER_UC,
-  "        excludedTracks: [seedTrack],\n        limit: target,", "        excludedTracks: [],\n        limit: target,", DISCOVER)
+m("C08", "constraints", "Discover Track never returns the seed song", TRACK_UC,
+  "      excludedTracks: seedTracks,\n      limit: target,", "      excludedTracks: [],\n      limit: target,", DISCOVER)
 m("C09", "constraints", "Discover Artist never counts a seed artist as a similar artist", DISCOVER_RESOLUTION,
   "  const takenIds = new Set<string>(seedIds);", "  const takenIds = new Set<string>();", DISCOVER + ["discover-multi-seed"])
 m("C20", "constraints", "An unidentified candidate does not use up its seed's turn", DISCOVER_RESOLUTION,
@@ -163,6 +167,32 @@ m("C22", "constraints", "A Discover source with no resolvable song is given up",
   "      if (added === 0 || givenUp) {", "      if (added === 0) {", ["discover-seed-representation"])
 m("C23", "constraints", "An inconclusive lookup does not count against a source", UC + "artist-mix-work-policy.ts",
   "      } else if (conclusive) {", "      } else {", ["discover-seed-representation"])
+m("C24", "constraints", "Discover Track never sends a version of any of several seed songs", TRACK_CANDIDATES,
+  "        this.exclusions.isAlternateSeedSong(artistName, name)", "        false",
+  ["discover-multi-track"])
+m("C25", "constraints", "An exhausted song seed leaves its unused attempts to the others", TRACK_RESOLUTION,
+  "    const active = states.filter(hasCandidates);",
+  "    const active = states.filter((queue) => queue.candidates.length > 0);",
+  ["discover-multi-track"])
+m("C26", "constraints", "A song seed is held to its share of the attempts while others run", TRACK_RESOLUTION,
+  "queue.misses < missShare()", "true", ["discover-multi-track"])
+m("C27", "constraints", "Song queues reopen while the list is short and attempts are left", TRACK_RESOLUTION,
+  "      budgeted = false;\n", "      break;\n", ["discover-multi-track"])
+m("C28", "constraints", "A song seed keeps its turn until one of its songs is accepted", TRACK_RESOLUTION,
+  "        onMatched?.(counted);\n        continue;", "        onMatched?.(counted);\n        return;",
+  ["discover-multi-track"])
+m("C29", "constraints", "The weakest similar songs are tried last", TRACK_QUEUES,
+  "    ...ordered.filter((song) => !isTail(song)),\n    ...ordered.filter(isTail),", "    ...ordered,",
+  ["discover-multi-track", "multi-seed-similar-tracks"])
+m("C30", "constraints", "Only a song listed by two seeds is shared", TRACK_QUEUES,
+  "const MIN_ANSWERS_TO_SHARE_A_TRACK = 2;", "const MIN_ANSWERS_TO_SHARE_A_TRACK = 1;",
+  ["discover-multi-track", "multi-seed-similar-tracks"])
+m("C31", "duplicates", "A song sent for one seed is not sent again for another", TRACK_RESOLUTION,
+  "      triedSongs?.add(songKey);\n", "", ["discover-multi-track"])
+m("R25", "ratelimit", "A rate limit on one seed artist stops the fallbacks of the others", TRACK_CANDIDATES,
+  "    isDiscoveryHalt(error) ||\n    error instanceof GenerationStoppedError ||",
+  "    error instanceof GenerationStoppedError ||",
+  ["discover-multi-track"])
 m("C10", "constraints", "Exclude-live is applied to generated tracks", "domain/selection-filters/track-selection-filters.ts",
   "    (!filters.excludeLive || !isLiveVersion(track))", "    true",
   ["track-selection-filters", "selection-filters-fulfillment", "release-range", "generation-invariants"])
@@ -278,7 +308,7 @@ m("R10", "ratelimit", "A 429 in the Artist Mix search fallback is not a partial 
   "      for (const track of page) {\n        if (source.pool.offer(track)) {\n          onMatched?.();\n        }\n      }\n    } catch (error) {\n      if (isFatalCatalogError(error)) {",
   "      for (const track of page) {\n        if (source.pool.offer(track)) {\n          onMatched?.();\n        }\n      }\n    } catch (error) {\n      if (isFatalCatalogError(error) && source.pool.size === 0) {",
   ["spotify-quota-fail-fast", "ai-generation-quota", "malformed-spotify"])
-m("R11", "ratelimit", "A rate-limited Last.fm stops further discovery fallbacks", DISCOVER_UC,
+m("R11", "ratelimit", "A rate-limited Last.fm stops further discovery fallbacks", TRACK_CANDIDATES,
   "      if (isDiscoveryHalt(error) || error instanceof GenerationStoppedError) {\n        throw error;\n      }\n      this.logger.warn(\n        discoveryFailureLog('discover_fallback_failed', error, {\n          fallback,\n",
   "      if ((isDiscoveryHalt(error) && error.category !== 'rate_limited') || error instanceof GenerationStoppedError) {\n        throw error;\n      }\n      this.logger.warn(\n        discoveryFailureLog('discover_fallback_failed', error, {\n          fallback,\n",
   ["generate-discover"])
@@ -558,7 +588,7 @@ m('M16', 'authz', 'A destination record is readable only by its owner', 'applica
   '  if (record && !isReadableBy(record, userId)) {',
   '  if (record && !isReadableBy(record, userId) && false) {',
   ['spotify-preview-access', 'previews.http'])
-m('M17', 'duplicates', 'Discover Track deduplicates versions of one song', 'application/use-cases/generate-discover-playlist.use-case.ts',
+m('M17', 'duplicates', 'Discover Track deduplicates versions of one song', TRACK_RESOLUTION,
   ', `song:${duplicateTrack.keyFor(track)}`]',
   ']',
   ['generate-discover-playlist', 'generation-invariants'])
