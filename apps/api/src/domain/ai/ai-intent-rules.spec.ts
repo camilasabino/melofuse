@@ -1064,3 +1064,30 @@ describe('clarification options and model clarifications', () => {
     });
   });
 });
+
+describe('artist limit rules', () => {
+  it('keeps an unstated limit off the intent so it never reaches the wire', () => {
+    expect(normalizeAiIntent(intent({ maxArtists: null }))).not.toHaveProperty(
+      'maxArtists',
+    );
+    expect(normalizeAiIntent(intent({ maxArtists: 20 })).maxArtists).toBe(20);
+  });
+
+  it.each(['artist_mix', 'genre_mix', 'discover_track'] as const)(
+    'never blocks a %s over its artist limit',
+    (kind) => {
+      const overrides = {
+        artist_mix: { artists: ['Radiohead'] },
+        genre_mix: { artists: [], genres: ['rock'] },
+        discover_track: {
+          artists: [],
+          seedTracks: [{ title: 'Creep', artist: null }],
+        },
+      }[kind];
+
+      expect(
+        findIntentClarification(intent({ kind, maxArtists: 1, ...overrides })),
+      ).toBeNull();
+    },
+  );
+});

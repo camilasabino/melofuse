@@ -7,6 +7,7 @@ import {
   type PreservationPatch,
   type TrackListPatch,
 } from '@melofuse/contracts/ai-service';
+import { statedArtistLimit, withArtistLimit } from './ai-artist-limit';
 import type { AiIntent, AiTrackReference } from './ai-intent';
 import { aiGenreKey } from './ai-genre-seeds';
 import {
@@ -77,7 +78,7 @@ export function applyIntentPatch(
   intent: AiIntent,
   patch: AbsoluteAiIntentPatch,
 ): AiIntent {
-  return {
+  const patched: AiIntent = {
     ...intent,
     kind: patch.kind?.value ?? intent.kind,
     artists: applyNames(intent.artists, patch.artists),
@@ -112,6 +113,11 @@ export function applyIntentPatch(
     excludeArtists: applyNames(intent.excludeArtists, patch.excludeArtists),
     excludeTracks: applyTracks(intent.excludeTracks, patch.excludeTracks),
   };
+
+  return withArtistLimit(
+    patched,
+    applyValue(statedArtistLimit(intent), patch.maxArtists ?? null),
+  );
 }
 
 export function applyPreservationPatch(

@@ -1,3 +1,4 @@
+import { boundedArtistLimit } from './ai-artist-limit';
 import { aiGenreKey } from './ai-genre-seeds';
 import {
   AI_DEFAULT_ORDER_MODE,
@@ -29,6 +30,7 @@ function canonicalState({ intent, preservation }: AiEffectiveState): string {
     filters: aiSelectionFilters(intent),
     targetTrackCount: intent.targetTrackCount,
     targetDurationMinutes: intent.targetDurationMinutes,
+    maxArtists: boundedArtistLimit(intent),
     mood: intent.mood,
     popularity: intent.popularity ?? AI_DEFAULT_POPULARITY,
     orderMode: intent.orderMode ?? AI_DEFAULT_ORDER_MODE,

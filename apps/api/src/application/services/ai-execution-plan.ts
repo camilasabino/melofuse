@@ -1,3 +1,5 @@
+import { discoverMaxArtistsBounds } from '@melofuse/contracts';
+import { appliedArtistLimit } from '@/domain/ai/ai-artist-limit';
 import {
   AI_DEFAULT_ORDER_MODE,
   AI_DEFAULT_POPULARITY,
@@ -40,6 +42,13 @@ export function buildAiExecutionPlan(
       tracks: intent.excludeTracks,
     },
   };
+}
+
+export function recordedDiscoverTarget(
+  intent: AiIntent,
+  seedCount: number,
+): number {
+  return discoverTarget(intent, candidateTrackCount(intent), seedCount);
 }
 
 export function candidateTrackCount(intent: AiIntent): number | null {
@@ -98,6 +107,11 @@ function generationRequest(
     }
     case 'discover_artist': {
       const [artist, ...others] = seeds.artists;
+      const targetTrackCount = discoverTarget(
+        intent,
+        candidateCount,
+        seeds.artists.length,
+      );
       return {
         ...settings,
         kind: 'discover_artist',
@@ -110,11 +124,8 @@ function generationRequest(
         ...(others.length > 0
           ? { additionalArtistIds: others.map((other) => other.id) }
           : {}),
-        targetTrackCount: discoverTarget(
-          intent,
-          candidateCount,
-          seeds.artists.length,
-        ),
+        targetTrackCount,
+        ...artistLimitSetting(intent, targetTrackCount),
         filters: aiSelectionFilters(intent),
       };
     }
@@ -137,6 +148,18 @@ function generationRequest(
       };
     }
   }
+}
+
+function artistLimitSetting(
+  intent: AiIntent,
+  targetTrackCount: number,
+): { maxArtists?: number } {
+  const limit = appliedArtistLimit(intent);
+  const bounds = discoverMaxArtistsBounds(targetTrackCount);
+
+  return limit === null || !bounds
+    ? {}
+    : { maxArtists: Math.min(limit, bounds.max) };
 }
 
 function genreSeedIds(intent: AiIntent, seeds: ResolvedAiSeeds): string[] {

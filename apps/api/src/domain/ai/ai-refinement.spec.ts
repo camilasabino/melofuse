@@ -1302,3 +1302,57 @@ describe('Discover seed refinements', () => {
     });
   });
 });
+
+describe('evaluateRefinement with a maximum number of artists', () => {
+  const discover = (overrides: Partial<AiIntent> = {}) =>
+    intent({ kind: 'discover_artist', artists: ['Radiohead'], ...overrides });
+  const setLimit = (value: number) => ({
+    maxArtists: { operation: 'set' as const, value },
+  });
+  const clearLimit = { maxArtists: { operation: 'clear' as const } };
+
+  it('removes the limit from the intent instead of keeping a null', () => {
+    const result = evaluate(
+      interpreted(clearLimit),
+      discover({ maxArtists: 4 }),
+    );
+
+    expect(result).toMatchObject({ status: 'proposed' });
+    expect(result.status === 'proposed' && result.intent).not.toHaveProperty(
+      'maxArtists',
+    );
+  });
+
+  it('treats two numbers above the product maximum as the same limit', () => {
+    expect(
+      evaluate(interpreted(setLimit(20)), discover({ maxArtists: 15 })),
+    ).toEqual({ status: 'unchanged' });
+  });
+
+  it('keeps a limit a mix cannot use when something else changes', () => {
+    const result = evaluate(
+      interpreted({
+        ...setLimit(3),
+        popularity: { operation: 'set', value: 'rarities' },
+      }),
+      intent(),
+    );
+
+    expect(result).toMatchObject({
+      status: 'proposed',
+      intent: { kind: 'artist_mix', maxArtists: 3 },
+    });
+  });
+
+  it('applies a remembered limit when the playlist becomes a Discover', () => {
+    const result = evaluate(
+      interpreted({ kind: { operation: 'set', value: 'discover_artist' } }),
+      intent({ artists: ['Radiohead'], maxArtists: 1 }),
+    );
+
+    expect(result).toMatchObject({
+      status: 'needs_clarification',
+      clarification: { reason: 'artist_limit_under_minimum', limit: 2 },
+    });
+  });
+});

@@ -4,6 +4,7 @@ import type {
   SelectionFilters,
 } from '@melofuse/contracts';
 import { sameReleaseRange } from '@/domain/selection-filters/track-selection-filters';
+import { shownArtistLimit } from './ai-artist-limit';
 import { resolveAiGenreSeeds } from './ai-genre-seeds';
 import type { AiIntent, AiTrackReference } from './ai-intent';
 import { aiNameKey, aiTrackKey } from './ai-intent-rules';
@@ -98,6 +99,15 @@ export function diffIntents(
       field: 'targetDurationMinutes',
       from: current.targetDurationMinutes,
       to: proposed.targetDurationMinutes,
+    });
+  }
+  const currentLimit = shownArtistLimit(current);
+  const proposedLimit = shownArtistLimit(proposed);
+  if (currentLimit !== proposedLimit) {
+    changes.push({
+      field: 'maxArtists',
+      from: currentLimit,
+      to: proposedLimit,
     });
   }
   if (current.mood !== proposed.mood) {

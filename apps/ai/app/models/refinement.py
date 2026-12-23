@@ -4,6 +4,7 @@ from pydantic import Field, StringConstraints, TypeAdapter
 
 from app.models.intent import (
     AI_INTENT_LIST_MAX_ITEMS,
+    ArtistLimit,
     IntentClarification,
     IntentName,
     IntentReleaseRange,
@@ -18,7 +19,7 @@ from app.models.intent import (
     UnsupportedConstraint,
 )
 from app.models.interpretation import AI_INTENT_PROMPT_MAX_LENGTH, PromptVersion
-from app.models.wire import WireModel
+from app.models.wire import WireModel, is_unset
 
 AI_REFINEMENT_TEXT_MAX_LENGTH = AI_INTENT_PROMPT_MAX_LENGTH
 AI_REFINEMENT_DURATION_DELTA_MINUTES_MAX = 10_080
@@ -72,6 +73,11 @@ class AdjustDurationMinutes(WireModel):
     ]
 
 
+class SetArtistLimit(WireModel):
+    operation: Literal["set"]
+    value: ArtistLimit
+
+
 class SetRegion(WireModel):
     operation: Literal["set"]
     value: IntentName
@@ -111,6 +117,7 @@ TrackCountPatch = Annotated[SetTrackCount | ClearValue, Field(discriminator="ope
 DurationMinutesPatch = Annotated[
     SetDurationMinutes | ClearValue | AdjustDurationMinutes, Field(discriminator="operation")
 ]
+ArtistLimitPatch = Annotated[SetArtistLimit | ClearValue, Field(discriminator="operation")]
 RegionPatch = Annotated[SetRegion | ClearValue, Field(discriminator="operation")]
 FilterFlagPatch = Annotated[EnableFilter | ClearValue, Field(discriminator="operation")]
 ReleaseRangePatch = Annotated[SetReleaseRange | ClearValue, Field(discriminator="operation")]
@@ -150,6 +157,7 @@ class IntentPatch(WireModel):
     filters: IntentFiltersPatch
     target_track_count: TrackCountPatch | None
     target_duration_minutes: DurationMinutesPatch | None
+    max_artists: ArtistLimitPatch | None = Field(default=None, exclude_if=is_unset)
     mood: MoodPatch | None
     popularity: PopularityPatch | None
     order_mode: OrderModePatch | None

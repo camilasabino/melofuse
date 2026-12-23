@@ -7,6 +7,7 @@ import type {
   PreservationPatch,
   RefinementInterpretation,
 } from '@melofuse/contracts/ai-service';
+import { statedArtistLimit, supportsArtistLimit } from './ai-artist-limit';
 import { constraintCapability } from './ai-capability-matrix';
 import { isSameEffectiveState } from './ai-effective-state';
 import { isCatalogGenreName } from './ai-genre-seeds';
@@ -142,7 +143,7 @@ export function evaluateRefinement(
     { intent, preservation },
     { intent: current, preservation: input.preservation },
   );
-  if (changed) {
+  if (changed || dropsUnusedLimit(current, intent)) {
     return { status: 'proposed', intent, preservation, notApplied };
   }
   if (notApplied.length > 0) {
@@ -150,7 +151,21 @@ export function evaluateRefinement(
       unsupportedConstraints: notApplied,
     });
   }
-  return { status: 'unchanged' };
+  const setsUnusableLimit =
+    interpretation.patch.maxArtists?.operation === 'set' &&
+    !supportsArtistLimit(intent);
+
+  return setsUnusableLimit
+    ? clarify('artist_limit_not_supported')
+    : { status: 'unchanged' };
+}
+
+function dropsUnusedLimit(current: AiIntent, proposed: AiIntent): boolean {
+  return (
+    !supportsArtistLimit(proposed) &&
+    statedArtistLimit(current) !== null &&
+    statedArtistLimit(proposed) === null
+  );
 }
 
 function genreExclusions(excludedArtists: string[]): AiUnsupportedConstraint[] {

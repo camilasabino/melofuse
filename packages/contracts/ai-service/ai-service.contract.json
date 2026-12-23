@@ -286,6 +286,18 @@
                       "genre_mix"
                     ]
                   },
+                  "maxArtists": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "mood": {
                     "anyOf": [
                       {
@@ -606,6 +618,18 @@
               "discover_artist",
               "discover_track",
               "genre_mix"
+            ]
+          },
+          "maxArtists": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "mood": {
@@ -1303,6 +1327,49 @@
                           "operation",
                           "value"
                         ]
+                      }
+                    ]
+                  },
+                  "maxArtists": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "operation": {
+                                "type": "string",
+                                "const": "clear"
+                              }
+                            },
+                            "required": [
+                              "operation"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "operation": {
+                                "type": "string",
+                                "const": "set"
+                              },
+                              "value": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 1000
+                              }
+                            },
+                            "required": [
+                              "operation",
+                              "value"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
                       }
                     ]
                   },

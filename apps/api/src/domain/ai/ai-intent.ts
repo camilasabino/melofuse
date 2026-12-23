@@ -22,6 +22,7 @@ export type AiClarificationOption =
   | { type: 'set_kind'; kind: PlaylistKind }
   | { type: 'keep_seed'; seedType: AiSeedType; index: number; label: string }
   | { type: 'set_track_count'; trackCount: number }
+  | { type: 'set_max_artists'; maxArtists: number }
   | { type: 'set_order_mode'; orderMode: TrackOrderMode };
 
 export interface AiIntentClarification {
@@ -41,6 +42,8 @@ export function clarificationOptionId(option: AiClarificationOption): string {
       return `keep_seed:${option.seedType}:${option.index}`;
     case 'set_track_count':
       return `set_track_count:${option.trackCount}`;
+    case 'set_max_artists':
+      return `set_max_artists:${option.maxArtists}`;
     case 'set_order_mode':
       return `set_order_mode:${option.orderMode}`;
   }
