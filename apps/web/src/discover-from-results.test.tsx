@@ -2,10 +2,6 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { emptySelectionFilters, type GeneratedPlaylistDto } from '@melofuse/contracts'
 import App from '@/App'
-import {
-  forgetVerifiedRoutes,
-  verifyRoutesLoadable,
-} from '@/lib/runtime-recovery/route-preflight'
 import { usePlaylistRunStore } from '@/stores/playlist-run-store'
 import {
   ACCEPTED_TERMS,
@@ -18,6 +14,7 @@ import {
   type FetchCall,
   type PendingNdjsonStream,
 } from '@/test/app-harness'
+import { preloadAppRoutes } from '@/test/preload-app-routes'
 import {
   AI_ACCESS_KEY,
   AI_PROMPT,
@@ -151,20 +148,10 @@ function coltraneArtwork() {
   return jsonResponse({ artists: { 'artist-2': COLTRANE_PHOTO }, tracks: {} })
 }
 
-// Loads every lazy chunk and resolves App's React.lazy wrappers up front, so the
-// assertions below never race a cold import against the findBy timeout.
 beforeAll(async () => {
-  await verifyRoutesLoadable()
-  forgetVerifiedRoutes()
   setAuthState(testUser)
   stubRoutes()
-  for (const route of ['/create/mix', '/create/discover', '/create/ai']) {
-    let unmount = () => {}
-    await act(async () => {
-      ;({ unmount } = renderWithProviders(<App />, { route }))
-    })
-    unmount()
-  }
+  await preloadAppRoutes(['/create/mix', '/create/discover', '/create/ai'])
   vi.unstubAllGlobals()
 })
 

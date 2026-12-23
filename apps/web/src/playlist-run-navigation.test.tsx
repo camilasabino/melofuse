@@ -23,6 +23,7 @@ import {
   ACCEPTED_TERMS,
 } from "@/test/app-harness";
 import { usePlaylistRunStore } from "@/stores/playlist-run-store";
+import { preloadAppRoutes } from "@/test/preload-app-routes";
 
 vi.mock("@/lib/playlist-cover", () => ({
   renderPlaylistCoverBase64: vi.fn().mockResolvedValue("cover-data"),
@@ -172,6 +173,18 @@ async function goTo(
 function statusRegion() {
   return screen.getByRole("region", { name: "Playlist creation" });
 }
+
+beforeAll(async () => {
+  setAuthState(testUser);
+  stubSpotifyApi();
+  await preloadAppRoutes([
+    "/create/mix",
+    "/create/discover",
+    "/library",
+    "/library/stats",
+  ]);
+  vi.unstubAllGlobals();
+});
 
 beforeEach(() => {
   setAuthState(testUser);
