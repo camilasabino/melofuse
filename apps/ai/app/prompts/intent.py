@@ -1,7 +1,7 @@
 from app.models.intent import IntentInterpretation
 from app.providers.model_provider import ModelIntentRequest, ModelOutputSpec
 
-INTENT_PROMPT_VERSION = "intent-v8"
+INTENT_PROMPT_VERSION = "intent-v9"
 INTENT_MODEL_OUTPUT = ModelOutputSpec(
     name="playlist_intent_interpretation", result_type=IntentInterpretation
 )
@@ -89,6 +89,19 @@ Fields
   Only an explicit amount of time for the playlist counts; never invent minutes for
   words such as long or short. A word describing an activity ("a long run", "a short
   drive") is not a playlist length: report only the activity.
+- maxArtists: the most different artists the user wants in the playlist, only when they
+  state a number ("at most 5 artists", "no more than five artists", "from 5 artists",
+  "de 5 artistas", "con 5 artistas como máximo", "no máximo 5 artistas"); otherwise
+  null. Report the stated number as it is, even if it looks too small or too large:
+  Melofuse decides, and decides whether a limit applies to this kind of playlist. It is
+  only a maximum: an exact or minimum number of artists ("exactly 5 artists", "at least
+  5 artists", "al menos 5 artistas", "pelo menos 5 artistas") is not maxArtists; report
+  it under unsupportedConstraints as other. Never invent a number for words such as "few
+  artists", "not too many artists" or "more variety": report them as other. A limit of
+  songs per artist ("max 2 songs per artist", "máximo 2 temas por artista") is never
+  maxArtists: report it as other. A number that counts the artists the user names as the
+  starting point ("something like these three artists: A, B and C") is not a limit, and
+  neither is a number inside a band or song name ("The 1975", "Maroon 5").
 - mood: how the user wants the music to feel, as the closest of these values by meaning,
   in any language; otherwise null:
   - "happy": cheerful, joyful, upbeat;
@@ -169,9 +182,10 @@ Fields
   seed_inclusion (only as described under Discover and inclusion),
   other (anything else, such as a limit of songs per artist, lyrics language or a
   musical characteristic). userText is a short quote of the user's own words. Never drop
-  such a requirement and never express it through another field. Genres and filters are
-  not constraints: words written into a genre (its style, place or characteristic) or
-  into filters are never reported again under unsupportedConstraints. Plain descriptive
+  such a requirement and never express it through another field. Genres, filters and
+  maxArtists are not constraints: words written into a genre (its style, place or
+  characteristic), into filters or into maxArtists are never reported again under
+  unsupportedConstraints. Plain descriptive
   words that ask for nothing are not requirements.
 
 Language

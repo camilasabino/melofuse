@@ -24,10 +24,6 @@ STRICT_MODE_KEYWORDS = frozenset(
     }
 )
 
-# Accepted on the wire but not offered to the model until every API instance reads them.
-WITHHELD_PROPERTIES = frozenset({"maxArtists"})
-WITHHELD_DEFINITIONS = frozenset({"ArtistLimitPatch", "SetArtistLimit"})
-
 JsonSchema = dict[str, Any]
 
 
@@ -52,16 +48,15 @@ def _to_strict_mode(schema: JsonSchema) -> JsonSchema:
         elif keyword not in STRICT_MODE_KEYWORDS:
             continue
         elif keyword in ("properties", "$defs"):
-            converted[keyword] = {
-                name: _to_strict_mode(child)
-                for name, child in value.items()
-                if name not in WITHHELD_PROPERTIES | WITHHELD_DEFINITIONS
-            }
+            converted[keyword] = {name: _to_strict_mode(child) for name, child in value.items()}
         elif keyword == "items":
             converted[keyword] = _to_strict_mode(value)
         elif keyword == "anyOf":
             converted[keyword] = [_to_strict_mode(variant) for variant in value]
         else:
             converted[keyword] = value
+
+    if "properties" in converted:
+        converted["required"] = list(converted["properties"])
 
     return converted

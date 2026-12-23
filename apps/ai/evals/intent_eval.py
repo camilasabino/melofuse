@@ -15,7 +15,7 @@ from app.models.intent import (
     PlaylistIntent,
 )
 
-DATASET_PATH = Path(__file__).resolve().parent / "intent-eval-v8.json"
+DATASET_PATH = Path(__file__).resolve().parent / "intent-eval-v9.json"
 
 EvalLanguage = Literal["en", "es", "pt"]
 ExpectationStatus = Literal["passed", "failed", "unchecked"]
@@ -27,6 +27,7 @@ SCALAR_EXPECTATIONS = (
     "kind",
     "targetTrackCount",
     "targetDurationMinutes",
+    "maxArtists",
     "mood",
     "popularity",
     "orderMode",
@@ -190,6 +191,7 @@ def _check_scalars(expect: dict[str, Any], intent: PlaylistIntent) -> list[str]:
         "kind": intent.kind,
         "targetTrackCount": intent.target_track_count,
         "targetDurationMinutes": intent.target_duration_minutes,
+        "maxArtists": intent.max_artists,
         "mood": intent.mood,
         "popularity": intent.popularity,
         "orderMode": intent.order_mode,
