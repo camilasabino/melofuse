@@ -30,6 +30,7 @@ import { SpotifyProviderError } from '@/domain/errors/spotify-provider.error';
 import { SpotifyReauthRequiredError } from '@/domain/errors/spotify-reauth-required.error';
 import { SpotifyTokenService } from '@/infrastructure/auth/spotify-token.service';
 import { attachOutboundHttpLogging } from '@/infrastructure/http/outbound-http.logging';
+import { toRefusedPlaybackError } from './spotify-playback-error';
 import { createSpotifyQuotaError } from './spotify-quota-error';
 import {
   attachSpotifyRateLimit,
@@ -229,13 +230,16 @@ export class SpotifyApiClient {
   }
 
   toPlaybackError(operation: string, error: unknown): Error {
-    if (!axios.isAxiosError(error)) {
+    if (!axios.isAxiosError(error) || axios.isCancel(error)) {
       return error instanceof Error ? error : new Error(String(error));
     }
 
     const ax = error as AxiosError<SpotifyErrorPayload>;
     const status = ax.response?.status;
     const reason = ax.response?.data?.error?.reason ?? '';
+    if (isThrottled(ax)) {
+      return this.toQuotaError(operation, ax);
+    }
     this.logFailure(ax, { operation, status: status ?? null, reason });
 
     if (this.isNoActiveDeviceError(error)) {
@@ -250,19 +254,11 @@ export class SpotifyApiClient {
         'PLAYBACK_NOT_FOUND',
       );
     }
-    if (status === 403 || reason === 'PREMIUM_REQUIRED') {
-      return new BusinessRuleError(
-        'Playing on Spotify devices requires Spotify Premium.',
-        'PREMIUM_REQUIRED',
-      );
-    }
-    if (status === 401) {
-      return new BusinessRuleError(
-        'Spotify session expired or missing playback permission. Log out and back in once.',
-        'PLAYBACK_UNAUTHORIZED',
-      );
-    }
-    return new BusinessRuleError('Spotify playback failed.', 'PLAYBACK_FAILED');
+    return toRefusedPlaybackError({
+      status,
+      reason,
+      message: ax.response?.data?.error?.message ?? '',
+    });
   }
 
   toSpotifyError(operation: string, error: unknown): Error {
@@ -274,21 +270,8 @@ export class SpotifyApiClient {
     const status = ax.response?.status ?? null;
     const reason = ax.response?.data?.error?.reason;
 
-    if (status === 429 || ax.code === 'ERR_SPOTIFY_COOLDOWN') {
-      const wait = readSpotifyWait(ax);
-      this.logFailure(ax, {
-        operation,
-        status: 429,
-        reason: reason ?? null,
-        retryAfterSeconds: wait.seconds,
-        retryAfterSource: wait.source,
-      });
-      return createSpotifyQuotaError({
-        cause: ax.code === 'ERR_SPOTIFY_COOLDOWN' ? 'cooldown' : 'rate_limit',
-        retryAfterSeconds: wait.seconds,
-        retryAfterSource: wait.source,
-        reason: reason ?? 'rate_limit',
-      });
+    if (isThrottled(ax)) {
+      return this.toQuotaError(operation, ax);
     }
 
     const providerWait =
@@ -332,6 +315,27 @@ export class SpotifyApiClient {
     });
   }
 
+  private toQuotaError(
+    operation: string,
+    error: AxiosError<SpotifyErrorPayload>,
+  ): Error {
+    const reason = error.response?.data?.error?.reason;
+    const wait = readSpotifyWait(error);
+    this.logFailure(error, {
+      operation,
+      status: 429,
+      reason: reason ?? null,
+      retryAfterSeconds: wait.seconds,
+      retryAfterSource: wait.source,
+    });
+    return createSpotifyQuotaError({
+      cause: error.code === 'ERR_SPOTIFY_COOLDOWN' ? 'cooldown' : 'rate_limit',
+      retryAfterSeconds: wait.seconds,
+      retryAfterSource: wait.source,
+      reason: reason ?? 'rate_limit',
+    });
+  }
+
   private logFailure(error: AxiosError, fields: Record<string, unknown>): void {
     this.logger.error(
       JSON.stringify({
@@ -342,6 +346,12 @@ export class SpotifyApiClient {
       }),
     );
   }
+}
+
+function isThrottled(error: AxiosError): boolean {
+  return (
+    error.response?.status === 429 || error.code === 'ERR_SPOTIFY_COOLDOWN'
+  );
 }
 
 function recordFailedAttempt(error: unknown): void {

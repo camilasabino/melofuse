@@ -588,6 +588,7 @@ export const PlaybackDeviceSchema = z.object({
   name: z.string(),
   type: z.string(),
   isActive: z.boolean(),
+  isRestricted: z.boolean().optional(),
 });
 
 export const PlaylistPublicationSchema = z.object({

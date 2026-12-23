@@ -15,6 +15,7 @@ import {
   SpotifyThrottleDetailsSchema,
   ApiErrorResponseSchema,
   ArtistSchema,
+  PlaybackDeviceSchema,
   CreateTransferRequestSchema,
   GenerateDiscoverRequestSchema,
   GenerateMixRequestSchema,
@@ -1685,5 +1686,23 @@ describe("several discover song seeds", () => {
 
     expect(lookup(MAX_DISCOVER_TRACK_SEEDS)).toBe(true);
     expect(lookup(MAX_DISCOVER_TRACK_SEEDS + 1)).toBe(false);
+  });
+});
+
+describe("PlaybackDeviceSchema", () => {
+  const device = { id: "tv", name: "TV", type: "TV", isActive: false };
+
+  it("accepts a device from an API that does not report restrictions", () => {
+    expect(PlaybackDeviceSchema.parse(device)).toEqual(device);
+  });
+
+  it("keeps the restriction and only as a boolean", () => {
+    expect(
+      PlaybackDeviceSchema.parse({ ...device, isRestricted: true }),
+    ).toEqual({ ...device, isRestricted: true });
+    expect(
+      PlaybackDeviceSchema.safeParse({ ...device, isRestricted: "true" })
+        .success,
+    ).toBe(false);
   });
 });
