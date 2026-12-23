@@ -36,6 +36,8 @@ HISTORICAL_V3_DATASET_PATH = DATASET_PATH.parent / "refinement-eval-v3.json"
 HISTORICAL_V3_DATASET_SHA256 = "d81bc23bd0b373c2745b8cf421743e64f0884ffe3f1e5980da6236c098969752"
 HISTORICAL_V4_DATASET_PATH = DATASET_PATH.parent / "refinement-eval-v4.json"
 HISTORICAL_V4_DATASET_SHA256 = "0e854b40d1c3398bb0415aeafca857afe31c702af94ad5a89b00f7bbfd2a7ad8"
+HISTORICAL_V5_DATASET_PATH = DATASET_PATH.parent / "refinement-eval-v5.json"
+HISTORICAL_V5_DATASET_SHA256 = "a977d9877d7fdd8cb73ac7385fdd1fc3b28070b218fa8697bee8470624ae17bd"
 CASES_BY_ID = {case.id: case for case in CASES}
 RELEASE_RANGE_SUPERSEDED_EXPECTATIONS: dict[str, dict[str, Any]] = {
     "en-era-next-to-a-change": {
@@ -160,9 +162,18 @@ def parsed(output: dict[str, object]) -> Any:
 def test_dataset_is_a_new_versioned_refinement_dataset_with_unique_ids() -> None:
     ids = [case.id for case in CASES]
 
-    assert DATASET_VERSION == "refinement-eval-v5"
-    assert DATASET_PATH.name == "refinement-eval-v5.json"
+    assert DATASET_VERSION == "refinement-eval-v6"
+    assert DATASET_PATH.name == "refinement-eval-v6.json"
     assert len(ids) == len(set(ids))
+
+
+def test_historical_v5_dataset_stays_frozen_and_inside_the_current_dataset() -> None:
+    digest = hashlib.sha256(HISTORICAL_V5_DATASET_PATH.read_bytes()).hexdigest()
+    version, cases = load_dataset(HISTORICAL_V5_DATASET_PATH)
+
+    assert digest == HISTORICAL_V5_DATASET_SHA256
+    assert version == "refinement-eval-v5"
+    assert CASES[: len(cases)] == cases
 
 
 def test_historical_v1_dataset_stays_frozen_and_inside_the_current_dataset() -> None:
@@ -816,8 +827,8 @@ def test_preflight_states_the_refinement_run_bounds() -> None:
 
     assert plan.request_budget == len(CASES) * MAX_OUTPUT_VALIDATION_ATTEMPTS
     assert "Paid real-model refinement eval" in preflight
-    assert "refinement-v6" in preflight
-    assert "refinement-eval-v5" in preflight
+    assert "refinement-v7" in preflight
+    assert "refinement-eval-v6" in preflight
     assert all(case.request.refinement not in preflight for case in CASES)
 
 
@@ -834,7 +845,7 @@ async def test_fake_refinement_run_reports_failed_output_only_for_failed_cases()
     passed, failed = report["results"]  # type: ignore[misc]
 
     assert report["suite"] == "refinement"
-    assert report["promptVersion"] == "refinement-v6"
+    assert report["promptVersion"] == "refinement-v7"
     assert report["modelRequests"] == 3
     assert report["casesRequiringRetry"] == ["en-less-mainstream"]
     assert report["passed"] == 1

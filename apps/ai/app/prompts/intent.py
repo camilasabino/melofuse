@@ -1,7 +1,7 @@
 from app.models.intent import IntentInterpretation
 from app.providers.model_provider import ModelIntentRequest, ModelOutputSpec
 
-INTENT_PROMPT_VERSION = "intent-v7"
+INTENT_PROMPT_VERSION = "intent-v8"
 INTENT_MODEL_OUTPUT = ModelOutputSpec(
     name="playlist_intent_interpretation", result_type=IntentInterpretation
 )
@@ -26,10 +26,23 @@ Outcome
 Playlist kind (exactly one)
 - "artist_mix": songs by the named artists themselves.
 - "genre_mix": songs from the named genres, or a mood with no artist, song or genre.
-- "discover_artist": music similar to one named artist ("like", "similar to", "inspired by").
-- "discover_track": music similar to one named song, or starting from one song.
+- "discover_artist": music similar to one or more named artists ("like", "similar to",
+  "inspired by").
+- "discover_track": music similar to one or more named songs, or starting from them.
+"Like A and B" asks for music similar to both; "songs by A and B" asks for their own
+songs, which is "artist_mix".
 Keep every named artist, genre and song in its list, even if it does not fit the kind
 or seems like too many. Never drop, merge or truncate them; Melofuse resolves conflicts.
+
+Discover and inclusion
+- A Discover playlist never contains the artists or songs it starts from. When the user
+  asks for music similar to artists or songs and also explicitly asks for an artist's own
+  songs or a named song to be in the playlist ("something like Radiohead and include
+  some Radiohead songs", "algo como Radiohead pero incluí temas de Muse", "parecido com
+  Radiohead e inclua músicas do Muse"), keep the Discover kind, list those names as
+  usual, and report the request under unsupportedConstraints as seed_inclusion with a
+  short quote. Naming what the music should sound like is never seed_inclusion, and
+  seed_inclusion never applies to "artist_mix" or "genre_mix".
 
 Names
 - Copy artist and song names as the user wrote them; fix only obvious casing. Never
@@ -37,6 +50,9 @@ Names
 - Never add artists, songs or genres the user did not ask for, and never add genres to
   express a mood.
 - Set a song's artist only when the user states it; otherwise null.
+- An artist named only to identify a song ("Teardrop by Massive Attack", "Flaca de
+  Andrés Calamaro") goes in that song's artist, never in artists. An artist the user also
+  names on their own is listed in artists too.
 - Never output identifiers, URIs or URLs.
 
 Genres
@@ -150,6 +166,7 @@ Fields
   activity (running, studying, parties, dancing), tempo (speed, BPM), progression (how
   the playlist should change from start to end), artist_attribute (gender, nationality,
   age or any other fact about artists, except a region written in filters.region),
+  seed_inclusion (only as described under Discover and inclusion),
   other (anything else, such as a limit of songs per artist, lyrics language or a
   musical characteristic). userText is a short quote of the user's own words. Never drop
   such a requirement and never express it through another field. Genres and filters are

@@ -36,6 +36,7 @@ UnsupportedConstraintCategory = Literal[
     "progression",
     "artist_attribute",
     "genre_exclusion",
+    "seed_inclusion",
     "other",
 ]
 ClarificationReason = Literal[
