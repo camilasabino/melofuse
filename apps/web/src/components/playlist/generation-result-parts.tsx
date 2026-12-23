@@ -2,6 +2,7 @@ import type { PlaylistKind } from '@melofuse/contracts'
 import { Plus, SlidersHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useT } from '@/i18n/use-t'
+import { cn } from '@/lib/utils'
 
 export function FillStatusMessages({
   kind,
@@ -30,7 +31,10 @@ export function FillStatusMessages({
     : 'create.partialTracksHint'
 
   return (
-    <p className={isShortFill ? 'mt-2 text-support text-warning' : 'mt-2 text-support text-ink-secondary'}>
+    <p className={cn(
+        'text-support leading-relaxed',
+        isShortFill ? 'notice p-4 ps-6 text-warning' : 'text-ink-secondary',
+      )}>
       {isShortFill ? `${count} ${t(guidanceKey)}` : count}
     </p>
   )
@@ -46,7 +50,7 @@ export function CreateAnotherButton({
     <Button
       type="button"
       variant="secondary"
-      className="w-full border-control bg-panel shadow-panel hover:border-control-hover hover:bg-hover-strong"
+      className="w-full sm:w-auto"
       onClick={onClick}
     >
       <Plus aria-hidden className="size-4" strokeWidth={2.25} />
@@ -64,14 +68,14 @@ export function ResultFlowActions({
 }>) {
   const t = useT()
   return (
-    <div className="space-y-3 border-t border-divider pt-4">
+    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
       <CreateAnotherButton onClick={onCreateAnother} />
       {onAdjust ? (
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          className="w-full justify-center"
+          className="w-full sm:w-auto"
           onClick={onAdjust}
         >
           <SlidersHorizontal aria-hidden className="size-3.5" />
@@ -79,31 +83,5 @@ export function ResultFlowActions({
         </Button>
       ) : null}
     </div>
-  )
-}
-
-export function NextStepActions({
-  onAdjust,
-  onCreateAnother,
-}: Readonly<{
-  onAdjust: () => void
-  onCreateAnother?: () => void
-}>) {
-  const t = useT()
-
-  if (onCreateAnother) {
-    return (
-      <ResultFlowActions
-        onCreateAnother={onCreateAnother}
-        onAdjust={onAdjust}
-      />
-    )
-  }
-
-  return (
-    <Button type="button" variant="ghost" size="sm" onClick={onAdjust}>
-      <SlidersHorizontal aria-hidden className="size-3.5" />
-      {t('create.adjustAndRecreate')}
-    </Button>
   )
 }

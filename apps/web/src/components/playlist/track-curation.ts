@@ -168,11 +168,15 @@ export function totalDurationMs(tracks: readonly TrackDto[]): number {
 
 export function resultFingerprint(tracks: readonly TrackDto[]): string {
   let hash = 0x811c9dc5
-  for (const character of occurrenceKeys(tracks).join('|')) {
+  for (const character of resultKeyOf(tracks)) {
     hash ^= character.charCodeAt(0)
     hash = Math.imul(hash, 0x01000193) >>> 0
   }
   return hash.toString(16).padStart(8, '0')
+}
+
+export function resultKeyOf(tracks: readonly TrackDto[]): string {
+  return occurrenceKeys(tracks).join('|')
 }
 
 export function occurrenceKeys(tracks: readonly TrackDto[]): string[] {

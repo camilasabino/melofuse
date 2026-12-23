@@ -227,7 +227,6 @@ export const pt: Record<MessageKey, string> = {
   'preview.modeHere': 'Ouvir aqui',
   'preview.modeDevice': 'Reproduzir em um dispositivo',
   'preview.playOnDevice': 'Reproduzir tudo',
-  'preview.connectList': 'Reproduzir no Spotify',
   'preview.connectHint':
     'Requer Spotify Premium e um dispositivo compatível com o Spotify Connect.',
   'preview.show': 'Prévia',
@@ -268,6 +267,9 @@ export const pt: Record<MessageKey, string> = {
   'preview.previousTrack': 'Anterior',
   'preview.nextTrack': 'Próxima',
   'preview.trackPosition': '{number} de {total}',
+  'preview.sides': 'Lado',
+  'preview.sideA': 'Lado A',
+  'preview.sideB': 'Lado B',
   'preview.rowPlay': 'Tocar',
   'preview.rowPause': 'Pausar',
   'preview.announcePlaying': 'Tocando: {track}',

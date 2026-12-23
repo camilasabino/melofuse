@@ -177,6 +177,62 @@ describe('InPagePlaylistPlayer iFrame API', () => {
     expect(row('Pause', 'Listed song 11')).toBeVisible()
   })
 
+  describe('with two sides', () => {
+    const list = Array.from({ length: 24 }, (_, index) => numbered(index + 1))
+
+    async function renderSides() {
+      const player = installFakeSpotifyEmbed()
+      const view = render(<InPagePlaylistPlayer tracks={list} sideB={list[12]} />)
+      await act(async () => {})
+      return { ...player, view }
+    }
+
+    const side = (name: 'Side A' | 'Side B') => screen.getByRole('radio', { name })
+
+    it('numbers both sides as one list', async () => {
+      await renderSides()
+
+      expect(screen.getByRole('list', { name: 'Side A' }).children).toHaveLength(12)
+      expect(screen.getByRole('list', { name: 'Side B' })).toHaveAttribute('start', '13')
+      expect(row('Play', 'Listed song 13')).toHaveTextContent(/^Play\s*13/)
+    })
+
+    it('goes on from the last song of side A to the first of side B and turns the tape', async () => {
+      const player = await renderSides()
+      fireEvent.click(row('Play', 'Listed song 12'))
+      player.report(list[11].uri, { position: 700 })
+      expect(side('Side A')).toBeChecked()
+
+      player.report(list[11].uri, { position: FAKE_DURATION_MS })
+
+      expect(player.loadEntity).toHaveBeenLastCalledWith(list[12].uri)
+      expect(side('Side B')).toBeChecked()
+    })
+
+    it('stays on the side being browsed when another one is playing', async () => {
+      const player = await renderSides()
+      fireEvent.click(row('Play', 'Listed song 1\\D'))
+      player.report(list[0].uri, { position: 700 })
+      fireEvent.click(side('Side B'))
+
+      player.report(list[0].uri, { position: FAKE_DURATION_MS })
+
+      expect(player.loadEntity).toHaveBeenLastCalledWith(list[1].uri)
+      expect(side('Side B')).toBeChecked()
+    })
+
+    it('keeps the same player element when the side changes', async () => {
+      const { view, destroy } = await renderSides()
+      const host = view.container.querySelector('[data-spotify-embed-host]')
+
+      fireEvent.click(side('Side B'))
+      fireEvent.click(side('Side A'))
+
+      expect(view.container.querySelector('[data-spotify-embed-host]')).toBe(host)
+      expect(destroy).not.toHaveBeenCalled()
+    })
+  })
+
   it('exposes an explicit Open in Spotify link per track', async () => {
     installFakeSpotifyEmbed()
     render(<InPagePlaylistPlayer tracks={tracks} />)

@@ -17,14 +17,24 @@ describe('PreviewStage', () => {
     expect(screen.getByRole('list', { name: 'Songs in this Fuselist' })).toBeVisible()
   })
 
-  it('exposes the wide two-column container query for full-width results', () => {
-    const { container } = render(
-      <PreviewStage identity={<p>Ready</p>} actions={<p>Next</p>} music={<p>Songs</p>} />,
+  it('keeps the music in place while the other parts come and go', () => {
+    const music = <div data-testid="player" />
+    const { rerender } = render(<PreviewStage hasPlayer identity="Ready" music={music} />)
+    const player = screen.getByTestId('player')
+
+    rerender(
+      <PreviewStage
+        hasPlayer
+        hasNews
+        identity="Expired"
+        actions="Fuse again"
+        notes="Fewer songs"
+        music={music}
+        recipe="Recipe"
+        after="Create another"
+      />,
     )
 
-    expect(container.firstElementChild?.className).toContain('@container')
-    expect(container.querySelector('.grid')?.className).toContain(
-      '@min-[52rem]:grid-cols-[minmax(0,1fr)_21.5rem]',
-    )
+    expect(screen.getByTestId('player')).toBe(player)
   })
 })

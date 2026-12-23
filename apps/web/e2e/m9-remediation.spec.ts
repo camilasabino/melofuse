@@ -93,9 +93,7 @@ test.describe('M9 remediation', () => {
     const layout = await page.evaluate(() => {
       const settings = document.querySelector('button[aria-expanded="false"][aria-controls]')
       const workspace = settings?.closest('.grid')
-      const stageGrid = [...document.querySelectorAll('div')].find((element) =>
-        element.className.includes('@min-[52rem]:grid-cols'),
-      )
+      const stageGrid = document.querySelector('.fuselist')
       const songs = document.querySelector(
         '[aria-label="Songs in this playlist"]',
       )

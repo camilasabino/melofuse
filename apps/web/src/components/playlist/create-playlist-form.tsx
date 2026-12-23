@@ -75,11 +75,11 @@ export function MixPlaylistForm() {
   )
 
   return (
-    <PageContainer>
+    <PageContainer className="max-sm:space-y-5">
       <PageHeader
         way="mix"
         title={t('create.title')}
-        description={t('create.subtitle')}
+        description={settingsCollapse.collapsed ? undefined : t('create.subtitle')}
       />
 
       <GenerationWorkspace aside={!ready || settingsCollapse.collapsed ? null : recipe}>

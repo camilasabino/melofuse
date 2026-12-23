@@ -188,7 +188,7 @@
     margin-left: -6px;
     padding-inline: 6px 8px;
     border-radius: 3px 8px 4px 9px;
-    background: var(--color-seed-2);
+    background: var(--song-ink, var(--color-seed-2));
     color: var(--color-print);
   }
 

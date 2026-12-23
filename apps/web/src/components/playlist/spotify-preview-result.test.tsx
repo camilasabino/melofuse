@@ -514,4 +514,66 @@ describe('SpotifyPreviewResult when the preview expires while listening', () => 
     expect(player.pause).not.toHaveBeenCalled()
     expect(loadSpotifyIFrameAPI).toHaveBeenCalledTimes(1)
   })
+
+  it('keeps the same player element through every save phase', async () => {
+    useLocaleStore.getState().setLocale('en')
+    const player = installFakeSpotifyEmbed()
+    const base = jazzPreview()
+    const preview = { ...base, playlist: { ...base.playlist, tracks: jazzTracks } }
+    const client = new QueryClient()
+    const result = (save: SpotifySaveState, removed: TrackCuration['removed'] = []) => (
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <SpotifyPreviewResult
+            titleId="title"
+            outcome={{ mode: 'spotify', preview }}
+            session={{ ...newSpotifySession(preview.playlist.name), save }}
+            actions={{
+              setTitle: vi.fn(),
+              setCoverOption: vi.fn(),
+              save: vi.fn(),
+              checkStatus: vi.fn(),
+            }}
+            editing={{ curation: { removed }, canEdit: true, onChange: vi.fn() }}
+            requestedTrackCount={30}
+            focusOnArrival={false}
+            copied={false}
+            onCopy={vi.fn()}
+            onGenerateAgain={vi.fn()}
+            onAdjust={vi.fn()}
+            onCreateAnother={vi.fn()}
+          />
+        </QueryClientProvider>
+      </MemoryRouter>
+    )
+    const { container, rerender } = render(result({ phase: 'idle' }))
+    await act(async () => {})
+    const host = container.querySelector('[data-spotify-embed-host]')
+    expect(host).not.toBeNull()
+
+    const phases: SpotifySaveState[] = [
+      { phase: 'saving' },
+      { phase: 'failed', error: new ApiError('x', 429), retryAt: null },
+      { phase: 'reconciling', exhausted: false },
+      { phase: 'reconciling', exhausted: true },
+      { phase: 'settled', destination: publishedDestination },
+      { phase: 'expired', mayHaveSaved: true },
+    ]
+    rerender(result({ phase: 'idle' }, [{ position: 3, trackId: jazzTracks[2].id }]))
+    expect(container.querySelector('[data-spotify-embed-host]')).toBe(host)
+    for (const save of phases) {
+      rerender(result(save))
+      expect(container.querySelector('[data-spotify-embed-host]')).toBe(host)
+    }
+    expect(player.destroy).not.toHaveBeenCalled()
+  })
+
+  it('prints the cassette once saved and kills it once expired', () => {
+    const label = (save: SpotifySaveState) =>
+      setup(save).container.querySelector('[data-label]')?.getAttribute('data-label')
+
+    expect(label({ phase: 'idle' })).toBe('raw')
+    expect(label({ phase: 'settled', destination: publishedDestination })).toBe('mix')
+    expect(label({ phase: 'expired', mayHaveSaved: false })).toBe('dead')
+  })
 })

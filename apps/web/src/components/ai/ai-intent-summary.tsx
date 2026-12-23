@@ -131,12 +131,11 @@ export function AiIntentSummary({
   return (
     <section
       aria-labelledby="ai-summary-title"
-      className={cn(
-        '@container',
+      className={
         isContext
-          ? 'space-y-4'
-          : panelVariants({ className: 'p-5 sm:p-6' }),
-      )}
+          ? 'border-t border-divider pt-4'
+          : cn('@container', panelVariants({ className: 'p-5 sm:p-6' }))
+      }
     >
       <div
         className={cn(
@@ -159,7 +158,9 @@ export function AiIntentSummary({
             ) : null}
           </header>
 
-          {items.length > 0 ? <RecipeSummary items={items} layout="compact" /> : null}
+          {items.length > 0 ? (
+            <RecipeSummary items={items} layout={isContext ? 'flow' : 'compact'} />
+          ) : null}
 
           {isDiscoverPlaylistKind(intent.kind) ? (
             <p className="text-support text-ink-muted">{t('ai.summary.picksNotIncluded')}</p>

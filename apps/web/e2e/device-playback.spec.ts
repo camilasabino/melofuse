@@ -96,7 +96,7 @@ test.describe('Play on a device · Spotify Mode', () => {
     await expect(page.getByText('Sent to Mac. Control playback from Spotify.')).toBeVisible()
     await expect(page.getByRole('button', { name: /^Play .*Second Light.*Sent from here/ })).toBeVisible()
 
-    const covers = page.getByRole('tabpanel').locator('ol img')
+    const covers = page.getByRole('tabpanel').locator('ol button img')
     await expect(covers).toHaveCount(2)
     for (const cover of await covers.all()) {
       await expect(cover).toHaveCSS('object-fit', 'contain')

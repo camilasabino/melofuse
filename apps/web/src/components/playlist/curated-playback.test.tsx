@@ -30,8 +30,8 @@ function CuratedPreview() {
       tracks={tracks}
       editing={{ curation, canEdit: true, onChange: setCuration }}
     >
-      {({ tracks: kept, rowAction }) => (
-        <PlaylistPreview mode="full" tracks={kept} rowAction={rowAction} />
+      {({ tracks: kept, rowAction, toolbar }) => (
+        <PlaylistPreview mode="full" tracks={kept} toolbar={toolbar} rowAction={rowAction} />
       )}
     </CuratedTracks>
   )

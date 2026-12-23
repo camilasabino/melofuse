@@ -16,7 +16,7 @@ import {
 
 const DURATION_MS = 30_000
 
-const listedTracks = Array.from({ length: 12 }, (_, index) => {
+const listedTracks = Array.from({ length: 24 }, (_, index) => {
   const id = `listed${String(index + 1).padStart(16, '0')}`
   return {
     ...jazzTracks[0],
@@ -132,7 +132,186 @@ test.describe('Listen here continuity', () => {
     })
   }
 
+  for (const { width, height } of [
+    { width: 768, height: 1024 },
+    { width: 1024, height: 768 },
+    { width: 1440, height: 900 },
+  ]) {
+    test(`lies down as a full-width bar past the deck and stands up again at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      mockGenerationStream(page, '**/api/previews/mix', [
+        generationProgress,
+        { type: 'result', playlist: preview },
+      ]).release()
+      await page.goto('/create/mix')
+      await page
+        .getByRole('group', { name: 'Artists or genres' })
+        .getByText('Genres', { exact: true })
+        .click()
+      await page.getByRole('button', { name: /Jazz/ }).click()
+      await page.getByRole('button', { name: 'Create Fuselist' }).click()
+      await page.getByRole('button', { name: /^Play.*Listed song 3/ }).click()
+      await report(page, 2, 700)
+      const commands = await embedCommands(page)
+      const host = await page.locator('[data-spotify-embed-host] > *').elementHandle()
+
+      const measure = () =>
+        page.evaluate(() => {
+          const box = (selector: string) =>
+            document.querySelector(selector)!.getBoundingClientRect()
+          const deck = box('[data-player-deck]')
+          return {
+            height: Math.round(deck.height),
+            spansList: Math.abs(deck.width - box('.track-sheet').width) <= 2,
+            listTop: Math.round(box('.track-sheet').top + scrollY),
+          }
+        })
+      await expect
+        .poll(() =>
+          page.evaluate(() =>
+            document
+              .getAnimations()
+              .filter((animation) => (animation as CSSAnimation).animationName === 'fade-up').length,
+          ),
+        )
+        .toBe(0)
+      await page.evaluate(() => scrollTo(0, 0))
+      await expect.poll(async () => (await measure()).spansList).toBe(false)
+      const resting = await measure()
+
+      await page.evaluate(() => scrollTo(0, 600))
+      await expect
+        .poll(measure)
+        .toEqual({ height: 80, spansList: true, listTop: resting.listTop })
+      await expect(page.getByRole('button', { name: 'Next' })).toBeInViewport({ ratio: 1 })
+
+      await page.getByRole('button', { name: 'Edit title' }).focus()
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const { left, top, width: w, height: h } = document.activeElement!.getBoundingClientRect()
+            return document.activeElement!.contains(document.elementFromPoint(left + w / 2, top + h / 2))
+          }),
+        )
+        .toBe(true)
+
+      await page.evaluate(() => scrollTo(0, 0))
+      await expect.poll(measure).toEqual(resting)
+      expect(await host!.evaluate((element) => element.isConnected)).toBe(true)
+      expect(await embedCommands(page)).toEqual(commands)
+    })
+  }
+
+  test('keeps the save panel beside the list or under it with its key docked at every width', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    mockGenerationStream(page, '**/api/previews/mix', [
+      generationProgress,
+      { type: 'result', playlist: preview },
+    ]).release()
+    await page.goto('/create/mix')
+    await page
+      .getByRole('group', { name: 'Artists or genres' })
+      .getByText('Genres', { exact: true })
+      .click()
+    await page.getByRole('button', { name: /Jazz/ }).click()
+    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await expect(page.locator('.track-sheet')).toBeVisible()
+
+    const layout = () =>
+      page.evaluate(() => {
+        const box = (selector: string) =>
+          document.querySelector(selector)!.getBoundingClientRect()
+        const panel = box('.fuselist-keep')
+        const list = box('.track-sheet')
+        const dock = document.querySelector('[data-action-dock="compact"]')
+        const content = box('#main-content')
+        return {
+          panel:
+            panel.left >= box('.fuselist-deck').right ? 'beside' : panel.top >= list.bottom ? 'below' : 'above',
+          dockSpansContent: dock
+            ? Math.abs(dock.getBoundingClientRect().left - content.left) <= 1 &&
+              Math.abs(dock.getBoundingClientRect().right - content.right) <= 1
+            : null,
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        }
+      })
+    const below = { panel: 'below', dockSpansContent: true, overflow: 0 }
+    const beside = { panel: 'beside', dockSpansContent: null, overflow: 0 }
+
+    for (const [width, height, expected] of [
+      [390, 844, below],
+      [844, 390, below],
+      [768, 1024, below],
+      [900, 900, below],
+      [901, 900, below],
+      [1024, 768, below],
+      [1100, 800, below],
+      [1280, 800, beside],
+      [1440, 900, beside],
+      [1100, 800, below],
+      [768, 1024, below],
+    ] as const) {
+      await page.setViewportSize({ width, height })
+      await expect.poll(layout, { message: `${width}x${height}` }).toEqual(expected)
+      await expect(page.getByRole('button', { name: 'Save to Spotify' })).toHaveCount(1)
+      if (expected === below) {
+        await expect(page.getByRole('button', { name: 'Save to Spotify' })).toBeInViewport({ ratio: 1 })
+      }
+    }
+  })
+
+  test('shows both sides and the first song without scrolling on a desktop', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    mockGenerationStream(page, '**/api/previews/mix', [
+      generationProgress,
+      { type: 'result', playlist: preview },
+    ]).release()
+    await page.goto('/create/mix')
+    await page
+      .getByRole('group', { name: 'Artists or genres' })
+      .getByText('Genres', { exact: true })
+      .click()
+    await page.getByRole('button', { name: /Jazz/ }).click()
+    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+
+    await expect(page.getByRole('list', { name: 'Side A' }).getByRole('listitem')).toHaveCount(12)
+    await expect(page.getByRole('button', { name: /Listed song 24/ }).first()).toBeVisible()
+    await expect(page.getByRole('radio', { name: 'Side B' })).toBeHidden()
+    await page.evaluate(() => scrollTo(0, 0))
+    await expect(page.getByText('Listed song 1', { exact: true })).toBeInViewport({ ratio: 1 })
+  })
+
+  test('turns to side B when playback gets there', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    mockGenerationStream(page, '**/api/previews/mix', [
+      generationProgress,
+      { type: 'result', playlist: preview },
+    ]).release()
+    await page.goto('/create/mix')
+    await page
+      .getByRole('group', { name: 'Artists or genres' })
+      .getByText('Genres', { exact: true })
+      .click()
+    await page.getByRole('button', { name: /Jazz/ }).click()
+    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await page.getByRole('button', { name: 'Show all 12 songs' }).click()
+    await page.getByRole('button', { name: /^Play.*Listed song 12/ }).click()
+    await report(page, 11, 700)
+    await expect(page.getByRole('button', { name: /Listed song 13/ })).toHaveCount(0)
+
+    await report(page, 11, DURATION_MS)
+    await report(page, 12, 700)
+
+    await expect(page.getByRole('radio', { name: 'Side B' })).toBeChecked()
+    await expect(page.getByRole('button', { name: /^Pause.*Listed song 13/ })).toBeVisible()
+    expect((await embedCommands(page)).slice(-2)).toEqual([
+      `load ${listedTracks[12].uri}`,
+      'play',
+    ])
+  })
+
   test('plays on past the collapsed list and cues the same song after leaving', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
     const stream = mockGenerationStream(page, '**/api/previews/mix', [
       generationProgress,
       { type: 'result', playlist: preview },

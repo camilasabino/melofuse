@@ -71,13 +71,13 @@ export function DiscoverPlaylistForm() {
   )
 
   return (
-    <PageContainer>
+    <PageContainer className="max-sm:space-y-5">
       <div className="space-y-3">
         <DiscoverBackLink origin={discover.seedOrigin} />
         <PageHeader
           way="discover"
           title={t('discover.title')}
-          description={t('discover.subtitle')}
+          description={settingsCollapse.collapsed ? undefined : t('discover.subtitle')}
           headingRef={seedPresentation.headingRef}
         />
         <p aria-live="polite" aria-atomic="true" className="sr-only">

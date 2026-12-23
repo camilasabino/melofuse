@@ -1,4 +1,4 @@
-import type { KeyboardEvent, MouseEvent } from 'react'
+import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { useT } from '@/i18n/use-t'
 import { cn, focusRing, toSpotifyUrl } from '@/lib/utils'
@@ -7,6 +7,7 @@ type SpotifyLinkProps = Readonly<{
   href: string | null | undefined
   label: string
   title?: string
+  icon?: ReactNode
   className?: string
 }>
 
@@ -14,6 +15,7 @@ export function SpotifyLink({
   href,
   label,
   title = label,
+  icon = <ExternalLink aria-hidden className="size-3.5" />,
   className,
 }: SpotifyLinkProps) {
   const t = useT()
@@ -38,7 +40,7 @@ export function SpotifyLink({
         className,
       )}
     >
-      <ExternalLink aria-hidden className="size-3.5" />
+      {icon}
       <span className="sr-only">{t('common.opensNewTab')}</span>
     </a>
   )

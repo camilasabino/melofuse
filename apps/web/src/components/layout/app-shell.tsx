@@ -207,7 +207,7 @@ export function AppShell() {
         </div>
       </header>
 
-      <div className="flex min-w-0 flex-col max-rack:min-h-[calc(100svh-7rem)] max-rack:pb-(--dock-height)">
+      <div className="flex min-w-0 flex-col max-rack:min-h-[calc(100svh-7rem)] pb-(--dock-height)">
         <main
           id="main-content"
           data-app-content=""

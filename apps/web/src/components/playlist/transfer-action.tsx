@@ -133,7 +133,7 @@ export function SoundiizTransfer({
   return (
     <section
       aria-labelledby={titleId}
-      className={panelVariants({ material: 'card', className: 'space-y-3 p-4' })}
+      className={panelVariants({ className: 'space-y-3 p-4' })}
     >
       <h3
         id={titleId}
@@ -163,7 +163,7 @@ export function SoundiizTransfer({
             target="_blank"
             rel="noopener noreferrer"
             aria-describedby={explainerId}
-            className={cn(buttonVariants(), 'w-full sm:w-auto')}
+            className={cn(buttonVariants(), 'w-full')}
           >
             <ExternalLink aria-hidden className="size-4" />
             {t('transfer.continue')}{' '}
@@ -181,7 +181,7 @@ export function SoundiizTransfer({
       {transfer || transferMutation.isError ? null : (
         <Button
           type="button"
-          className="w-full sm:w-auto"
+          className="w-full"
           loading={transferMutation.isPending}
           disabled={blockedBy !== null}
           aria-describedby={blockedBy ? `${explainerId} ${blockedBy}` : explainerId}

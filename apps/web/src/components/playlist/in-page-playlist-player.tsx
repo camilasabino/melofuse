@@ -1,10 +1,11 @@
 import {
+  useEffect,
   useEffectEvent,
-  useId,
   useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
 } from 'react'
 import type { TrackDto } from '@melofuse/contracts'
 import type { TrackRowAction } from '@/components/playlist/curated-tracks'
@@ -13,21 +14,20 @@ import {
   PlayerStepBar,
 } from '@/components/playlist/player-step-bar'
 import { PlayerTrackRow } from '@/components/playlist/player-track-row'
-import { TrackListToggle } from '@/components/playlist/track-list-disclosure'
-import { occurrenceKeys } from '@/components/playlist/track-curation'
+import { PLAIN_INK, type SongInk } from '@/components/playlist/song-ink'
+import { TrackSheet } from '@/components/playlist/track-sheet'
 import {
   useListeningPosition,
   type ListeningMemory,
 } from '@/hooks/use-listening-position'
+import { useDocked } from '@/hooks/use-docked'
+import { useMeasuredHeight } from '@/hooks/use-measured-height'
+import { usePinned } from '@/hooks/use-pinned'
 import { useSpotifyEmbedController } from '@/hooks/use-spotify-embed-controller'
-import { useTrackListDisclosure } from '@/hooks/use-track-list-disclosure'
+import { useTrackSheet } from '@/hooks/use-track-sheet'
 import { useT } from '@/i18n/use-t'
 import { spotifyEmbedSrc, trackEmbedEntity } from '@/lib/spotify-iframe-api'
 import { cn } from '@/lib/utils'
-
-// overflow-clip, unlike overflow-hidden, keeps the sticky player working.
-const playerShellClass =
-  'overflow-clip rounded-art bg-surface shadow-[0_0_0_1px_var(--color-divider)]'
 
 const embedAllow =
   'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture'
@@ -48,6 +48,9 @@ function embedHeightForScreen(): number {
 
 export function InPagePlaylistPlayer({
   tracks,
+  sideB = null,
+  toolbar,
+  songInk = PLAIN_INK,
   spotifyId = null,
   active = true,
   rowAction,
@@ -55,6 +58,9 @@ export function InPagePlaylistPlayer({
   showList = true,
 }: Readonly<{
   tracks: TrackDto[]
+  sideB?: TrackDto | null
+  toolbar?: ReactNode
+  songInk?: SongInk
   spotifyId?: string | null
   active?: boolean
   rowAction?: TrackRowAction
@@ -63,9 +69,9 @@ export function InPagePlaylistPlayer({
 }>) {
   const t = useT()
   const list = tracks.filter((track) => track.id && track.name)
-  const keys = occurrenceKeys(list)
   const ownListening = useListeningPosition()
-  const { position, remember } = listening ?? ownListening
+  const memory = listening ?? ownListening
+  const { position, remember } = memory
   const [loadedTrack, setLoadedTrack] = useState<TrackDto | null>(
     () => list.find((track) => track.id === position.trackId) ?? list[0] ?? null,
   )
@@ -75,13 +81,18 @@ export function InPagePlaylistPlayer({
   const previousList = useRef(list)
   const playlistEmbedId = spotifyId?.trim() || null
   const [seedTrackId] = useState<string | null>(current?.id ?? null)
-  const listId = useId()
-  const disclosure = useTrackListDisclosure(list, {
-    expanded: position.expanded,
-    onChange: (expanded) => remember({ expanded }),
-  })
-
+  const sheet = useTrackSheet(list, sideB, memory)
+  const playerRef = useRef<HTMLDivElement>(null)
+  const deckEndRef = useRef<HTMLDivElement>(null)
+  const isPinned = usePinned(playerRef)
   const [embedHeight] = useState(embedHeightForScreen)
+  const [isDocked, setIsDocked] = useState(false)
+  const playerHeight = useMeasuredHeight(
+    playerRef,
+    embedHeight + PLAYER_STEP_BAR_HEIGHT_PX,
+    isDocked,
+  )
+  useDocked(playerRef, deckEndRef, playerHeight, setIsDocked)
 
   const embed = useSpotifyEmbedController({
     enabled: active && Boolean(seedTrackId),
@@ -94,7 +105,9 @@ export function InPagePlaylistPlayer({
     setLoadedTrack(track)
     setNotice(null)
     remember({ trackId: track.id })
-    disclosure.reveal(list.indexOf(track))
+    const index = list.indexOf(track)
+    sheet.reveal(index)
+    sheet.follow(selectedIndex, index)
   }
 
   function advanceFrom(trackUri: string) {
@@ -135,12 +148,25 @@ export function InPagePlaylistPlayer({
   }
 
   const revealCuedTrack = useEffectEvent(() => {
-    disclosure.reveal(selectedIndex)
+    sheet.reveal(selectedIndex)
   })
 
   useLayoutEffect(() => {
     revealCuedTrack()
   }, [])
+
+  const isPlaying = embed.phase === 'playing'
+  const rememberPlaying = useEffectEvent((playing: boolean) => {
+    remember({ playing })
+  })
+
+  useEffect(() => {
+    if (!isPlaying) {
+      return
+    }
+    rememberPlaying(true)
+    return () => rememberPlaying(false)
+  }, [isPlaying])
 
   const reconcileLoadedTrack = useEffectEvent(() => {
     const previous = previousList.current
@@ -184,7 +210,7 @@ export function InPagePlaylistPlayer({
     }
 
     return (
-      <div className={playerShellClass}>
+      <div className="fuselist-player">
         <iframe
           title={t('preview.publishedPlayer')}
           src={spotifyEmbedSrc('playlist', playlistEmbedId)}
@@ -218,17 +244,25 @@ export function InPagePlaylistPlayer({
   }
 
   const deckStyle = {
-    '--deck-offset': `calc(var(--app-header-height) + ${embedHeight + PLAYER_STEP_BAR_HEIGHT_PX}px)`,
+    '--player-height': `${playerHeight}px`,
   } as CSSProperties
 
   return (
-    <div className={playerShellClass} style={deckStyle}>
+    <>
+      <div aria-hidden className="fuselist-well pit" style={deckStyle} />
       <div
+        aria-hidden
+        data-pinned={isPinned || undefined}
+        data-docked={isDocked || undefined}
+        className="fuselist-shelf"
+        style={deckStyle}
+      />
+      <div ref={deckEndRef} aria-hidden className="fuselist-deck-end" />
+      <div
+        ref={playerRef}
         data-player-deck=""
-        className={cn(
-          'z-10 bg-pit [@media(min-height:501px)]:sticky [@media(min-height:501px)]:top-(--app-header-height)',
-          !showList && '[&>*:last-child]:shadow-none',
-        )}
+        data-docked={isDocked || undefined}
+        className="fuselist-player group/deck"
       >
         {/*
           Spotify owns the embed chrome (logo, overflow menu, Play on Spotify).
@@ -265,29 +299,25 @@ export function InPagePlaylistPlayer({
         />
       </div>
       {showList ? (
-        <div className="[@media(min-height:501px)]:[&_:is(a,button)]:scroll-mt-(--deck-offset)">
-          <ol id={listId}>
-            {disclosure.visible.map((track, trackIndex) => (
+        <div className="fuselist-songs" data-under-player="" style={deckStyle}>
+          <TrackSheet
+            sheet={sheet}
+            header={toolbar}
+            renderRow={({ key, track, number, className }) => (
               <PlayerTrackRow
-                key={keys[trackIndex]}
+                key={key}
                 track={track}
-                number={trackIndex + 1}
-                phase={trackIndex === selectedIndex ? embed.phase : null}
+                number={number}
+                phase={number - 1 === selectedIndex ? embed.phase : null}
                 onPress={() => start(track, embed.press)}
                 rowAction={rowAction}
+                style={songInk(track)}
+                className={className}
               />
-            ))}
-          </ol>
-          {disclosure.collapsible ? (
-            <TrackListToggle
-              expanded={disclosure.expanded}
-              total={list.length}
-              controls={listId}
-              onToggle={disclosure.toggle}
-            />
-          ) : null}
+            )}
+          />
         </div>
       ) : null}
-    </div>
+    </>
   )
 }

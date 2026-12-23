@@ -1,7 +1,10 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { CircleCheck, ExternalLink } from 'lucide-react'
 import type { SpotifyDestinationDto } from '@melofuse/contracts'
-import { destinationCardClassName } from '@/components/spotify-destination/spotify-save-panel'
+import {
+  destinationCardClassName,
+  destinationKeyClassName,
+} from '@/components/spotify-destination/spotify-save-panel'
 import { buttonVariants } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/feedback'
 import { useT } from '@/i18n/use-t'
@@ -86,7 +89,7 @@ export function SpotifyDestinationOutcome({
             href={spotifyUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className={cn(buttonVariants(), 'w-full sm:w-auto')}
+            className={cn(buttonVariants(), destinationKeyClassName)}
           >
             <ExternalLink aria-hidden className="size-4" />
             {t('create.openSpotify')} <span className="sr-only">{t('common.opensNewTab')}</span>

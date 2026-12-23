@@ -1,14 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Check, Clock, Copy } from 'lucide-react'
+import type { CassetteLabel } from '@/components/brand/cassette'
+import { CassetteTitle, FuselistCassette } from '@/components/playlist/fuselist-cassette'
+import { FuselistStatus } from '@/components/playlist/fuselist-status'
 import { PreviewExpiry } from '@/components/playlist/preview-expiry'
 import { PreviewRecipe } from '@/components/playlist/preview-recipe'
 import { PreviewStage } from '@/components/playlist/preview-stage'
-import { StatusBadge } from '@/components/ui/feedback'
 import type { SpotifyPreviewPlaylistDto } from '@melofuse/contracts'
 import { ProviderCredits } from '@/components/brand/provider-credits'
 import {
   FillStatusMessages,
-  NextStepActions,
   ResultFlowActions,
 } from '@/components/playlist/generation-result-parts'
 import { resultMeta } from '@/components/playlist/generation-result-helpers'
@@ -17,22 +17,24 @@ import {
   type TrackEditing,
 } from '@/components/playlist/curated-tracks'
 import { PlaylistPreview } from '@/components/playlist/playlist-preview'
+import { songInkFor } from '@/components/playlist/song-ink'
+import {
+  ConfirmingStatus,
+  CopyLinkButton,
+  CoverToggle,
+} from '@/components/playlist/spotify-preview-parts'
 import {
   UNCURATED,
   curatedTracks,
   curationKeeping,
   curationKey,
+  resultKeyOf,
 } from '@/components/playlist/track-curation'
 import { PlaylistTitleField } from '@/components/spotify-destination/playlist-title-field'
 import { SpotifyDestinationOutcome } from '@/components/spotify-destination/spotify-destination-outcome'
-import {
-  destinationCardClassName,
-  SpotifySavePanel,
-} from '@/components/spotify-destination/spotify-save-panel'
+import { SpotifySavePanel } from '@/components/spotify-destination/spotify-save-panel'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/dialog'
-import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
 import type { SpotifyPreviewActions } from '@/hooks/use-playlist-run'
 import { useIsWaiting } from '@/hooks/use-retry-wait'
 import { useGenerationFill } from '@/hooks/use-generation-feedback'
@@ -51,40 +53,6 @@ import {
 } from '@/stores/playlist-run-store'
 import { toSpotifyUrl } from '@/lib/utils'
 
-function CoverToggle({
-  id,
-  checked,
-  onCheckedChange,
-  hint,
-  disabled = false,
-}: Readonly<{
-  id: string
-  checked: boolean
-  onCheckedChange: (checked: boolean) => void
-  hint: string
-  disabled?: boolean
-}>) {
-  const t = useT()
-  const hintId = `${id}-hint`
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <div className="min-w-0">
-        <Label htmlFor={id}>{t('create.generateCover')}</Label>
-        <p id={hintId} className="type-caption mt-1 text-ink-muted">
-          {hint}
-        </p>
-      </div>
-      <Switch
-        id={id}
-        checked={checked}
-        onCheckedChange={onCheckedChange}
-        disabled={disabled}
-        aria-describedby={hintId}
-      />
-    </div>
-  )
-}
-
 const COVER_HINT_KEYS = {
   artist_mix: 'create.coverHintArtists',
   genre_mix: 'create.coverHintGenres',
@@ -93,6 +61,16 @@ const COVER_HINT_KEYS = {
 } as const satisfies Record<
   SpotifyPreviewPlaylistDto['generation']['kind'],
   MessageKey
+>
+
+const WAY_LABELS = {
+  artist_mix: 'mix',
+  genre_mix: 'mix',
+  discover_artist: 'discover',
+  discover_track: 'discover',
+} as const satisfies Record<
+  SpotifyPreviewPlaylistDto['generation']['kind'],
+  CassetteLabel
 >
 
 export type SpotifyPreviewResultProps = Readonly<{
@@ -146,53 +124,6 @@ function sessionAnnouncement(
   }
 }
 
-function CopyLinkButton({
-  url,
-  copied,
-  onCopy,
-}: Readonly<{ url: string; copied: boolean; onCopy: (url: string) => void }>) {
-  const t = useT()
-  return (
-    <Button type="button" variant="secondary" onClick={() => onCopy(url)}>
-      {copied ? (
-        <Check aria-hidden className="size-4" />
-      ) : (
-        <Copy aria-hidden className="size-4" />
-      )}
-      {copied ? t('create.copied') : t('create.copyLink')}
-    </Button>
-  )
-}
-
-function ConfirmingStatus({
-  exhausted,
-  onCheckStatus,
-}: Readonly<{ exhausted: boolean; onCheckStatus: () => void }>) {
-  const t = useT()
-  const headingId = useId()
-  return (
-    <section aria-labelledby={headingId} className={destinationCardClassName}>
-      <h3 id={headingId} className="type-heading text-ink">
-        {t('ai.destination.spotifyTitle')}
-      </h3>
-      <p className="text-support leading-relaxed text-ink-secondary">
-        {exhausted
-          ? t('spotifyPreview.confirmingPaused')
-          : t('spotifyPreview.confirming')}
-      </p>
-      {exhausted ? (
-        <Button type="button" variant="secondary" onClick={onCheckStatus}>
-          {t('spotifyPreview.checkStatus')}
-        </Button>
-      ) : (
-        <Button type="button" loading disabled>
-          {t('spotifyPreview.confirmingShort')}
-        </Button>
-      )}
-    </section>
-  )
-}
-
 function destinationEditing(
   playlist: SpotifyPreviewPlaylistDto | null,
   save: SpotifySession['save'],
@@ -228,10 +159,13 @@ function PreviewTracks({
 
   return (
     <CuratedTracks tracks={playlist.tracks} editing={editing}>
-      {({ tracks, rowAction, resultKey }) => (
+      {({ tracks, sideB, rowAction, toolbar, resultKey }) => (
         <PlaylistPreview
           mode="full"
           tracks={tracks}
+          sideB={sideB}
+          toolbar={toolbar}
+          songInk={songInkFor(playlist.seeds)}
           spotifyId={spotifyId}
           spotifyUrl={spotifyUrl}
           rowAction={rowAction}
@@ -337,21 +271,34 @@ export function SpotifyPreviewResult({
     save.phase === 'expired' && editing
       ? { ...editing, canEdit: false }
       : editing
+  const cassette = {
+    label: published && playlist ? WAY_LABELS[playlist.generation.kind] : 'raw',
+    tracks: keptTracks,
+    resultKey: resultKeyOf(playlist?.tracks ?? []),
+  } as const
   const music = (
+    <PreviewTracks
+      playlist={playlist}
+      editing={readOnlyEditing}
+      spotifyId={published?.spotifyId}
+      spotifyUrl={published?.spotifyUrl}
+    />
+  )
+  const recipe = playlist ? (
+    <PreviewRecipe generation={playlist.generation} playlistSeeds={playlist.seeds} />
+  ) : null
+  const after = (
     <>
-      <PreviewTracks
-        playlist={playlist}
-        editing={readOnlyEditing}
-        spotifyId={published?.spotifyId}
-        spotifyUrl={published?.spotifyUrl}
-      />
+      {inFlight ? null : (
+        <ResultFlowActions onCreateAnother={onCreateAnother} onAdjust={onAdjust} />
+      )}
       <ProviderCredits spotify lastFmHref={LASTFM_URL} />
     </>
   )
 
   if (save.phase === 'expired') {
     const notice = (
-      <div className="space-y-4">
+      <section aria-labelledby={titleId} className="space-y-3 panel-face p-4">
         <h2
           id={titleId}
           ref={headingRef}
@@ -365,18 +312,10 @@ export function SpotifyPreviewResult({
         <p role="status" className="text-support leading-relaxed text-ink-secondary">
           {expiredMessage(save, t)}
         </p>
-      </div>
-    )
-    const recovery = (
-      <>
-        <Button type="button" onClick={onGenerateAgain}>
+        <Button type="button" className="w-full" onClick={onGenerateAgain}>
           {t('spotifyPreview.generateAgain')}
         </Button>
-        <NextStepActions
-          onAdjust={onAdjust}
-          onCreateAnother={onCreateAnother}
-        />
-      </>
+      </section>
     )
 
     if (!playlist) {
@@ -384,7 +323,7 @@ export function SpotifyPreviewResult({
         <div className="space-y-4">
           <output className="sr-only">{announcement}</output>
           {notice}
-          {recovery}
+          <ResultFlowActions onCreateAnother={onCreateAnother} onAdjust={onAdjust} />
         </div>
       )
     }
@@ -393,83 +332,112 @@ export function SpotifyPreviewResult({
     return (
       <>
         <output className="sr-only">{announcement}</output>
-        <PreviewStage identity={notice} actions={recovery} music={music} />
+        <PreviewStage
+          hasPlayer
+          hasNews
+          identity={
+            <div className="space-y-3">
+              <FuselistCassette {...cassette} label="dead">
+                <CassetteTitle>{session.title || playlist.name}</CassetteTitle>
+              </FuselistCassette>
+              <p className="text-support text-ink-secondary">{meta}</p>
+            </div>
+          }
+          actions={notice}
+          music={music}
+          recipe={recipe}
+          after={after}
+        />
       </>
     )
   }
+
+  const interruptionNotice = interruptedStatus ? (
+    <div className="notice space-y-3 p-4 ps-6">
+      <div
+        id={interruptionNoticeId}
+        role="status"
+        className="space-y-1 text-support leading-relaxed text-ink-secondary"
+      >
+        <p className="font-semibold text-ink">{t('spotifyPreview.interrupted.title')}</p>
+        <p>
+          {t(interruption.cause === 'cooldown'
+            ? 'spotifyPreview.interrupted.cooldown'
+            : 'spotifyPreview.interrupted.rateLimit', {
+            count: interruption.deliveredTrackCount,
+            requested: interruption.requestedTrackCount,
+          })}
+        </p>
+        {interruptionWait ? <p>{interruptionWait}</p> : null}
+      </div>
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        disabled={waitingForSpotify}
+        onClick={onGenerateAgain}
+      >
+        {t('spotifyPreview.generateAgain')}
+      </Button>
+    </div>
+  ) : null
+  const showsFill =
+    !interruptedStatus && isUnsaved && playlist !== null && (isNearCompleteFill || isShortFill)
+  const notes =
+    interruptionNotice || showsFill || session.generationError ? (
+      <>
+        {interruptionNotice}
+        {showsFill ? (
+          <FillStatusMessages
+            kind={playlist.generation.kind}
+            trackCount={trackCount}
+            requestedTrackCount={requestedTrackCount}
+            isNearCompleteFill={isNearCompleteFill}
+            isShortFill={isShortFill}
+          />
+        ) : null}
+        {session.generationError ? (
+          <p role="alert" className="notice notice-danger p-4 ps-6 text-support leading-relaxed">
+            {interruption
+              ? getApiErrorMessage(session.generationError, t, 'spotifyPreview.regenerationFailed')
+              : t('spotifyPreview.regenerationFailed')}
+          </p>
+        ) : null}
+      </>
+    ) : null
 
   return (
     <>
       {interruptedStatus ? null : <output className="sr-only">{announcement}</output>}
       <PreviewStage
+        hasPlayer={playlist !== null}
+        hasNews={save.phase !== 'idle' && save.phase !== 'saving'}
         identity={
-          <div className="space-y-5">
-            {isUnsaved ? (
-              <StatusBadge tone="accent" icon={Clock}>
-                {t('spotifyPreview.eyebrow')}
-              </StatusBadge>
-            ) : null}
-            <PlaylistTitleField
-              titleId={titleId}
-              title={session.title}
-              suggestedTitle={playlist?.name ?? ''}
-              onTitleChange={(next) =>
-                actions.setTitle(next ?? playlist?.name ?? '')
-              }
-              isLocked={!isUnsaved}
-              headingRef={headingRef}
-              headingDescriptionId={interruptedStatus ? interruptionNoticeId : undefined}
-            >
-              <div>
-                <p className="text-support text-ink-secondary">{meta}</p>
-                {interruptedStatus ? (
-                  <div
-                    id={interruptionNoticeId}
-                    role="status"
-                    className="mt-2 space-y-1 text-support leading-relaxed text-ink-secondary"
-                  >
-                    <p className="font-semibold text-ink">{t('spotifyPreview.interrupted.title')}</p>
-                    <p>
-                      {t(interruption.cause === 'cooldown'
-                        ? 'spotifyPreview.interrupted.cooldown'
-                        : 'spotifyPreview.interrupted.rateLimit', {
-                        count: interruption.deliveredTrackCount,
-                        requested: interruption.requestedTrackCount,
-                      })}
-                    </p>
-                    {interruptionWait ? <p>{interruptionWait}</p> : null}
-                  </div>
-                ) : isUnsaved && playlist ? (
-                  <FillStatusMessages
-                    kind={playlist.generation.kind}
-                    trackCount={trackCount}
-                    requestedTrackCount={requestedTrackCount}
-                    isNearCompleteFill={isNearCompleteFill}
-                    isShortFill={isShortFill}
-                  />
-                ) : null}
-              </div>
-            </PlaylistTitleField>
-            {session.generationError ? (
-              <p role="alert" className="text-support leading-relaxed text-danger">
-                {interruption
-                  ? getApiErrorMessage(session.generationError, t, 'spotifyPreview.regenerationFailed')
-                  : t('spotifyPreview.regenerationFailed')}
-              </p>
-            ) : null}
-            {playlist ? (
-              <PreviewRecipe
-                generation={playlist.generation}
-                playlistSeeds={playlist.seeds}
-              />
-            ) : null}
-          </div>
+          <PlaylistTitleField
+            {...cassette}
+            titleId={titleId}
+            title={session.title}
+            suggestedTitle={playlist?.name ?? ''}
+            onTitleChange={(next) => actions.setTitle(next ?? playlist?.name ?? '')}
+            isLocked={!isUnsaved}
+            headingRef={headingRef}
+            headingDescriptionId={interruptedStatus ? interruptionNoticeId : undefined}
+            status={
+              isUnsaved ? (
+                <FuselistStatus>{t('spotifyPreview.eyebrow')}</FuselistStatus>
+              ) : null
+            }
+          >
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <p className="text-support text-ink-secondary">{meta}</p>
+              {isUnsaved ? (
+                <PreviewExpiry expiresAt={outcome.preview.expiresAt} />
+              ) : null}
+            </div>
+          </PlaylistTitleField>
         }
         actions={
           <>
-            {isUnsaved ? (
-              <PreviewExpiry expiresAt={outcome.preview.expiresAt} />
-            ) : null}
             {isUnsaved || save.phase === 'saving' ? (
               <SpotifySavePanel
                 isBusy={save.phase === 'saving'}
@@ -519,25 +487,12 @@ export function SpotifyPreviewResult({
                 {t('create.coverFailed')}
               </p>
             ) : null}
-            {interruptedStatus ? (
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={waitingForSpotify}
-                onClick={onGenerateAgain}
-              >
-                {t('spotifyPreview.generateAgain')}
-              </Button>
-            ) : null}
-            {inFlight ? null : (
-              <ResultFlowActions
-                onCreateAnother={onCreateAnother}
-                onAdjust={onAdjust}
-              />
-            )}
           </>
         }
+        notes={notes}
         music={music}
+        recipe={recipe}
+        after={after}
       />
       {interruption && isUnsaved ? (
         <ConfirmDialog

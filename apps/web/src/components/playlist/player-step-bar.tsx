@@ -36,7 +36,7 @@ function StepButton({
       )}
     >
       <Icon aria-hidden className="size-4 fill-current" />
-      <span className="max-sm:sr-only">{label}</span>
+      <span className="max-sm:sr-only @max-[56rem]/stage:group-data-docked/deck:sr-only">{label}</span>
     </button>
   )
 }
@@ -59,7 +59,7 @@ export function PlayerStepBar({
   const t = useT()
 
   return (
-    <div className="flex items-center gap-2 shadow-[inset_0_-1px_0_var(--color-divider)] px-2 py-1.25">
+    <div className="flex items-center gap-2 shadow-[inset_0_-1px_0_var(--color-divider)] px-2 py-1.25 @min-[36rem]/stage:group-data-docked/deck:shadow-none">
       <StepButton
         label={t('preview.previousTrack')}
         disabled={number <= 1}
@@ -69,7 +69,7 @@ export function PlayerStepBar({
       />
       <div className="min-w-0 flex-1 text-center text-fine text-ink-muted">
         {hint ? null : (
-          <p className="type-digits text-support text-ink">
+          <p className="type-digits text-support whitespace-nowrap text-ink">
             {t('preview.trackPosition', { number, total })}
           </p>
         )}

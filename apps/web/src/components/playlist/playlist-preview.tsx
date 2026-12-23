@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type ReactNode,
 } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Speaker } from 'lucide-react'
@@ -14,6 +15,7 @@ import { DevicePlayFeedback } from '@/components/playlist/device-play-feedback'
 import { DeviceTargetControl } from '@/components/playlist/device-target-control'
 import { DeviceTrackList } from '@/components/playlist/device-track-list'
 import { InPagePlaylistPlayer } from '@/components/playlist/in-page-playlist-player'
+import type { SongInk } from '@/components/playlist/song-ink'
 import {
   segmentGroupClass,
   segmentOptionClass,
@@ -21,7 +23,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { useListeningPosition } from '@/hooks/use-listening-position'
 import { usePlaybackDevices } from '@/hooks/use-playback-devices'
-import { useTrackListDisclosure } from '@/hooks/use-track-list-disclosure'
+import { useTrackSheet } from '@/hooks/use-track-sheet'
 import { useT } from '@/i18n/use-t'
 import { getApiErrorMessage } from '@/lib/api-error'
 import {
@@ -43,9 +45,11 @@ const LISTEN_MODES: readonly ListenMode[] = ['here', 'device']
 
 type PlaylistPreviewProps = Readonly<{
   tracks?: TrackDto[]
+  sideB?: TrackDto | null
+  toolbar?: ReactNode
+  songInk?: SongInk
   spotifyId?: string | null
   spotifyUrl?: string | null
-  className?: string
   mode?: 'full' | 'embed'
   rowAction?: TrackRowAction
   showList?: boolean
@@ -119,7 +123,7 @@ function ListenModeTabs({
     <div
       className={cn(
         segmentGroupClass,
-        'inline-flex items-center gap-0.5',
+        'grid w-full auto-cols-fr grid-flow-col gap-0.5',
       )}
       role="tablist"
       aria-label={t('preview.modeLabel')}
@@ -155,9 +159,11 @@ function ListenModeTabs({
 
 export function PlaylistPreview({
   tracks = [],
+  sideB = null,
+  toolbar,
+  songInk,
   spotifyId,
   spotifyUrl,
-  className,
   mode = 'full',
   rowAction,
   resultKey,
@@ -166,7 +172,6 @@ export function PlaylistPreview({
   const t = useT()
   const tabsId = useId()
   const panelId = `${tabsId}-panel`
-  const deviceListId = `${tabsId}-tracks`
   const deviceSelectId = `${tabsId}-device`
   const tabId = (listenMode: ListenMode) => `${tabsId}-tab-${listenMode}`
   const list = useMemo(
@@ -188,10 +193,7 @@ export function PlaylistPreview({
     mode === 'full' && listenMode === 'device',
   )
   const listening = useListeningPosition(resultKey)
-  const disclosure = useTrackListDisclosure(list, {
-    expanded: listening.position.expanded,
-    onChange: (expanded) => listening.remember({ expanded }),
-  })
+  const sheet = useTrackSheet(list, sideB, listening)
   const playMutation = useMutation({
     mutationFn: ({ request }: PlayVariables) => api.playOnSpotify(request),
   })
@@ -286,37 +288,15 @@ export function PlaylistPreview({
   }
 
   return (
-    <div className={cn('space-y-4', className)}>
+    <>
       {showSwitcher ? (
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <ListenModeTabs
-              value={listenMode}
-              onChange={switchMode}
-              tabId={tabId}
-              panelId={panelId}
-            />
-            {listenMode === 'device' ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                loading={playMutation.isPending && !activeUri}
-                disabled={!canStartPlayback || playMutation.isPending}
-                onClick={playPlaylist}
-              >
-                {!(playMutation.isPending && !activeUri) ? (
-                  <Speaker className="size-3.5" />
-                ) : null}
-                {t('preview.playOnDevice')}
-              </Button>
-            ) : null}
-          </div>
-          {listenMode === 'device' ? (
-            <p className="max-w-lg text-fine text-ink-muted">
-              {t('preview.connectHint')}
-            </p>
-          ) : null}
+        <div className="fuselist-modes">
+          <ListenModeTabs
+            value={listenMode}
+            onChange={switchMode}
+            tabId={tabId}
+            panelId={panelId}
+          />
         </div>
       ) : null}
 
@@ -324,11 +304,14 @@ export function PlaylistPreview({
         id={showSwitcher ? panelId : undefined}
         role={showSwitcher ? 'tabpanel' : undefined}
         aria-labelledby={showSwitcher ? tabId(listenMode) : undefined}
-        className="space-y-4"
+        className="contents"
       >
         {showEmbed ? (
           <InPagePlaylistPlayer
             tracks={list}
+            sideB={sideB}
+            toolbar={toolbar}
+            songInk={songInk}
             spotifyId={embedId}
             active={listenMode === 'here' || mode === 'embed'}
             rowAction={rowAction}
@@ -338,48 +321,55 @@ export function PlaylistPreview({
         ) : null}
 
         {showConnect ? (
-          <section className="space-y-3">
-            {!showSwitcher ? (
-              <div className="space-y-1">
-                <p className="type-label text-ink">
-                  {t('preview.connectList')}
-                </p>
-                <p className="max-w-lg text-fine text-ink-muted">
-                  {t('preview.connectHint')}
-                </p>
+          <>
+            <div className="fuselist-device space-y-3">
+              <p className="text-fine text-ink-muted">{t('preview.connectHint')}</p>
+              <div>
+                <DeviceTargetControl
+                  playback={playback}
+                  selectId={deviceSelectId}
+                  openSpotifyHref={openSpotifyHref}
+                />
+                <DevicePlayFeedback
+                  status={status}
+                  revealStatus={!activeUri}
+                  error={playError}
+                  openSpotifyHref={openSpotifyHref}
+                  retrying={playMutation.isPending}
+                  onRetry={retryIntent && canStartPlayback ? retryPlay : null}
+                />
               </div>
-            ) : null}
-            <div>
-              <DeviceTargetControl
-                playback={playback}
-                selectId={deviceSelectId}
-                openSpotifyHref={openSpotifyHref}
-              />
-              <DevicePlayFeedback
-                status={status}
-                revealStatus={!activeUri}
-                error={playError}
-                openSpotifyHref={openSpotifyHref}
-                retrying={playMutation.isPending}
-                onRetry={retryIntent && canStartPlayback ? retryPlay : null}
-              />
+              <Button
+                type="button"
+                variant="secondary"
+                className="w-full"
+                loading={playMutation.isPending && !activeUri}
+                disabled={!canStartPlayback || playMutation.isPending}
+                onClick={playPlaylist}
+              >
+                {!(playMutation.isPending && !activeUri) ? (
+                  <Speaker aria-hidden className="size-4" />
+                ) : null}
+                {t('preview.playOnDevice')}
+              </Button>
             </div>
             {showList ? (
-              <DeviceTrackList
-                listId={deviceListId}
-                disclosure={disclosure}
-                total={list.length}
-                sendingUri={playMutation.isPending ? activeUri : null}
-                sentFromUri={playMutation.isSuccess ? activeUri : null}
-                disabled={!canStartPlayback || playMutation.isPending}
-                onPlayTrack={playTrack}
-                rowAction={rowAction}
-              />
+              <div className="fuselist-songs">
+                <DeviceTrackList
+                  sheet={sheet}
+                  header={toolbar}
+                  songInk={songInk}
+                  sendingUri={playMutation.isPending ? activeUri : null}
+                  sentFromUri={playMutation.isSuccess ? activeUri : null}
+                  disabled={!canStartPlayback || playMutation.isPending}
+                  onPlayTrack={playTrack}
+                  rowAction={rowAction}
+                />
+              </div>
             ) : null}
-          </section>
+          </>
         ) : null}
-
       </div>
-    </div>
+    </>
   )
 }

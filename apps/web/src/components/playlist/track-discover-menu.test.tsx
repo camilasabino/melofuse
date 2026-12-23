@@ -16,8 +16,8 @@ function renderRows(discover: DiscoverFromResult | null) {
   return renderWithProviders(
     <DiscoverFromResultContext.Provider value={discover}>
       <CuratedTracks tracks={jazzTracks} editing={editing}>
-        {({ tracks, rowAction }) => (
-          <GeneratedTrackList tracks={tracks} rowAction={rowAction} />
+        {({ tracks, rowAction, toolbar }) => (
+          <GeneratedTrackList tracks={tracks} header={toolbar} rowAction={rowAction} />
         )}
       </CuratedTracks>
     </DiscoverFromResultContext.Provider>,

@@ -273,13 +273,12 @@ describe('Create with AI generation', () => {
       name: 'Melofuse · Mix · Radiohead + Interpol',
     })
     const result = title.closest('section') as HTMLElement
-    expect(within(result).getByText('Your Fuselist')).toBeVisible()
     expect(within(result).getByText('20 songs · 1 h')).toBeVisible()
     expect(
       within(result).getByText('This Fuselist isn’t saved to Spotify.'),
     ).toBeVisible()
     const trackList = within(result).getByRole('list', {
-      name: 'Songs in this Fuselist',
+      name: 'Side A',
     })
     expect(within(trackList).getByText('Song 1')).toBeVisible()
     expect(within(trackList).getAllByText(/Radiohead/).length).toBeGreaterThan(
@@ -1276,7 +1275,7 @@ describe('Create with AI generation copy', () => {
       locale: 'es',
       create: 'Crear Fuselist',
       hint: 'Verás las canciones antes de guardar nada.',
-      eyebrow: 'Tu Fuselist',
+      eyebrow: 'Esta Fuselist no está guardada en Spotify.',
       unmetTitle: 'Algunas preferencias no se pudieron aplicar del todo',
       context: 'El pedido detrás de esta Fuselist.',
       editTitle: 'Editar título',
@@ -1287,7 +1286,7 @@ describe('Create with AI generation copy', () => {
       locale: 'pt',
       create: 'Criar Fuselist',
       hint: 'Você vê as músicas antes de salvar qualquer coisa.',
-      eyebrow: 'Sua Fuselist',
+      eyebrow: 'Esta Fuselist não está salva no Spotify.',
       unmetTitle: 'Algumas preferências não puderam ser aplicadas por completo',
       context: 'O pedido por trás desta Fuselist.',
       editTitle: 'Editar título',

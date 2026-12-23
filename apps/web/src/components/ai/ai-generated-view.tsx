@@ -269,66 +269,19 @@ export function AiGeneratedView({
     )
   }
 
-  return (
-    <AiGeneratedPlaylist
-      intent={flow.intent}
-      result={flow.result}
-      title={playlistTitle}
-      suggestedTitle={suggestedTitle}
-      onTitleChange={onTitleChange}
-      isTitleLocked={!showsExpiry || isExpired}
-      destination={flow.destination}
-      editing={{
-        curation,
-        canEdit: canEditTracks,
-        savedWithAnotherSelection,
-        onChange: onCurationChange,
-      }}
-      mode={mode}
-      headingRef={headingRef}
-      onStartOver={onStartOver}
-      showTracks={flow.refinement?.status !== 'candidate_ready'}
-      trackAccessory={isComposing ? keepAccessory : undefined}
-      offersDiscover={
-        !isComposing && flow.refinement === null && flow.refinementActivity === null
-      }
-      interpretation={interpretation}
-      musicExtra={
-        flow.refinement ? (
-          <AiRefinementReview
-            refinement={flow.refinement}
-            currentTracks={flow.result.playlist.tracks}
-            curation={curation}
-            activity={flow.refinementActivity}
-            error={
-              refinementError
-                ? refinementErrorMessage(
-                    refinementError,
-                    t,
-                    'ai.refine.error.settle',
-                  )
-                : null
-            }
-            blockedBy={blockedBy}
-            headingRef={reviewHeadingRef}
-            onApply={onApply}
-            onDismiss={onDismiss}
-            onTryAgain={tryAgain}
-          />
-        ) : null
-      }
-    >
+  const expiry = showsExpiry ? (
+    <PreviewExpiry
+      expiresAt={flow.expiresAt}
+      id={expiryId}
+      expiredHint={t(expiredHintKey(mode, flow.result.transferAvailable))}
+    />
+  ) : null
+
+  const notes = (
+    <>
       <p role="status" className="sr-only">
         {statusKey ? t(statusKey) : ''}
       </p>
-
-      {showsExpiry ? (
-        <PreviewExpiry
-          expiresAt={flow.expiresAt}
-          id={expiryId}
-          expiredHint={t(expiredHintKey(mode, flow.result.transferAvailable))}
-        />
-      ) : null}
 
       {canRefine && !draft.isOpen ? (
         <div className="flex flex-col gap-3 rounded-card border border-divider p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -406,34 +359,96 @@ export function AiGeneratedView({
         </p>
       ) : null}
 
-      {showsPendingNotice ? (
-        <p
-          className={panelVariants({
-            material: 'card',
-            className: 'p-4 text-support leading-relaxed text-ink-secondary',
-          })}
-        >
-          {t('ai.refine.pendingDestination')}
-        </p>
-      ) : null}
-
-      {showsDestination ? (
-        <AiPlaylistDestination
-          mode={mode}
-          intentKind={flow.intent.kind}
-          title={playlistTitle?.trim() || suggestedTitle}
-          destination={flow.destination}
-          keptPositions={keptPositions(flow.result.playlist.tracks, curation)}
-          totalTracks={flow.result.playlist.tracks.length}
-          transferAvailable={flow.result.transferAvailable}
-          isPublishing={flow.isPublishing}
-          publishError={flow.publishError}
+      {flow.refinement ? (
+        <AiRefinementReview
+          refinement={flow.refinement}
+          currentTracks={flow.result.playlist.tracks}
+          curation={curation}
+          activity={flow.refinementActivity}
+          error={
+            refinementError
+              ? refinementErrorMessage(
+                  refinementError,
+                  t,
+                  'ai.refine.error.settle',
+                )
+              : null
+          }
           blockedBy={blockedBy}
-          onPublish={onPublish}
-          onPrepareTransfer={onPrepareTransfer}
-          onPreparingChange={setPreparingPublish}
+          headingRef={reviewHeadingRef}
+          onApply={onApply}
+          onDismiss={onDismiss}
+          onTryAgain={tryAgain}
         />
       ) : null}
-    </AiGeneratedPlaylist>
+    </>
+  )
+
+  const actions =
+    showsPendingNotice || showsDestination ? (
+      <>
+        {showsPendingNotice ? (
+          <p
+            className={panelVariants({
+              material: 'card',
+              className: 'p-4 text-support leading-relaxed text-ink-secondary',
+            })}
+          >
+            {t('ai.refine.pendingDestination')}
+          </p>
+        ) : null}
+
+        {showsDestination ? (
+          <AiPlaylistDestination
+            mode={mode}
+            intentKind={flow.intent.kind}
+            title={playlistTitle?.trim() || suggestedTitle}
+            destination={flow.destination}
+            keptPositions={keptPositions(flow.result.playlist.tracks, curation)}
+            totalTracks={flow.result.playlist.tracks.length}
+            transferAvailable={flow.result.transferAvailable}
+            isPublishing={flow.isPublishing}
+            publishError={flow.publishError}
+            blockedBy={blockedBy}
+            onPublish={onPublish}
+            onPrepareTransfer={onPrepareTransfer}
+            onPreparingChange={setPreparingPublish}
+          />
+        ) : null}
+      </>
+    ) : null
+
+  return (
+    <AiGeneratedPlaylist
+      intent={flow.intent}
+      result={flow.result}
+      title={playlistTitle}
+      suggestedTitle={suggestedTitle}
+      onTitleChange={onTitleChange}
+      isTitleLocked={!showsExpiry || isExpired}
+      isExpired={isExpired}
+      hasNews={
+        flow.destination !== null || Boolean(flow.publishError) || isExpired
+      }
+      destination={flow.destination}
+      editing={{
+        curation,
+        canEdit: canEditTracks,
+        savedWithAnotherSelection,
+        onChange: onCurationChange,
+      }}
+      mode={mode}
+      headingRef={headingRef}
+      onStartOver={onStartOver}
+      showTracks={flow.refinement?.status !== 'candidate_ready'}
+      trackAccessory={isComposing ? keepAccessory : undefined}
+      offersDiscover={
+        !isComposing && flow.refinement === null && flow.refinementActivity === null
+      }
+      interpretation={interpretation}
+      expiry={expiry}
+      notes={notes}
+      actions={actions}
+    />
   )
 }

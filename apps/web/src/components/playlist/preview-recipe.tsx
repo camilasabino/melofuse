@@ -189,7 +189,7 @@ export function PreviewRecipe({
         : names
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 border-t border-divider pt-4">
       <h3 className="type-heading text-ink">{t('recipe.title')}</h3>
       {songs.length > 1 ? (
         <SeedSongList songs={songs} />
@@ -213,7 +213,7 @@ export function PreviewRecipe({
           wrapNames={generation.kind === 'discover_artist'}
         />
       )}
-      <RecipeSummary items={items} layout="compact" />
+      <RecipeSummary items={items} layout="flow" />
     </div>
   )
 }

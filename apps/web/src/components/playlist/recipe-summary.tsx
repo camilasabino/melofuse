@@ -8,7 +8,7 @@ export type RecipeSummaryItem = Readonly<{
 
 type RecipeSummaryProps = Readonly<{
   items: readonly RecipeSummaryItem[]
-  layout?: 'inline' | 'compact'
+  layout?: 'inline' | 'compact' | 'flow'
   className?: string
 }>
 
@@ -16,18 +16,25 @@ export function RecipeSummary({ items, layout = 'inline', className }: RecipeSum
   const compact = layout === 'compact'
 
   return (
-    <dl className={cn('grid gap-2.5', className)}>
+    <dl
+      className={cn(
+        layout === 'flow'
+          ? 'grid grid-cols-2 gap-x-6 gap-y-3 @min-[40rem]/stage:flex @min-[40rem]/stage:flex-wrap @min-[40rem]/stage:gap-x-8'
+          : 'grid gap-2.5',
+        className,
+      )}
+    >
       {items.map((item) => (
         <div
           key={item.label}
           className={cn(
             'grid min-w-0',
-            compact
-              ? 'gap-px border-t border-row-line pt-2.5 first:border-t-0 first:pt-0'
-              : 'grid-cols-[6.5rem_minmax(0,1fr)] gap-3 type-control',
+            layout === 'inline' && 'grid-cols-[6.5rem_minmax(0,1fr)] gap-3 type-control',
+            compact && 'gap-px border-t border-row-line pt-2.5 first:border-t-0 first:pt-0',
+            layout === 'flow' && 'content-start gap-px @min-[40rem]/stage:max-w-72',
           )}
         >
-          <dt className={cn('text-ink-secondary', compact && 'type-caption')}>{item.label}</dt>
+          <dt className={cn('text-ink-secondary', layout !== 'inline' && 'type-caption')}>{item.label}</dt>
           <dd className="m-0 min-w-0 text-pretty font-medium text-ink">{item.value}</dd>
         </div>
       ))}
