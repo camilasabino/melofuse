@@ -66,17 +66,38 @@ test.describe('Guest bootstrap and shell', () => {
     const discoverLink = page
       .getByRole('navigation', { name: 'Create sections' })
       .getByRole('link', { name: 'Discover', exact: true })
-    await discoverLink.evaluate((link) =>
-      window.scrollTo(0, link.getBoundingClientRect().top / 2),
+    const mixScroll = await discoverLink.evaluate(async (link) => {
+      const untilPositionIsRecorded = () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        )
+      const stickyHeaderClearance = parseFloat(
+        getComputedStyle(link).scrollMarginTop,
+      )
+      const { top } = link.getBoundingClientRect()
+      window.scrollTo(0, Math.floor((top - stickyHeaderClearance) / 2))
+      await untilPositionIsRecorded()
+      return window.scrollY
+    })
+    expect(mixScroll).toBeGreaterThan(0)
+    await page.evaluate(() =>
+      document.addEventListener(
+        'click',
+        () => {
+          document.documentElement.dataset.scrollAtClick = String(
+            window.scrollY,
+          )
+        },
+        { capture: true, once: true },
+      ),
     )
-    await expect
-      .poll(() => page.evaluate(() => window.scrollY))
-      .toBeGreaterThan(0)
-    await expect(discoverLink).toBeInViewport({ ratio: 0.9 })
-    const mixScroll = await page.evaluate(() => window.scrollY)
 
     await goTo(page, 'Discover')
 
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-scroll-at-click',
+      String(mixScroll),
+    )
     await expect(page).toHaveURL(/\/create\/discover$/)
     await expect(
       page.getByRole('heading', { name: 'Start with music you love' }),
