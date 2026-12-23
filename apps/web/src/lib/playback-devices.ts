@@ -16,7 +16,9 @@ export function resolvePlaybackDevice(
   devices: readonly PlaybackDeviceDto[],
   explicitDeviceId: string | null,
 ): DeviceResolution {
-  const compatible = compatiblePlaybackDevices(devices)
+  const compatible = compatiblePlaybackDevices(devices).filter(
+    (device) => !device.isRestricted,
+  )
   if (compatible.length === 0) {
     return { status: 'none' }
   }
@@ -40,9 +42,11 @@ export function resolvePlaybackDevice(
   return { status: 'needs_selection', devices: compatible }
 }
 
-export function resolvedDeviceId(resolution: DeviceResolution): string | null {
+export function resolvedDevice(
+  resolution: DeviceResolution,
+): PlaybackDeviceDto | null {
   if (resolution.status === 'auto' || resolution.status === 'explicit') {
-    return resolution.device.id
+    return resolution.device
   }
   return null
 }

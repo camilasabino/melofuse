@@ -1,52 +1,41 @@
 import {
-  useEffect,
   useId,
   useMemo,
   useRef,
   useState,
   type KeyboardEvent,
 } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { ExternalLink, Play, RefreshCw, Speaker } from 'lucide-react'
-import type {
-  PlaybackDeviceDto,
-  StartPlaybackRequest,
-  TrackDto,
-} from '@melofuse/contracts'
+import { useMutation } from '@tanstack/react-query'
+import { Speaker } from 'lucide-react'
+import type { StartPlaybackRequest, TrackDto } from '@melofuse/contracts'
 import { api, ApiError } from '@/lib/api'
-import { TrackTitle } from '@/components/brand/explicit-badge'
 import type { TrackRowAction } from '@/components/playlist/curated-tracks'
-import { TrackSpotifyLink } from '@/components/playlist/generated-track-list'
+import { DevicePlayFeedback } from '@/components/playlist/device-play-feedback'
+import { DeviceTargetControl } from '@/components/playlist/device-target-control'
+import { DeviceTrackList } from '@/components/playlist/device-track-list'
 import { InPagePlaylistPlayer } from '@/components/playlist/in-page-playlist-player'
-import { TrackListToggle } from '@/components/playlist/track-list-disclosure'
-import { occurrenceKeys } from '@/components/playlist/track-curation'
 import {
   segmentGroupClass,
   segmentOptionClass,
 } from '@/components/ui/segment-styles'
-import { Button, buttonVariants } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
-import { Spinner } from '@/components/ui/spinner'
+import { Button } from '@/components/ui/button'
 import { useListeningPosition } from '@/hooks/use-listening-position'
+import { usePlaybackDevices } from '@/hooks/use-playback-devices'
 import { useTrackListDisclosure } from '@/hooks/use-track-list-disclosure'
 import { useT } from '@/i18n/use-t'
 import { getApiErrorMessage } from '@/lib/api-error'
 import {
-  compatiblePlaybackDevices,
-  resolvePlaybackDevice,
-  resolvedDeviceId,
-  type DeviceResolution,
-} from '@/lib/playback-devices'
+  readPlaybackPreference,
+  rememberPlaybackPreference,
+  type ListenMode,
+} from '@/lib/playback-preference'
 import { resolveSpotifyUrl } from '@/lib/spotify-links'
-import {
-  cn,
-  fieldFocus,
-  focusRing,
-  formatCreditedArtists,
-  formatDuration,
-} from '@/lib/utils'
+import { cn, focusRing } from '@/lib/utils'
 
-type ListenMode = 'here' | 'device'
+type PlayVariables = Readonly<{
+  request: StartPlaybackRequest
+  deviceName: string
+}>
 
 type PlayIntent = { type: 'all' } | { type: 'track'; track: TrackDto }
 
@@ -84,32 +73,6 @@ function resolvePlayErrorMessage(error: unknown, t: Translate): string {
     return getApiErrorMessage(error, t, 'preview.playError')
   }
   return t('preview.playError')
-}
-
-function OpenSpotifyLink({ href }: Readonly<{ href: string }>) {
-  const t = useT()
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={buttonVariants({ size: 'sm', variant: 'secondary' })}
-    >
-      <ExternalLink className="size-3.5" />
-      {t('create.openSpotify')}
-      <span className="sr-only">{t('common.opensNewTab')}</span>
-    </a>
-  )
-}
-
-function DeviceRefreshButton({ onRefresh }: Readonly<{ onRefresh: () => void }>) {
-  const t = useT()
-  return (
-    <Button type="button" size="sm" variant="outline" onClick={onRefresh}>
-      <RefreshCw className="size-3.5" />
-      {t('preview.deviceRefresh')}
-    </Button>
-  )
 }
 
 function ListenModeTabs({
@@ -191,204 +154,6 @@ function ListenModeTabs({
   )
 }
 
-function PlaybackTrackList({
-  deviceListId,
-  tracks,
-  activeUri,
-  isPending,
-  isSuccess,
-  playError,
-  playDisabled,
-  onPlayTrack,
-  collapsible,
-  expanded,
-  total,
-  onToggle,
-  rowAction,
-}: Readonly<{
-  deviceListId: string
-  tracks: readonly TrackDto[]
-  activeUri: string | null
-  isPending: boolean
-  isSuccess: boolean
-  playError: string | null
-  playDisabled: boolean
-  onPlayTrack: (track: TrackDto) => void
-  collapsible: boolean
-  expanded: boolean
-  total: number
-  onToggle: () => void
-  rowAction?: TrackRowAction
-}>) {
-  const keys = occurrenceKeys(tracks)
-  return (
-    <div className="overflow-hidden rounded-card border border-divider bg-card">
-      <ol id={deviceListId}>
-        {tracks.map((track, trackIndex) => {
-          const isActive = activeUri === track.uri && isPending
-          const isPlaying = activeUri === track.uri && isSuccess && !playError
-          return (
-            <li
-              key={keys[trackIndex]}
-              className={cn(
-                'flex items-center border-b border-row-line last:border-b-0',
-                isPlaying && 'bg-accent-soft',
-              )}
-            >
-              <button
-                type="button"
-                onClick={() => onPlayTrack(track)}
-                disabled={playDisabled || isPending}
-                className={cn(
-                  'flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-hover disabled:opacity-50',
-                  focusRing,
-                )}
-              >
-                <span className="w-6 shrink-0 text-right text-xs tabular-nums text-ink-muted">
-                  {trackIndex + 1}
-                </span>
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-control bg-raised text-accent-fg">
-                  {isActive ? (
-                    <Spinner size="sm" className="text-current" />
-                  ) : (
-                    <Play className="size-3.5 fill-current" />
-                  )}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <TrackTitle
-                    name={track.name}
-                    explicit={track.explicit}
-                    className="text-sm text-ink"
-                  />
-                  <p
-                    className="truncate text-xs text-ink-muted"
-                    title={formatCreditedArtists(track)}
-                  >
-                    {formatCreditedArtists(track)}
-                    {track.albumName ? ` · ${track.albumName}` : ''}
-                  </p>
-                </div>
-                <span
-                  className={cn(
-                    'shrink-0 text-xs tabular-nums text-ink-muted',
-                    rowAction && 'max-sm:hidden',
-                  )}
-                >
-                  {formatDuration(track.durationMs)}
-                </span>
-              </button>
-              <TrackSpotifyLink track={track} />
-              {rowAction?.(track)}
-            </li>
-          )
-        })}
-      </ol>
-      {collapsible ? (
-        <TrackListToggle
-          expanded={expanded}
-          total={total}
-          controls={deviceListId}
-          onToggle={onToggle}
-        />
-      ) : null}
-    </div>
-  )
-}
-
-function DeviceTargetControl({
-  resolution,
-  devices,
-  devicesLoading,
-  devicesError,
-  selectedDeviceId,
-  selectId,
-  onSelect,
-  onRefresh,
-  openSpotifyHref,
-}: Readonly<{
-  resolution: DeviceResolution
-  devices: readonly PlaybackDeviceDto[]
-  devicesLoading: boolean
-  devicesError: boolean
-  selectedDeviceId: string | null
-  selectId: string
-  onSelect: (deviceId: string) => void
-  onRefresh: () => void
-  openSpotifyHref: string | null
-}>) {
-  const t = useT()
-
-  if (devicesLoading) {
-    return (
-      <p className="flex items-center gap-2 text-xs text-ink-muted">
-        <Spinner size="sm" />
-        {t('preview.deviceLoading')}
-      </p>
-    )
-  }
-
-  if (devicesError) {
-    return (
-      <div className="space-y-2">
-        <p className="text-sm text-warning">{t('preview.deviceLoadError')}</p>
-        <DeviceRefreshButton onRefresh={onRefresh} />
-      </div>
-    )
-  }
-
-  if (resolution.status === 'none') {
-    return (
-      <div className="space-y-2">
-        <p className="text-sm text-warning">{t('preview.deviceEmpty')}</p>
-        <div className="flex flex-wrap gap-2">
-          {openSpotifyHref ? <OpenSpotifyLink href={openSpotifyHref} /> : null}
-          <DeviceRefreshButton onRefresh={onRefresh} />
-        </div>
-      </div>
-    )
-  }
-
-  const needsSelection =
-    resolution.status === 'needs_selection' && !selectedDeviceId
-
-  return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="min-w-[12rem] flex-1 sm:max-w-xs">
-          <Label htmlFor={selectId}>{t('preview.deviceLabel')}</Label>
-          <select
-            id={selectId}
-            value={selectedDeviceId ?? ''}
-            onChange={(event) => {
-              if (event.target.value) {
-                onSelect(event.target.value)
-              }
-            }}
-            className={cn(
-              'mt-1 flex h-9 w-full min-w-0 rounded-control border border-control bg-field px-3 text-sm text-ink transition-[border-color,box-shadow] duration-150 hover:border-control-hover',
-              fieldFocus,
-            )}
-          >
-            {needsSelection ? (
-              <option value="">{t('preview.deviceSelectPlaceholder')}</option>
-            ) : null}
-            {devices.map((device) => (
-              <option key={device.id} value={device.id}>
-                {device.name}
-                {device.isActive ? ` · ${t('preview.deviceActive')}` : ''}
-              </option>
-            ))}
-          </select>
-        </div>
-        <DeviceRefreshButton onRefresh={onRefresh} />
-      </div>
-      {needsSelection ? (
-        <p className="text-xs text-ink-muted">{t('preview.deviceSelectNeeded')}</p>
-      ) : null}
-    </div>
-  )
-}
-
 export function PlaylistPreview({
   tracks = [],
   spotifyId,
@@ -415,60 +180,21 @@ export function PlaylistPreview({
   const openSpotifyHref = playlistOpenUrl ?? 'https://open.spotify.com/'
   const hasTracks = list.length > 0
   const canConnect = mode === 'full' && hasTracks
-  const [listenMode, setListenMode] = useState<ListenMode>(
-    hasTracks ? 'here' : 'device',
+  const [listenMode, setListenMode] = useState<ListenMode>(() =>
+    hasTracks ? (readPlaybackPreference().mode ?? 'here') : 'device',
   )
   const [activeUri, setActiveUri] = useState<string | null>(null)
-  const [playError, setPlayError] = useState<string | null>(null)
-  const [status, setStatus] = useState<string | null>(null)
   const [lastIntent, setLastIntent] = useState<PlayIntent | null>(null)
-  const [explicitDeviceId, setExplicitDeviceId] = useState<string | null>(null)
-
-  const devicesQuery = useQuery({
-    queryKey: ['playback-devices'],
-    queryFn: api.listPlaybackDevices,
-    enabled: mode === 'full' && listenMode === 'device',
-    staleTime: 30_000,
-    refetchOnWindowFocus: false,
-    retry: false,
-  })
-
-  const compatibleDevices = compatiblePlaybackDevices(
-    devicesQuery.data?.devices ?? [],
+  const playback = usePlaybackDevices(
+    mode === 'full' && listenMode === 'device',
   )
-  const resolution = resolvePlaybackDevice(compatibleDevices, explicitDeviceId)
-  const deviceId = resolvedDeviceId(resolution)
   const listening = useListeningPosition(resultKey)
   const disclosure = useTrackListDisclosure(list, {
     expanded: listening.position.expanded,
     onChange: (expanded) => listening.remember({ expanded }),
   })
-
-  useEffect(() => {
-    if (!explicitDeviceId) {
-      return
-    }
-    const stillPresent = (devicesQuery.data?.devices ?? []).some(
-      (device) => device.id === explicitDeviceId,
-    )
-    if (devicesQuery.isSuccess && !stillPresent) {
-      setExplicitDeviceId(null)
-    }
-  }, [devicesQuery.data?.devices, devicesQuery.isSuccess, explicitDeviceId])
-
   const playMutation = useMutation({
-    mutationFn: (play: StartPlaybackRequest) => api.playOnSpotify(play),
-    onMutate: () => {
-      setPlayError(null)
-      setStatus(t('preview.playSending'))
-    },
-    onSuccess: () => {
-      setStatus(t('preview.playOpened'))
-    },
-    onError: (error) => {
-      setStatus(null)
-      setPlayError(resolvePlayErrorMessage(error, t))
-    },
+    mutationFn: ({ request }: PlayVariables) => api.playOnSpotify(request),
   })
 
   if (
@@ -486,21 +212,28 @@ export function PlaylistPreview({
   const showSwitcher = canConnect
   const showEmbed = mode === 'embed' || listenMode === 'here'
   const showConnect = canConnect && listenMode === 'device'
-  const canStartPlayback =
-    Boolean(deviceId) &&
-    !devicesQuery.isLoading &&
-    !devicesQuery.isError &&
-    resolution.status !== 'none'
-  const showDeviceStatus = mode === 'full' && listenMode === 'device'
+  const canStartPlayback = Boolean(playback.device) && !playback.loadError
+  const playError = playMutation.isError
+    ? resolvePlayErrorMessage(playMutation.error, t)
+    : null
+  let status: string | null = null
+  if (playMutation.isPending) {
+    status = t('preview.playSending')
+  } else if (playMutation.isSuccess) {
+    status = t('preview.playSentTo', {
+      device: playMutation.variables.deviceName,
+    })
+  }
 
-  function startPlay(play: StartPlaybackRequest) {
-    if (!deviceId) {
-      setPlayError(t('preview.deviceSelectNeeded'))
+  function startPlay(request: StartPlaybackRequest) {
+    const { device } = playback
+    if (!device) {
       return
     }
+    playback.prefer(device.id)
     playMutation.mutate({
-      ...play,
-      deviceId,
+      request: { ...request, deviceId: device.id },
+      deviceName: device.name,
     })
   }
 
@@ -548,8 +281,7 @@ export function PlaylistPreview({
 
   function switchMode(next: ListenMode) {
     setListenMode(next)
-    setPlayError(null)
-    setStatus(null)
+    rememberPlaybackPreference({ mode: next })
     setActiveUri(null)
     playMutation.reset()
   }
@@ -618,61 +350,35 @@ export function PlaylistPreview({
                 </p>
               </div>
             ) : null}
-            <DeviceTargetControl
-              resolution={resolution}
-              devices={compatibleDevices}
-              devicesLoading={devicesQuery.isPending}
-              devicesError={devicesQuery.isError}
-              selectedDeviceId={deviceId}
-              selectId={deviceSelectId}
-              onSelect={setExplicitDeviceId}
-              onRefresh={() => {
-                void devicesQuery.refetch()
-              }}
-              openSpotifyHref={openSpotifyHref}
-            />
+            <div>
+              <DeviceTargetControl
+                playback={playback}
+                selectId={deviceSelectId}
+                openSpotifyHref={openSpotifyHref}
+              />
+              <DevicePlayFeedback
+                status={status}
+                error={playError}
+                openSpotifyHref={openSpotifyHref}
+                retrying={playMutation.isPending}
+                onRetry={retryIntent && canStartPlayback ? retryPlay : null}
+              />
+            </div>
             {showList ? (
-              <PlaybackTrackList
-                deviceListId={deviceListId}
-                tracks={disclosure.visible}
-                activeUri={activeUri}
-                isPending={playMutation.isPending}
-                isSuccess={playMutation.isSuccess}
-                playError={playError}
-                playDisabled={!canStartPlayback}
-                onPlayTrack={playTrack}
-                collapsible={disclosure.collapsible}
-                expanded={disclosure.expanded}
+              <DeviceTrackList
+                listId={deviceListId}
+                disclosure={disclosure}
                 total={list.length}
-                onToggle={disclosure.toggle}
+                sendingUri={playMutation.isPending ? activeUri : null}
+                sentFromUri={playMutation.isSuccess ? activeUri : null}
+                disabled={!canStartPlayback || playMutation.isPending}
+                onPlayTrack={playTrack}
                 rowAction={rowAction}
               />
             ) : null}
           </section>
         ) : null}
 
-        {showDeviceStatus && status && !playError ? (
-          <output className="block text-sm text-ink-secondary">{status}</output>
-        ) : null}
-        {showDeviceStatus && playError ? (
-          <output className="block space-y-2">
-            <p className="text-sm text-warning">{playError}</p>
-            <div className="flex flex-wrap gap-2">
-              <OpenSpotifyLink href={openSpotifyHref} />
-              {retryIntent && canStartPlayback ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  loading={playMutation.isPending}
-                  onClick={retryPlay}
-                >
-                  {t('preview.retryPlay')}
-                </Button>
-              ) : null}
-            </div>
-          </output>
-        ) : null}
       </div>
     </div>
   )

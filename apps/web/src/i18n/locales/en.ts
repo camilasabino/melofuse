@@ -229,8 +229,9 @@ export const en = {
   'preview.show': 'Preview',
   'preview.hide': 'Hide preview',
   'preview.playSending': 'Sending to Spotify…',
-  'preview.playOpened':
-    'Sent to Spotify. If you don’t hear anything, check the device or press Play in Spotify.',
+  'preview.playSentTo':
+    'Sent to {device}. Control playback from Spotify.',
+  'preview.sentFrom': 'Sent from here',
   'preview.playError': 'Couldn’t start playback. Try again.',
   'preview.premiumRequired': 'Playing on a device requires Spotify Premium.',
   'preview.sessionExpired':
@@ -248,6 +249,12 @@ export const en = {
   'preview.deviceRefresh': 'Refresh devices',
   'preview.deviceMissing':
     'No Spotify device is available right now. Open Spotify, refresh devices, then try again.',
+  'preview.deviceRestricted': 'Can’t be controlled from other apps',
+  'preview.deviceAllRestricted':
+    'None of these devices can be controlled from other apps. Open Spotify on another device, then refresh.',
+  'preview.deviceUnavailable': 'No device available',
+  'preview.playRestricted':
+    'Spotify didn’t allow playback on that device. Choose another one or check it in Spotify.',
   'preview.retryPlay': 'Try again',
   'preview.embedLoading': 'Loading the Spotify player…',
   'preview.embedPlayHint':
