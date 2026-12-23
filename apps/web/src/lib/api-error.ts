@@ -266,6 +266,7 @@ const STATIC_ERROR_MESSAGES: Record<string, MessageKey> = {
   EMPTY_ARTIST_SELECTION: 'create.addArtist',
   EMPTY_GENRE_SELECTION: 'create.addGenre',
   PREMIUM_REQUIRED: 'preview.premiumRequired',
+  PLAYBACK_RESTRICTED: 'preview.playRestricted',
   PLAYBACK_UNAUTHORIZED: 'preview.sessionExpired',
   PLAYBACK_INVALID: 'preview.invalidPlayback',
   PLAYBACK_FAILED: 'preview.playError',

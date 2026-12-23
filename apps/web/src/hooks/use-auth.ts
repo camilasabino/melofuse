@@ -1,5 +1,7 @@
 import { useCallback, useEffect } from 'react'
 import { api, ApiError, onSessionAccessChanged, type TermsStatus } from '@/lib/api'
+import { forgetPlaybackPreference } from '@/lib/playback-preference'
+import { onSessionEndedElsewhere } from '@/lib/session-end-broadcast'
 import { useAuthStore } from '@/stores/auth-store'
 
 type SessionProbe = 'authenticated' | 'anonymous' | 'unreachable'
@@ -55,6 +57,7 @@ async function probeSession(): Promise<{
 
 async function endSession(): Promise<void> {
   needsRetry = false
+  forgetPlaybackPreference()
   const { status, spotifyAccess, terms } = await probeSession()
   useAuthStore
     .getState()
@@ -124,6 +127,8 @@ export function useAuthBootstrap(): void {
       }),
     [],
   )
+
+  useEffect(() => onSessionEndedElsewhere(forgetPlaybackPreference), [])
 
   useEffect(() => {
     if (!useAuthStore.getState().isInitialized) {

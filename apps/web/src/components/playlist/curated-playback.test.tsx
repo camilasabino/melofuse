@@ -145,7 +145,7 @@ describe('Curated playback on a device', () => {
     await user.click(screen.getByRole('tab', { name: 'Play on a device' }))
     const row = () =>
       within(screen.getByRole('list'))
-        .getByRole('button', { name: /^2.*Second song/ })
+        .getByRole('button', { name: /^Play\s*2.*Second song/ })
         .closest('li')
     await user.click(within(screen.getByRole('list')).getByRole('button', { name: /Second song/ }))
     await waitFor(() => expect(row()).toHaveClass('bg-accent-soft'))

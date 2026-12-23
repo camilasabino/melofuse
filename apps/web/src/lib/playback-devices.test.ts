@@ -3,7 +3,7 @@ import type { PlaybackDeviceDto } from '@melofuse/contracts'
 import {
   compatiblePlaybackDevices,
   resolvePlaybackDevice,
-  resolvedDeviceId,
+  resolvedDevice,
 } from '@/lib/playback-devices'
 
 function device(
@@ -98,6 +98,22 @@ describe('resolvePlaybackDevice', () => {
       device({ id: 'mac', name: 'Mac' }),
       device({ id: 'phone', name: 'Phone' }),
     ]
-    expect(resolvedDeviceId(resolvePlaybackDevice(devices, null))).toBeNull()
+    expect(resolvedDevice(resolvePlaybackDevice(devices, null))).toBeNull()
+  })
+
+  it('never resolves to a restricted device', () => {
+    const devices = [
+      device({ id: 'tv', name: 'TV', isActive: true, isRestricted: true }),
+      device({ id: 'mac', name: 'Mac' }),
+    ]
+    expect(resolvePlaybackDevice(devices, 'tv')).toEqual({
+      status: 'auto',
+      device: devices[1],
+    })
+  })
+
+  it('returns none when every device is restricted', () => {
+    const devices = [device({ id: 'tv', name: 'TV', isRestricted: true })]
+    expect(resolvePlaybackDevice(devices, 'tv')).toEqual({ status: 'none' })
   })
 })

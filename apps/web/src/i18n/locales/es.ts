@@ -234,8 +234,9 @@ export const es: Record<MessageKey, string> = {
   'preview.show': 'Vista previa',
   'preview.hide': 'Ocultar vista previa',
   'preview.playSending': 'Enviando a Spotify…',
-  'preview.playOpened':
-    'Enviado a Spotify. Si no suena nada, revisa el dispositivo o pulsa Reproducir en Spotify.',
+  'preview.playSentTo':
+    'Enviado a {device}. Controla la reproducción desde Spotify.',
+  'preview.sentFrom': 'Enviado desde aquí',
   'preview.playError': 'No se pudo iniciar la reproducción. Vuelve a intentarlo.',
   'preview.premiumRequired':
     'Reproducir en un dispositivo requiere Spotify Premium.',
@@ -255,6 +256,12 @@ export const es: Record<MessageKey, string> = {
   'preview.deviceRefresh': 'Actualizar dispositivos',
   'preview.deviceMissing':
     'No hay un dispositivo de Spotify disponible ahora. Abre Spotify, actualiza los dispositivos y vuelve a intentarlo.',
+  'preview.deviceRestricted': 'No admite control desde otras apps',
+  'preview.deviceAllRestricted':
+    'Ninguno de estos dispositivos admite control desde otras apps. Abre Spotify en otro dispositivo y actualiza.',
+  'preview.deviceUnavailable': 'No hay dispositivos disponibles',
+  'preview.playRestricted':
+    'Spotify no permitió reproducir en ese dispositivo. Elige otro o revísalo en Spotify.',
   'preview.retryPlay': 'Reintentar',
   'preview.embedLoading': 'Cargando el reproductor de Spotify…',
   'preview.embedPlayHint':

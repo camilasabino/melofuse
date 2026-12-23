@@ -88,7 +88,11 @@ play tracks without leaving the page:
 - **Play on a device** — Spotify Connect via `GET /api/player/devices` and
   `POST /api/player/play`, with an explicit device selector when more than one
   compatible device is available. Unsaved previews send track `uris`; saved
-  playlists can use a playlist `contextUri`.
+  playlists can use a playlist `contextUri`. Melofuse never reads the playback
+  state, so the UI only confirms what was sent. Devices are read again when you
+  return to the tab (no polling), and restricted ones cannot be selected. The
+  listening mode and the device used are kept in the tab's `sessionStorage` and
+  cleared on logout.
 
 Playback needs Spotify Premium and an reachable device for Connect. Library
 does not embed or Connect-play saved creations; it links out to Spotify when a

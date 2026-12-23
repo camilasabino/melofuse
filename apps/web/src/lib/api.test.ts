@@ -331,6 +331,7 @@ describe("getApiErrorMessage", () => {
 
   it.each([
     ["PREMIUM_REQUIRED", "preview.premiumRequired"],
+    ["PLAYBACK_RESTRICTED", "preview.playRestricted"],
     ["PLAYBACK_UNAUTHORIZED", "preview.sessionExpired"],
     ["PLAYBACK_INVALID", "preview.invalidPlayback"],
     ["PLAYBACK_FAILED", "preview.playError"],
