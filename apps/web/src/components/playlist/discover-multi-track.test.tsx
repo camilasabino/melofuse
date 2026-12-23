@@ -17,6 +17,8 @@ import {
 } from '@/test/app-harness'
 import { guestJazzPlaylist, jazzPreview, jazzTracks } from '@/test/playlist-fixtures'
 
+const SEARCH_DEBOUNCE_MS = 600
+
 const TITLES = ['Cherish', 'Ascension', 'Vértigo', 'Orange Moon', 'Cranes', 'Rewind']
 const id = (title: string) => title.toLowerCase().replaceAll(' ', '').replace('é', 'e')
 const image = (title: string) => `https://i.scdn.co/image/${id(title)}`
@@ -74,6 +76,10 @@ function stubSearch(routes: Parameters<typeof stubApi>[0] = {}) {
 
 type User = ReturnType<typeof userEvent.setup>
 
+const setupUser = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+
+const skipSearchDebounce = () => act(() => vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS))
+
 async function renderSongForm(user: User, route = '/create/discover') {
   renderWithProviders(<DiscoverPlaylistForm />, { route })
   await user.click(screen.getByRole('radio', { name: 'Song' }))
@@ -85,6 +91,7 @@ async function pick(user: User, ...titles: string[]) {
   for (const title of titles) {
     await user.clear(search())
     await user.type(search(), 'so')
+    await skipSearchDebounce()
     await user.click(
       (await screen.findByRole('option', { name: new RegExp(`^${title}`) }))
         .firstElementChild!,
@@ -111,6 +118,7 @@ async function submittedBody(user: User, calls: ReturnType<typeof stubApi>['call
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
   sessionStorage.clear()
   useLocaleStore.getState().setLocale('en')
   usePlaylistRunStore.getState().discard()
@@ -118,13 +126,14 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
 describe('DiscoverPlaylistForm with several songs', () => {
   it('sends every song in the chosen order and lists them in Your recipe', async () => {
     const { calls } = stubSearch()
-    const user = userEvent.setup()
+    const user = setupUser()
     await renderSongForm(user)
 
     await pick(user, 'Cherish')
@@ -154,7 +163,7 @@ describe('DiscoverPlaylistForm with several songs', () => {
 
   it('keeps the single-song request unchanged and offers no artist limit', async () => {
     const { calls } = stubSearch()
-    const user = userEvent.setup()
+    const user = setupUser()
     await renderSongForm(user)
     await pick(user, 'Cherish')
 
@@ -171,7 +180,7 @@ describe('DiscoverPlaylistForm with several songs', () => {
 
   it('stops at five songs and reopens the search after a removal', async () => {
     stubSearch()
-    const user = userEvent.setup()
+    const user = setupUser()
     await renderSongForm(user)
 
     await pick(user, ...TITLES.slice(0, 5))
@@ -198,7 +207,7 @@ describe('DiscoverPlaylistForm with several songs', () => {
 
   it('shows every song of the result and replaces them when discovering from one', async () => {
     stubSearch()
-    const user = userEvent.setup()
+    const user = setupUser()
     await renderSongForm(user)
     await pick(user, 'Cherish', 'Ascension', 'Vértigo')
 
@@ -241,7 +250,7 @@ describe('DiscoverPlaylistForm with several songs', () => {
       'POST /api/previews/discover': () =>
         ndjsonResponse({ type: 'result', playlist: jazzPreview() }),
     })
-    const user = userEvent.setup()
+    const user = setupUser()
     renderWithProviders(<DiscoverPlaylistForm />, {
       route: '/create/discover?reuse=playlist-1',
     })
@@ -275,12 +284,13 @@ describe('DiscoverPlaylistForm with several songs', () => {
     ['pt', 'Música', 'Músicas', 'Em torno de “Cherish” e “Ascension”. Criada com o Melofuse.'],
   ] as const)('localizes the description in %s', async (locale, mode, label, description) => {
     const { calls } = stubSearch()
-    const user = userEvent.setup()
+    const user = setupUser()
     renderWithProviders(<DiscoverPlaylistForm />, { route: '/create/discover' })
     act(() => useLocaleStore.getState().setLocale(locale))
     await user.click(screen.getByRole('radio', { name: mode }))
     for (const title of ['Cherish', 'Ascension']) {
       await user.type(screen.getByRole('combobox', { name: label }), 'so')
+      await skipSearchDebounce()
       await user.click(
         (await screen.findByRole('option', { name: new RegExp(`^${title}`) }))
           .firstElementChild!,

@@ -182,6 +182,7 @@ function CandidateReview({
         currentTracks={currentTracks}
         proposedTracks={tracks}
         isMoodNotApplied={intent.moodNotAppliedReason !== null}
+        kind={intent.kind}
       />
 
       {intent.mood && intent.moodNotAppliedReason ? (

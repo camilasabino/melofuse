@@ -111,7 +111,7 @@ describe.each(LOCALES)('Create with AI refinement copy (%s)', (locale) => {
 
   it('labels every intent change field with fixed localized copy', () => {
     for (const change of EVERY_FIELD) {
-      const view = intentChangeView(change, t, identityLabel)
+      const view = intentChangeView(change, t, identityLabel, 'artist_mix')
       expect(view.label, change.field).not.toMatch(/\{\w+\}|^ai\./)
       const values = view.type === 'value' ? [view.from, view.to] : [...view.added, ...view.removed]
       for (const value of values) {
@@ -192,7 +192,7 @@ describe('English refinement copy', () => {
   })
 
   it('renders selection filter changes without internal field names', () => {
-    expect(intentChangeView({ field: 'femaleVocals', from: false, to: true }, t, identityLabel)).toEqual({
+    expect(intentChangeView({ field: 'femaleVocals', from: false, to: true }, t, identityLabel, 'artist_mix')).toEqual({
       key: 'femaleVocals',
       type: 'list',
       label: 'Vocals',
@@ -208,26 +208,27 @@ describe('English refinement copy', () => {
         },
         t,
         identityLabel,
+        'artist_mix',
       ),
     ).toEqual({ key: 'releaseRange', type: 'value', label: 'Era', from: '1980–1989', to: '1990–1999' })
     expect(
-      intentChangeView({ field: 'releaseRange', from: { fromYear: 2015 }, to: null }, t, identityLabel),
+      intentChangeView({ field: 'releaseRange', from: { fromYear: 2015 }, to: null }, t, identityLabel, 'artist_mix'),
     ).toMatchObject({ from: 'From 2015', to: 'Any era' })
-    expect(intentChangeView({ field: 'excludeLive', from: false, to: true }, t, identityLabel)).toEqual({
+    expect(intentChangeView({ field: 'excludeLive', from: false, to: true }, t, identityLabel, 'artist_mix')).toEqual({
       key: 'excludeLive',
       type: 'list',
       label: 'Versions',
       added: ['No live versions'],
       removed: [],
     })
-    expect(intentChangeView({ field: 'excludeLive', from: true, to: false }, t, identityLabel)).toMatchObject({
+    expect(intentChangeView({ field: 'excludeLive', from: true, to: false }, t, identityLabel, 'artist_mix')).toMatchObject({
       added: [],
       removed: ['No live versions'],
     })
   })
 
   it('renders canonical before and after values', () => {
-    expect(intentChangeView({ field: 'popularity', from: 'balanced', to: 'rarities' }, t, identityLabel)).toEqual({
+    expect(intentChangeView({ field: 'popularity', from: 'balanced', to: 'rarities' }, t, identityLabel, 'artist_mix')).toEqual({
       key: 'popularity',
       type: 'value',
       label: 'Familiarity',
@@ -235,8 +236,39 @@ describe('English refinement copy', () => {
       to: 'Deep cuts',
     })
     expect(
-      intentChangeView({ field: 'excludeArtists', added: ['Coldplay'], removed: [] }, t, identityLabel),
+      intentChangeView({ field: 'excludeArtists', added: ['Coldplay'], removed: [] }, t, identityLabel, 'artist_mix'),
     ).toMatchObject({ label: 'Avoiding artists', added: ['Coldplay'] })
+  })
+
+  it.each([
+    ['artists', 'discover_artist', 'ai.summary.similarTo'],
+    ['artists', 'artist_mix', 'ai.refine.field.artists'],
+    ['excludeArtists', 'discover_artist', 'ai.refine.field.excludeArtists'],
+  ] as const)('labels the %s change of a %s by what it means', (field, kind, key) => {
+    const change = { field, added: ['Muse'], removed: [] }
+
+    expect(intentChangeView(change, t, identityLabel, kind).label).toBe(t(key))
+  })
+
+  it('explains an inclusion request without offering an unrendered choice', () => {
+    const message = refinementClarificationMessage(
+      clarification('seed_inclusion_not_supported', { limit: null, names: [] }),
+      t,
+    )
+
+    expect(message).toBe(t('ai.refine.clarify.seedInclusion'))
+  })
+
+  it.each([
+    ['artist', 'ai.refine.clarify.tooManyArtists'],
+    ['track', 'ai.refine.clarify.tooManySongs'],
+  ] as const)('counts %s seeds over the limit', (seedType, key) => {
+    const message = refinementClarificationMessage(
+      clarification('too_many_seeds', { seedType, limit: 5, names: ['a', 'b', 'c', 'd', 'e', 'f'] }),
+      t,
+    )
+
+    expect(message).toBe(t(key, { limit: 5, count: 6 }))
   })
 
   it('localizes genre names through the shared genre label', () => {
@@ -244,6 +276,7 @@ describe('English refinement copy', () => {
       { field: 'genres', added: ['Latin Ballad'], removed: ['Ballad'] },
       t,
       ({ name }) => genreLabel({ name }, 'es'),
+      'artist_mix',
     )
     expect(view).toMatchObject({ type: 'list', added: ['Balada latina'], removed: ['Balada'] })
   })

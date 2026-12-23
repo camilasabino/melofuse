@@ -235,6 +235,7 @@ describe('AiRefinementDiff track changes', () => {
         currentTracks={[clean]}
         proposedTracks={[collaboration]}
         isMoodNotApplied={false}
+        kind="artist_mix"
       />,
     )
     const details = container.querySelector('details') as HTMLDetailsElement

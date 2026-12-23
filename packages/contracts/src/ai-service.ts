@@ -27,7 +27,9 @@ export const AI_REFINEMENT_PRESERVED_POSITIONS_MAX_ITEMS = MAX_TRACKS;
 export const AI_SERVICE_ERROR_MESSAGE_MAX_LENGTH = 300;
 
 export const UNSUPPORTED_CONSTRAINT_CATEGORIES =
-  AI_UNSUPPORTED_CONSTRAINT_CATEGORIES;
+  AI_UNSUPPORTED_CONSTRAINT_CATEGORIES.filter(
+    (category) => category !== 'seed_inclusion',
+  );
 export const CLARIFICATION_REASONS = [
   'ambiguous_request',
   'unsupported_constraint',

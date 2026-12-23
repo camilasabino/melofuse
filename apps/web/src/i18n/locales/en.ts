@@ -769,13 +769,15 @@ export const en = {
   'ai.clarify.mixedSeeds':
     'We can start from artists, a song or genres, but only one of those at a time. Which should it be?',
   'ai.clarify.tooManyArtists':
-    'A mix can use up to {limit} artists, and your request names {count}. Edit it to keep the ones you want.',
+    'You can use up to {limit} artists, and your request names {count}. Edit it to keep the ones you want.',
   'ai.clarify.tooManyGenres':
     'A mix can use up to {limit} genres, and your request names {count}. Edit it to keep the ones you want.',
   'ai.clarify.singleArtist':
     'Discover starts from one artist. Choose one, or mix them instead.',
   'ai.clarify.singleArtistOnly': 'Discover starts from one artist. Choose one.',
   'ai.clarify.singleTrack': 'Discover starts from one song. Choose one.',
+  'ai.clarify.tooManySongs': 'You can use up to {limit} songs, and your request names {count}. Edit it to keep the ones you want.',
+  'ai.clarify.seedInclusion': 'Discover leaves out the artists and songs it starts from, so it can’t add theirs. Mix the artists instead, or edit your request.',
   'ai.clarify.trackCount': 'Playlists can have up to {limit} songs.',
   'ai.clarify.ordering':
     'We can’t reliably order songs that way. Pick an order instead:',
@@ -815,11 +817,14 @@ export const en = {
   'ai.category.progression': 'Progression',
   'ai.category.artist_attribute': 'Artist details',
   'ai.category.genre_exclusion': 'Genre exclusion',
+  'ai.category.seed_inclusion': 'Including your picks',
   'ai.category.other': 'Other',
   'ai.summary.title': 'Here’s what we heard',
   'ai.summary.contextSubtitle': 'The request behind this Fuselist.',
   'ai.summary.contextSubtitlePublished': 'The request behind this playlist.',
   'ai.summary.basedOn': 'Based on',
+  'ai.summary.similarTo': 'Similar to',
+  'ai.summary.picksNotIncluded': 'Your picks aren’t included.',
   'ai.summary.genres': 'Genres',
   'ai.summary.region': 'Region',
   'ai.summary.vocals': 'Vocals',
@@ -1072,7 +1077,9 @@ export const en = {
   'ai.refine.clarify.singleTrack':
     'Discover starts from one song. Name just one.',
   'ai.refine.clarify.tooManyArtists':
-    'A mix can use up to {limit} artists, and this change would use {count}. Try it with fewer artists.',
+    'You can use up to {limit} artists, and this change would use {count}. Try it with fewer artists.',
+  'ai.refine.clarify.tooManySongs': 'You can use up to {limit} songs, and this change would use {count}. Try it with fewer songs.',
+  'ai.refine.clarify.seedInclusion': 'Discover leaves out the artists and songs it starts from, so it can’t add theirs. Ask for a mix of those artists instead.',
   'ai.refine.clarify.tooManyGenres':
     'A mix can use up to {limit} genres, and this change would use {count}. Try it with fewer genres.',
   'ai.refine.error.inProgress':

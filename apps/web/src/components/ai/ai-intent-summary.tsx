@@ -17,6 +17,7 @@ import {
   ORDER_LABEL_KEYS,
   POPULARITY_LABEL_KEYS,
 } from './ai-copy'
+import { intentSeedTracks, isDiscoverPlaylistKind } from './ai-intent-seeds'
 import { AiMoodNotApplied } from './ai-mood-not-applied'
 
 type AiIntentSummaryProps = Readonly<{
@@ -42,20 +43,20 @@ function recipeItems(
   const femaleVocals =
     supportsSelectionFilter(intent.kind, 'femaleVocals') && intent.filters.femaleVocals
   const { releaseRange, excludeLive } = intent.filters
-  const basedOn =
+  const seeds =
     intent.artists.length > 0
-      ? intent.artists.join(' · ')
-      : intent.seedTrack
-        ? intent.seedTrack.artist
-          ? t('ai.summary.trackBy', {
-              title: intent.seedTrack.title,
-              artist: intent.seedTrack.artist,
-            })
-          : intent.seedTrack.title
-        : null
+      ? intent.artists
+      : intentSeedTracks(intent).map((track) =>
+          track.artist
+            ? t('ai.summary.trackBy', { title: track.title, artist: track.artist })
+            : track.title,
+        )
+  const seedLabelKey = isDiscoverPlaylistKind(intent.kind)
+    ? 'ai.summary.similarTo'
+    : 'ai.summary.basedOn'
 
   return [
-    ...(basedOn ? [{ label: t('ai.summary.basedOn'), value: basedOn }] : []),
+    ...(seeds.length > 0 ? [{ label: t(seedLabelKey), value: seeds.join(' · ') }] : []),
     ...(intent.genres.length > 0
       ? [
           {
@@ -149,6 +150,10 @@ export function AiIntentSummary({
           </header>
 
           {items.length > 0 ? <RecipeSummary items={items} layout="compact" /> : null}
+
+          {isDiscoverPlaylistKind(intent.kind) ? (
+            <p className="text-sm text-ink-muted">{t('ai.summary.picksNotIncluded')}</p>
+          ) : null}
 
           {intent.mood && intent.moodNotAppliedReason ? (
             <AiMoodNotApplied
