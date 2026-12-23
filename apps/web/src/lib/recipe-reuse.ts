@@ -231,6 +231,29 @@ export function emptyExclusions(): RecipeExclusionsDraft {
   return { artists: [], tracks: [] }
 }
 
+export function withoutExcludedArtist(
+  exclusions: RecipeExclusionsDraft,
+  name: string,
+): RecipeExclusionsDraft {
+  return {
+    ...exclusions,
+    artists: exclusions.artists.filter((artist) => artist !== name),
+  }
+}
+
+export function withoutExcludedTrack(
+  exclusions: RecipeExclusionsDraft,
+  title: string,
+  artist: string | null,
+): RecipeExclusionsDraft {
+  return {
+    ...exclusions,
+    tracks: exclusions.tracks.filter(
+      (track) => track.title !== title || track.artist !== artist,
+    ),
+  }
+}
+
 export function artistWithArtwork<T extends { id: string; imageUrl?: string | null }>(
   artist: T,
   images: Readonly<Record<string, string>>,

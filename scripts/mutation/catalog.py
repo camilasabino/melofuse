@@ -484,10 +484,10 @@ w("W02", "identity", "A Discover request sends the selected artist id of the see
 w("W03", "identity", "A Discover request keeps the selected track uri", "lib/recipe-reuse.ts",
   "    ...(track.uri ? { uri: track.uri } : {}),\n    ...(track.durationMs !== undefined ? { durationMs: track.durationMs } : {}),\n    ...(track.popularity !== undefined ? { popularity: track.popularity } : {}),\n  }\n}\n\nexport function omittedSeedNames",
   "    ...(track.durationMs !== undefined ? { durationMs: track.durationMs } : {}),\n    ...(track.popularity !== undefined ? { popularity: track.popularity } : {}),\n  }\n}\n\nexport function omittedSeedNames", WEB_FORMS)
-w("W04", "identity", "Pasted names merge by artist id", "components/playlist/create-playlist-form.tsx",
-  "          map.set(artist.id, artist)", "          map.set(artist.name, artist)", WEB_FORMS)
-w("W05", "identity", "The mix request sends the selected artist ids", "components/playlist/create-playlist-form.tsx",
-  "            artistIds: artists.map((a) => a.id),", "            artistIds: artists.map((a) => a.name),", WEB_FORMS)
+w("W04", "identity", "Pasted names merge by artist id", "components/playlist/use-mix-draft.ts",
+  "        map.set(artist.id, artist)", "        map.set(artist.name, artist)", WEB_FORMS)
+w("W05", "identity", "The mix request sends the selected artist ids", "components/playlist/mix-form-model.ts",
+  "    artistIds: artists.map((artist) => artist.id),", "    artistIds: artists.map((artist) => artist.name),", WEB_FORMS)
 w("W06", "constraints", "Removed songs are excluded from the save selection", "components/playlist/track-curation.ts",
   "  return curatedTracks(tracks, curation).map(({ occurrence }) => occurrence)",
   "  return curatedTracks(tracks, UNCURATED).map(({ occurrence }) => occurrence)", ["track-curation", "preview-", "spotify-preview"])

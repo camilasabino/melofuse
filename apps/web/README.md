@@ -162,6 +162,7 @@ npm run test:cov:web            # Vitest coverage (gitignored apps/web/coverage/
 npm run lint -w @melofuse/web   # oxlint
 npm run test:e2e                # Playwright (Chromium)
 npm run visual:ai -w @melofuse/web   # Create with AI states; screenshots in visual-review-screens/ unless CI is set
+npm run a11y -w @melofuse/web        # axe on six screens, desktop and mobile; reports only, not run by CI
 ```
 
 ## Tests
@@ -173,7 +174,7 @@ Soundiiz, or an AI provider, and it must stay that way.
 
 CI runs `test:e2e` in the `e2e` job and `visual:ai` in the `visual` job.
 
-`test:e2e`, `test:e2e:ui` and `visual:ai` share the same isolation
+`test:e2e`, `test:e2e:ui`, `visual:ai` and `a11y` share the same isolation
 (`e2e/isolation/`), with no setup and no need to stop `npm run dev`:
 
 - Each run starts its own Vite server from the current checkout, on a free

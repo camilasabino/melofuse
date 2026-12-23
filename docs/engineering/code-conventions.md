@@ -171,10 +171,11 @@ A large file is not automatically wrong — e.g.
 `components/playlist/generation-result-panel.tsx` (610 LOC) is almost
 entirely small, cohesive presentational helpers and subcomponents with no
 mixed responsibilities; its size comes from breadth, not entanglement.
-Compare that to `components/playlist/create-playlist-form.tsx` (897 LOC),
-which does mix zod validation, business rules, two mutations, ~10 pieces of
-local state, and four locally-defined subcomponents — that one is a real
-decomposition candidate (see "Deferred refactors").
+Compare that to `components/playlist/create-playlist-form.tsx` before its
+split (977 LOC), which mixed zod validation, business rules, mutations and
+draft state with rendering. Those now live in `mix-form-model.ts`,
+`use-mix-draft.ts` and `use-mix-playlist-form.ts`, and the component only
+renders.
 
 ## Comments and JSDoc — strict policy
 
@@ -486,8 +487,7 @@ change rather than a blind mechanical fix:
 2. **`lib/utils.ts` cleanup** — move `PLAYLIST_TRACK_CAP`/`estimateTrackCount`
    into `lib/playlist-generation.ts`, and artist/track formatting helpers
    into their feature folders.
-3. **Large form components** (`create-playlist-form.tsx`,
-   `discover-playlist-form.tsx`, `library-item.tsx`, `playlist-preview.tsx`) —
+3. **Large components** (`library-item.tsx`, `playlist-preview.tsx`) —
    extract locally-defined subcomponents to files and move
    submit/mutation/retry orchestration into feature hooks.
 4. **Duplicated Spotify track mappers** — `mapPlaylistTrack` in
