@@ -1130,6 +1130,62 @@ describe('GenerateAiPlaylistUseCase', () => {
     expect(response.unmetConstraints).toEqual([]);
   });
 
+  it('represents five Discover seeds in a short playlist and never returns one', async () => {
+    const seeds = ['Alpha', 'Bravo', 'Delta', 'Echo', 'Zulu'];
+    const neighbors = (seed: string) =>
+      [1, 2, 3].map((index) => `${seed} Neighbor ${index}`);
+    const catalogWorld = createCatalogWorld({
+      artists: seeds,
+      similarArtists: seeds.flatMap(neighbors),
+      artistCharts: Object.fromEntries(
+        seeds.flatMap(neighbors).map((name) => [name, titles(name, 6)]),
+      ),
+    });
+    catalogWorld.discovery.getSimilarArtists.mockImplementation(((
+      seed: string,
+    ) =>
+      Promise.resolve(
+        neighbors(seed).map((name) => ({ name, match: 1 })),
+      )) as never);
+    const world = createWorld(
+      session({
+        aiSafe: {
+          intent: intent({
+            kind: 'discover_artist',
+            artists: seeds,
+            targetTrackCount: 10,
+            orderMode: 'artist',
+          }),
+          preservation: EMPTY_AI_PRESERVATION,
+        },
+      }),
+    );
+    world.catalogs.forMarket.mockReturnValue(catalogWorld.catalog as never);
+    const generator = new GeneratePlaylistUseCase(
+      catalogWorld.artistMix,
+      catalogWorld.genreMix,
+      catalogWorld.discover,
+    );
+    world.generator.execute.mockImplementationOnce((request, options) =>
+      generator.execute(request, options),
+    );
+
+    const { token, session: result } = await run(world);
+    const { playlist } = toAiGenerationResponse(token, result, {
+      transferEnabled: false,
+    });
+
+    const artists = playlist.tracks.map((item) => item.artistName);
+    expect(playlist.tracks).toHaveLength(10);
+    expect(
+      seeds.filter((seed) =>
+        artists.some((name) => name.startsWith(`${seed} Neighbor`)),
+      ),
+    ).toEqual(seeds);
+    expect(artists.filter((name) => seeds.includes(name))).toEqual([]);
+    expect(playlist.seeds.map((seed) => seed.name)).toEqual(seeds);
+  });
+
   describe('target fulfillment', () => {
     function titled(id: string, artist: string, title: string): Track {
       return Track.create({

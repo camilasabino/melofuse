@@ -23,6 +23,11 @@ import {
   type AiPreservation,
 } from './ai-intent-patch';
 import { findIntentClarification, normalizeAiIntent } from './ai-intent-rules';
+import {
+  requestsSeedInclusion,
+  withoutSeedInclusion,
+} from './ai-seed-inclusion';
+import { isDiscoverKind } from './ai-seeds';
 import { withCanonicalPatchRegion } from './ai-selection-filters';
 
 export interface AiRefinementClarification {
@@ -57,6 +62,12 @@ export function evaluateRefinement(
   const { interpretation } = input;
 
   if (interpretation.outcome === 'needs_clarification') {
+    if (
+      isDiscoverKind(input.intent.kind) &&
+      requestsSeedInclusion(interpretation.clarification.unsupportedConstraints)
+    ) {
+      return clarify('seed_inclusion_not_supported');
+    }
     return clarify(interpretation.clarification.reason, {
       unsupportedConstraints:
         interpretation.clarification.unsupportedConstraints,
@@ -87,7 +98,7 @@ export function evaluateRefinement(
     });
   }
 
-  const current = normalizeAiIntent(input.intent);
+  const current = withoutSeedInclusion(normalizeAiIntent(input.intent));
   const duration = resolveRelativeDuration(current, interpretation.patch);
   if (duration.status === 'no_target') {
     return clarify('ambiguous_request');
@@ -102,6 +113,12 @@ export function evaluateRefinement(
       withCanonicalPatchRegion(current, duration.patch),
     ),
   );
+  const requestsInclusion = requestsSeedInclusion(
+    interpretation.unsupportedConstraints,
+  );
+  if (requestsInclusion && isDiscoverKind(intent.kind)) {
+    return clarify('seed_inclusion_not_supported');
+  }
   const intentClarification = findIntentClarification(intent);
   if (intentClarification) {
     return fromIntentClarification(intentClarification);
@@ -117,7 +134,10 @@ export function evaluateRefinement(
     });
   }
 
-  const notApplied = interpretation.unsupportedConstraints;
+  const notApplied = interpretation.unsupportedConstraints.filter(
+    (constraint) =>
+      intent.kind !== 'artist_mix' || constraint.category !== 'seed_inclusion',
+  );
   const changed = !isSameEffectiveState(
     { intent, preservation },
     { intent: current, preservation: input.preservation },

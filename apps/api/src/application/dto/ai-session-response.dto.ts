@@ -45,13 +45,15 @@ export function toAiSessionCreatedResponse(
 
 export function toIntentSummary(intent: AiIntent): AiIntentSummary {
   const genreSeeds = resolveAiGenreSeeds(intent.genres);
+  const [seedTrack = null, ...additionalSeedTracks] = intent.seedTracks;
 
   return {
     kind: intent.kind,
     artists: intent.artists,
     genres: genreSeeds.genres.map((genre) => genre.name),
     filters: aiSelectionFilters(intent),
-    seedTrack: intent.seedTracks[0] ?? null,
+    seedTrack,
+    ...(additionalSeedTracks.length > 0 ? { additionalSeedTracks } : {}),
     targetTrackCount: intent.targetTrackCount,
     targetDurationMinutes: intent.targetDurationMinutes,
     mood: intent.mood,

@@ -1,3 +1,7 @@
+import {
+  MAX_DISCOVER_ARTIST_SEEDS,
+  MAX_DISCOVER_TRACK_SEEDS,
+} from '@melofuse/contracts';
 import { MAX_ARTISTS, MAX_GENRES, MAX_TRACKS } from '@/domain/constants';
 import { constraintCapability } from './ai-capability-matrix';
 import { clarificationOptionId, type AiIntent } from './ai-intent';
@@ -256,19 +260,158 @@ describe('findIntentClarification', () => {
     });
   });
 
-  it('offers to pick one artist or switch to a mix for Discover', () => {
-    const clarification = findIntentClarification(
-      intent({ kind: 'discover_artist' }),
+  it.each([
+    ['discover_artist', 'artists'],
+    ['discover_track', 'seedTracks'],
+  ] as const)('accepts up to five %s seeds', (kind, field) => {
+    const seeds =
+      field === 'artists'
+        ? { artists: names(5, 'Artist') }
+        : {
+            artists: [],
+            seedTracks: names(5, 'Song').map((title) => ({
+              title,
+              artist: null,
+            })),
+          };
+
+    expect(findIntentClarification(intent({ kind, ...seeds }))).toBeNull();
+  });
+
+  it.each([
+    [MAX_DISCOVER_ARTIST_SEEDS + 1, [{ type: 'set_kind', kind: 'artist_mix' }]],
+    [MAX_ARTISTS, [{ type: 'set_kind', kind: 'artist_mix' }]],
+    [MAX_ARTISTS + 1, []],
+  ])('never trims %i Discover artists', (count, options) => {
+    const artists = names(count, 'Artist');
+
+    expect(
+      findIntentClarification(intent({ kind: 'discover_artist', artists })),
+    ).toMatchObject({
+      reason: 'too_many_seeds',
+      limit: MAX_DISCOVER_ARTIST_SEEDS,
+      names: artists,
+      options,
+    });
+  });
+
+  it('asks to edit a Discover with too many songs', () => {
+    const seedTracks = names(MAX_DISCOVER_TRACK_SEEDS + 1, 'Song').map(
+      (title) => ({ title, artist: null }),
     );
 
-    expect(clarification?.reason).toBe('too_many_seeds');
-    expect(clarification?.limit).toBe(1);
-    expect(clarification?.options).toEqual([
-      { type: 'keep_seed', seedType: 'artist', index: 0, label: 'Radiohead' },
-      { type: 'keep_seed', seedType: 'artist', index: 1, label: 'Interpol' },
-      { type: 'set_kind', kind: 'artist_mix' },
-    ]);
+    expect(
+      findIntentClarification(
+        intent({ kind: 'discover_track', artists: [], seedTracks }),
+      ),
+    ).toMatchObject({
+      reason: 'too_many_seeds',
+      seedType: 'track',
+      limit: MAX_DISCOVER_TRACK_SEEDS,
+      options: [],
+    });
   });
+
+  describe('an inclusion request', () => {
+    const inclusion = {
+      category: 'seed_inclusion' as const,
+      userText: 'include their songs',
+    };
+
+    it('offers a mix instead of using the artist as a Discover seed', () => {
+      const clarification = findIntentClarification(
+        intent({
+          kind: 'discover_artist',
+          artists: ['Radiohead', 'Muse'],
+          unsupportedConstraints: [inclusion],
+        }),
+      );
+
+      expect(clarification).toMatchObject({
+        reason: 'seed_inclusion_not_supported',
+        names: ['Radiohead', 'Muse'],
+        options: [{ type: 'set_kind', kind: 'artist_mix' }],
+      });
+    });
+
+    it('offers the mix before asking between a song and an artist', () => {
+      const mixed = intent({
+        kind: 'discover_track',
+        artists: ['Muse'],
+        seedTracks: [{ title: 'Creep', artist: null }],
+        unsupportedConstraints: [inclusion],
+      });
+
+      const mix = normalizeAiIntent(
+        applyClarificationOption(mixed, {
+          type: 'set_kind',
+          kind: 'artist_mix',
+        }),
+      );
+
+      expect(findIntentClarification(mixed)?.reason).toBe(
+        'seed_inclusion_not_supported',
+      );
+      expect(mix).toMatchObject({
+        artists: ['Muse'],
+        seedTracks: [],
+        unsupportedConstraints: [],
+      });
+      expect(findIntentClarification(mix)).toBeNull();
+    });
+
+    it('is satisfied by construction in an artist mix', () => {
+      expect(
+        normalizeAiIntent(intent({ unsupportedConstraints: [inclusion] }))
+          .unsupportedConstraints,
+      ).toEqual([]);
+    });
+
+    it('stays noted when there is no artist to mix', () => {
+      const songOnly = intent({
+        kind: 'discover_track',
+        artists: [],
+        seedTracks: [{ title: 'Creep', artist: null }],
+        unsupportedConstraints: [inclusion],
+      });
+
+      expect(findIntentClarification(songOnly)).toBeNull();
+      expect(normalizeAiIntent(songOnly).unsupportedConstraints).toEqual([
+        inclusion,
+      ]);
+    });
+  });
+
+  it.each([
+    [1, [{ type: 'set_kind', kind: 'discover_artist' }]],
+    [
+      MAX_DISCOVER_ARTIST_SEEDS,
+      [{ type: 'set_kind', kind: 'discover_artist' }],
+    ],
+    [MAX_DISCOVER_ARTIST_SEEDS + 1, []],
+  ])(
+    'offers discovering similar artists for a mix of %i when it fits',
+    (count, options) => {
+      const clarification = findIntentClarification(
+        normalizeAiIntent(
+          intent({
+            artists: names(count, 'Artist'),
+            filters: {
+              region: 'argentina',
+              femaleVocals: false,
+              releaseRange: null,
+              excludeLive: false,
+            },
+          }),
+        ),
+      );
+
+      expect(clarification).toMatchObject({
+        reason: 'region_not_supported',
+        options,
+      });
+    },
+  );
 
   it('never silently truncates an over-limit track count', () => {
     const clarification = findIntentClarification(
@@ -615,6 +758,7 @@ describe('findIntentClarification', () => {
         normalizeAiIntent(
           intent({
             kind: 'artist_mix',
+            artists: names(MAX_DISCOVER_ARTIST_SEEDS + 1, 'Artist'),
             filters: {
               region: 'Brasil',
               femaleVocals: false,
@@ -707,6 +851,32 @@ describe('findIntentClarification', () => {
 });
 
 describe('applyClarificationOption', () => {
+  it.each([
+    ['discover_artist', 'artists', 'seedTracks'],
+    ['discover_track', 'seedTracks', 'artists'],
+  ] as const)(
+    'keeps every seed of the chosen type when a mixed request becomes %s',
+    (kind, kept, dropped) => {
+      const mixed = intent({
+        kind: 'discover_artist',
+        artists: ['Radiohead', 'Muse'],
+        seedTracks: [
+          { title: 'Creep', artist: 'Radiohead' },
+          { title: 'Yellow', artist: 'Coldplay' },
+        ],
+      });
+
+      const applied = normalizeAiIntent(
+        applyClarificationOption(mixed, { type: 'set_kind', kind }),
+      );
+
+      expect(applied.kind).toBe(kind);
+      expect(applied[kept]).toEqual(mixed[kept]);
+      expect(applied[dropped]).toEqual([]);
+      expect(findIntentClarification(applied)).toBeNull();
+    },
+  );
+
   it('keeps only the seeds of the chosen kind', () => {
     const applied = applyClarificationOption(
       intent({ genres: ['bossa nova'] }),
@@ -721,7 +891,7 @@ describe('applyClarificationOption', () => {
     expect(findIntentClarification(applied)).toBeNull();
   });
 
-  it('keeps the chosen Discover seed', () => {
+  it('applies a single-seed choice from a clarification option', () => {
     const applied = applyClarificationOption(
       intent({ kind: 'discover_artist' }),
       { type: 'keep_seed', seedType: 'artist', index: 1, label: 'Interpol' },

@@ -80,10 +80,13 @@ describe('RedisAiSessionRepository', () => {
     expect(cache.getJson).toHaveBeenCalledWith(cache.setJson.mock.calls[0][0]);
   });
 
-  it('ignores records written with another session format', async () => {
+  it.each([
+    ['a previous release', AI_SESSION_RECORD_VERSION - 1],
+    ['a later release, after a rollback', AI_SESSION_RECORD_VERSION + 1],
+  ])('ignores records written by %s', async (_release, version) => {
     const { repository } = createRepository({
       ...SESSION,
-      version: AI_SESSION_RECORD_VERSION - 1,
+      version,
     });
 
     await expect(repository.find(TOKEN)).resolves.toBeNull();
@@ -127,7 +130,7 @@ describe('RedisAiSessionRepository', () => {
       version: 2,
       exclusions: { artists: [], tracks: [] },
       targetDurationMinutes: null,
-      execution: { resolvedSeeds: { artists: [], genres: [], track: null } },
+      execution: { resolvedSeeds: { artists: [], genres: [], tracks: [] } },
     });
 
     await expect(repository.find(TOKEN)).resolves.toBeNull();

@@ -1959,7 +1959,7 @@ smoke (Guest and Spotify Mode) and the VoiceOver check had passed.
 | Too much AI traffic | `RATE_LIMIT_OVERRIDES=interpret=1/3600` on `api` | `api` redeploys; interpretations nearly stop |
 | `api` ↔ `ai` integration | Unset `AI_SERVICE_URL` on `api` | `api` redeploys; every `/api/ai/sessions` route, including generate, publish, transfer and refinements of existing sessions, answers `503 AI_UNAVAILABLE` without any network call |
 | `ai` or model-provider problem | `AI_PROVIDER=disabled` on `ai`, or stop the `ai` deployment | Interpretation unavailable; `api` answers `AI_UNAVAILABLE`, Mix/Discover unaffected |
-| Bad `ai` release | Railway → `ai` → Deployments → roll back to the previous successful deployment | Previous image serves again; nothing to migrate |
+| Bad `ai` release | Railway → `ai` → Deployments → roll back to the previous successful deployment. While `api` accepts several Discover seeds, never go back past `intent-v8` / `refinement-v7`: older prompts can turn an artist the user asked to include into a seed | Previous image serves again; nothing to migrate |
 | Leaked or suspect provider key | Revoke the key in the provider dashboard (OpenAI today), then set a new sealed `AI_PROVIDER_API_KEY` on `ai` | Calls fail as unavailable until `ai` redeploys with the new key |
 
 None of these touches PostgreSQL; AI sessions in Redis expire on their own

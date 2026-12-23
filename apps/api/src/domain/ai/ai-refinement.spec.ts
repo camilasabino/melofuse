@@ -230,7 +230,12 @@ describe('evaluateRefinement', () => {
   it.each([
     [
       'too many seeds for a discovery playlist',
-      interpreted({ artists: { add: ['Portishead'], remove: [] } }),
+      interpreted({
+        artists: {
+          add: ['Portishead', 'Muse', 'Blur', 'Pulp', 'Suede'],
+          remove: [],
+        },
+      }),
       intent({ kind: 'discover_artist', artists: ['Radiohead'] }),
       'too_many_seeds',
     ],
@@ -1174,6 +1179,126 @@ describe('vocal, release and live filter refinements', () => {
         artists: ['Radiohead'],
         filters: { releaseRange: NINETIES, excludeLive: true },
       },
+    });
+  });
+});
+
+describe('Discover seed refinements', () => {
+  const discover = intent({
+    kind: 'discover_artist',
+    artists: ['Radiohead', 'Muse'],
+  });
+  const inclusion = {
+    category: 'seed_inclusion' as const,
+    userText: 'add songs by Muse',
+  };
+  const inclusionRequest: RefinementInterpretation = {
+    ...interpreted(),
+    outcome: 'interpreted',
+    unsupportedConstraints: [inclusion],
+  } as RefinementInterpretation;
+
+  it.each([
+    [
+      'adds a seed',
+      { add: ['Blur'], remove: [] },
+      ['Radiohead', 'Muse', 'Blur'],
+    ],
+    ['removes a seed', { add: [], remove: ['Muse'] }, ['Radiohead']],
+    [
+      'swaps a seed',
+      { add: ['Blur'], remove: ['Muse'] },
+      ['Radiohead', 'Blur'],
+    ],
+  ])('%s', (_label, artists, expected) => {
+    expect(evaluate(interpreted({ artists }), discover)).toMatchObject({
+      status: 'proposed',
+      intent: { kind: 'discover_artist', artists: expected },
+    });
+  });
+
+  it('adds a second song seed', () => {
+    const songs = intent({
+      kind: 'discover_track',
+      artists: [],
+      seedTracks: [{ title: 'Creep', artist: null }],
+    });
+
+    const result = evaluate(
+      interpreted({
+        seedTracks: { add: [{ title: 'Yellow', artist: null }], remove: [] },
+      }),
+      songs,
+    );
+
+    expect(result).toMatchObject({
+      status: 'proposed',
+      intent: {
+        seedTracks: [{ title: 'Creep' }, { title: 'Yellow' }],
+      },
+    });
+  });
+
+  it.each([
+    ['interpreted', inclusionRequest],
+    [
+      'clarified by the model',
+      {
+        outcome: 'needs_clarification',
+        clarification: {
+          reason: 'unsupported_constraint',
+          unsupportedConstraints: [inclusion],
+        },
+      } satisfies RefinementInterpretation,
+    ],
+  ])(
+    'leaves the playlist alone when an inclusion request is %s',
+    (_label, interpretation) => {
+      expect(clarificationReason(evaluate(interpretation, discover))).toBe(
+        'seed_inclusion_not_supported',
+      );
+    },
+  );
+
+  it('includes the songs once the same refinement turns it into a mix', () => {
+    const result = evaluate(
+      {
+        ...interpreted({
+          kind: { operation: 'set', value: 'artist_mix' },
+          artists: { add: ['Blur'], remove: [] },
+        }),
+        unsupportedConstraints: [inclusion],
+      } as RefinementInterpretation,
+      discover,
+    );
+
+    expect(result).toMatchObject({
+      status: 'proposed',
+      intent: { kind: 'artist_mix', artists: ['Radiohead', 'Muse', 'Blur'] },
+      notApplied: [],
+    });
+  });
+
+  it('does not let an already noted inclusion block a later turn', () => {
+    const noted = intent({
+      kind: 'discover_track',
+      artists: [],
+      seedTracks: [{ title: 'Creep', artist: null }],
+      unsupportedConstraints: [inclusion],
+    });
+
+    const result = evaluate(
+      interpreted({
+        kind: { operation: 'set', value: 'discover_artist' },
+        seedTracks: { add: [], remove: [{ title: 'Creep', artist: null }] },
+        artists: { add: ['Radiohead'], remove: [] },
+      }),
+      noted,
+    );
+
+    expect(result).toMatchObject({
+      status: 'proposed',
+      intent: { kind: 'discover_artist', unsupportedConstraints: [] },
     });
   });
 });

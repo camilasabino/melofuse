@@ -48,7 +48,7 @@ export class AiIntentResolver {
       case 'artist':
         return this.resolveArtists(intent.artists, beforeLookup);
       case 'track':
-        return this.resolveTrack(intent.seedTracks[0]);
+        return this.resolveTracks(intent.seedTracks, beforeLookup);
     }
   }
 
@@ -61,7 +61,7 @@ export class AiIntentResolver {
     }
     return {
       status: 'resolved',
-      seeds: { artists: [], genres, track: null },
+      seeds: { artists: [], genres, tracks: [] },
     };
   }
 
@@ -97,24 +97,38 @@ export class AiIntentResolver {
     if (missing.length > 0) {
       return notFound('artist', missing);
     }
-    return { status: 'resolved', seeds: { artists, genres: [], track: null } };
+    return { status: 'resolved', seeds: { artists, genres: [], tracks: [] } };
   }
 
-  private async resolveTrack(
-    reference: AiTrackReference,
+  private async resolveTracks(
+    references: AiTrackReference[],
+    beforeLookup: () => void,
   ): Promise<AiIntentResolution> {
-    const track = await findTrack(this.catalogs.forMarket(), reference);
+    const catalog = this.catalogs.forMarket();
+    const tracks: ResolvedAiTrackSeed[] = [];
+    const missing: string[] = [];
 
-    if (!track) {
-      const label = reference.artist
-        ? `${reference.title} — ${reference.artist}`
-        : reference.title;
-      return notFound('track', [label]);
+    for (const reference of references) {
+      beforeLookup();
+      const match = await findTrack(catalog, reference);
+
+      if (!match) {
+        missing.push(
+          reference.artist
+            ? `${reference.title} — ${reference.artist}`
+            : reference.title,
+        );
+        continue;
+      }
+      if (!tracks.some((track) => track.id === match.id.getValue())) {
+        tracks.push(toTrackSeed(match));
+      }
     }
-    return {
-      status: 'resolved',
-      seeds: { artists: [], genres: [], track: toTrackSeed(track) },
-    };
+
+    if (missing.length > 0) {
+      return notFound('track', missing);
+    }
+    return { status: 'resolved', seeds: { artists: [], genres: [], tracks } };
   }
 }
 
