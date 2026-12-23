@@ -91,7 +91,7 @@ export function DeviceTrackList({
                 <span className="sr-only">{t('preview.rowPlay')} </span>
                 <span
                   className={cn(
-                    'flex w-6 shrink-0 items-center justify-end text-xs tabular-nums text-ink-muted',
+                    'flex w-6 shrink-0 items-center justify-end text-fine tabular-nums text-ink-muted',
                     dimmedWhenDisabled,
                   )}
                 >
@@ -106,24 +106,24 @@ export function DeviceTrackList({
                   <TrackTitle
                     name={track.name}
                     explicit={track.explicit}
-                    className="text-sm text-ink"
+                    className="text-support text-ink"
                   />
                   <span
-                    className="block truncate text-xs text-ink-muted"
+                    className="block truncate text-fine text-ink-muted"
                     title={formatCreditedArtists(track)}
                   >
                     {formatCreditedArtists(track)}
                     {track.albumName ? ` · ${track.albumName}` : ''}
                   </span>
                   {isSentFrom ? (
-                    <span className="block text-xs text-accent-fg">
+                    <span className="block text-fine text-accent-fg">
                       {t('preview.sentFrom')}
                     </span>
                   ) : null}
                 </span>
                 <span
                   className={cn(
-                    'shrink-0 text-xs tabular-nums text-ink-muted',
+                    'shrink-0 text-fine tabular-nums text-ink-muted',
                     dimmedWhenDisabled,
                     rowAction && 'max-sm:hidden',
                   )}

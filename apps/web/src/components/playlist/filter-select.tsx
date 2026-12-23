@@ -76,7 +76,7 @@ export function FilterSelect<T>({
           onClick={popover.toggle}
           onKeyDown={onTriggerKeyDown}
           className={cn(
-            'flex h-11 w-full items-center gap-2 rounded-control border border-control bg-field px-3 text-left text-sm transition-colors duration-200 hover:border-control-hover',
+            'flex h-11 w-full items-center gap-2 rounded-control border border-control bg-field px-3 text-left text-support transition-colors duration-200 hover:border-control-hover',
             isActive ? 'border-accent-line text-ink' : 'text-ink-secondary',
             focusRing,
           )}
@@ -120,7 +120,7 @@ export function FilterSelect<T>({
                   data-popover-item
                   onClick={() => select(option.id)}
                   className={cn(
-                    'flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
+                    'flex w-full items-center gap-2.5 px-3 py-2 text-left text-support transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
                     isSelected ? 'text-accent-fg' : 'text-ink',
                   )}
                 >

@@ -10,7 +10,7 @@ import { cn, focusRing } from '@/lib/utils'
 const TERMS_VERSION_MISMATCH = 'TERMS_VERSION_MISMATCH'
 
 const linkClass = cn(
-  'rounded-control text-accent-fg underline underline-offset-4 transition-colors hover:text-amber-300',
+  'rounded-control text-accent-fg underline underline-offset-4 transition-colors hover:text-accent-hover',
   focusRing,
 )
 
@@ -69,12 +69,12 @@ export function TermsAgreementForm({
         />
         <label
           htmlFor={checkboxId}
-          className="cursor-pointer text-sm leading-relaxed text-cream-100"
+          className="cursor-pointer text-support leading-relaxed text-ink-strong"
         >
           {t('terms.checkbox')}
         </label>
       </div>
-      <ul className="space-y-1 pl-8 text-sm">
+      <ul className="space-y-1 pl-8 text-support">
         {(
           [
             ['/terms', 'terms.readTerms'],
@@ -95,7 +95,7 @@ export function TermsAgreementForm({
         ))}
       </ul>
       {failed ? (
-        <p role="alert" className="text-sm leading-relaxed text-danger">
+        <p role="alert" className="text-support leading-relaxed text-danger">
           {t(failed === 'version' ? 'terms.errorVersion' : 'terms.saveError')}
         </p>
       ) : null}

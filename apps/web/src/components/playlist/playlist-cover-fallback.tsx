@@ -23,7 +23,7 @@ export function PlaylistCoverFallback({
       aria-hidden
       className={cn('relative size-14 shrink-0 overflow-hidden rounded-art', className)}
       style={{
-        backgroundColor: `color-mix(in oklab, ${tint} 22%, var(--color-charcoal-800))`,
+        backgroundColor: `color-mix(in oklab, ${tint} 22%, var(--color-panel))`,
       }}
     >
       <span

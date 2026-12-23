@@ -54,12 +54,12 @@ export function ArtistSearch(props: ArtistSearchProps) {
           ) : (
             <span
               aria-hidden
-              className="flex size-8 items-center justify-center rounded-full bg-selected-strong text-xs text-ink-secondary"
+              className="flex size-8 items-center justify-center rounded-full bg-selected-strong text-fine text-ink-secondary"
             >
               {artist.name.slice(0, 1)}
             </span>
           )}
-          <span className="truncate text-sm text-ink">{artist.name}</span>
+          <span className="truncate text-support text-ink">{artist.name}</span>
           {homonymPosition(artist, results) ? (
             <span className="sr-only">, {homonymPosition(artist, results)}</span>
           ) : null}

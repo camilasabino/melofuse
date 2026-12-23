@@ -21,7 +21,7 @@ export function AiCurrentRequest({ prompt, onEdit, editButtonRef }: AiCurrentReq
           {t('ai.editRequest')}
         </Button>
       </div>
-      <p className="text-pretty text-base leading-relaxed text-ink">“{prompt}”</p>
+      <p className="text-pretty text-body leading-relaxed text-ink">“{prompt}”</p>
     </section>
   )
 }

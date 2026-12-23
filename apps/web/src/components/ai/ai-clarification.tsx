@@ -38,12 +38,12 @@ export function AiClarification({
       >
         {t('ai.clarify.title')}
       </h2>
-      <p className="text-sm leading-relaxed text-ink-secondary">
+      <p className="text-support leading-relaxed text-ink-secondary">
         {clarificationMessage(clarification, t)}
       </p>
 
       {clarification.unsupportedConstraints.length > 0 ? (
-        <ul className="space-y-1 text-sm text-ink-secondary">
+        <ul className="space-y-1 text-support text-ink-secondary">
           {clarification.unsupportedConstraints.map((constraint) => (
             <li key={`${constraint.category}:${constraint.userText}`}>
               <span className="text-ink-muted">{t(CATEGORY_LABEL_KEYS[constraint.category])}: </span>
@@ -73,7 +73,7 @@ export function AiClarification({
       ) : null}
 
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-        <p className="text-sm text-ink-muted">
+        <p className="text-support text-ink-muted">
           {hasOptions ? t('ai.clarify.orEdit') : t('ai.clarify.edit')}
         </p>
         <Button

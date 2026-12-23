@@ -26,12 +26,12 @@ export function AiMoodNotApplied({
 
   return (
     <div className={cn('space-y-1.5 border-t border-divider pt-4', className)}>
-      <Heading className="text-sm font-medium text-ink">{t('ai.moodNotApplied.title')}</Heading>
-      <p className="text-sm text-ink-secondary">
+      <Heading className="text-support font-medium text-ink">{t('ai.moodNotApplied.title')}</Heading>
+      <p className="text-support text-ink-secondary">
         <span className="text-ink-muted">{t('ai.summary.mood')}: </span>
         {t(MOOD_LABEL_KEYS[mood])}
       </p>
-      <p className="text-sm text-ink-muted">{t(reasonKey)}</p>
+      <p className="text-support text-ink-muted">{t(reasonKey)}</p>
     </div>
   )
 }

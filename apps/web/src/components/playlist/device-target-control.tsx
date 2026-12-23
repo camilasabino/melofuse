@@ -67,7 +67,7 @@ export function DeviceTargetControl({
 
   if (playback.isLoading) {
     return (
-      <p className="flex items-center gap-2 text-xs text-ink-muted">
+      <p className="flex items-center gap-2 text-fine text-ink-muted">
         <Spinner size="sm" />
         {t('preview.deviceLoading')}
       </p>
@@ -77,7 +77,7 @@ export function DeviceTargetControl({
   if (loadError) {
     return (
       <div className="space-y-2">
-        <p className="text-sm text-warning">
+        <p className="text-support text-warning">
           {deviceListErrorMessage(loadError, t)}
         </p>
         <DeviceRefreshButton onRefresh={playback.refresh} />
@@ -88,7 +88,7 @@ export function DeviceTargetControl({
   if (devices.length === 0) {
     return (
       <div className="space-y-2">
-        <p className="text-sm text-warning">{t('preview.deviceEmpty')}</p>
+        <p className="text-support text-warning">{t('preview.deviceEmpty')}</p>
         <div className="flex flex-wrap gap-2">
           <OpenSpotifyLink href={openSpotifyHref} />
           <DeviceRefreshButton onRefresh={playback.refresh} />
@@ -113,7 +113,7 @@ export function DeviceTargetControl({
               }
             }}
             className={cn(
-              'mt-1 flex h-9 w-full min-w-0 rounded-control border border-control bg-field px-3 text-sm text-ink transition-[border-color,box-shadow] duration-150 hover:border-control-hover',
+              'mt-1 flex h-9 w-full min-w-0 rounded-control border border-control bg-field px-3 text-support text-ink transition-[border-color,box-shadow] duration-150 hover:border-control-hover',
               fieldFocus,
             )}
           >
@@ -140,18 +140,18 @@ export function DeviceTargetControl({
         <DeviceRefreshButton onRefresh={playback.refresh} />
       </div>
       {resolution.status === 'needs_selection' ? (
-        <p className="text-xs text-ink-muted">{t('preview.deviceSelectNeeded')}</p>
+        <p className="text-fine text-ink-muted">{t('preview.deviceSelectNeeded')}</p>
       ) : null}
       {onlyRestricted ? (
         <div className="space-y-2">
-          <p className="text-sm text-warning">
+          <p className="text-support text-warning">
             {t('preview.deviceAllRestricted')}
           </p>
           <OpenSpotifyLink href={openSpotifyHref} />
         </div>
       ) : null}
       {refreshError ? (
-        <output className="block text-sm text-warning">
+        <output className="block text-support text-warning">
           {deviceListErrorMessage(refreshError, t)}
         </output>
       ) : null}

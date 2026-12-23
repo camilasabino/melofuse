@@ -30,7 +30,7 @@ export function FillStatusMessages({
     : 'create.partialTracksHint'
 
   return (
-    <p className={isShortFill ? 'mt-2 text-sm text-warning' : 'mt-2 text-sm text-ink-secondary'}>
+    <p className={isShortFill ? 'mt-2 text-support text-warning' : 'mt-2 text-support text-ink-secondary'}>
       {isShortFill ? `${count} ${t(guidanceKey)}` : count}
     </p>
   )

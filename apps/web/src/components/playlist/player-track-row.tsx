@@ -88,7 +88,7 @@ export function PlayerTrackRow({
         </span>
         <span
           className={cn(
-            'flex w-6 shrink-0 items-center justify-end text-xs tabular-nums',
+            'flex w-6 shrink-0 items-center justify-end text-fine tabular-nums',
             selected ? 'text-accent-fg' : 'text-ink-muted',
           )}
         >
@@ -98,10 +98,10 @@ export function PlayerTrackRow({
           <TrackTitle
             name={track.name}
             explicit={track.explicit}
-            className={cn('text-sm', selected ? 'text-accent-fg' : 'text-ink')}
+            className={cn('text-support', selected ? 'text-accent-fg' : 'text-ink')}
           />
           <span
-            className="block truncate text-xs text-ink-muted"
+            className="block truncate text-fine text-ink-muted"
             title={formatCreditedArtists(track)}
           >
             {formatCreditedArtists(track)}
@@ -110,7 +110,7 @@ export function PlayerTrackRow({
         </span>
         <span
           className={cn(
-            'shrink-0 text-xs tabular-nums text-ink-muted',
+            'shrink-0 text-fine tabular-nums text-ink-muted',
             rowAction && 'max-sm:hidden',
           )}
         >

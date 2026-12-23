@@ -23,7 +23,7 @@ export function SpotifyRequiredNotice({
       className="mb-6 flex max-w-3xl flex-wrap items-center gap-3 rounded-card border border-divider bg-card px-4 py-3"
     >
       <Lock aria-hidden className="size-4 shrink-0 text-accent-fg" />
-      <p className="min-w-0 flex-1 text-sm text-cream-200">{message}</p>
+      <p className="min-w-0 flex-1 text-support text-ink-body">{message}</p>
       <div className="flex items-center gap-1">
         <ConnectSpotifyButton variant="secondary" />
         <button
@@ -32,7 +32,7 @@ export function SpotifyRequiredNotice({
           aria-label={t('spotifyRequired.dismiss')}
           title={t('spotifyRequired.dismiss')}
           className={cn(
-            'inline-flex size-8 items-center justify-center rounded-control text-cream-400 transition-colors hover:bg-hover hover:text-cream-50',
+            'inline-flex size-8 items-center justify-center rounded-control text-ink-quiet transition-colors hover:bg-hover hover:text-ink',
             focusRing,
           )}
         >

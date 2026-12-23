@@ -31,7 +31,7 @@ function TransferFailure({
   const recovery = getTransferErrorRecovery(error)
   return (
     <div className="space-y-3">
-      <p role="alert" className="text-sm leading-relaxed text-danger">
+      <p role="alert" className="text-support leading-relaxed text-danger">
         {getTransferErrorMessage(error, t)}
       </p>
       {recovery === 'regenerate' && onRegenerate ? (
@@ -136,17 +136,17 @@ export function SoundiizTransfer({
     >
       <h3
         id={titleId}
-        className="font-display text-sm font-semibold text-ink"
+        className="font-display text-support font-semibold text-ink"
       >
         {t('transfer.title')}
       </h3>
-      <p id={explainerId} className="text-sm leading-relaxed text-ink-secondary">
+      <p id={explainerId} className="text-support leading-relaxed text-ink-secondary">
         {t('transfer.explainer')}
       </p>
 
       {transfer && continueUrl ? (
         <div className="space-y-3">
-          <output className="block text-xs text-ink-muted">
+          <output className="block text-fine text-ink-muted">
             {transfer.trackCount === 1
               ? t('transfer.readyOne', {
                   expires: formatDateTime(transfer.expiresAt, locale),
@@ -172,7 +172,7 @@ export function SoundiizTransfer({
       ) : null}
 
       {transfer && !continueUrl ? (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-support text-danger">
           {t('transfer.failed')}
         </p>
       ) : null}

@@ -80,9 +80,9 @@ function GeneratingState({
   return (
     <div className="space-y-3">
       <div className="flex items-baseline justify-between gap-4">
-        <p className="text-sm font-medium text-ink">{progressLabel}</p>
+        <p className="text-support font-medium text-ink">{progressLabel}</p>
         {progress ? (
-          <span className="shrink-0 text-xs font-medium tabular-nums text-accent-fg">
+          <span className="shrink-0 text-fine font-medium tabular-nums text-accent-fg">
             {percent}%
           </span>
         ) : null}
@@ -145,7 +145,7 @@ function GenerationErrorState({
 }>) {
   return (
     <div className="space-y-4">
-      <p role="alert" className="text-sm leading-relaxed text-danger">
+      <p role="alert" className="text-support leading-relaxed text-danger">
         {failure.message}
       </p>
       {failure.explainsSpotifyLimit ? <SpotifyLimitExplanation /> : null}

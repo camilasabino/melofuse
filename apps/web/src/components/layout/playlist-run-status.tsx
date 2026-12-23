@@ -28,11 +28,11 @@ function RunStatusCard({ run }: Readonly<{ run: PlaylistRun }>) {
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <p id={titleId} className="text-sm font-medium text-cream-50">
+          <p id={titleId} className="text-support font-medium text-ink">
             {t(title)}
           </p>
           {detail ? (
-            <p className="break-words text-xs text-cream-300">{detail}</p>
+            <p className="break-words text-fine text-ink-secondary">{detail}</p>
           ) : null}
         </div>
         {isBusy ? null : (
@@ -41,7 +41,7 @@ function RunStatusCard({ run }: Readonly<{ run: PlaylistRun }>) {
             aria-label={t('runStatus.dismiss')}
             onClick={() => usePlaylistRunStore.getState().markSeen(run.id)}
             className={cn(
-              'shrink-0 rounded-control p-1.5 text-cream-300 transition-colors hover:bg-hover hover:text-cream-50',
+              'shrink-0 rounded-control p-1.5 text-ink-secondary transition-colors hover:bg-hover hover:text-ink',
               focusRing,
             )}
           >

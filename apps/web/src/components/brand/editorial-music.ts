@@ -7,7 +7,7 @@ export const SEED_TINTS = {
 const EDITORIAL_TINTS = {
   amber: 'var(--color-accent)',
   ivory: 'var(--color-ink)',
-  mutedAmber: 'var(--color-amber-muted)',
+  mutedAmber: 'var(--color-accent-muted)',
 } as const
 
 type SeedTint = (typeof EDITORIAL_TINTS)[keyof typeof EDITORIAL_TINTS]

@@ -176,16 +176,16 @@ export function ConfirmDialog({
     >
       <p id={descriptionId} className="leading-relaxed text-ink-secondary">{description}</p>
       {details ? (
-        <p className="mt-2 text-sm leading-relaxed text-ink-secondary">{details}</p>
+        <p className="mt-2 text-support leading-relaxed text-ink-secondary">{details}</p>
       ) : null}
       {error ? (
-        <p role="alert" className="mt-3 text-sm leading-relaxed text-danger">
+        <p role="alert" className="mt-3 text-support leading-relaxed text-danger">
           {error}
         </p>
       ) : null}
       {busy && workingLabel ? (
         <output
-          className="mt-3 flex items-center gap-2 text-sm text-accent-fg"
+          className="mt-3 flex items-center gap-2 text-support text-accent-fg"
           aria-live="polite"
         >
           <Spinner size="sm" />

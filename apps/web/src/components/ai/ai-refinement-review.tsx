@@ -77,7 +77,7 @@ function ReviewPanel({
         id={headingId}
         ref={headingRef}
         tabIndex={-1}
-        className="font-display text-base font-semibold text-ink outline-none"
+        className="font-display text-body leading-6 font-semibold text-ink outline-none"
       >
         {title}
       </h3>
@@ -91,7 +91,7 @@ function ActionError({ error }: Readonly<{ error: string | null }>) {
     return null
   }
   return (
-    <p role="alert" className="text-sm leading-relaxed text-danger">
+    <p role="alert" className="text-support leading-relaxed text-danger">
       {error}
     </p>
   )
@@ -173,7 +173,7 @@ function CandidateReview({
 
   return (
     <ReviewPanel title={t('ai.refine.review.title')} headingRef={headingRef} tone="proposed">
-      <p className="text-sm leading-relaxed text-ink-secondary">
+      <p className="text-support leading-relaxed text-ink-secondary">
         {t(reviewSubtitleKey(refinement, songsChange))}
       </p>
 
@@ -196,9 +196,9 @@ function CandidateReview({
 
       {refinement.notApplied.length > 0 ? (
         <div className="space-y-1.5 rounded-control border border-divider p-3">
-          <h4 className="text-sm font-medium text-ink">{t('ai.refine.review.notApplied')}</h4>
-          <p className="text-sm text-ink-muted">{t('ai.refine.review.notAppliedHint')}</p>
-          <ul className="space-y-1 text-sm text-ink-secondary">
+          <h4 className="text-support font-medium text-ink">{t('ai.refine.review.notApplied')}</h4>
+          <p className="text-support text-ink-muted">{t('ai.refine.review.notAppliedHint')}</p>
+          <ul className="space-y-1 text-support text-ink-secondary">
             {refinement.notApplied.map((constraint) => (
               <li key={`${constraint.category}:${constraint.userText}`} className="break-words">
                 <span className="text-ink-muted">{t(CATEGORY_LABEL_KEYS[constraint.category])}: </span>
@@ -212,10 +212,10 @@ function CandidateReview({
       {songsChange ? (
         <div className="space-y-3">
           <div className="space-y-0.5">
-            <h4 className="font-display text-sm font-semibold text-ink">
+            <h4 className="font-display text-support font-semibold text-ink">
               {t('ai.refine.review.proposedPlaylist')}
             </h4>
-            <p className="text-sm text-ink-muted">{meta}</p>
+            <p className="text-support text-ink-muted">{meta}</p>
           </div>
           <AiUnmetConstraints constraints={candidate.unmetConstraints} />
           <GeneratedTrackList
@@ -227,7 +227,7 @@ function CandidateReview({
       ) : null}
 
       {keptRemovals > 0 ? (
-        <p className="text-sm leading-relaxed text-ink-secondary">
+        <p className="text-support leading-relaxed text-ink-secondary">
           {keptRemovals === 1
             ? t('ai.refine.review.removalsKeptOne')
             : t('ai.refine.review.removalsKeptMany', { count: keptRemovals })}
@@ -279,8 +279,8 @@ function CandidateFailure({
   return (
     <ReviewPanel title={t('ai.refine.failed.title')} headingRef={headingRef} tone="danger">
       <div className="space-y-1">
-        <p className="text-sm leading-relaxed text-danger">{view.message}</p>
-        <p className="text-sm text-ink-secondary">{t('ai.refine.failed.hint')}</p>
+        <p className="text-support leading-relaxed text-danger">{view.message}</p>
+        <p className="text-support text-ink-secondary">{t('ai.refine.failed.hint')}</p>
       </div>
       {view.explainsSpotifyLimit ? <SpotifyLimitExplanation /> : null}
       <ActionError error={error} />
@@ -316,7 +316,7 @@ function RefinementClarification({
 
   return (
     <ReviewPanel title={t('ai.refine.clarify.title')} headingRef={headingRef}>
-      <p className="text-sm leading-relaxed text-ink-secondary">
+      <p className="text-support leading-relaxed text-ink-secondary">
         {refinementClarificationMessage(refinement.clarification, t)}
       </p>
       <ActionError error={error} />
@@ -358,7 +358,7 @@ function RefinementUnchanged({
 
   return (
     <ReviewPanel title={t('ai.refine.unchanged.title')} headingRef={headingRef}>
-      <p className="text-sm leading-relaxed text-ink-secondary">{t('ai.refine.unchanged.body')}</p>
+      <p className="text-support leading-relaxed text-ink-secondary">{t('ai.refine.unchanged.body')}</p>
       <ActionError error={error} />
       <Actions>
         <Button

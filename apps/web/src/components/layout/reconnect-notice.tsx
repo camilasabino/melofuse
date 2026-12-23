@@ -11,7 +11,7 @@ export function ReconnectNotice() {
       className="mb-6 flex max-w-3xl flex-wrap items-center gap-3 rounded-card border border-divider bg-card px-4 py-3"
     >
       <Unplug aria-hidden className="size-4 shrink-0 text-accent-fg" />
-      <p className="min-w-0 flex-1 text-sm text-cream-200">{t('reconnect.expired')}</p>
+      <p className="min-w-0 flex-1 text-support text-ink-body">{t('reconnect.expired')}</p>
       <ConnectSpotifyButton variant="secondary" />
     </div>
   )

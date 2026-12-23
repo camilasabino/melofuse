@@ -57,7 +57,7 @@ export function SegmentedControl<T extends string>({
                 'cursor-pointer',
                 segmentOptionClass(selected, size),
                 layout === 'inline' ? 'rounded-full' : 'rounded-[0.6875rem]',
-                layout === 'fill' && 'px-1 text-[0.8125rem] min-[420px]:px-1.5 min-[420px]:text-sm sm:px-4 sm:text-base',
+                layout === 'fill' && 'px-1 text-[0.8125rem] min-[420px]:px-1.5 min-[420px]:text-support sm:px-4 sm:text-body sm:leading-6',
                 focusWithinRing,
                 'has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50',
               )}

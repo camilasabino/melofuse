@@ -17,7 +17,7 @@ export function SelectableChip({
     <button
       type="button"
       className={cn(
-        'min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors duration-150',
+        'min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-support font-medium transition-colors duration-150',
         focusRing,
         selected
           ? 'border-accent-line bg-accent-soft text-ink'
@@ -75,7 +75,7 @@ export function RemovableChip({
         />
       ) : null}
       {!visibleUrl && !leading ? (
-        <span className="flex size-8 items-center justify-center rounded-full bg-selected-strong font-display text-sm text-ink-secondary">
+        <span className="flex size-8 items-center justify-center rounded-full bg-selected-strong font-display text-support text-ink-secondary">
           {label.slice(0, 1)}
         </span>
       ) : null}

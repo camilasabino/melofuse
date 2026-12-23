@@ -22,7 +22,7 @@ export function SeedSongList({ songs }: Readonly<{ songs: readonly SeedSong[] }>
             title={song.title}
             rounded={false}
             className="size-10"
-            initialClassName="text-base"
+            initialClassName="text-body leading-6"
           />
           <div className="min-w-0">
             <SeedTitle

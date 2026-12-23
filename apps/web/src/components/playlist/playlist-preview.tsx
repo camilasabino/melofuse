@@ -314,7 +314,7 @@ export function PlaylistPreview({
             ) : null}
           </div>
           {listenMode === 'device' ? (
-            <p className="max-w-lg text-xs text-ink-muted">
+            <p className="max-w-lg text-fine text-ink-muted">
               {t('preview.connectHint')}
             </p>
           ) : null}
@@ -345,7 +345,7 @@ export function PlaylistPreview({
                 <p className="type-label text-ink">
                   {t('preview.connectList')}
                 </p>
-                <p className="max-w-lg text-xs text-ink-muted">
+                <p className="max-w-lg text-fine text-ink-muted">
                   {t('preview.connectHint')}
                 </p>
               </div>

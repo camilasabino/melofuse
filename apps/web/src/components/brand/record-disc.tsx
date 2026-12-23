@@ -63,7 +63,7 @@ export function RecordDisc({
         cy={100}
         r={OUTER_RADIUS}
         className={
-          lineArt ? 'line-art fill-canvas stroke-charcoal-500' : 'fill-canvas stroke-line-strong'
+          lineArt ? 'line-art fill-canvas stroke-groove' : 'fill-canvas stroke-line-strong'
         }
         strokeWidth={lineArt ? undefined : 1}
       />
@@ -97,12 +97,12 @@ export function RecordDisc({
           }
         >
           <g transform={labelMarkTransform(spinning)}>
-            <path d={LABEL_MARK.path} className="fill-charcoal-950" />
+            <path d={LABEL_MARK.path} className="fill-canvas" />
           </g>
         </g>
       ) : null}
       {label === 'spindle' ? (
-        <circle cx={100} cy={100} r={SPINDLE_RADIUS} className="fill-charcoal-950" />
+        <circle cx={100} cy={100} r={SPINDLE_RADIUS} className="fill-canvas" />
       ) : null}
     </svg>
   )

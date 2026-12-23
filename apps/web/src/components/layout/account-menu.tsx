@@ -119,7 +119,7 @@ export function AccountMenu({
         ) : (
           <span
             className={cn(
-              'flex size-9 items-center justify-center rounded-full bg-selected-strong font-display text-sm font-semibold text-ink',
+              'flex size-9 items-center justify-center rounded-full bg-selected-strong font-display text-support font-semibold text-ink',
               ring,
             )}
           >

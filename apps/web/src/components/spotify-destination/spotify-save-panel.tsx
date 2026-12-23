@@ -64,17 +64,17 @@ export function SpotifySavePanel({
 
   return (
     <section aria-labelledby={headingId} className={destinationCardClassName}>
-      <h3 id={headingId} className="font-display text-sm font-semibold text-ink">
+      <h3 id={headingId} className="font-display text-support font-semibold text-ink">
         {t('ai.destination.spotifyTitle')}
       </h3>
-      <p id={hintId} className="text-sm leading-relaxed text-ink-secondary">
+      <p id={hintId} className="text-support leading-relaxed text-ink-secondary">
         {persistToLibrary
           ? t('ai.destination.spotifyHintLibrary')
           : t('ai.destination.spotifyHint')}
       </p>
       {children}
       {showsFailure ? (
-        <p role="alert" className="text-sm leading-relaxed text-danger">
+        <p role="alert" className="text-support leading-relaxed text-danger">
           {needsReconnect
             ? t('ai.destination.reconnect')
             : getApiErrorMessage(error, t, 'ai.destination.failed')}
@@ -99,7 +99,7 @@ export function SpotifySavePanel({
         </Button>
       )}
       {showsReason ? (
-        <p id={reasonId} className="text-sm text-ink-muted">
+        <p id={reasonId} className="text-support text-ink-muted">
           {disabledReason}
         </p>
       ) : null}

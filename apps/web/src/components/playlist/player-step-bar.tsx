@@ -27,7 +27,7 @@ function StepButton({
         }
       }}
       className={cn(
-        'inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-control border border-control px-2 text-sm text-ink transition-colors sm:px-3',
+        'inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-control border border-control px-2 text-support text-ink transition-colors sm:px-3',
         iconSide === 'end' && 'flex-row-reverse',
         disabled
           ? 'cursor-not-allowed opacity-40'
@@ -67,7 +67,7 @@ export function PlayerStepBar({
         icon={SkipBack}
         iconSide="start"
       />
-      <div className="min-w-0 flex-1 text-center text-xs text-ink-muted">
+      <div className="min-w-0 flex-1 text-center text-fine text-ink-muted">
         {hint ? null : (
           <p className="tabular-nums">
             {t('preview.trackPosition', { number, total })}

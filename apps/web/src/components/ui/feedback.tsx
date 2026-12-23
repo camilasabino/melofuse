@@ -54,7 +54,7 @@ export function ErrorState({
         className,
       )}
     >
-      <p role={messageRole} className="text-sm text-danger">{message}</p>
+      <p role={messageRole} className="text-support text-danger">{message}</p>
       {children}
       {onRetry && retryLabel ? (
         <Button size="sm" variant="secondary" onClick={onRetry}>
@@ -80,7 +80,7 @@ export function FieldError({
     return null
   }
   return (
-    <p id={id} role={role} className={cn('text-sm text-danger', className)}>
+    <p id={id} role={role} className={cn('text-support text-danger', className)}>
       {children}
     </p>
   )

@@ -101,7 +101,7 @@ function SearchComboboxOptions<T extends { id: string }>({
         </div>
       ) : null}
       {!isError && !isFetching && items.length === 0 ? (
-        <p className="px-3 py-2 text-sm text-ink-secondary">{emptyLabel}</p>
+        <p className="px-3 py-2 text-support text-ink-secondary">{emptyLabel}</p>
       ) : null}
       <ul
         id={listId}

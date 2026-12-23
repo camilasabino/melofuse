@@ -23,7 +23,7 @@ export function ConnectTermsDialog() {
 
   return (
     <Dialog open onClose={hide} title={t('terms.connectTitle')}>
-      <p className="mb-4 text-sm leading-relaxed text-cream-300">
+      <p className="mb-4 text-support leading-relaxed text-ink-secondary">
         {t('terms.connectIntro', { version })}
       </p>
       <TermsAgreementForm
@@ -46,7 +46,7 @@ export function ConnectTermsDialog() {
           login()
         }}
         className={cn(
-          'mt-4 rounded-control text-left text-sm text-cream-400 underline underline-offset-4 transition-colors hover:text-accent-fg',
+          'mt-4 rounded-control text-left text-support text-ink-quiet underline underline-offset-4 transition-colors hover:text-accent-fg',
           focusRing,
         )}
       >

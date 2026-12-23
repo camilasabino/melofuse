@@ -175,7 +175,7 @@ function ConfirmingStatus({
       <h3 id={headingId} className="type-heading text-ink">
         {t('ai.destination.spotifyTitle')}
       </h3>
-      <p className="text-sm leading-relaxed text-ink-secondary">
+      <p className="text-support leading-relaxed text-ink-secondary">
         {exhausted
           ? t('spotifyPreview.confirmingPaused')
           : t('spotifyPreview.confirming')}
@@ -362,7 +362,7 @@ export function SpotifyPreviewResult({
             ? t('spotifyPreview.unavailableTitle')
             : t('spotifyPreview.expiredTitle')}
         </h2>
-        <p role="status" className="text-sm leading-relaxed text-ink-secondary">
+        <p role="status" className="text-support leading-relaxed text-ink-secondary">
           {expiredMessage(save, t)}
         </p>
       </div>
@@ -421,12 +421,12 @@ export function SpotifyPreviewResult({
               headingDescriptionId={interruptedStatus ? interruptionNoticeId : undefined}
             >
               <div>
-                <p className="text-sm text-ink-secondary">{meta}</p>
+                <p className="text-support text-ink-secondary">{meta}</p>
                 {interruptedStatus ? (
                   <div
                     id={interruptionNoticeId}
                     role="status"
-                    className="mt-2 space-y-1 text-sm leading-relaxed text-ink-secondary"
+                    className="mt-2 space-y-1 text-support leading-relaxed text-ink-secondary"
                   >
                     <p className="font-semibold text-ink">{t('spotifyPreview.interrupted.title')}</p>
                     <p>
@@ -451,7 +451,7 @@ export function SpotifyPreviewResult({
               </div>
             </PlaylistTitleField>
             {session.generationError ? (
-              <p role="alert" className="text-sm leading-relaxed text-danger">
+              <p role="alert" className="text-support leading-relaxed text-danger">
                 {interruption
                   ? getApiErrorMessage(session.generationError, t, 'spotifyPreview.regenerationFailed')
                   : t('spotifyPreview.regenerationFailed')}
@@ -515,7 +515,7 @@ export function SpotifyPreviewResult({
               </SpotifyDestinationOutcome>
             ) : null}
             {save.phase === 'settled' && session.coverRenderFailed ? (
-              <p role="status" className="text-sm text-danger">
+              <p role="status" className="text-support text-danger">
                 {t('create.coverFailed')}
               </p>
             ) : null}

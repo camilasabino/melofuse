@@ -63,7 +63,7 @@ export function GeneratedTrackList({
             key={keys[trackIndex]}
             className="flex min-h-15 items-center gap-3 border-b border-row-line px-3 py-2 transition-colors duration-150 last:border-b-0 hover:bg-hover sm:gap-3.5"
           >
-            <span className="w-6 shrink-0 text-right text-sm tabular-nums text-ink-muted">
+            <span className="w-6 shrink-0 text-right text-support tabular-nums text-ink-muted">
               {trackIndex + 1}
             </span>
             <div className="min-w-0 flex-1">
@@ -78,7 +78,7 @@ export function GeneratedTrackList({
                 className="type-control font-semibold text-ink"
               />
               <p
-                className="truncate text-sm text-ink-secondary"
+                className="truncate text-support text-ink-secondary"
                 title={formatCreditedArtists(track)}
               >
                 {formatCreditedArtists(track)}
@@ -88,7 +88,7 @@ export function GeneratedTrackList({
             {accessory ? accessory(track, trackIndex + 1) : null}
             <span
               className={cn(
-                'shrink-0 text-sm tabular-nums text-ink-secondary',
+                'shrink-0 text-support tabular-nums text-ink-secondary',
                 (accessory || rowAction) && 'max-sm:hidden',
               )}
             >
