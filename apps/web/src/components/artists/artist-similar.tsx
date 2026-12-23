@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Plus, RefreshCw } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import {
   api,
   getApiErrorMessage,
@@ -14,6 +14,7 @@ import { ProviderCredits } from '@/components/brand/provider-credits'
 import { SeedChip } from '@/components/ui/chip'
 import { FieldError } from '@/components/ui/feedback'
 import { Spinner } from '@/components/ui/spinner'
+import { SuggestMoreButton } from '@/components/ui/suggest-more-button'
 import { useSuggestionSeed } from '@/hooks/use-suggestion-seed'
 import { useT } from '@/i18n/use-t'
 import { lastFmArtistUrl } from '@/lib/lastfm'
@@ -26,7 +27,6 @@ type ArtistSimilarProps = Readonly<{
   max: number
   onSelect: (artist: Artist) => void
   enabled?: boolean
-  className?: string
 }>
 
 function mergeSimilarBatch(
@@ -65,8 +65,8 @@ function ExploreSeedPicker({
   }
   const labels = artistLabels(selected)
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <span className="type-caption text-ink-muted">
+    <div className="strip-row">
+      <span className="type-caption text-ink-secondary">
         {t('artist.exploreSeedHint')}
       </span>
       {selected.map((artist) => (
@@ -87,18 +87,20 @@ function SimilarSuggestionsList({
   resolvingName,
   resolvePending,
   onResolve,
+  more,
 }: Readonly<{
   suggestions: SimilarArtistSuggestion[]
   resolvingName: string | null
   resolvePending: boolean
   onResolve: (name: string) => void
+  more: ReactNode
 }>) {
   const t = useT()
   if (suggestions.length === 0) {
-    return null
+    return more
   }
   return (
-    <ul className="flex flex-wrap gap-2">
+    <ul className="strip-row">
       {suggestions.map((artist) => {
         const busy = resolvingName === artist.name
         return (
@@ -128,37 +130,8 @@ function SimilarSuggestionsList({
           </li>
         )
       })}
+      {more ? <li>{more}</li> : null}
     </ul>
-  )
-}
-
-function SuggestMoreButton({
-  hasMore,
-  fetching,
-  onLoadMore,
-}: Readonly<{
-  hasMore: boolean
-  fetching: boolean
-  onLoadMore: () => void
-}>) {
-  const t = useT()
-  return (
-    <button
-      type="button"
-      disabled={fetching || !hasMore}
-      onClick={onLoadMore}
-      className={cn(
-        'inline-flex min-h-11 items-center gap-2 rounded-control px-2.5 type-control font-medium text-ink transition-colors hover:bg-hover disabled:opacity-50',
-        focusRing,
-      )}
-    >
-      {fetching ? (
-        <Spinner size="sm" />
-      ) : (
-        <RefreshCw aria-hidden className="size-3.5" />
-      )}
-      {hasMore ? t('artist.suggestMore') : t('artist.exploreExhausted')}
-    </button>
   )
 }
 
@@ -167,7 +140,6 @@ export function ArtistSimilarSuggestions({
   max,
   onSelect,
   enabled = true,
-  className,
 }: ArtistSimilarProps) {
   const t = useT()
   const atLimit = selected.length >= max
@@ -258,13 +230,8 @@ export function ArtistSimilarSuggestions({
   }
 
   return (
-    <div
-      className={cn(
-        'space-y-3',
-        className,
-      )}
-    >
-      <div className="space-y-1">
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
         <h3 className="type-label text-ink">
           {selected.length > 1
             ? t('create.suggestions')
@@ -272,16 +239,15 @@ export function ArtistSimilarSuggestions({
                 name: artistLabels(selected).get(seed.id) ?? seed.name,
               })}
         </h3>
+        <ExploreSeedPicker
+          selected={selected}
+          seedId={seed.id}
+          onSetSeedId={setSeedId}
+        />
       </div>
 
-      <ExploreSeedPicker
-        selected={selected}
-        seedId={seed.id}
-        onSetSeedId={setSeedId}
-      />
-
       {similarQuery.isLoading ? (
-        <div className="flex items-center gap-2 py-2 text-ink-muted">
+        <div className="flex items-center gap-2 py-2 text-ink-secondary">
           <Spinner size="sm" />
           {t('common.loading')}
         </div>
@@ -298,7 +264,7 @@ export function ArtistSimilarSuggestions({
       ) : null}
 
       {!similarQuery.isLoading && suggestions.length === 0 ? (
-        <p className="text-ink-muted">{emptyLabel}</p>
+        <p className="text-ink-secondary">{emptyLabel}</p>
       ) : null}
 
       <SimilarSuggestionsList
@@ -306,15 +272,18 @@ export function ArtistSimilarSuggestions({
         resolvingName={resolvingName}
         resolvePending={resolveMutation.isPending}
         onResolve={(name) => resolveMutation.mutate(name)}
+        more={
+          showLoadMore ? (
+            <SuggestMoreButton
+              hasMore={hasMore}
+              fetching={similarQuery.isFetching}
+              moreLabel={t('artist.suggestMore')}
+              doneLabel={t('artist.exploreExhausted')}
+              onLoadMore={() => setPage((p) => p + 1)}
+            />
+          ) : null
+        }
       />
-
-      {showLoadMore ? (
-        <SuggestMoreButton
-          hasMore={hasMore}
-          fetching={similarQuery.isFetching}
-          onLoadMore={() => setPage((p) => p + 1)}
-        />
-      ) : null}
 
       <ProviderCredits lastFmHref={lastFmArtistUrl(seed.name)} />
     </div>

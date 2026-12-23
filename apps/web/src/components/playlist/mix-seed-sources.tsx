@@ -1,146 +1,136 @@
+import { useId, type ReactNode } from 'react'
 import { ChevronDown, Music2 } from 'lucide-react'
 import { MAX_ARTISTS, MAX_GENRES } from '@melofuse/contracts'
-import type { Artist, Genre } from '@/lib/api'
-import { ArtistChipList } from '@/components/artists/artist-chip-list'
 import { ArtistSearch } from '@/components/artists/artist-search'
 import { ArtistSimilarSuggestions } from '@/components/artists/artist-similar'
 import { GenrePicker } from '@/components/genres/genre-picker'
-import { SelectionHeader } from '@/components/playlist/selection-header'
+import { SelectionBar } from '@/components/playlist/selection-bar'
+import type { useArtistPasteList } from '@/components/playlist/use-artist-paste-list'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/feedback'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import type { useT } from '@/i18n/use-t'
+import { useT } from '@/i18n/use-t'
+import type { Artist, Genre } from '@/lib/api'
 import { cn, focusRing } from '@/lib/utils'
 
 export function MixArtistSource({
   artists,
-  artistSearchId,
+  mixer,
   seedErrorId,
   selectedIds,
   onAddArtist,
-  onRemoveArtist,
   onClearArtists,
-  pasteOpen,
-  onTogglePaste,
-  pasteId,
-  pasteRegionId,
-  pasteHintId,
-  pasteErrorId,
-  pasteList,
-  onPasteChange,
-  onResolve,
-  resolvePending,
-  resolveError,
+  paste,
   suggestionsEnabled,
-  t,
 }: Readonly<{
   artists: Artist[]
-  artistSearchId: string
+  mixer: ReactNode
   seedErrorId?: string
   selectedIds: Set<string>
   onAddArtist: (artist: Artist) => void
-  onRemoveArtist: (id: string) => void
   onClearArtists: () => void
-  pasteOpen: boolean
-  onTogglePaste: () => void
-  pasteId: string
-  pasteRegionId: string
-  pasteHintId: string
-  pasteErrorId: string
-  pasteList: string
-  onPasteChange: (value: string) => void
-  onResolve: () => void
-  resolvePending: boolean
-  resolveError: string | null
+  paste: ReturnType<typeof useArtistPasteList>
   suggestionsEnabled: boolean
-  t: ReturnType<typeof useT>
 }>) {
+  const t = useT()
+  const searchId = useId()
+  const pasteRegionId = useId()
+
   return (
-    <div className="space-y-3">
-      <SelectionHeader
-        labelFor={artistSearchId}
-        label={t('create.artists')}
-        count={artists.length}
-        max={MAX_ARTISTS}
-        clearLabel={t('create.clearAll')}
-        onClear={onClearArtists}
-      />
-      <ArtistSearch
-        inputId={artistSearchId}
-        errorId={seedErrorId}
-        selectedIds={selectedIds}
-        onSelect={onAddArtist}
-        disabled={artists.length >= MAX_ARTISTS}
-      />
-      {artists.length === 0 ? (
-        <p className="text-ink-muted">
-          {t('create.artistsEmpty', { max: MAX_ARTISTS })}
-        </p>
-      ) : (
-        <ArtistChipList artists={artists} onRemove={onRemoveArtist} />
-      )}
+    <>
+      <div className="board-search">
+        <Label htmlFor={searchId} className="sr-only">
+          {t('create.artists')}
+        </Label>
+        <ArtistSearch
+          inputId={searchId}
+          errorId={seedErrorId}
+          selectedIds={selectedIds}
+          onSelect={onAddArtist}
+          disabled={artists.length >= MAX_ARTISTS}
+        />
+      </div>
+      <div>
+        {mixer}
+        <SelectionBar
+          count={artists.length}
+          max={MAX_ARTISTS}
+          onClear={onClearArtists}
+          fromSpotify
+        >
+          <button
+            type="button"
+            aria-expanded={paste.open}
+            aria-controls={pasteRegionId}
+            onClick={paste.toggle}
+            className={cn(
+              'inline-flex min-h-11 items-center gap-1.5 rounded-control px-2.5 type-control font-medium text-ink-secondary transition-colors hover:bg-hover hover:text-ink',
+              focusRing,
+            )}
+          >
+            {t('create.paste')}
+            <ChevronDown
+              aria-hidden
+              className={cn(
+                'size-4 transition-transform motion-reduce:transition-none',
+                paste.open && 'rotate-180',
+              )}
+            />
+          </button>
+        </SelectionBar>
+        <PasteArtists regionId={pasteRegionId} paste={paste} />
+      </div>
       <ArtistSimilarSuggestions
         selected={artists}
         max={MAX_ARTISTS}
         enabled={suggestionsEnabled}
         onSelect={onAddArtist}
       />
+    </>
+  )
+}
 
-      <div>
-        <button
+function PasteArtists({
+  regionId,
+  paste,
+}: Readonly<{ regionId: string; paste: ReturnType<typeof useArtistPasteList> }>) {
+  const t = useT()
+  const inputId = useId()
+  const hintId = useId()
+  const errorId = useId()
+
+  return (
+    <div id={regionId} hidden={!paste.open} className="space-y-2 pt-1.5">
+      <Label htmlFor={inputId} className="sr-only">
+        {t('create.paste')}
+      </Label>
+      <Textarea
+        id={inputId}
+        placeholder={t('create.pastePlaceholder')}
+        value={paste.text}
+        onChange={(e) => paste.setText(e.target.value)}
+        aria-invalid={paste.error ? true : undefined}
+        aria-describedby={paste.error ? `${errorId} ${hintId}` : hintId}
+        rows={4}
+      />
+      <p id={hintId} className="type-caption text-ink-secondary">
+        {t('create.pasteHint')}
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
           type="button"
-          aria-expanded={pasteOpen}
-          aria-controls={pasteRegionId}
-          onClick={onTogglePaste}
-          className={cn(
-            'inline-flex min-h-9 items-center gap-2 rounded-control text-support font-medium text-ink-secondary transition-colors hover:text-ink',
-            focusRing,
-          )}
+          variant="secondary"
+          onClick={paste.resolve}
+          loading={paste.pending}
+          disabled={!paste.text.trim()}
         >
-          <ChevronDown
-            aria-hidden
-            className={cn(
-              'size-4 text-ink-muted transition-transform motion-reduce:transition-none',
-              pasteOpen && 'rotate-180',
-            )}
-          />
-          {t('create.paste')}
-        </button>
-        <div id={pasteRegionId} hidden={!pasteOpen} className="space-y-2 pt-2">
-          <Label htmlFor={pasteId} className="sr-only">
-            {t('create.paste')}
-          </Label>
-          <Textarea
-            id={pasteId}
-            placeholder={t('create.pastePlaceholder')}
-            value={pasteList}
-            onChange={(e) => onPasteChange(e.target.value)}
-            aria-invalid={resolveError ? true : undefined}
-            aria-describedby={
-              resolveError ? `${pasteErrorId} ${pasteHintId}` : pasteHintId
-            }
-            rows={4}
-          />
-          <p id={pasteHintId} className="type-caption text-ink-muted">
-            {t('create.pasteHint')}
-          </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={onResolve}
-              loading={resolvePending}
-              disabled={!pasteList.trim()}
-            >
-              {!resolvePending ? <Music2 aria-hidden className="size-4" /> : null}
-              {t('create.resolve')}
-            </Button>
-            <FieldError id={pasteErrorId} role="alert">
-              {resolveError}
-            </FieldError>
-          </div>
-        </div>
+          {!paste.pending ? <Music2 aria-hidden className="size-4" /> : null}
+          {t('create.resolve')}
+        </Button>
+        <FieldError id={errorId} role="alert">
+          {paste.error}
+        </FieldError>
       </div>
     </div>
   )
@@ -148,35 +138,23 @@ export function MixArtistSource({
 
 export function MixGenreSource({
   genres,
+  mixer,
   seedErrorId,
   onToggleGenre,
-  onRemoveGenre,
   onClearGenres,
-  t,
 }: Readonly<{
   genres: Genre[]
+  mixer: ReactNode
   seedErrorId?: string
   onToggleGenre: (genre: Genre) => void
-  onRemoveGenre: (id: string) => void
   onClearGenres: () => void
-  t: ReturnType<typeof useT>
 }>) {
   return (
-    <div className="space-y-3">
-      <SelectionHeader
-        label={t('create.genres')}
-        count={genres.length}
-        max={MAX_GENRES}
-        clearLabel={t('create.clearAll')}
-        onClear={onClearGenres}
-      />
-      <GenrePicker
-        selected={genres}
-        max={MAX_GENRES}
-        onToggle={onToggleGenre}
-        onRemove={onRemoveGenre}
-        errorId={seedErrorId}
-      />
-    </div>
+    <GenrePicker selected={genres} max={MAX_GENRES} onToggle={onToggleGenre} errorId={seedErrorId}>
+      <div>
+        {mixer}
+        <SelectionBar count={genres.length} max={MAX_GENRES} onClear={onClearGenres} />
+      </div>
+    </GenrePicker>
   )
 }

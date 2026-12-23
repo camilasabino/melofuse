@@ -11,7 +11,6 @@ import { generationProgress, jazzPreview } from './fixtures/playlists'
 const locales = [
   {
     code: 'en',
-    recipe: 'Your recipe',
     artist: 'Artist',
     create: 'Create Fuselist',
     hint: 'Choose fewer artists to explore more songs from each one.',
@@ -23,7 +22,6 @@ const locales = [
   },
   {
     code: 'es',
-    recipe: 'Tu receta',
     artist: 'Artista',
     create: 'Crear Fuselist',
     hint: 'Elige menos artistas para explorar más canciones de cada uno.',
@@ -35,7 +33,6 @@ const locales = [
   },
   {
     code: 'pt',
-    recipe: 'Sua receita',
     artist: 'Artista',
     create: 'Criar Fuselist',
     hint: 'Escolha menos artistas para explorar mais músicas de cada um.',
@@ -124,9 +121,6 @@ test.describe('Discover artist limit', () => {
         locales[0].hint,
       ).getByText('Up to 8 artists', { exact: true }),
     ).toBeVisible()
-    await expect(
-      page.getByRole('region', { name: 'Your recipe' }).getByText('Up to 8 artists'),
-    ).toBeVisible()
 
     await page.getByRole('button', { name: 'Create Fuselist' }).click()
     await expect.poll(() => posts.length).toBe(1)
@@ -150,12 +144,10 @@ test.describe('Discover artist limit', () => {
         await expect(slider).toHaveValue('12')
 
         const control = artistLimitControl(page, copy.slider, copy.hint)
-        const recipe = page.getByRole('region', { name: copy.recipe })
         for (const node of [
           control.getByText(copy.slider, { exact: true }),
           control.getByText(copy.hint, { exact: true }),
           control.getByText(copy.value, { exact: true }),
-          recipe.getByText(copy.value, { exact: true }),
         ]) {
           await expectUnclipped(node)
         }
@@ -169,7 +161,6 @@ test.describe('Discover artist limit', () => {
         await page.getByRole('slider', { name: copy.songs }).fill('2')
         await expect(slider).toHaveCount(0)
         await expect(control.getByText(copy.two, { exact: true })).toBeVisible()
-        await expect(recipe.getByText(copy.two, { exact: true })).toBeVisible()
         expect(await fitsViewport(page)).toBe(true)
       })
     }

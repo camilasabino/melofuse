@@ -3,7 +3,7 @@ import {
   maxArtistsValueText,
   selectableArtistRange,
 } from '@/components/playlist/discover-max-artists'
-import { RangeSlider } from '@/components/ui/range-slider'
+import { Dial } from '@/components/ui/dial'
 import { useT } from '@/i18n/use-t'
 
 export function DiscoverMaxArtistsControl({
@@ -23,7 +23,7 @@ export function DiscoverMaxArtistsControl({
 
   return (
     <div>
-      <RangeSlider
+      <Dial
         id="discoverMaxArtists"
         label={t('discover.maxArtists.label')}
         hint={t('discover.maxArtists.hint')}
@@ -34,10 +34,7 @@ export function DiscoverMaxArtistsControl({
         readOnly={!range}
         onChange={onChange}
       />
-      <p
-        role="status"
-        className={clampedTo === null ? 'sr-only' : 'type-caption mt-2 text-ink-secondary'}
-      >
+      <p role="status" className={clampedTo === null ? 'sr-only' : 'type-caption mt-1'}>
         {clampedTo === null ? '' : t('discover.maxArtists.clamped', { count: clampedTo })}
       </p>
     </div>

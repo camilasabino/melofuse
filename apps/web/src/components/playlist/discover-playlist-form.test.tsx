@@ -114,7 +114,7 @@ describe("DiscoverPlaylistForm Spotify preview", () => {
     await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
     await screen.findByRole("button", { name: "Try again" });
 
-    expect(screen.getAllByText("Sade")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Remove Sade" })).toBeVisible();
     expect(
       screen.getByRole("button", { name: 'Create Fuselist' }),
     ).toBeEnabled();
@@ -393,13 +393,8 @@ describe("DiscoverPlaylistForm seed presentation", () => {
       (await screen.findByRole("option", { name: /Stay/ })).firstElementChild!,
     );
 
-    const credits = screen.getAllByText("The Kid LAROI, Justin Bieber");
-    expect(credits).toHaveLength(2);
-    credits.forEach((credit) => expect(credit).toBeVisible());
-    const explicitMarks = screen.getAllByRole("img", {
-      name: "Explicit content",
-    });
-    expect(explicitMarks).toHaveLength(2);
+    expect(screen.getByText("The Kid LAROI, Justin Bieber")).toBeVisible();
+    expect(screen.getByRole("img", { name: "Explicit content" })).toBeVisible();
     expect(
       screen.getByRole("link", {
         name: "Open Stay by The Kid LAROI, Justin Bieber in Spotify",
@@ -408,10 +403,8 @@ describe("DiscoverPlaylistForm seed presentation", () => {
     const artworks = document.querySelectorAll(
       'img[src="https://i.scdn.co/image/stay"]',
     );
-    expect(artworks).toHaveLength(2);
-    artworks.forEach((artwork) =>
-      expect(artwork).toHaveClass("object-contain", "rounded-[4px]"),
-    );
+    expect(artworks).toHaveLength(1);
+    expect(artworks[0]).toHaveClass("object-contain", "rounded-[4px]");
   });
 });
 
@@ -422,20 +415,22 @@ describe("DiscoverPlaylistForm recipe and defaults", () => {
       .closest("section") as HTMLElement;
   }
 
-  it("highlights the starting point and mirrors it in the recipe", async () => {
+  it("places the starting point and counts it in the recipe", async () => {
     setAuthState(null);
     stubApi({ "GET /api/artists/search": sadeSearch });
     const user = userEvent.setup();
     renderWithProviders(<DiscoverPlaylistForm />, { route: "/create/discover" });
 
     expect(
-      within(recipe()).getByText("Your starting point will appear here."),
+      screen.getByText("Your starting point will appear here."),
     ).toBeVisible();
     expect(within(recipe()).getByText("of 50 songs")).toBeVisible();
     await pickSade(user);
 
     expect(screen.getByRole("button", { name: "Remove Sade" })).toBeVisible();
-    expect(within(recipe()).getByText("Sade")).toBeVisible();
+    expect(
+      screen.queryByText("Your starting point will appear here."),
+    ).toBeNull();
     expect(within(recipe()).getByText("based on Sade")).toBeVisible();
     expect(within(recipe()).getByText("≈ 10")).toBeVisible();
     expect(within(recipe()).getByText("Balanced")).toBeVisible();
@@ -570,7 +565,7 @@ describe("DiscoverPlaylistForm artist limit", () => {
       "Choose fewer artists to explore more songs from each one.",
     );
     expect(screen.queryByRole("switch")).toBeNull();
-    expect(within(recipe()).getByText("Up to 10 artists")).toBeVisible();
+    expect(screen.getByText("Up to 10 artists")).toBeVisible();
     expect(await submittedBody(user, calls)).not.toHaveProperty("maxArtists");
   });
 
@@ -592,7 +587,7 @@ describe("DiscoverPlaylistForm artist limit", () => {
     );
   });
 
-  it("sends the chosen limit, keeps it while valid and shows it in Your recipe", async () => {
+  it("sends the chosen limit, keeps it while valid and shows it", async () => {
     const { calls } = stubDiscover();
     const user = userEvent.setup();
     renderForm();
@@ -601,7 +596,7 @@ describe("DiscoverPlaylistForm artist limit", () => {
     songs(30);
 
     expect(limitSlider()).toHaveValue("5");
-    expect(within(recipe()).getByText("Up to 5 artists")).toBeVisible();
+    expect(screen.getByText("Up to 5 artists")).toBeVisible();
     expect(await submittedBody(user, calls)).toMatchObject({
       kind: "discover_artist",
       targetTrackCount: 30,
@@ -647,8 +642,7 @@ describe("DiscoverPlaylistForm artist limit", () => {
       songs(count);
 
       expect(limitSlider()).toBeNull();
-      expect(screen.getAllByText(value)).toHaveLength(2);
-      expect(within(recipe()).getByText(value)).toBeVisible();
+      expect(screen.getByText(value)).toBeVisible();
       for (const status of screen.getAllByRole("status")) {
         expect(status).toBeEmptyDOMElement();
       }

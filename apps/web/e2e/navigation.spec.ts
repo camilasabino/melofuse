@@ -16,7 +16,8 @@ const TAB_VIEWPORTS = [
   { width: 320, height: 640 },
 ] as const
 
-const MINIMUM_CREATE_ACTION_WIDTH_PX = 280
+const MINIMUM_CREATE_ACTION_WIDTH_PX = 184
+const MAXIMUM_CREATE_DOCK_HEIGHT_PX = 88
 
 const LOCALES = [
   {
@@ -137,7 +138,9 @@ for (const viewport of TAB_VIEWPORTS) {
       expect(actionBox!.width).toBeGreaterThanOrEqual(MINIMUM_CREATE_ACTION_WIDTH_PX)
       expect(actionBox!.y + actionBox!.height).toBeLessThanOrEqual(viewport.height)
 
-      const dockTop = (await page.locator('[data-action-dock]').boundingBox())!.y
+      const dockBox = (await page.locator('[data-action-dock]').boundingBox())!
+      expect(dockBox.height).toBeLessThanOrEqual(MAXIMUM_CREATE_DOCK_HEIGHT_PX)
+      const dockTop = dockBox.y
       const footerLink = page.getByRole('link', { name: 'Privacy' })
       await footerLink.focus()
       await expect

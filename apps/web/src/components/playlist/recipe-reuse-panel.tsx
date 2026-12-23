@@ -1,3 +1,4 @@
+import { History } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { RemovableChip } from '@/components/ui/chip'
 import { panelVariants } from '@/components/ui/panel-styles'
@@ -9,13 +10,11 @@ import type { RecipeExclusionsDraft, UnavailableGenre } from '@/lib/recipe-reuse
 export function RecipeReuseBanner({ onLeave }: Readonly<{ onLeave: () => void }>) {
   const t = useT()
   return (
-    <div
-      className={panelVariants({
-        material: 'card',
-        className: 'mb-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3',
-      })}
-    >
-      <p className="type-caption text-ink-secondary">{t('reuse.loaded')}</p>
+    <div className="notice flex flex-wrap items-center justify-between gap-x-3 py-1.5 pl-5 pr-2">
+      <p className="flex items-center gap-2.5 text-ink">
+        <History aria-hidden className="size-4.5 shrink-0 text-ink-secondary" />
+        {t('reuse.loaded')}
+      </p>
       <Button type="button" variant="ghost" size="sm" onClick={onLeave}>
         {t('reuse.startFresh')}
       </Button>
@@ -106,7 +105,7 @@ export function RecipeExclusionList({
   }
 
   return (
-    <div className="space-y-2 border-t border-divider pt-6">
+    <div className="space-y-2 border-t border-divider pt-3.5">
       <p className="type-label text-ink">{t('reuse.exclusions')}</p>
       <ul className="flex flex-wrap gap-2">
         {exclusions.artists.map((name) => (

@@ -1,11 +1,11 @@
 import type { Ref } from 'react'
 import { MAX_DISCOVER_ARTIST_SEEDS } from '@melofuse/contracts'
-import type { Artist } from '@/lib/api'
-import { ArtistChipList } from '@/components/artists/artist-chip-list'
+import { artistBoardSeeds } from '@/components/artists/artist-board-seeds'
 import { ArtistSearch } from '@/components/artists/artist-search'
-import { SelectionHeader } from '@/components/playlist/selection-header'
+import { DiscoverSeedBoard } from '@/components/playlist/discover-seed-board'
+import { Label } from '@/components/ui/label'
 import type { useT } from '@/i18n/use-t'
-import { cn, focusRing } from '@/lib/utils'
+import type { Artist } from '@/lib/api'
 
 export function DiscoverArtistSeeds({
   artists,
@@ -30,41 +30,28 @@ export function DiscoverArtistSeeds({
   const names = artists.map((artist) => artist.name).join(', ')
 
   return (
-    <div className="space-y-3">
-      <SelectionHeader
-        labelFor={seedSearchId}
-        label={t('discover.artists')}
-        count={artists.length}
-        max={MAX_DISCOVER_ARTIST_SEEDS}
-        clearLabel={t('create.clearAll')}
+    <>
+      <div className="board-search">
+        <Label htmlFor={seedSearchId} className="sr-only">
+          {t('discover.artists')}
+        </Label>
+        <ArtistSearch
+          inputId={seedSearchId}
+          errorId={seedErrorId}
+          selectedIds={new Set(artists.map((artist) => artist.id))}
+          onSelect={onSelect}
+          disabled={isFull}
+        />
+      </div>
+      <DiscoverSeedBoard
+        seeds={artistBoardSeeds(artists, onRemove, t)}
+        capacity={MAX_DISCOVER_ARTIST_SEEDS}
+        selectionLabel={t('discover.selectedArtists', { names })}
+        limitNote={t('discover.seedLimitReached', { max: MAX_DISCOVER_ARTIST_SEEDS })}
+        blendNote={t('discover.seedsHint')}
+        groupRef={chipRef}
         onClear={onClear}
       />
-      <ArtistSearch
-        inputId={seedSearchId}
-        errorId={seedErrorId}
-        selectedIds={new Set(artists.map((artist) => artist.id))}
-        onSelect={onSelect}
-        disabled={isFull}
-      />
-      {isFull ? (
-        <p className="type-caption text-ink-muted">
-          {t('discover.seedLimitReached', { max: MAX_DISCOVER_ARTIST_SEEDS })}
-        </p>
-      ) : null}
-      {artists.length > 0 ? (
-        <div
-          ref={chipRef}
-          role="group"
-          tabIndex={-1}
-          aria-label={t('discover.selectedArtists', { names })}
-          className={cn('rounded-card', focusRing)}
-        >
-          <ArtistChipList artists={artists} onRemove={onRemove} />
-        </div>
-      ) : null}
-      {artists.length > 1 ? (
-        <p className="type-caption text-ink-muted">{t('discover.seedsHint')}</p>
-      ) : null}
-    </div>
+    </>
   )
 }

@@ -95,8 +95,8 @@ describe('recipe reuse forms', () => {
       expect(calls.some((call) => call.url.includes('/api/ai'))).toBe(false)
 
       const chip = screen.getByRole('button', { name: 'Remove Sade' }).closest('li')
-      expect(chip?.querySelector('img.object-cover')).toBeNull()
-      expect(chip?.querySelector('span.rounded-full')).toHaveTextContent('S')
+      expect(chip?.querySelector('img')).toBeNull()
+      expect(chip?.querySelector('[data-part="initial"]')).toHaveTextContent('S')
     },
   )
 

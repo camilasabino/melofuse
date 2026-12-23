@@ -4,40 +4,19 @@
 @import "./styles/materials.css";
 @import "./styles/fuselist.css";
 @import "./styles/melofusing.css";
+@import "./styles/creation.css";
 
 :root {
   --app-header-height: 3.75rem;
   --dock-height: 0px;
 }
 
-/* The main action stays at hand on narrow screens tall enough to spare the room. */
-@media (max-width: 56.3115rem) and (min-height: 31.3125rem) {
-  :root:has([data-action-dock='']) {
-    --dock-height: calc(5.75rem + env(safe-area-inset-bottom));
-  }
-
-  :root:has([data-action-dock=''] > p) {
-    --dock-height: calc(7.5rem + env(safe-area-inset-bottom));
-  }
-
-  [data-action-dock=''] {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 20;
-    padding: 0.75rem 0.75rem max(0.5rem, env(safe-area-inset-bottom));
-    background: var(--color-rack);
-    box-shadow:
-      0 -1px 0 var(--color-divider),
-      0 -12px 24px rgb(3 5 26 / 0.6);
-  }
-}
-
-/* The save key only renders this dock while its panel is not beside the list. */
+/* The main key only renders this dock while its panel is not beside the content. */
 :root:has([data-action-dock='compact']) {
   --dock-height: calc(4.75rem + env(safe-area-inset-bottom));
 }
 
-:root:has([data-action-dock='compact'] > p) {
+:root:has([data-action-dock='compact']:not(.form-dock) > p) {
   --dock-height: calc(6.5rem + env(safe-area-inset-bottom));
 }
 
@@ -163,71 +142,6 @@
   input[type='range']:not(:disabled),
   select:not(:disabled) {
     cursor: pointer;
-  }
-
-  input.track-count-slider {
-    --track-fill: 0%;
-    --slot: linear-gradient(
-      to right,
-      var(--color-accent) var(--track-fill),
-      #000 var(--track-fill)
-    );
-    --cap: linear-gradient(
-      90deg,
-      var(--cap-hi),
-      #aeb5cf 42%,
-      var(--color-accent) 42% 58%,
-      #98a0bf 58%,
-      #6d7595
-    );
-    appearance: none;
-    height: 3rem;
-    margin: 0;
-    border-radius: var(--radius-control);
-    background: transparent;
-  }
-
-  input.track-count-slider:disabled {
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
-
-  input.track-count-slider::-webkit-slider-runnable-track {
-    height: 8px;
-    border-radius: 4px;
-    background: var(--slot);
-    box-shadow: 0 0 0 1px var(--color-control);
-  }
-
-  input.track-count-slider::-moz-range-track {
-    height: 8px;
-    border: none;
-    border-radius: 4px;
-    background: var(--slot);
-    box-shadow: 0 0 0 1px var(--color-control);
-  }
-
-  input.track-count-slider::-moz-range-progress {
-    background: transparent;
-  }
-
-  input.track-count-slider::-webkit-slider-thumb {
-    appearance: none;
-    width: 34px;
-    height: 44px;
-    margin-top: -18px;
-    border-radius: 5px;
-    background: var(--cap);
-    box-shadow: 0 7px 12px rgb(0 0 0 / 0.75);
-  }
-
-  input.track-count-slider::-moz-range-thumb {
-    width: 34px;
-    height: 44px;
-    border: none;
-    border-radius: 5px;
-    background: var(--cap);
-    box-shadow: 0 7px 12px rgb(0 0 0 / 0.75);
   }
 
   progress.generation-progress {
@@ -361,11 +275,5 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-}
-
-@media (forced-colors: active) {
-  input.track-count-slider {
-    appearance: auto;
   }
 }

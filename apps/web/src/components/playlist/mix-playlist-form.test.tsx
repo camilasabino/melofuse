@@ -923,8 +923,7 @@ describe('MixPlaylistForm recipe and defaults', () => {
     expect(
       screen.getByRole('button', { name: 'Advanced' }),
     ).toHaveAccessibleDescription('No filters · Order: Song title A–Z')
-    expect(within(recipe()).getByText('Deep cuts')).toBeVisible()
-    expect(within(recipe()).getByText('Song title A–Z')).toBeVisible()
+    expect(within(recipe()).getByRole('radio', { name: 'Deep cuts' })).toBeChecked()
     await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
 
     await vi.waitFor(() => {
@@ -936,34 +935,28 @@ describe('MixPlaylistForm recipe and defaults', () => {
     })
   })
 
-  it('mirrors the selection, settings and song budget in the recipe', async () => {
+  it('keeps the selection in the mixer and its song budget in the recipe', async () => {
     setAuthState(null)
     stubRadiohead()
     renderWithProviders(<MixPlaylistForm />)
     const user = userEvent.setup()
 
-    expect(
-      within(recipe()).getByText('Your artists will come together here.'),
-    ).toBeVisible()
+    expect(screen.getByText('Search or paste up to 12 artists.')).toBeVisible()
     expect(within(recipe()).getByText('≈ 0')).toBeVisible()
     expect(within(recipe()).getByText('of 50 songs')).toBeVisible()
-    expect(within(recipe()).getByText('Balanced')).toBeVisible()
-    expect(within(recipe()).getByText('Random')).toBeVisible()
-    expect(within(recipe()).getByText('No filters')).toBeVisible()
+    expect(within(recipe()).getByRole('radio', { name: 'Balanced' })).toBeChecked()
+    expect(
+      within(recipe()).getByRole('button', { name: 'Advanced' }),
+    ).toHaveAccessibleDescription('No filters · Order: Random')
 
     await pickRadiohead(user)
-    expect(
-      within(recipe()).getByRole('img', {
-        name: 'Artists in this recipe: Radiohead',
-      }),
-    ).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Remove Radiohead' })).toBeVisible()
     expect(within(recipe()).getByText('≈ 10')).toBeVisible()
     expect(within(recipe()).getByText('10 songs per artist')).toBeVisible()
 
     await user.click(screen.getByRole('radio', { name: 'Genres' }))
-    expect(
-      within(recipe()).getByText('Your genres will come together here.'),
-    ).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Remove Radiohead' })).toBeNull()
+    expect(within(recipe()).getByText('≈ 0')).toBeVisible()
   })
 
   it('keeps the primary action inside the recipe and bound to the form', async () => {

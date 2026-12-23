@@ -31,7 +31,6 @@ const locales = [
     code: 'en',
     mode: 'Song',
     songs: 'Songs',
-    recipe: 'Your recipe',
     hint: 'Discover songs related to your picks.',
     limit: 'Up to 5 songs. Remove one to add another.',
     create: 'Create Fuselist',
@@ -42,7 +41,6 @@ const locales = [
     code: 'es',
     mode: 'Canción',
     songs: 'Canciones',
-    recipe: 'Tu receta',
     hint: 'Descubre canciones relacionadas con tu selección.',
     limit: 'Hasta 5 canciones. Quita una para agregar otra.',
     create: 'Crear Fuselist',
@@ -53,7 +51,6 @@ const locales = [
     code: 'pt',
     mode: 'Música',
     songs: 'Músicas',
-    recipe: 'Sua receita',
     hint: 'Descubra músicas relacionadas com as suas escolhas.',
     limit: 'Até 5 músicas. Remova uma para adicionar outra.',
     create: 'Criar Fuselist',
@@ -198,11 +195,50 @@ test.describe('Discover with several songs', () => {
         await expect(page.getByText(copy.hint, { exact: true })).toBeVisible()
         await expect(page.getByText(copy.limit, { exact: true })).toBeVisible()
         await expect(page.getByText('5/5', { exact: true })).toBeVisible()
-        await expectEverySong(page.getByRole('region', { name: copy.recipe }), copy)
         await expectChipsInsideForm(page, copy)
         await expectNoOverflow(page)
       })
     }
+  }
+
+  for (const { width, height, maxBoardHeight } of [
+    { width: 390, height: 844, maxBoardHeight: 500 },
+    { width: 768, height: 1024, maxBoardHeight: 330 },
+    { width: 1440, height: 900, maxBoardHeight: 310 },
+  ]) {
+    test(`keeps the board compact with an exceptional title at ${width}px`, async ({
+      page,
+    }) => {
+      const title =
+        'Piano Concerto No. 21 in C Major, K. 467 "Elvira Madigan": II. Andante (Live at the Royal Albert Hall / Remastered 2011)'
+      const songs = ['Rain', title, 'Cranes', 'Orange Moon', 'Llegaron los Peces'].map(
+        (name, index) => ({ ...SONGS[index], name }),
+      )
+      await setup(page, 'en')
+      await page.route(/\/api\/tracks\/search/, (route) =>
+        route.fulfill({ json: { tracks: songs } }),
+      )
+      await page.setViewportSize({ width, height })
+      await page.goto('/create/discover')
+      await page.getByRole('radio', { name: 'Song' }).check({ force: true })
+      for (const { name } of songs) {
+        await page.getByRole('combobox', { name: 'Songs' }).fill(name.slice(0, 4))
+        await page.getByRole('option', { name }).first().click()
+      }
+
+      const board = page.getByRole('group', { name: /^Selected songs:/ })
+      await expect(board.getByRole('listitem')).toHaveCount(songs.length)
+      await expect(board.getByText(title, { exact: true })).toBeVisible()
+      expect(
+        await board
+          .getByRole('listitem')
+          .evaluateAll((items) =>
+            items.every((item) => item.scrollWidth <= item.clientWidth + 1),
+          ),
+      ).toBe(true)
+      expect((await board.boundingBox())!.height).toBeLessThanOrEqual(maxBoardHeight)
+      await expectNoOverflow(page)
+    })
   }
 
   test('lists every song of a saved recipe in Library and reuses them', async ({

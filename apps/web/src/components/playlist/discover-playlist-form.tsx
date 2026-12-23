@@ -1,10 +1,8 @@
 import { useId } from 'react'
 import { Controller } from 'react-hook-form'
-import { Compass } from 'lucide-react'
 import { MAX_TRACKS, MIN_DISCOVER_TRACKS } from '@melofuse/contracts'
 import { DiscoverBackLink } from '@/components/playlist/discover-back-link'
 import { DiscoverMaxArtistsControl } from '@/components/playlist/discover-max-artists-control'
-import { DiscoverRecipePanel } from '@/components/playlist/discover-recipe-panel'
 import { DiscoverSeedField } from '@/components/playlist/discover-seed-field'
 import { AdvancedOptions } from '@/components/playlist/generation-advanced'
 import {
@@ -21,13 +19,13 @@ import {
   RecipeReuseBanner,
   RecipeReuseStatus,
 } from '@/components/playlist/recipe-reuse-panel'
+import { DockSummary, RecipeStrip } from '@/components/playlist/recipe-strip'
 import { ReplacePreviewDialog } from '@/components/playlist/replace-preview-dialog'
 import { ResultFilterFields } from '@/components/playlist/result-filter-fields'
 import { useDiscoverPlaylistForm } from '@/components/playlist/use-discover-playlist-form'
+import { Dial } from '@/components/ui/dial'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
-import { panelVariants } from '@/components/ui/panel-styles'
-import { RangeSlider } from '@/components/ui/range-slider'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { useT } from '@/i18n/use-t'
 import { formatSongCount } from '@/lib/song-count'
@@ -44,34 +42,8 @@ export function DiscoverPlaylistForm() {
   const rootErrorId = useId()
   const ready = discover.reuseStatus === null
 
-  const recipe = (
-    <DiscoverRecipePanel
-      seeds={discover.recipeSeeds}
-      kind={discover.discoverKind}
-      filters={discover.filters}
-      popularity={discover.popularity}
-      orderMode={discover.orderMode}
-      songs={discover.targetTrackCount}
-      maxArtists={discover.recipeMaxArtists}
-      budgetId={budgetId}
-    >
-      <GenerationSubmitBar
-        formId={formId}
-        isGenerating={isGenerating}
-        disabledReason={discover.disabledReason}
-        error={rootError}
-        errorId={rootErrorId}
-        idleLabel={discover.submitLabel}
-        busyLabel={discover.busyLabel}
-        describedBy={budgetId}
-        docked={!settingsCollapse.isActive}
-        icon={Compass}
-      />
-    </DiscoverRecipePanel>
-  )
-
   return (
-    <PageContainer className="max-sm:space-y-5">
+    <PageContainer className="max-sm:space-y-5 sm:space-y-6">
       <div className="space-y-3">
         <DiscoverBackLink origin={discover.seedOrigin} />
         <PageHeader
@@ -109,7 +81,7 @@ export function DiscoverPlaylistForm() {
           summary={discover.settingsSummary}
           note={discover.settingsNote}
         >
-          <GenerationWorkspace aside={!ready || settingsCollapse.collapsed ? null : recipe}>
+          <div className="space-y-4">
             {discover.reuseStatus ? (
               <RecipeReuseStatus
                 phase={discover.reuseStatus}
@@ -128,63 +100,79 @@ export function DiscoverPlaylistForm() {
                 onSubmit={(event) => void discover.submit(event)}
                 className="scroll-mt-24 outline-none"
               >
-                <fieldset
-                  disabled={isGenerating}
-                  className={panelVariants({
-                    className: 'min-w-0 space-y-6 p-5 sm:p-6',
-                  })}
-                >
-                  <SegmentedControl
-                    label={t('discover.stepSeed')}
-                    value={discover.seedMode}
-                    options={[
-                      { value: 'artist', label: t('discover.modeArtist') },
-                      { value: 'track', label: t('discover.modeTrack') },
-                    ]}
-                    onChange={discover.changeSeedMode}
-                  />
-                  <DiscoverSeedField
-                    seedMode={discover.seedMode}
-                    artists={discover.shownArtists}
-                    tracks={discover.shownTracks}
-                    seedSearchId={discover.seedSearchId}
-                    seedErrorId={rootError ? rootErrorId : undefined}
-                    chipRef={seedPresentation.chipRef}
-                    onSelectArtist={discover.selectArtist}
-                    onSelectTrack={discover.selectTrack}
-                    onRemoveArtist={discover.removeArtist}
-                    onClearArtists={discover.clearArtists}
-                    onRemoveTrack={discover.removeTrack}
-                    onClearTracks={discover.clearTracks}
-                    t={t}
-                  />
-                  <DiscoverSizeFields discover={discover} />
-                  <RecipeDurationControl
-                    minutes={discover.duration.minutes}
-                    note={discover.duration.note}
-                    onUseSongCount={discover.chooseExplicitSize}
-                  />
-                  <RecipeExclusionList
-                    exclusions={discover.exclusions}
-                    onRemoveArtist={discover.removeExcludedArtist}
-                    onRemoveTrack={discover.removeExcludedTrack}
-                  />
-                  <AdvancedOptions
-                    expanded={discover.advancedExpanded}
-                    onToggle={discover.toggleAdvanced}
-                    summary={discover.advancedSummary}
+                <fieldset disabled={isGenerating} className="min-w-0">
+                  <GenerationWorkspace
+                    strip={
+                      <RecipeStrip
+                        way="discover"
+                        songs={discover.targetTrackCount}
+                        songsDetail={discoverSongsDetail(discover, t)}
+                        budgetId={budgetId}
+                      >
+                        <FamiliarityControl control={discover.form.control} />
+                        <AdvancedOptions
+                          expanded={discover.advancedExpanded}
+                          onToggle={discover.toggleAdvanced}
+                          summary={discover.advancedSummary}
+                        >
+                          <OrderControl control={discover.form.control} />
+                          <ResultFilterFields
+                            kind={discover.discoverKind}
+                            filters={discover.filters}
+                            onChange={discover.setFilters}
+                          />
+                        </AdvancedOptions>
+                        <GenerationSubmitBar
+                          formId={formId}
+                          isGenerating={isGenerating}
+                          disabledReason={discover.disabledReason}
+                          error={rootError}
+                          errorId={rootErrorId}
+                          idleLabel={discover.submitLabel}
+                          busyLabel={discover.busyLabel}
+                          describedBy={budgetId}
+                          docked={!settingsCollapse.isActive}
+                          dockSummary={<DockSummary songs={discover.targetTrackCount} />}
+                        />
+                      </RecipeStrip>
+                    }
                   >
-                    <OrderControl control={discover.form.control} />
-                    <ResultFilterFields
-                      kind={discover.discoverKind}
-                      filters={discover.filters}
-                      onChange={discover.setFilters}
+                    <SegmentedControl
+                      className="board-source"
+                      label={t('discover.stepSeed')}
+                      value={discover.seedMode}
+                      options={[
+                        { value: 'artist', label: t('discover.modeArtist') },
+                        { value: 'track', label: t('discover.modeTrack') },
+                      ]}
+                      onChange={discover.changeSeedMode}
                     />
-                  </AdvancedOptions>
+                    <DiscoverSeedField
+                      seedMode={discover.seedMode}
+                      artists={discover.shownArtists}
+                      tracks={discover.shownTracks}
+                      seedSearchId={discover.seedSearchId}
+                      seedErrorId={rootError ? rootErrorId : undefined}
+                      chipRef={seedPresentation.chipRef}
+                      onSelectArtist={discover.selectArtist}
+                      onSelectTrack={discover.selectTrack}
+                      onRemoveArtist={discover.removeArtist}
+                      onClearArtists={discover.clearArtists}
+                      onRemoveTrack={discover.removeTrack}
+                      onClearTracks={discover.clearTracks}
+                      t={t}
+                    />
+                    <DiscoverSizeFields discover={discover} />
+                    <RecipeExclusionList
+                      exclusions={discover.exclusions}
+                      onRemoveArtist={discover.removeExcludedArtist}
+                      onRemoveTrack={discover.removeExcludedTrack}
+                    />
+                  </GenerationWorkspace>
                 </fieldset>
               </form>
             ) : null}
-          </GenerationWorkspace>
+          </div>
         </GenerationSettingsCollapse>
       </div>
 
@@ -197,18 +185,32 @@ export function DiscoverPlaylistForm() {
   )
 }
 
+function discoverSongsDetail(
+  { seedMode, seedNames }: DiscoverForm,
+  t: ReturnType<typeof useT>,
+): string | null {
+  if (seedNames.length === 0) {
+    return null
+  }
+  if (seedNames.length === 1) {
+    return t('discover.summarySeed', { seed: seedNames[0] })
+  }
+  return t(seedMode === 'track' ? 'discover.summarySongs' : 'discover.summaryArtists', {
+    count: seedNames.length,
+  })
+}
+
 function DiscoverSizeFields({ discover }: Readonly<{ discover: DiscoverForm }>) {
   const t = useT()
 
   return (
-    <div className="space-y-6 border-t border-divider pt-6">
-      <FamiliarityControl control={discover.form.control} />
-      <Controller
-        control={discover.form.control}
-        name="targetTrackCount"
-        render={({ field }) => (
-          <div>
-            <RangeSlider
+    <div className="space-y-2">
+      <div className="tuner">
+        <Controller
+          control={discover.form.control}
+          name="targetTrackCount"
+          render={({ field }) => (
+            <Dial
               id="discoverTargetTrackCount"
               label={t('discover.stepDetails')}
               min={MIN_DISCOVER_TRACKS}
@@ -222,17 +224,22 @@ function DiscoverSizeFields({ discover }: Readonly<{ discover: DiscoverForm }>) 
               }}
               onBlur={field.onBlur}
             />
-          </div>
-        )}
-      />
-      {discover.seedMode === 'artist' ? (
-        <DiscoverMaxArtistsControl
-          value={discover.maxArtists}
-          songs={discover.targetTrackCount}
-          clampedTo={discover.maxArtistsClampedTo}
-          onChange={discover.changeMaxArtists}
+          )}
         />
-      ) : null}
+        {discover.seedMode === 'artist' ? (
+          <DiscoverMaxArtistsControl
+            value={discover.maxArtists}
+            songs={discover.targetTrackCount}
+            clampedTo={discover.maxArtistsClampedTo}
+            onChange={discover.changeMaxArtists}
+          />
+        ) : null}
+      </div>
+      <RecipeDurationControl
+        minutes={discover.duration.minutes}
+        note={discover.duration.note}
+        onUseSongCount={discover.chooseExplicitSize}
+      />
     </div>
   )
 }

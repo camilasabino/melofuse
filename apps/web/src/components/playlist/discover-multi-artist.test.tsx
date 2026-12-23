@@ -105,7 +105,7 @@ afterEach(() => {
 })
 
 describe('DiscoverPlaylistForm with several artists', () => {
-  it('sends every seed in the chosen order and lists them in Your recipe', async () => {
+  it('sends every seed in the chosen order and links each preset to Spotify', async () => {
     const { calls } = stubSearch()
     const user = userEvent.setup()
     renderForm()
@@ -119,7 +119,7 @@ describe('DiscoverPlaylistForm with several artists', () => {
     expect(within(recipe()).getByText('based on your 3 artists')).toBeVisible()
     for (const name of NAMES.slice(0, 3)) {
       expect(
-        within(recipe()).getByRole('link', { name: `Open ${name} in Spotify` }),
+        screen.getByRole('link', { name: `Open ${name} in Spotify` }),
       ).toHaveTextContent(name)
     }
     expect(await submittedBody(user, calls)).toMatchObject({

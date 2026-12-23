@@ -89,7 +89,7 @@ afterEach(() => {
 })
 
 describe('lazy recipe artwork', () => {
-  it('shows artist portraits in the form and the recipe panel from one lookup', async () => {
+  it('shows artist portraits on the seeds from one lookup', async () => {
     const { calls } = stubApi({
       'GET /api/playlists/playlist-1': () => jsonResponse(detail(artistMix())),
       'POST /api/catalog/artwork': () =>
@@ -103,16 +103,13 @@ describe('lazy recipe artwork', () => {
 
     expect(await screen.findByRole('button', { name: 'Remove Sade' })).toBeVisible()
     const sadeChip = screen.getByRole('button', { name: 'Remove Sade' }).closest('li')
-    expect(sadeChip?.querySelector('span.rounded-full')).toHaveTextContent('S')
+    expect(sadeChip?.querySelector('[data-part="initial"]')).toHaveTextContent('S')
     expect(screen.getByRole('button', { name: 'Create Fuselist' })).toBeEnabled()
 
     await waitFor(() => {
-      expect(document.querySelectorAll(`img[src="${SADE}"]`).length).toBeGreaterThanOrEqual(2)
+      expect(document.querySelectorAll(`img[src="${SADE}"]`)).toHaveLength(1)
     })
-    expect(document.querySelectorAll(`img[src="${PRINCE}"]`).length).toBeGreaterThanOrEqual(2)
-    expect(
-      screen.getByRole('img', { name: 'Artists in this recipe: Sade, Prince' }),
-    ).toBeVisible()
+    expect(document.querySelectorAll(`img[src="${PRINCE}"]`)).toHaveLength(1)
     expect(screen.getByRole('link', { name: 'Open Sade in Spotify' })).toBeVisible()
     expect(artworkCalls(calls)).toHaveLength(1)
     expect(artworkCalls(calls)[0]?.body).toEqual({
@@ -150,8 +147,8 @@ describe('lazy recipe artwork', () => {
       expect(document.querySelector(`img[src="${SADE}"]`)).not.toBeNull()
     })
     const missing = screen.getByRole('button', { name: 'Remove Missing Artist' }).closest('li')
-    expect(missing?.querySelector('img.object-cover')).toBeNull()
-    expect(missing?.querySelector('span.rounded-full')).toHaveTextContent('M')
+    expect(missing?.querySelector('img')).toBeNull()
+    expect(missing?.querySelector('[data-part="initial"]')).toHaveTextContent('M')
 
     await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
 
@@ -180,8 +177,8 @@ describe('lazy recipe artwork', () => {
     expect(await screen.findByRole('button', { name: 'Remove Sade' })).toBeVisible()
     await waitFor(() => expect(artworkCalls(calls)).toHaveLength(1))
     const chip = screen.getByRole('button', { name: 'Remove Sade' }).closest('li')
-    expect(chip?.querySelector('img.object-cover')).toBeNull()
-    expect(chip?.querySelector('span.rounded-full')).toHaveTextContent('S')
+    expect(chip?.querySelector('img')).toBeNull()
+    expect(chip?.querySelector('[data-part="initial"]')).toHaveTextContent('S')
     expect(screen.getByRole('button', { name: 'Create Fuselist' })).toBeEnabled()
     expect(screen.queryByRole('alert')).toBeNull()
     expect(artworkCalls(calls)).toHaveLength(1)
@@ -233,7 +230,7 @@ describe('lazy recipe artwork', () => {
     expect(screen.queryByRole('button', { name: 'Remove Sade' })).not.toBeInTheDocument()
     expect(document.querySelector(`img[src="${SADE}"]`)).toBeNull()
     const portishead = screen.getByRole('button', { name: 'Remove Portishead' }).closest('li')
-    expect(portishead?.querySelector('span.rounded-full')).toHaveTextContent('P')
+    expect(portishead?.querySelector('[data-part="initial"]')).toHaveTextContent('P')
 
     artwork.pending[1]?.resolve(
       jsonResponse({ artists: { portishead: PORTISHEAD }, tracks: {} }),
@@ -289,8 +286,8 @@ describe('lazy recipe artwork', () => {
     }
 
     const chip = screen.getByRole('button', { name: 'Remove Sade' }).closest('li')
-    expect(chip?.querySelector('img.object-cover')).toBeNull()
-    expect(chip?.querySelector('span.rounded-full')).toHaveTextContent('S')
+    expect(chip?.querySelector('img')).toBeNull()
+    expect(chip?.querySelector('[data-part="initial"]')).toHaveTextContent('S')
     expect(document.querySelector(`img[src="${SADE}"]`)).toBeNull()
   })
 
@@ -321,7 +318,7 @@ describe('lazy recipe artwork', () => {
 
     expect(await screen.findByRole('button', { name: 'Remove Sade' })).toBeVisible()
     await waitFor(() => {
-      expect(document.querySelectorAll(`img[src="${SADE}"]`).length).toBeGreaterThanOrEqual(2)
+      expect(document.querySelectorAll(`img[src="${SADE}"]`)).toHaveLength(1)
     })
     expect(artworkCalls(calls)).toEqual([
       expect.objectContaining({
@@ -365,7 +362,7 @@ describe('lazy recipe artwork', () => {
 
     expect(await screen.findByRole('button', { name: 'Remove Smooth Operator' })).toBeVisible()
     await waitFor(() => {
-      expect(document.querySelectorAll(`img[src="${DIAMOND}"]`).length).toBeGreaterThanOrEqual(2)
+      expect(document.querySelectorAll(`img[src="${DIAMOND}"]`)).toHaveLength(1)
     })
     expect(artworkCalls(calls)[0]?.body).toEqual({
       artistIds: [],

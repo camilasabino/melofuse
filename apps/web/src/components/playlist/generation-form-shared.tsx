@@ -1,17 +1,18 @@
 import { useId, type ReactNode } from 'react'
 import type { Control, FieldValues, Path } from 'react-hook-form'
 import { Controller } from 'react-hook-form'
-import { ChevronDown, SlidersHorizontal, type LucideIcon } from 'lucide-react'
+import { ChevronDown, SlidersHorizontal } from 'lucide-react'
 import type { PopularityMode, TrackOrderMode } from '@melofuse/contracts'
 import {
   ORDER_OPTIONS,
   POPULARITY_OPTIONS,
 } from '@/components/playlist/generation-options'
-import { ActionDock } from '@/components/layout/action-dock'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/feedback'
 import { panelVariants } from '@/components/ui/panel-styles'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { useMediaQuery } from '@/hooks/use-media-query'
+import { useOnScreenKeyboard } from '@/hooks/use-on-screen-keyboard'
 import { useT } from '@/i18n/use-t'
 import { cn, focusRing } from '@/lib/utils'
 
@@ -109,6 +110,9 @@ export function CoverErrorNotice({ message }: Readonly<{ message: string | null 
   return <FieldError>{message}</FieldError>
 }
 
+// Wherever the strip falls below the board, on screens tall enough to spare the room.
+const FORM_DOCK_QUERY = '(max-width: 74.5rem) and (min-height: 31.3125rem)'
+
 export function GenerationSubmitBar({
   formId,
   isGenerating,
@@ -118,8 +122,8 @@ export function GenerationSubmitBar({
   idleLabel,
   busyLabel,
   describedBy,
-  docked,
-  icon: Icon,
+  docked = false,
+  dockSummary,
 }: Readonly<{
   formId?: string
   isGenerating: boolean
@@ -130,63 +134,62 @@ export function GenerationSubmitBar({
   busyLabel: string
   describedBy?: string
   docked?: boolean
-  icon: LucideIcon
+  dockSummary?: ReactNode
 }>) {
   const reasonId = useId()
+  const hasDockRoom = useMediaQuery(FORM_DOCK_QUERY)
+  const keyboardOpen = useOnScreenKeyboard()
+  const isDocked = docked && hasDockRoom && !keyboardOpen
   const showReason = Boolean(disabledReason) && !isGenerating
   const describedByIds = [showReason ? reasonId : null, describedBy]
     .filter(Boolean)
     .join(' ')
 
   return (
-    <div className="space-y-3">
+    <div className={cn('is-wide', isDocked && !error ? 'contents' : 'space-y-3')}>
       <FieldError id={errorId} role="alert">
         {error}
       </FieldError>
-      <ActionDock docked={docked}>
+      <div
+        data-action-dock={isDocked ? 'compact' : undefined}
+        className={isDocked ? 'form-dock' : 'space-y-2'}
+      >
         <Button
           type="submit"
           form={formId}
-          size="lg"
+          size={isDocked ? 'default' : 'lg'}
           className="w-full"
           loading={isGenerating}
           disabled={Boolean(disabledReason)}
           aria-describedby={describedByIds || undefined}
         >
-          {!isGenerating ? <Icon aria-hidden className="size-4" /> : null}
+          {!isGenerating ? <span aria-hidden className="record-mark" /> : null}
           {isGenerating ? busyLabel : idleLabel}
         </Button>
         {showReason ? (
-          <p id={reasonId} className="type-caption text-ink-muted">
+          <p id={reasonId} className={cn('text-ink-secondary', !isDocked && 'type-caption')}>
             {disabledReason}
           </p>
         ) : null}
-      </ActionDock>
+        {isDocked && !showReason ? dockSummary : null}
+      </div>
     </div>
   )
 }
 
-// Side by side while both fit, whatever the rack, the viewport or the zoom leaves.
-const workspaceMainClass = 'flex-[999_1_min(100%,34rem)]'
-
 export function GenerationWorkspace({
-  aside,
+  strip,
   children,
 }: Readonly<{
-  aside: ReactNode
+  strip: ReactNode
   children: ReactNode
 }>) {
   return (
-    <div
-      className={cn(
-        'gap-6',
-        aside ? 'flex flex-wrap items-start' : 'grid',
-      )}
-    >
-      <div className={cn('min-w-0 space-y-6', aside && workspaceMainClass)}>{children}</div>
-      {aside ? (
-        <aside className="min-w-0 flex-[1_1_20.5rem]">{aside}</aside>
-      ) : null}
+    <div className="creation-desk">
+      <div className="creation-board panel-face">
+        <div className="creation-board-grid">{children}</div>
+      </div>
+      {strip}
     </div>
   )
 }

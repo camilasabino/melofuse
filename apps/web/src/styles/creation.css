@@ -1,0 +1,787 @@
+/* Mix and Discover: one board to pick and size, one strip to finish. */
+@custom-variant upright {
+  @container board (min-width: 34rem) {
+    &:not([data-sideways], [data-full]) {
+      @slot;
+    }
+  }
+
+  @container board (min-width: 42rem) {
+    &[data-full] {
+      @slot;
+    }
+  }
+}
+
+@layer components {
+  .creation-desk {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 1.25rem;
+  }
+
+  .creation-board {
+    flex: 999 1 min(100%, 36rem);
+    min-width: 0;
+    container: board / inline-size;
+    padding: 0.75rem;
+  }
+
+  .creation-board-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.875rem;
+  }
+
+  .creation-board-grid > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .creation-strip {
+    flex: 1 1 19.5rem;
+    min-width: 0;
+    padding: 1rem;
+  }
+
+  .creation-strip-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 1.125rem 1.75rem;
+    align-items: start;
+  }
+
+  .creation-strip-grid > .is-wide {
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 40rem) {
+    .creation-board {
+      padding: 1rem;
+    }
+  }
+
+  /* Beside the board, the key follows the scroll while the whole strip fits. */
+  @media (min-width: 74.5625rem) and (min-height: 45rem) {
+    .creation-strip:not(:has([aria-expanded='true'])) {
+      position: sticky;
+      top: 1.75rem;
+    }
+  }
+
+  @container board (min-width: 34rem) {
+    .creation-board-grid {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .creation-board-grid > .board-source {
+      grid-column: 1;
+    }
+
+    .creation-board-grid > .board-search {
+      grid-column: 2;
+    }
+  }
+
+  .seed-link {
+    border-radius: 2px;
+    text-underline-offset: 3px;
+  }
+
+  .seed-link:hover {
+    text-decoration-line: underline;
+  }
+
+  .seed-link:focus-visible {
+    outline: 3px solid var(--color-print);
+    outline-offset: 1px;
+  }
+
+  .eject {
+    color: var(--color-ink-secondary);
+  }
+
+  .eject:hover {
+    background: var(--color-hover-strong);
+    color: var(--color-ink);
+  }
+
+  /* One channel per pick and one fader for all of them. Sideways by default;
+     upright when every name fits its channel without breaking a word. */
+  .mixer {
+    --cap-gradient-angle: 90deg;
+    --level: calc(var(--songs) / var(--songs-max));
+    --lamp: calc(100% / var(--songs-max));
+    --lamp-gap: min(3px, calc(var(--lamp) * 0.3));
+    --slot-empty: #0a0e2c;
+    position: relative;
+    display: grid;
+    grid-template-columns: 4.25rem minmax(0, 1fr);
+    gap: 0.375rem 0.5rem;
+    padding: 0.5rem;
+    border-radius: 10px;
+    background: var(--color-pit);
+    box-shadow: inset 0 4px 16px #000;
+  }
+
+  .mixer-hint {
+    grid-column: 1 / -1;
+    padding: 0.5rem 0.5rem 0;
+    color: var(--color-ink-secondary);
+  }
+
+  .mixer-channels {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 0.375rem;
+    min-width: 0;
+  }
+
+  .mixer-channel {
+    display: grid;
+    grid-template: 'art name eject' auto 'art level eject' auto / 2.75rem minmax(0, 1fr) 2.75rem;
+    align-items: center;
+    gap: 0.375rem 0.625rem;
+    min-width: 0;
+    padding: 0.375rem;
+    border-radius: var(--radius-control);
+    background: linear-gradient(#2a3581, #1d2660);
+    box-shadow: inset 0 1px 0 #6d7fe6;
+  }
+
+  .mixer-art {
+    grid-area: art;
+    width: 2.75rem;
+  }
+
+  .mixer-eject {
+    grid-area: eject;
+  }
+
+  .mixer-name {
+    grid-area: name;
+    justify-self: start;
+    max-width: 100%;
+    padding: 0.25rem 0.5rem 0.0625rem;
+    rotate: -0.6deg;
+    background:
+      linear-gradient(90deg, rgb(0 0 0 / 0.12), transparent 5% 95%, rgb(0 0 0 / 0.12)),
+      var(--color-paper);
+    color: var(--color-print);
+    font-size: 1.375rem;
+    line-height: 0.95;
+    overflow-wrap: anywhere;
+  }
+
+  .mixer-channel:nth-child(even) .mixer-name {
+    rotate: 0.6deg;
+  }
+
+  .mixer-level {
+    grid-area: level;
+    height: 0.75rem;
+    background: linear-gradient(
+      90deg,
+      var(--seed) calc(var(--level) * 100%),
+      var(--slot-empty) 0
+    );
+    mask: repeating-linear-gradient(
+      90deg,
+      #000 0 calc(var(--lamp) - var(--lamp-gap)),
+      transparent 0 var(--lamp)
+    );
+  }
+
+  .mixer-slots,
+  .mixer-line {
+    display: none;
+  }
+
+  .mixer-value {
+    align-self: center;
+    justify-self: center;
+    width: min-content;
+    color: var(--color-ink-secondary);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.1;
+    text-align: center;
+  }
+
+  .mixer-value::first-line {
+    color: var(--color-seed-2);
+    font-family: var(--font-display);
+    font-size: 1.875rem;
+    font-stretch: 85%;
+    font-variant-numeric: tabular-nums;
+    font-weight: 750;
+  }
+
+  .mixer-fader {
+    --cap: linear-gradient(
+      90deg,
+      var(--cap-hi),
+      #aeb5cf 42%,
+      var(--color-accent) 42% 58%,
+      #98a0bf 58%,
+      #6d7595
+    );
+    appearance: none;
+    align-self: center;
+    width: 100%;
+    min-width: 0;
+    height: 2.875rem;
+    margin: 0;
+    border-radius: var(--radius-control);
+    background: linear-gradient(#000, #000) 50% / 100% 8px no-repeat;
+  }
+
+  .mixer-fader:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .mixer-fader::-webkit-slider-runnable-track {
+    height: 100%;
+  }
+
+  .mixer-fader::-moz-range-track {
+    background: transparent;
+  }
+
+  .mixer-fader::-webkit-slider-thumb {
+    appearance: none;
+    width: 36px;
+    height: 46px;
+    border-radius: 5px;
+    background: var(--cap);
+    box-shadow: 0 7px 12px rgb(0 0 0 / 0.8);
+  }
+
+  .mixer-fader::-moz-range-thumb {
+    width: 36px;
+    height: 46px;
+    border: 0;
+    border-radius: 5px;
+    background: var(--cap);
+    box-shadow: 0 7px 12px rgb(0 0 0 / 0.8);
+  }
+
+  @container board (min-width: 34rem) {
+    .mixer-channels {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .mixer {
+    @variant upright {
+      --rise: clamp(11rem, 100dvh - 40rem, 18rem);
+      grid-template-columns:
+        minmax(0, calc(var(--channels) * 7.5rem)) minmax(0, 1fr)
+        4.75rem;
+      grid-template-rows: auto var(--rise) auto;
+      gap: 0.5rem;
+      padding: 0.625rem;
+
+      .mixer-channels {
+        grid-row: 1 / -1;
+        grid-column: 1;
+        grid-template-columns: repeat(var(--channels), minmax(0, 1fr));
+        grid-template-rows: subgrid;
+        gap: 0.5rem 0.3125rem;
+      }
+
+      .mixer-channel {
+        grid-row: 1 / -1;
+        grid-template: subgrid / minmax(0, 1fr) auto;
+        grid-template-areas: 'art eject' 'level level' 'name name';
+        align-items: stretch;
+        gap: 0.5rem 0;
+      }
+
+      .mixer-name {
+        display: grid;
+        place-items: center;
+        align-content: center;
+        width: 100%;
+        min-height: 3.875rem;
+        padding: 0.375rem 0.25rem 0.125rem;
+        font-size: 1.3125rem;
+        line-height: 0.9;
+        text-align: center;
+      }
+
+      .mixer-level {
+        height: 100%;
+        background: linear-gradient(
+          0deg,
+          var(--seed) calc(var(--level) * 100%),
+          var(--slot-empty) 0
+        );
+        mask: repeating-linear-gradient(
+          0deg,
+          #000 0 calc(var(--lamp) - var(--lamp-gap)),
+          transparent 0 var(--lamp)
+        );
+      }
+
+      .mixer-slots {
+        --slot: max(100% / var(--slots), 1.5rem);
+        display: block;
+        grid-row: 1 / -1;
+        grid-column: 2;
+        background:
+          linear-gradient(90deg, transparent calc(50% - 1.5px), #05071a 0 calc(50% + 1.5px), transparent 0)
+            0 50% / var(--slot) calc(100% - 1.25rem) repeat-x,
+          #10173d;
+        border-radius: var(--radius-control);
+        mask: linear-gradient(90deg, transparent 2.5px, #000 0 calc(100% - 2.5px), transparent 0)
+          0 0 / var(--slot) 100%;
+      }
+
+      &[data-empty] .mixer-slots {
+        grid-row: 2 / -1;
+        grid-column: 1 / 3;
+      }
+
+      &[data-empty] .mixer-hint {
+        grid-row: 1;
+        grid-column: 1 / 3;
+        align-self: center;
+        padding: 0.25rem 0.375rem;
+      }
+
+      &:not([data-empty]) .mixer-line {
+        display: block;
+        position: relative;
+        z-index: 1;
+        grid-row: 2;
+        grid-column: 1 / -1;
+        align-self: end;
+        height: 3px;
+        margin-bottom: calc(var(--rise) * (var(--level) - 0.5 / var(--songs-max)) - 1.5px);
+        background: var(--color-paper);
+        box-shadow: 0 0 10px rgb(255 255 255 / 0.5);
+        pointer-events: none;
+      }
+
+      .mixer-value {
+        grid-row: 1;
+        grid-column: 3;
+        font-size: 0;
+      }
+
+      /* The cap is 34px tall and its travel is shortened so its center always meets the top lit lamp. */
+      .mixer-fader {
+        --cap: linear-gradient(
+          var(--cap-hi),
+          #aeb5cf 42%,
+          var(--color-accent) 42% 58%,
+          #98a0bf 58%,
+          #6d7595
+        );
+        z-index: 2;
+        grid-row: 2;
+        grid-column: 3;
+        align-self: start;
+        justify-self: center;
+        writing-mode: vertical-lr;
+        direction: rtl;
+        width: 3.875rem;
+        height: calc(var(--rise) * (1 - 1 / var(--songs-max)) + 34px);
+        margin-top: calc(var(--rise) * 0.5 / var(--songs-max) - 17px);
+        background: linear-gradient(#000, #000) 50% / 8px calc(100% - 18px) no-repeat;
+      }
+
+      .mixer-fader::-webkit-slider-runnable-track {
+        width: 100%;
+        height: 100%;
+      }
+
+      .mixer-fader::-webkit-slider-thumb {
+        width: 62px;
+        height: 34px;
+      }
+
+      .mixer-fader::-moz-range-thumb {
+        width: 62px;
+        height: 34px;
+      }
+    }
+  }
+
+  /* Five starting points, as the presets of a radio. A long name turns them sideways. */
+  .presets {
+    display: grid;
+    grid-template-columns: repeat(var(--free), minmax(0, 1fr));
+    gap: 0.4375rem;
+    padding: 0.5rem;
+    border-radius: 10px;
+    background: var(--color-pit);
+    box-shadow: inset 0 4px 16px #000;
+  }
+
+  .preset-picks {
+    display: contents;
+  }
+
+  .preset {
+    --color-explicit: rgb(13 17 48 / 0.18);
+    --color-explicit-ink: var(--color-print);
+    --color-ink-secondary: var(--color-print);
+    --color-ink: var(--color-print);
+    --color-focus: var(--color-print);
+    --color-hover-strong: rgb(13 17 48 / 0.14);
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template: 'art name eject' auto / 3.25rem minmax(0, 1fr) 2.75rem;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+    padding: 0.4375rem;
+    border-radius: 7px 7px 9px 9px;
+    background:
+      linear-gradient(rgb(255 255 255 / 0.25), transparent 6px),
+      var(--seed);
+    box-shadow: 0 4px 0 #000;
+    color: var(--color-print);
+  }
+
+  .preset-art {
+    grid-area: art;
+    width: 3.25rem;
+  }
+
+  .preset-name {
+    grid-area: name;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .preset-title {
+    font-size: 1.5rem;
+    line-height: 0.95;
+  }
+
+  .preset-eject {
+    grid-area: eject;
+  }
+
+  .preset-eject:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .preset-slot {
+    display: grid;
+    place-items: center;
+    min-height: 2.25rem;
+    border-radius: 7px 7px 9px 9px;
+    background: linear-gradient(rgb(255 255 255 / 0.08), transparent 6px), #161d50;
+    box-shadow: 0 3px 0 #000;
+    color: #8291e6;
+    font-family: var(--font-display);
+    font-size: 1.1875rem;
+    font-stretch: 85%;
+    font-weight: 750;
+  }
+
+  .presets[data-sideways] .preset-title {
+    font-size: 1.3125rem;
+    line-height: 1;
+  }
+
+  @container board (min-width: 34rem) {
+    .presets {
+      gap: 0.5rem;
+      padding: 0.625rem;
+    }
+
+    .presets[data-sideways] > .preset-picks {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: inherit;
+    }
+
+    .presets[data-sideways] .preset {
+      grid-column: auto;
+    }
+
+    .presets[data-sideways] .preset:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .presets {
+    @variant upright {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+
+      .preset {
+        grid-column: auto;
+        grid-template: 'art eject' auto 'name name' 1fr / minmax(0, 1fr) auto;
+        align-items: start;
+        gap: 0.625rem 0;
+        min-height: 9.875rem;
+        padding: 0.625rem 0.625rem 1.125rem;
+        background:
+          linear-gradient(rgb(255 255 255 / 0.25), transparent 8px),
+          linear-gradient(transparent calc(100% - 10px), rgb(0 0 0 / 0.25) 0),
+          var(--seed);
+      }
+
+      .preset-art {
+        width: 4rem;
+      }
+
+      .preset-eject {
+        margin: -0.375rem -0.375rem 0 0;
+      }
+
+      .preset-slot {
+        min-height: 9.875rem;
+        font-size: 2.125rem;
+      }
+    }
+  }
+
+  /* Night glass lit in pink from below, with a needle. The native range lies on top, unseen. */
+  .tuner {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.75rem 1.25rem 0.625rem;
+    border-radius: var(--radius-key);
+    background:
+      linear-gradient(
+        112deg,
+        rgb(164 176 245 / 0.12) 0 22%,
+        transparent 22.4% 60%,
+        rgb(164 176 245 / 0.07) 60.4% 71%,
+        transparent 71.4%
+      ),
+      radial-gradient(75% 110% at 50% 118%, rgb(255 111 172 / 0.5), transparent 72%),
+      #0a0f33;
+    box-shadow:
+      inset 0 0 0 2px #05071a,
+      inset 0 0 32px rgb(3 5 26 / 0.6),
+      0 0 0 1px var(--color-control);
+    color: var(--color-paper);
+  }
+
+  .dial-value {
+    color: var(--color-seed-2);
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-stretch: 108%;
+    font-weight: 750;
+    line-height: 1.2;
+  }
+
+  .dial-scale {
+    position: relative;
+    height: 4.5rem;
+    background: repeating-linear-gradient(
+        90deg,
+        var(--color-paper) 0 2px,
+        transparent 2px calc((100% - 2px) / var(--intervals))
+      )
+      0 1.75rem / 100% 0.875rem no-repeat;
+  }
+
+  .dial-numbers span {
+    position: absolute;
+    top: 0.375rem;
+    left: calc(var(--at) * 100%);
+    translate: -50%;
+    color: var(--color-paper);
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-stretch: 85%;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .dial-input {
+    appearance: none;
+    position: absolute;
+    z-index: 1;
+    inset: 0 -22px;
+    width: calc(100% + 44px);
+    height: 100%;
+    margin: 0;
+    background: none;
+  }
+
+  .dial-input:disabled {
+    cursor: not-allowed;
+  }
+
+  .dial-input:disabled ~ .dial-needle {
+    opacity: 0.5;
+  }
+
+  .dial-input::-webkit-slider-runnable-track {
+    height: 100%;
+  }
+
+  .dial-input::-webkit-slider-thumb {
+    appearance: none;
+    width: 44px;
+    height: 100%;
+  }
+
+  .dial-input::-moz-range-track {
+    background: transparent;
+  }
+
+  .dial-input::-moz-range-thumb {
+    width: 44px;
+    height: 100%;
+    border: 0;
+    background: none;
+  }
+
+  .dial-input:focus-visible {
+    outline: 0;
+  }
+
+  .dial-input:focus-visible ~ .dial-needle::after {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  .dial-needle {
+    position: absolute;
+    top: 1.5rem;
+    left: calc(var(--at) * 100%);
+    width: 4px;
+    height: 2rem;
+    margin-left: -2px;
+    background: var(--color-accent);
+    box-shadow: 0 0 14px var(--color-way-discover);
+    pointer-events: none;
+  }
+
+  .dial-needle::after {
+    content: '';
+    position: absolute;
+    top: 1.25rem;
+    left: 50%;
+    width: 38px;
+    height: 24px;
+    margin-left: -19px;
+    border-radius: 5px;
+    background: linear-gradient(
+      90deg,
+      var(--cap-hi),
+      #aeb5cf 42%,
+      var(--color-accent) 42% 58%,
+      #98a0bf 58%,
+      #6d7595
+    );
+    box-shadow: 0 5px 10px rgb(0 0 0 / 0.8);
+  }
+
+  /* Paper strips stay on one row that slides on phones, and wrap where there is room. */
+  .strip-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: -0.375rem -0.75rem;
+    padding: 0.375rem 0.75rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .strip-row > * {
+    flex: none;
+  }
+
+  @container board (min-width: 34rem) {
+    .strip-row {
+      flex-wrap: wrap;
+      margin: 0;
+      padding: 0;
+      overflow: visible;
+    }
+
+    .strip-row > * {
+      max-width: 100%;
+    }
+  }
+
+  /* The key and what it will make, or what is missing, share one row. */
+  .form-dock {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(max-content, min(20rem, 60%));
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .form-dock:has(> .dock-summary) {
+    grid-template-columns: max-content minmax(0, 20rem);
+    justify-content: space-between;
+  }
+
+  .form-dock > button {
+    grid-column: 2;
+    grid-row: 1;
+    padding-inline: 0.75rem;
+    white-space: nowrap;
+  }
+
+  .form-dock > p {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 0.8125rem;
+    line-height: 1.25;
+  }
+
+  @media (max-width: 22.5rem) {
+    .form-dock {
+      gap: 0.5rem;
+    }
+
+    .form-dock > button {
+      padding-inline: 0.5rem;
+    }
+
+    .form-dock > p {
+      font-size: 0.75rem;
+    }
+  }
+
+  .record-mark {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: #c4121f;
+    box-shadow: 0 0 0 3px rgb(13 17 48 / 0.32);
+  }
+
+  .key:disabled .record-mark {
+    background: rgb(13 17 48 / 0.55);
+  }
+}
+
+@media (forced-colors: active) {
+  .mixer,
+  .mixer-channel,
+  .preset,
+  .tuner {
+    border: 1px solid;
+  }
+
+  .mixer-fader,
+  .dial-input {
+    appearance: auto;
+  }
+
+  .mixer-level,
+  .mixer-line,
+  .mixer-slots,
+  .dial-needle {
+    display: none !important;
+  }
+}

@@ -40,8 +40,8 @@ export function ResultFilterFields({
 
   return (
     <div className="space-y-4">
-      <h3 className="type-label text-ink">{t('create.refineResults')}</h3>
-      <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
+      <h4 className="type-label text-ink">{t('create.refineResults')}</h4>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-x-8 gap-y-6">
         {supported.region ? (
           <RegionSelect
             value={filters.region}
