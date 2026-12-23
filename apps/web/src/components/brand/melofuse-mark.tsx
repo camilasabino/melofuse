@@ -34,6 +34,32 @@ export function MelofuseMark({
   )
 }
 
+type MelofuseMarkShapeProps = Readonly<{
+  cut: MelofuseIsotypeCut
+  centerX: number
+  centerY: number
+  markWidth: number
+  className?: string
+}>
+
+export function MelofuseMarkShape({
+  cut,
+  centerX,
+  centerY,
+  markWidth,
+  className,
+}: MelofuseMarkShapeProps) {
+  const { width, height, path } = melofuseIsotypeCuts[cut]
+
+  return (
+    <g
+      transform={`translate(${centerX} ${centerY}) scale(${markWidth / width}) translate(${-width / 2} ${-height / 2})`}
+    >
+      <path d={path} className={className} />
+    </g>
+  )
+}
+
 type MelofuseLogoProps = Readonly<{
   className?: string
   wordmarkClassName?: string

@@ -1,4 +1,7 @@
-import { melofuseIsotypeCuts } from '@/components/brand/melofuse-isotype'
+import {
+  drawMelofuseMark,
+  melofuseMarkWidth,
+} from '@/components/brand/melofuse-mark-canvas'
 
 export type PlaylistCoverKind = 'mix' | 'discover'
 
@@ -225,15 +228,14 @@ function paintBrandMark(
   palette: CoverPalette,
 ): void {
   const display = '"Funnel Display", "Funnel Sans", ui-sans-serif, system-ui, sans-serif'
-  const isotype = melofuseIsotypeCuts.small
-  const isotypeH = 18
-  const isotypeW = (isotypeH * isotype.width) / isotype.height
+  const markH = 18
+  const markW = melofuseMarkWidth('small', markH)
   const padX = 14
   const gap = 8
   ctx.font = `700 20px ${display}`
   const label = 'Melofuse'
   const textW = ctx.measureText(label).width
-  const chipW = padX * 2 + isotypeW + gap + textW
+  const chipW = padX * 2 + markW + gap + textW
   const chipH = 38
   const margin = 28
   const x = COVER_SIZE - margin - chipW
@@ -244,17 +246,18 @@ function paintBrandMark(
   ctx.lineWidth = 3
   ctx.stroke()
 
-  ctx.save()
-  ctx.translate(x + padX, y + (chipH - isotypeH) / 2)
-  ctx.scale(isotypeH / isotype.height, isotypeH / isotype.height)
-  ctx.fillStyle = palette.mark
-  ctx.fill(new Path2D(isotype.path))
-  ctx.restore()
+  drawMelofuseMark(ctx, {
+    cut: 'small',
+    x: x + padX,
+    y: y + (chipH - markH) / 2,
+    height: markH,
+    color: palette.mark,
+  })
 
   ctx.fillStyle = palette.mark
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
-  ctx.fillText(label, x + padX + isotypeW + gap, y + chipH / 2 + 1)
+  ctx.fillText(label, x + padX + markW + gap, y + chipH / 2 + 1)
 }
 
 function paintBottomBar(
