@@ -7,6 +7,7 @@ import type {
 } from '@melofuse/contracts'
 import { GUEST_TRANSFER_MUTATION_KEY } from '@/lib/guest-transfer-mutation'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { panelVariants } from '@/components/ui/panel-styles'
 import {
   api,
   getTransferErrorMessage,
@@ -132,7 +133,7 @@ export function SoundiizTransfer({
   return (
     <section
       aria-labelledby={titleId}
-      className="space-y-3 rounded-card border border-divider bg-card p-4"
+      className={panelVariants({ material: 'card', className: 'space-y-3 p-4' })}
     >
       <h3
         id={titleId}

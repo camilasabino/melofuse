@@ -1,3 +1,4 @@
+import { panelVariants } from '@/components/ui/panel-styles'
 import { Timer } from 'lucide-react'
 import { useMinutesUntil } from '@/hooks/use-minutes-until'
 import { useT } from '@/i18n/use-t'
@@ -34,7 +35,10 @@ export function PreviewExpiry({
       {hint ? (
         <div
           id={id}
-          className="space-y-1 rounded-card border border-divider bg-card p-4 text-support leading-relaxed"
+          className={panelVariants({
+            material: 'card',
+            className: 'space-y-1 p-4 text-support leading-relaxed',
+          })}
         >
           <p className="flex items-start gap-1.5 font-semibold text-warning">
             <Timer aria-hidden className="mt-[0.2em] size-4 shrink-0" />

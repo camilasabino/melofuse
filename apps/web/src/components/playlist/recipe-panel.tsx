@@ -5,6 +5,7 @@ import {
   type RecipeSummaryItem,
 } from '@/components/playlist/recipe-summary'
 import { SeedStack, type StackSeed } from '@/components/playlist/seed-stack'
+import { panelVariants } from '@/components/ui/panel-styles'
 import { useT } from '@/i18n/use-t'
 import { cn, focusRing, PLAYLIST_TRACK_CAP } from '@/lib/utils'
 
@@ -161,7 +162,7 @@ export function RecipePanel({
   return (
     <section
       aria-labelledby={titleId}
-      className="space-y-5 rounded-panel border border-divider bg-panel p-5 shadow-panel sm:p-6"
+      className={panelVariants({ className: 'space-y-5 p-5 sm:p-6' })}
     >
       {summary}
       {children}

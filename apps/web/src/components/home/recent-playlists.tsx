@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import type { PlaylistSummary } from "@melofuse/contracts";
 import { libraryKindKey } from "@/components/playlist/library-list-helpers";
 import { SavedPlaylistCover } from "@/components/playlist/saved-playlist-cover";
+import { panelVariants } from "@/components/ui/panel-styles";
 import { useRecentPlaylists } from "@/hooks/use-recent-playlists";
 import { useT } from "@/i18n/use-t";
 import { LIBRARY_PATH } from "@/lib/app-routes";
@@ -17,7 +18,12 @@ function RecentPlaylistRow({
   const title = playlist.name;
 
   return (
-    <li className="flex min-w-0 items-center gap-4 rounded-card border border-divider bg-card p-3.5">
+    <li
+      className={panelVariants({
+        material: "card",
+        className: "flex min-w-0 items-center gap-4 p-3.5",
+      })}
+    >
       <SavedPlaylistCover id={playlist.id} hasCover={playlist.hasCover} />
       <div className="min-w-0">
         <p

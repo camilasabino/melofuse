@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { RemovableChip } from '@/components/ui/chip'
+import { panelVariants } from '@/components/ui/panel-styles'
 import { Spinner } from '@/components/ui/spinner'
 import type { RecipeReusePhase } from '@/hooks/use-recipe-reuse'
 import { useT } from '@/i18n/use-t'
@@ -8,7 +9,12 @@ import type { RecipeExclusionsDraft, UnavailableGenre } from '@/lib/recipe-reuse
 export function RecipeReuseBanner({ onLeave }: Readonly<{ onLeave: () => void }>) {
   const t = useT()
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-card border border-divider bg-card px-4 py-3">
+    <div
+      className={panelVariants({
+        material: 'card',
+        className: 'mb-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3',
+      })}
+    >
       <p className="type-caption text-ink-secondary">{t('reuse.loaded')}</p>
       <Button type="button" variant="ghost" size="sm" onClick={onLeave}>
         {t('reuse.startFresh')}
@@ -35,7 +41,7 @@ export function RecipeReuseStatus({
         : t('reuse.error')
 
   return (
-    <div className="rounded-panel border border-divider bg-panel p-5 shadow-panel" role="status">
+    <div className={panelVariants({ className: 'p-5' })} role="status">
       <div className="flex items-center gap-3">
         {phase === 'loading' ? <Spinner /> : null}
         <p className="text-ink">{message}</p>

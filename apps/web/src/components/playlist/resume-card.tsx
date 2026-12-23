@@ -1,9 +1,9 @@
+import { panelVariants } from '@/components/ui/panel-styles'
 import { X } from 'lucide-react'
 import { useT } from '@/i18n/use-t'
 import { cn, focusRing } from '@/lib/utils'
 
-export const resumeCardClass =
-  'space-y-3 rounded-panel border border-seed-line bg-panel p-4 shadow-panel sm:p-5'
+export const resumeCardClass = panelVariants({ tone: 'seed', className: 'space-y-3 p-4 sm:p-5' })
 
 export function DismissNoticeButton({
   onDismiss,

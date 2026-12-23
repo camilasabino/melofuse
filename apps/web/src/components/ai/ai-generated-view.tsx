@@ -20,6 +20,7 @@ import {
 } from '@/components/playlist/track-curation'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
+import { panelVariants } from '@/components/ui/panel-styles'
 import { useAiRateLimitWait } from '@/hooks/use-ai-rate-limit-wait'
 import { useAiRefinementDraft } from '@/hooks/use-ai-refinement-draft'
 import { useMinutesUntil } from '@/hooks/use-minutes-until'
@@ -406,7 +407,12 @@ export function AiGeneratedView({
       ) : null}
 
       {showsPendingNotice ? (
-        <p className="rounded-card border border-divider bg-card p-4 text-support leading-relaxed text-ink-secondary">
+        <p
+          className={panelVariants({
+            material: 'card',
+            className: 'p-4 text-support leading-relaxed text-ink-secondary',
+          })}
+        >
           {t('ai.refine.pendingDestination')}
         </p>
       ) : null}

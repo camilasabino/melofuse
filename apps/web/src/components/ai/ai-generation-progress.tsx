@@ -3,6 +3,7 @@ import type { GenerationProgress } from '@melofuse/contracts'
 import { phaseMessageKey } from '@/components/playlist/playlist-run-copy'
 import { GenerationProgressBar } from '@/components/playlist/generation-progress-bar'
 import { Button } from '@/components/ui/button'
+import { panelVariants } from '@/components/ui/panel-styles'
 import { useT } from '@/i18n/use-t'
 
 type AiGenerationProgressProps = Readonly<{
@@ -24,7 +25,7 @@ export function AiGenerationProgress({
   return (
     <section
       aria-labelledby="ai-generation-title"
-      className="animate-fade-up space-y-4 rounded-panel border border-divider bg-panel p-5 shadow-panel sm:p-6"
+      className={panelVariants({ className: 'animate-fade-up space-y-4 p-5 sm:p-6' })}
     >
       <h2
         id="ai-generation-title"

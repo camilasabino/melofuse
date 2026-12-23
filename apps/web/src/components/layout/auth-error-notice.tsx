@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { AlertCircle, X } from 'lucide-react'
 import { ConnectSpotifyButton } from '@/components/layout/connect-spotify-button'
 import { buttonVariants } from '@/components/ui/button'
+import { panelVariants } from '@/components/ui/panel-styles'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { useT } from '@/i18n/use-t'
 import type { MessageKey } from '@/i18n/messages'
@@ -38,7 +39,10 @@ export function AuthErrorNotice({
   return (
     <div
       role="status"
-      className="mx-auto mb-6 flex w-full max-w-3xl flex-col gap-3 rounded-card border border-divider bg-card px-4 py-3 sm:flex-row sm:items-center"
+      className={panelVariants({
+        material: 'card',
+        className: 'mx-auto mb-6 flex w-full max-w-3xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center',
+      })}
     >
       <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
         <AlertCircle

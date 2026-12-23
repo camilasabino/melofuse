@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { ErrorState } from '@/components/ui/feedback'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
+import { panelVariants } from '@/components/ui/panel-styles'
 import { LoadingState } from '@/components/ui/spinner'
 import { useAiRateLimitWait } from '@/hooks/use-ai-rate-limit-wait'
 import {
@@ -251,7 +252,7 @@ export function AiPlaylistPage() {
         ) : null}
 
         {!isCompact && flow.phase !== 'restoring' ? (
-          <div className="rounded-panel border border-divider bg-panel p-5 shadow-panel sm:p-6">
+          <div className={panelVariants({ className: 'p-5 sm:p-6' })}>
             <AiPromptForm
               prompt={prompt}
               onPromptChange={changePrompt}

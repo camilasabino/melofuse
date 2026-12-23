@@ -5,6 +5,7 @@ import type { GenerationProgress, PlaylistTransferDto } from '@melofuse/contract
 
 import { SpotifyLimitExplanation } from '@/components/brand/spotify-limit-explanation'
 import { Button } from '@/components/ui/button'
+import { panelVariants } from '@/components/ui/panel-styles'
 import { useConnectSpotify } from '@/hooks/use-connect-spotify'
 import type { MessageKey } from '@/i18n/messages'
 import { useT } from '@/i18n/use-t'
@@ -263,9 +264,10 @@ export function GenerationResultPanel(props: GenerationResultProps) {
       className={cn(
         'animate-fade-up',
         (isGenerating || showError) &&
-          'space-y-4 rounded-panel border bg-panel p-5 shadow-panel sm:p-6',
-        showError && 'border-danger-line',
-        isGenerating && 'border-divider',
+          panelVariants({
+            tone: showError ? 'danger' : 'default',
+            className: 'space-y-4 p-5 sm:p-6',
+          }),
       )}
     >
       {isGenerating || showError ? (

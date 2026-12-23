@@ -5,6 +5,7 @@ import { SpotifyLink } from '@/components/brand/spotify-link'
 import type { TrackRowAction } from '@/components/playlist/curated-tracks'
 import { TrackListToggle } from '@/components/playlist/track-list-disclosure'
 import { occurrenceKeys } from '@/components/playlist/track-curation'
+import { panelVariants } from '@/components/ui/panel-styles'
 import { useTrackListDisclosure } from '@/hooks/use-track-list-disclosure'
 import { useT } from '@/i18n/use-t'
 import { trackSpotifyUrl } from '@/lib/spotify-links'
@@ -56,7 +57,7 @@ export function GeneratedTrackList({
   }
 
   return (
-    <div className="overflow-hidden rounded-card border border-divider bg-card">
+    <div className={panelVariants({ material: 'card', className: 'overflow-hidden' })}>
       <ol id={listId} aria-label={label ?? t('guestResult.trackList')}>
         {disclosure.visible.map((track, trackIndex) => (
           <li
