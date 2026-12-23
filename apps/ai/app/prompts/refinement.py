@@ -3,7 +3,7 @@ import json
 from app.models.refinement import PlanRefinementRequest, RefinementInterpretation
 from app.providers.model_provider import ModelIntentRequest, ModelOutputSpec
 
-REFINEMENT_PROMPT_VERSION = "refinement-v6"
+REFINEMENT_PROMPT_VERSION = "refinement-v7"
 REFINEMENT_MODEL_OUTPUT = ModelOutputSpec(
     name="playlist_refinement_plan", result_type=RefinementInterpretation
 )
@@ -64,6 +64,17 @@ Patch
 - "Add X", "include X", "more X" when X is not in the current intent: add it to artists,
   genres or seedTracks. "More X" when X already is there asks for more weight, which
   Melofuse cannot give: report it under unsupportedConstraints as other.
+- A Discover playlist (kind "discover_artist" or "discover_track") never contains the
+  artists or songs in artists and seedTracks: they are what it starts from. "Add X",
+  "also like X", "sumá X" adds a starting point, as above. An explicit request for an
+  artist's own songs or a named song to be in the playlist ("add songs by Muse",
+  "include some Radiohead songs", "meté temas de Muse", "inclua músicas do Muse") is not
+  a starting point, whether or not the name already is one: never add it to artists or
+  seedTracks, and report it under unsupportedConstraints as seed_inclusion with a short
+  quote. When the same message also turns the playlist into a mix of artists ("make it
+  a mix and add songs by Muse"), set kind "artist_mix", add the artist to artists and
+  do not report seed_inclusion. seed_inclusion never applies to "artist_mix" or
+  "genre_mix".
 - A musical characteristic that describes how the songs should sound ("make it more
   instrumental", "more acoustic", "more melodic") is not a genre to add: report it under
   unsupportedConstraints as other. Asking for the kind of music itself ("add some
@@ -155,7 +166,8 @@ Unsupported constraints
   studying, parties), tempo (speed, BPM), progression (how the playlist should change
   from start to end), artist_attribute (gender, nationality or other facts about
   artists, except a region written in filters.region),
-  genre_exclusion (leaving out a genre or style of music), other
+  genre_exclusion (leaving out a genre or style of music), seed_inclusion (only for a
+  Discover playlist, as described under Patch), other
   (anything else, such as a limit of songs per artist, lyrics, a musical characteristic
   or a song you cannot point to). Never express one through another field. Never repeat
   the unsupportedConstraints of the current intent. Words written into a genre (its
@@ -231,6 +243,10 @@ Examples (current intent in brackets)
 - [genres rock] "Solo mujeres": needs_clarification "unsupported_constraint",
   artist_attribute "solo mujeres".
 - [genres rock] "Agregá música instrumental": genres add "instrumental".
+- [kind discover_artist, artists Radiohead] "Sumá Muse": artists add "Muse".
+- [kind discover_artist, artists Radiohead] "Add songs by Muse": needs_clarification
+  "unsupported_constraint", seed_inclusion "add songs by Muse".
+- [kind discover_artist, artists Radiohead, Muse] "Sacá Muse": artists remove "Muse".
 - [genres indie rock, shoegaze] "Sacá indie rock": genres remove "indie rock".
 - [genres rock] "Make it more instrumental": needs_clarification
   "unsupported_constraint", other "more instrumental".

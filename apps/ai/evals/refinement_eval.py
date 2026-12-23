@@ -24,7 +24,7 @@ from evals.intent_eval import (
     normalize_name,
 )
 
-DATASET_PATH = Path(__file__).resolve().parent / "refinement-eval-v5.json"
+DATASET_PATH = Path(__file__).resolve().parent / "refinement-eval-v6.json"
 
 RefinementResult = InterpretedRefinement | RefinementClarificationNeeded
 ListPatch = NameListPatch | TrackListPatch | PositionListPatch

@@ -108,6 +108,7 @@
                             "mood",
                             "other",
                             "progression",
+                            "seed_inclusion",
                             "tempo"
                           ]
                         },
@@ -410,6 +411,7 @@
                             "mood",
                             "other",
                             "progression",
+                            "seed_inclusion",
                             "tempo"
                           ]
                         },
@@ -731,6 +733,7 @@
                     "mood",
                     "other",
                     "progression",
+                    "seed_inclusion",
                     "tempo"
                   ]
                 },
@@ -862,6 +865,7 @@
                             "mood",
                             "other",
                             "progression",
+                            "seed_inclusion",
                             "tempo"
                           ]
                         },
@@ -1768,6 +1772,7 @@
                         "mood",
                         "other",
                         "progression",
+                        "seed_inclusion",
                         "tempo"
                       ]
                     },

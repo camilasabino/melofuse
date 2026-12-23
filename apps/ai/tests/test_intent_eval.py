@@ -1,5 +1,6 @@
 import hashlib
 import re
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -33,6 +34,8 @@ HISTORICAL_V4_DATASET_PATH = DATASET_PATH.parent / "intent-eval-v4.json"
 HISTORICAL_V4_DATASET_SHA256 = "e8be2837489f0dca04912cb2cf336e37fa3f5fe9e72d4dd98083e534e4456312"
 HISTORICAL_V5_DATASET_PATH = DATASET_PATH.parent / "intent-eval-v5.json"
 HISTORICAL_V5_DATASET_SHA256 = "5184cdaecefc5976198ee1f82eeabf824ce3bbd2e4208b3dfdb9a7ce1fed89cf"
+HISTORICAL_V6_DATASET_PATH = DATASET_PATH.parent / "intent-eval-v6.json"
+HISTORICAL_V6_DATASET_SHA256 = "1060fc39c68fd2f74e53f21b8c24a0bda8ab3ea0fbc3ff4114954bda141341f8"
 RELEASE_RANGE_SUPERSEDED_EXPECTATIONS: dict[str, dict[str, Any]] = {
     "es-era-random-order": {
         "outcome": "interpreted",
@@ -52,6 +55,11 @@ RELEASE_RANGE_SUPERSEDED_EXPECTATIONS: dict[str, dict[str, Any]] = {
         "unsupportedCategories": [],
     },
 }
+SONG_ARTIST_CHECK_CASE_IDS = {
+    "en-discover-track-with-artist",
+    "es-discover-track",
+    "en-mood-track-seed",
+}
 DATASET_VERSION, CASES = load_dataset()
 ALL_DATASET_CASES = [
     case
@@ -61,6 +69,7 @@ ALL_DATASET_CASES = [
         HISTORICAL_V3_DATASET_PATH,
         HISTORICAL_V4_DATASET_PATH,
         HISTORICAL_V5_DATASET_PATH,
+        HISTORICAL_V6_DATASET_PATH,
         DATASET_PATH,
     )
     for case in load_dataset(path)[1]
@@ -75,8 +84,17 @@ PROVIDER_CONTENT_PATTERN = re.compile(r"spotify:|open\.spotify|https?://|\b[0-9A
 def test_dataset_is_versioned_with_unique_case_ids() -> None:
     ids = [case.id for case in CASES]
 
-    assert DATASET_VERSION == "intent-eval-v6"
+    assert DATASET_VERSION == "intent-eval-v7"
     assert len(ids) == len(set(ids))
+
+
+def test_historical_v6_dataset_stays_frozen_and_inside_the_current_dataset() -> None:
+    digest = hashlib.sha256(HISTORICAL_V6_DATASET_PATH.read_bytes()).hexdigest()
+    version, cases = load_dataset(HISTORICAL_V6_DATASET_PATH)
+
+    assert digest == HISTORICAL_V6_DATASET_SHA256
+    assert version == "intent-eval-v6"
+    assert CASES[: len(cases)] == [with_song_artist_check(case) for case in cases]
 
 
 def test_historical_v1_dataset_is_preserved_for_baseline_comparison() -> None:
@@ -119,11 +137,17 @@ def test_historical_v4_dataset_stays_frozen_and_inside_v5() -> None:
         assert_carried_over(case)
 
 
+def with_song_artist_check(case: EvalCase) -> EvalCase:
+    if case.id not in SONG_ARTIST_CHECK_CASE_IDS:
+        return case
+    return replace(case, expect={**case.expect, "artists": []})
+
+
 def assert_carried_over(case: EvalCase) -> None:
     current = {item.id: item for item in CASES}[case.id]
     superseded = RELEASE_RANGE_SUPERSEDED_EXPECTATIONS.get(case.id)
     if superseded is None:
-        assert current == case
+        assert current == with_song_artist_check(case)
         return
     assert "era" in case.expect["unsupportedCategories"]
     assert (current.language, current.prompt) == (case.language, case.prompt)
