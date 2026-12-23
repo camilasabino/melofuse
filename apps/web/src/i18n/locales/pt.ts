@@ -796,6 +796,8 @@ export const pt: Record<MessageKey, string> = {
   'ai.clarify.singleTrack': 'Descobrir parte de uma única música. Escolha uma.',
   'ai.clarify.tooManySongs': 'Você pode usar até {limit} músicas e seu pedido cita {count}. Edite para manter as que você quer.',
   'ai.clarify.seedInclusion': 'O Descobrir deixa de fora os artistas e as músicas de onde parte, então não pode incluir as faixas deles. Misture esses artistas ou edite seu pedido.',
+  'ai.clarify.artistLimitMinimum':
+    'O Descobrir precisa de pelo menos {limit} artistas no resultado.',
   'ai.clarify.trackCount': 'As playlists podem ter até {limit} músicas.',
   'ai.clarify.ordering':
     'Não conseguimos ordenar as músicas assim com confiança. Escolha outra ordem:',
@@ -824,6 +826,7 @@ export const pt: Record<MessageKey, string> = {
   'ai.option.useSong': 'Usar só a música',
   'ai.option.discoverSimilar': 'Descobrir artistas parecidos dessa região',
   'ai.option.mixArtists': 'Misturar estes artistas',
+  'ai.option.maxArtists': 'Usar até {count} artistas',
   'ai.option.keepSeed': 'Começar por {name}',
   'ai.option.trackCount': 'Usar {count} músicas',
   'ai.category.duration': 'Duração',
@@ -843,6 +846,8 @@ export const pt: Record<MessageKey, string> = {
   'ai.summary.basedOn': 'Baseado em',
   'ai.summary.similarTo': 'Parecido com',
   'ai.summary.picksNotIncluded': 'Suas escolhas não são incluídas.',
+  'ai.summary.artistLimitNotUsed': 'Não se usa aqui',
+  'ai.summary.artistLimitAdjusted': '{limit} (você pediu {requested})',
   'ai.summary.genres': 'Gêneros',
   'ai.summary.region': 'Região',
   'ai.summary.vocals': 'Vocais',
@@ -1099,6 +1104,10 @@ export const pt: Record<MessageKey, string> = {
     'Você pode usar até {limit} artistas e esta mudança usaria {count}. Tente com menos artistas.',
   'ai.refine.clarify.tooManySongs': 'Você pode usar até {limit} músicas e esta mudança usaria {count}. Tente com menos músicas.',
   'ai.refine.clarify.seedInclusion': 'O Descobrir deixa de fora os artistas e as músicas de onde parte, então não pode incluir as faixas deles. Peça uma mistura desses artistas.',
+  'ai.refine.clarify.artistLimitMinimum':
+    'O Descobrir precisa de pelo menos {limit} artistas. Peça {limit} ou mais.',
+  'ai.refine.clarify.artistLimitNotSupported':
+    'O limite de artistas só vale ao descobrir músicas parecidas com artistas, então nada mudaria.',
   'ai.refine.clarify.tooManyGenres':
     'Uma mistura pode usar até {limit} gêneros e esta mudança usaria {count}. Tente com menos gêneros.',
   'ai.refine.error.inProgress':

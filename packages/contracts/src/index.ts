@@ -989,6 +989,7 @@ export const AI_CLARIFICATION_REASONS = [
   "mixed_seed_types",
   "too_many_seeds",
   "seed_inclusion_not_supported",
+  "artist_limit_under_minimum",
   "track_count_over_limit",
   "invalid_duration",
   "unsupported_ordering",
@@ -1035,6 +1036,8 @@ export const AiIntentSummarySchema = z.strictObject({
     .optional(),
   targetTrackCount: z.number().int().min(1).max(MAX_TRACKS).nullable(),
   targetDurationMinutes: z.number().int().positive().nullable(),
+  maxArtists: z.number().int().positive().optional(),
+  requestedMaxArtists: z.number().int().positive().optional(),
   mood: AiMoodSchema.nullable(),
   moodNotAppliedReason: z.enum(AI_MOOD_NOT_APPLIED_REASONS).nullable(),
   popularity: PopularityModeSchema.nullable(),
@@ -1065,6 +1068,11 @@ export const AiClarificationOptionSchema = z.discriminatedUnion("type", [
     id: AiClarificationOptionIdSchema,
     type: z.literal("set_track_count"),
     trackCount: z.number().int().min(1).max(MAX_TRACKS),
+  }),
+  z.strictObject({
+    id: AiClarificationOptionIdSchema,
+    type: z.literal("set_max_artists"),
+    maxArtists: DiscoverMaxArtistsSchema,
   }),
   z.strictObject({
     id: AiClarificationOptionIdSchema,
@@ -1101,6 +1109,8 @@ export const AI_REFINEMENT_CLARIFICATION_REASONS = [
   "mixed_seed_types",
   "too_many_seeds",
   "seed_inclusion_not_supported",
+  "artist_limit_under_minimum",
+  "artist_limit_not_supported",
   "track_count_over_limit",
   "invalid_duration",
   "unsupported_ordering",
@@ -1284,6 +1294,10 @@ export const AiIntentChangeSchema = z.discriminatedUnion("field", [
   }),
   z.strictObject({
     field: z.literal("targetDurationMinutes"),
+    ...AiCountChangeShape,
+  }),
+  z.strictObject({
+    field: z.literal("maxArtists"),
     ...AiCountChangeShape,
   }),
   z.strictObject({

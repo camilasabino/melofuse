@@ -17,6 +17,7 @@ import {
   ORDER_LABEL_KEYS,
   POPULARITY_LABEL_KEYS,
 } from './ai-copy'
+import { artistLimitSummaryText } from './ai-artist-limit'
 import { intentSeedTracks, isDiscoverPlaylistKind } from './ai-intent-seeds'
 import { AiMoodNotApplied } from './ai-mood-not-applied'
 
@@ -91,6 +92,14 @@ function recipeItems(
           },
         ]
       : []),
+    ...(intent.maxArtists === undefined
+      ? []
+      : [
+          {
+            label: t('library.recipeMaxArtists'),
+            value: artistLimitSummaryText(intent, intent.maxArtists, t),
+          },
+        ]),
     ...(intent.popularity
       ? [{ label: t('create.reach'), value: t(POPULARITY_LABEL_KEYS[intent.popularity]) }]
       : []),

@@ -136,6 +136,8 @@ export function clarificationMessage(clarification: AiClarificationDetails, t: T
       return tooManySeedsMessage(clarification, t)
     case 'seed_inclusion_not_supported':
       return t('ai.clarify.seedInclusion')
+    case 'artist_limit_under_minimum':
+      return t('ai.clarify.artistLimitMinimum', { limit })
     case 'track_count_over_limit':
       return t('ai.clarify.trackCount', { limit })
     case 'invalid_duration':
@@ -212,6 +214,8 @@ export function optionLabel(
       })
     case 'set_track_count':
       return t('ai.option.trackCount', { count: option.trackCount })
+    case 'set_max_artists':
+      return t('ai.option.maxArtists', { count: option.maxArtists })
     case 'set_order_mode':
       return t(ORDER_LABEL_KEYS[option.orderMode])
   }

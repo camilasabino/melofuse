@@ -43,3 +43,37 @@ describe('AiIntentSummary seeds', () => {
     expect(screen.getByText('Creep by Radiohead · Yellow')).toBeInTheDocument()
   })
 })
+
+describe('AiIntentSummary artist limit', () => {
+  const discover = { kind: 'discover_artist', artists: ['Radiohead'] } as const
+
+  it('says nothing when no limit was asked for', () => {
+    renderSummary({ ...discover, artists: ['Radiohead'] })
+
+    expect(screen.queryByText('Artist limit')).not.toBeInTheDocument()
+  })
+
+  it('shows the limit apart from the artists it starts from', () => {
+    renderSummary({ ...discover, artists: ['Radiohead', 'Muse', 'Blur'], maxArtists: 2 })
+
+    expect(screen.getByText('Radiohead · Muse · Blur')).toBeInTheDocument()
+    expect(screen.getByText('Artist limit')).toBeInTheDocument()
+    expect(screen.getByText('Up to 2 artists')).toBeInTheDocument()
+  })
+
+  it('shows the number that was asked for when the limit was adjusted', () => {
+    renderSummary({ ...discover, artists: ['Radiohead'], maxArtists: 12, requestedMaxArtists: 20 })
+
+    expect(screen.getByText('Up to 12 artists (you asked for 20)')).toBeInTheDocument()
+  })
+
+  it.each(['artist_mix', 'genre_mix', 'discover_track'] as const)(
+    'says a %s does not use the limit',
+    (kind) => {
+      renderSummary({ kind, maxArtists: 3 })
+
+      expect(screen.getByText('Not used here')).toBeInTheDocument()
+      expect(screen.queryByText('Up to 3 artists')).not.toBeInTheDocument()
+    },
+  )
+})

@@ -788,6 +788,8 @@ export const en = {
   'ai.clarify.singleTrack': 'Discover starts from one song. Choose one.',
   'ai.clarify.tooManySongs': 'You can use up to {limit} songs, and your request names {count}. Edit it to keep the ones you want.',
   'ai.clarify.seedInclusion': 'Discover leaves out the artists and songs it starts from, so it can’t add theirs. Mix the artists instead, or edit your request.',
+  'ai.clarify.artistLimitMinimum':
+    'Discover needs at least {limit} artists in the result.',
   'ai.clarify.trackCount': 'Playlists can have up to {limit} songs.',
   'ai.clarify.ordering':
     'We can’t reliably order songs that way. Pick an order instead:',
@@ -816,6 +818,7 @@ export const en = {
   'ai.option.useSong': 'Use only the song',
   'ai.option.discoverSimilar': 'Discover similar artists from that region',
   'ai.option.mixArtists': 'Mix these artists instead',
+  'ai.option.maxArtists': 'Use up to {count} artists',
   'ai.option.keepSeed': 'Start from {name}',
   'ai.option.trackCount': 'Use {count} songs',
   'ai.category.duration': 'Length',
@@ -835,6 +838,8 @@ export const en = {
   'ai.summary.basedOn': 'Based on',
   'ai.summary.similarTo': 'Similar to',
   'ai.summary.picksNotIncluded': 'Your picks aren’t included.',
+  'ai.summary.artistLimitNotUsed': 'Not used here',
+  'ai.summary.artistLimitAdjusted': '{limit} (you asked for {requested})',
   'ai.summary.genres': 'Genres',
   'ai.summary.region': 'Region',
   'ai.summary.vocals': 'Vocals',
@@ -1090,6 +1095,10 @@ export const en = {
     'You can use up to {limit} artists, and this change would use {count}. Try it with fewer artists.',
   'ai.refine.clarify.tooManySongs': 'You can use up to {limit} songs, and this change would use {count}. Try it with fewer songs.',
   'ai.refine.clarify.seedInclusion': 'Discover leaves out the artists and songs it starts from, so it can’t add theirs. Ask for a mix of those artists instead.',
+  'ai.refine.clarify.artistLimitMinimum':
+    'Discover needs at least {limit} artists. Ask for {limit} or more.',
+  'ai.refine.clarify.artistLimitNotSupported':
+    'An artist limit only applies when discovering music similar to artists, so nothing would change.',
   'ai.refine.clarify.tooManyGenres':
     'A mix can use up to {limit} genres, and this change would use {count}. Try it with fewer genres.',
   'ai.refine.error.inProgress':
