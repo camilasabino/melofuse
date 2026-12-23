@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  Melofuse is an independent playlist builder for Spotify that starts with the music you love. Mix artists or genres, discover related music from an artist or a song, or describe what you want to hear. You see a Fuselist first — songs you can listen to and edit — and nothing becomes a playlist on Spotify until you save it.
+  Melofuse is an independent playlist builder for Spotify that starts with the music you love. Mix artists or genres, discover related music from artists or songs, or describe what you want to hear. You see a Fuselist first — songs you can listen to and edit — and nothing becomes a playlist on Spotify until you save it.
 </p>
 
 <p align="center">

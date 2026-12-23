@@ -1149,7 +1149,7 @@ export const en = {
     'Choose where to start. Without connecting Spotify, the result is temporary and Melofuse doesn’t save it.',
   'home.actionsLabel': 'Ways to create',
   'home.mixDescription': 'Fuse the artists or genres you love.',
-  'home.discoverDescription': 'Follow one artist or song to the music around it.',
+  'home.discoverDescription': 'Start from artists or songs you love and find related music.',
   'home.aiDescription': 'Tell us what you want to hear.',
   'home.connectTitle': 'Want to save playlists straight to Spotify?',
   'home.connectBody':

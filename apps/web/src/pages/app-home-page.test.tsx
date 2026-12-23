@@ -93,7 +93,7 @@ describe('Create home', () => {
       ).getAllByRole('link')
       expect(methods.map((method) => method.textContent)).toEqual([
         'MixFuse the artists or genres you love.',
-        'DiscoverFollow one artist or song to the music around it.',
+        'DiscoverStart from artists or songs you love and find related music.',
         'Create with AITell us what you want to hear.',
       ])
       for (const method of methods) {
