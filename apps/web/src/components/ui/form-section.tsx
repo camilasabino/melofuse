@@ -1,3 +1,4 @@
+import { panelVariants } from '@/components/ui/panel-styles'
 import { useId, type ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { cn, focusRing } from '@/lib/utils'
@@ -35,10 +36,8 @@ export function FormSection({
   return (
     <section
       className={cn(
-        'rounded-panel border bg-panel p-5 shadow-panel sm:p-6',
-        emphasized
-          ? 'border-seed-line'
-          : 'border-divider',
+        panelVariants({ tone: emphasized ? 'seed' : 'default' }),
+        'p-5 sm:p-6',
         collapsed &&
           'transition-colors hover:border-control-hover hover:bg-hover motion-reduce:transition-none',
         className,

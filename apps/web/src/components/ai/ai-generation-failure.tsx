@@ -3,6 +3,7 @@ import { Pencil, RotateCcw } from 'lucide-react'
 import type { AiGenerationFailureDto, PlaylistKind } from '@melofuse/contracts'
 import { SpotifyLimitExplanation } from '@/components/brand/spotify-limit-explanation'
 import { Button } from '@/components/ui/button'
+import { panelVariants } from '@/components/ui/panel-styles'
 import { useT } from '@/i18n/use-t'
 import { generationFailureView } from './ai-generation-copy'
 
@@ -33,7 +34,10 @@ export function AiGenerationFailure({
   return (
     <section
       aria-labelledby="ai-failure-title"
-      className="animate-fade-up space-y-4 rounded-panel border border-danger-line bg-panel p-5 shadow-panel sm:p-6"
+      className={panelVariants({
+        tone: 'danger',
+        className: 'animate-fade-up space-y-4 p-5 sm:p-6',
+      })}
     >
       <h2
         id="ai-failure-title"

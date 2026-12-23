@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { SelectableChip } from '@/components/ui/chip'
 import { FieldError } from '@/components/ui/feedback'
 import { Label } from '@/components/ui/label'
+import { panelVariants } from '@/components/ui/panel-styles'
 import { Textarea } from '@/components/ui/textarea'
 import { useT } from '@/i18n/use-t'
 import type { MessageKey } from '@/i18n/messages'
@@ -82,7 +83,7 @@ export function AiRefinementComposer({
   return (
     <section
       aria-labelledby={headingId}
-      className="animate-fade-up space-y-4 rounded-card border border-divider bg-card p-4"
+      className={panelVariants({ material: 'card', className: 'animate-fade-up space-y-4 p-4' })}
     >
       <h3 id={headingId} className="font-display text-support font-semibold text-ink">
         {t('ai.refine.title')}

@@ -102,6 +102,7 @@ import {
   RecipeReuseStatus,
   UnavailableGenreList,
 } from '@/components/playlist/recipe-reuse-panel'
+import { panelVariants } from '@/components/ui/panel-styles'
 
 const DEFAULT_TRACKS_PER_ARTIST = MIX_ARTIST_TRACKS_PER_SEED
 const DEFAULT_TRACKS_PER_GENRE = MIX_GENRE_TRACKS_PER_SEED
@@ -787,7 +788,7 @@ export function MixPlaylistForm() {
           >
             <fieldset
               disabled={isGenerating}
-              className="min-w-0 space-y-6 rounded-panel border border-divider bg-panel p-5 shadow-panel sm:p-6"
+              className={panelVariants({ className: 'min-w-0 space-y-6 p-5 sm:p-6' })}
             >
               <SegmentedControl
                 label={t('create.stepSource')}

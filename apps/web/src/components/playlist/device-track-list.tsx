@@ -7,6 +7,7 @@ import type { TrackRowAction } from '@/components/playlist/curated-tracks'
 import { TrackSpotifyLink } from '@/components/playlist/generated-track-list'
 import { TrackListToggle } from '@/components/playlist/track-list-disclosure'
 import { occurrenceKeys } from '@/components/playlist/track-curation'
+import { panelVariants } from '@/components/ui/panel-styles'
 import { Spinner } from '@/components/ui/spinner'
 import type { useTrackListDisclosure } from '@/hooks/use-track-list-disclosure'
 import { useT } from '@/i18n/use-t'
@@ -66,7 +67,7 @@ export function DeviceTrackList({
   const keys = occurrenceKeys(disclosure.visible)
 
   return (
-    <div className="overflow-hidden rounded-card border border-divider bg-card">
+    <div className={panelVariants({ material: 'card', className: 'overflow-hidden' })}>
       <ol id={listId}>
         {disclosure.visible.map((track, trackIndex) => {
           const isSentFrom = sentFromUri === track.uri

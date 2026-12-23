@@ -9,6 +9,7 @@ import {
 } from '@/components/playlist/generation-options'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/feedback'
+import { panelVariants } from '@/components/ui/panel-styles'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { useT } from '@/i18n/use-t'
 import { cn, focusRing } from '@/lib/utils'
@@ -242,7 +243,12 @@ export function GenerationSettingsCollapse({
         className={cn(active && !collapsed && 'animate-fade-up space-y-6')}
       >
         {active && note ? (
-          <p className="rounded-card border border-divider bg-card px-4 py-3 text-support text-ink-secondary">
+          <p
+            className={panelVariants({
+              material: 'card',
+              className: 'px-4 py-3 text-support text-ink-secondary',
+            })}
+          >
             {note}
           </p>
         ) : null}

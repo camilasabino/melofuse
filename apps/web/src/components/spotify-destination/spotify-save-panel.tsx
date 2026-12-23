@@ -2,13 +2,16 @@ import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Upload } from 'lucide-react'
 import { SpotifyLimitExplanation } from '@/components/brand/spotify-limit-explanation'
 import { Button } from '@/components/ui/button'
+import { panelVariants } from '@/components/ui/panel-styles'
 import { useConnectSpotify } from '@/hooks/use-connect-spotify'
 import { useIsWaiting } from '@/hooks/use-retry-wait'
 import { useT } from '@/i18n/use-t'
 import { ApiError, getApiErrorMessage, isSpotifyRateLimited } from '@/lib/api'
 
-export const destinationCardClassName =
-  'space-y-3 rounded-card border border-divider bg-card p-4'
+export const destinationCardClassName = panelVariants({
+  material: 'card',
+  className: 'space-y-3 p-4',
+})
 
 export type SpotifySaveFailure = Readonly<{ error: unknown }>
 

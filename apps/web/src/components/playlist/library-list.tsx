@@ -12,6 +12,7 @@ import type { PendingLibraryConfirm } from "@/components/playlist/library-types"
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
+import { panelVariants } from "@/components/ui/panel-styles";
 import { SearchField } from "@/components/ui/search-field";
 import { LoadingState } from "@/components/ui/spinner";
 import { useLibraryList } from "@/hooks/use-library-list";
@@ -106,7 +107,12 @@ function LibrarySelectionBar({
   );
 
   return (
-    <div className="flex flex-col gap-3 rounded-card border border-divider bg-card p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+    <div
+      className={panelVariants({
+        material: "card",
+        className: "flex flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between",
+      })}
+    >
       <div className="min-w-0 space-y-2">
         {hasSelection ? (
           <p className="type-label text-ink">
@@ -314,7 +320,10 @@ export function LibraryList() {
         <p
           role="status"
           aria-live="polite"
-          className="rounded-card border border-divider bg-card px-4 py-3 text-support text-pretty text-ink-secondary"
+          className={panelVariants({
+            material: "card",
+            className: "px-4 py-3 text-support text-pretty text-ink-secondary",
+          })}
         >
           {list.refreshSummary}
         </p>

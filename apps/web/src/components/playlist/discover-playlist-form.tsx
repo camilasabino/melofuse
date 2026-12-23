@@ -117,6 +117,7 @@ import {
   RecipeReuseBanner,
   RecipeReuseStatus,
 } from '@/components/playlist/recipe-reuse-panel'
+import { panelVariants } from '@/components/ui/panel-styles'
 
 type SeedMode = DiscoverSeedMode
 
@@ -708,7 +709,7 @@ export function DiscoverPlaylistForm() {
             >
               <fieldset
                 disabled={isGenerating}
-                className="min-w-0 space-y-6 rounded-panel border border-divider bg-panel p-5 shadow-panel sm:p-6"
+                className={panelVariants({ className: 'min-w-0 space-y-6 p-5 sm:p-6' })}
               >
                 <SegmentedControl
                   label={t('discover.stepSeed')}

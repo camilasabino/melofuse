@@ -32,6 +32,7 @@ import { SavedPlaylistCover } from "@/components/playlist/saved-playlist-cover";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { StatusBadge } from "@/components/ui/feedback";
+import { panelVariants } from "@/components/ui/panel-styles";
 import { popoverSurfaceClass, usePopover } from "@/hooks/use-popover";
 import { useLocaleStore } from "@/i18n/use-locale";
 import { useT } from "@/i18n/use-t";
@@ -252,7 +253,8 @@ export function LibraryItem({
   return (
     <li
       className={cn(
-        "rounded-card border border-divider bg-card px-3 py-3 transition-colors sm:px-4",
+        panelVariants({ material: "card" }),
+        "px-3 py-3 transition-colors sm:px-4",
         selecting && selected && "border-line-strong bg-selected",
         selecting && !selected && "hover:bg-hover",
       )}

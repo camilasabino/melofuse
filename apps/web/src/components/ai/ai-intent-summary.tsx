@@ -9,6 +9,7 @@ import {
   RecipeSummary,
   type RecipeSummaryItem,
 } from '@/components/playlist/recipe-summary'
+import { panelVariants } from '@/components/ui/panel-styles'
 import { useT } from '@/i18n/use-t'
 import { cn } from '@/lib/utils'
 import {
@@ -134,7 +135,7 @@ export function AiIntentSummary({
         '@container',
         isContext
           ? 'space-y-4'
-          : 'rounded-panel border border-divider bg-panel p-5 shadow-panel sm:p-6',
+          : panelVariants({ className: 'p-5 sm:p-6' }),
       )}
     >
       <div
