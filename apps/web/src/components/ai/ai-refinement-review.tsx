@@ -64,7 +64,7 @@ function ReviewPanel({
   const headingId = useId()
   const toneClassName = {
     default: 'border-divider bg-card',
-    proposed: 'border-seed-line bg-panel',
+    proposed: 'border-control bg-panel',
     danger: 'border-danger-line bg-card',
   }[tone]
 
@@ -77,7 +77,7 @@ function ReviewPanel({
         id={headingId}
         ref={headingRef}
         tabIndex={-1}
-        className="font-display text-body leading-6 font-semibold text-ink outline-none"
+        className="text-body font-semibold text-ink outline-none"
       >
         {title}
       </h3>
@@ -212,7 +212,7 @@ function CandidateReview({
       {songsChange ? (
         <div className="space-y-3">
           <div className="space-y-0.5">
-            <h4 className="font-display text-support font-semibold text-ink">
+            <h4 className="text-body font-semibold text-ink">
               {t('ai.refine.review.proposedPlaylist')}
             </h4>
             <p className="text-support text-ink-muted">{meta}</p>

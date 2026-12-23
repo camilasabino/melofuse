@@ -80,12 +80,12 @@ describe('static search files', () => {
     ])
 
     expect(icons).toEqual([
-      ['/favicon.ico?v=3', null, '16x16 24x24 32x32 48x48'],
-      ['/favicon-96x96.png', 'image/png', '96x96'],
-      ['/favicon.svg?v=3', 'image/svg+xml', 'any'],
+      ['/favicon.ico?v=4', null, '16x16 24x24 32x32 48x48'],
+      ['/favicon-96x96.png?v=4', 'image/png', '96x96'],
+      ['/favicon.svg?v=4', 'image/svg+xml', 'any'],
     ])
     expect(doc.querySelector('link[rel="apple-touch-icon"]')?.getAttribute('href')).toBe(
-      '/apple-touch-icon.png?v=3',
+      '/apple-touch-icon.png?v=4',
     )
     expect(pngSize('favicon-96x96.png')).toEqual({ width: 96, height: 96 })
     expect(pngSize('apple-touch-icon.png')).toEqual({ width: 180, height: 180 })

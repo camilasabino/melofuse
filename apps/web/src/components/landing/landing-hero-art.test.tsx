@@ -1,6 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { melofuseIsotypeCuts } from '@/components/brand/melofuse-isotype'
-import { EDITORIAL_MIX } from '@/components/brand/editorial-music'
+import { EDITORIAL_MIX, SEED_INKS } from '@/components/brand/editorial-music'
 import { LandingHeroArt } from '@/components/landing/landing-hero-art'
 
 describe('LandingHeroArt', () => {
@@ -20,26 +19,19 @@ describe('LandingHeroArt', () => {
     expect(container.querySelector('img')).toBeNull()
   })
 
-  it('matches six ring pairs to the artist indicators, in one repeating sequence', () => {
-    const { container } = render(<LandingHeroArt />)
-    const palette = ['var(--color-accent)', 'var(--color-ink)', 'var(--color-accent-muted)']
-    const pairs = [...container.querySelectorAll('svg g[stroke]')]
-    const indicators = [...container.querySelectorAll<HTMLElement>('ol li span.w-0\\.75')]
+  it('writes the three artists on the cassette label', () => {
+    render(<LandingHeroArt />)
 
-    expect(pairs.map((pair) => pair.getAttribute('stroke'))).toEqual([...palette, ...palette])
-    for (const pair of pairs) {
-      expect(pair.querySelectorAll('circle')).toHaveLength(2)
-    }
-    expect(indicators.map((bar) => bar.style.backgroundColor)).toEqual([...palette, ...palette])
+    expect(screen.getByText('Led Zeppelin + Muddy Waters + Etta James')).toBeInTheDocument()
   })
 
-  it('puts the master-cut isotype on the amber record label', () => {
+  it('numbers each song with the ink of its artist', () => {
     const { container } = render(<LandingHeroArt />)
-    const mark = container.querySelector('path')
+    const numbers = [...container.querySelectorAll<HTMLElement>('ol li > span:first-child')]
 
-    expect(mark).toHaveAttribute('d', melofuseIsotypeCuts.master.path)
-    expect(mark).toHaveClass('fill-canvas')
-    expect(container.querySelector('circle.fill-accent')).not.toBeNull()
-    expect(container.querySelector('rect')).toBeNull()
+    expect(numbers.map((number) => number.textContent)).toEqual(['1', '2', '3', '4', '5', '6'])
+    expect(numbers.map((number) => number.style.backgroundColor)).toEqual(
+      EDITORIAL_MIX.tracks.map((track) => SEED_INKS[track.seed]),
+    )
   })
 })

@@ -1298,7 +1298,6 @@ export const en = {
   'nav.createSection': 'Create',
   'nav.mix': 'Mix',
   'nav.libraryPlaylists': 'Melofusions',
-  'nav.createMenu': 'Create sections',
   'nav.libraryMenu': 'Library sections',
   'account.connectedWithSpotify': 'Connected with Spotify',
   'landing.waysTitle': 'Ways to start',

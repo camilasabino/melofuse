@@ -48,7 +48,7 @@ export function RadioCardGroup<T extends string | number>({
                 focusWithinRing,
                 'has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50',
                 selected
-                  ? 'border-accent-line bg-accent-soft text-ink'
+                  ? 'metal-cap border-transparent'
                   : 'border-control bg-field text-ink-secondary hover:border-control-hover hover:bg-hover hover:text-ink',
               )}
             >
@@ -63,9 +63,9 @@ export function RadioCardGroup<T extends string | number>({
               {Icon ? (
                 <span
                   className={cn(
-                    'flex size-8 shrink-0 items-center justify-center rounded-full',
+                    'flex size-8 shrink-0 items-center justify-center rounded-label',
                     selected
-                      ? 'bg-accent-soft text-accent-fg'
+                      ? 'bg-print text-paper'
                       : 'bg-selected text-ink-secondary',
                   )}
                 >
@@ -78,7 +78,7 @@ export function RadioCardGroup<T extends string | number>({
                     'block',
                     Icon
                       ? 'text-support font-medium'
-                      : 'font-display text-xl font-semibold tabular-nums',
+                      : 'type-digits text-xl',
                   )}
                 >
                   {option.label}
@@ -87,7 +87,7 @@ export function RadioCardGroup<T extends string | number>({
                   <span
                     className={cn(
                       'mt-0.5 block text-fine leading-snug',
-                      'text-ink-secondary',
+                      selected ? 'text-print-soft' : 'text-ink-secondary',
                     )}
                   >
                     {option.hint}
@@ -98,7 +98,7 @@ export function RadioCardGroup<T extends string | number>({
                 <Check
                   aria-hidden
                   className={cn(
-                    'absolute right-3 size-4 text-accent-fg',
+                    'absolute right-3 size-4',
                     stacked
                       ? 'top-1/2 -translate-y-1/2 sm:top-3 sm:translate-y-0'
                       : 'top-3',

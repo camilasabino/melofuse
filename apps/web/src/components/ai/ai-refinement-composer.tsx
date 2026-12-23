@@ -85,7 +85,7 @@ export function AiRefinementComposer({
       aria-labelledby={headingId}
       className={panelVariants({ material: 'card', className: 'animate-fade-up space-y-4 p-4' })}
     >
-      <h3 id={headingId} className="font-display text-support font-semibold text-ink">
+      <h3 id={headingId} className="text-body font-semibold text-ink">
         {t('ai.refine.title')}
       </h3>
       <form onSubmit={submit} className="space-y-4" aria-busy={isPending}>

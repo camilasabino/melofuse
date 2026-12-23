@@ -131,7 +131,7 @@ function SeedVisual({
   }
   return (
     <span
-      className="font-display font-semibold text-ink-secondary"
+      className="font-semibold text-ink"
       style={{ fontSize: initialSize }}
     >
       {seed.name.trim().slice(0, 1).toUpperCase()}

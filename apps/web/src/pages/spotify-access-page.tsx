@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
-import { MelofuseMark } from '@/components/brand/melofuse-mark'
+import { Handwritten } from '@/components/brand/handwritten'
+import { BrandPageHeader } from '@/components/layout/brand-page-header'
 import { Footer } from '@/components/layout/footer'
 import { LanguageSwitcher } from '@/components/layout/language-switcher'
 import { buttonVariants } from '@/components/ui/button'
@@ -8,7 +9,7 @@ import { useCapabilities } from '@/hooks/use-capabilities'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useT } from '@/i18n/use-t'
 import { APP_HOME_PATH } from '@/lib/app-routes'
-import { cn, focusRing, shellGutter } from '@/lib/utils'
+import { cn, shellGutter } from '@/lib/utils'
 
 export function SpotifyAccessPage() {
   const t = useT()
@@ -18,42 +19,31 @@ export function SpotifyAccessPage() {
 
   return (
     <div className="flex min-h-svh flex-col">
-      <header
-        className={cn(shellGutter, 'flex items-center justify-between gap-4 py-6')}
-      >
-        <Link
-          to="/"
-          className={cn(
-            'inline-flex items-center rounded-control transition-opacity hover:opacity-80',
-            focusRing,
-          )}
-        >
-          <MelofuseMark cut="master" />
-        </Link>
+      <BrandPageHeader>
         <LanguageSwitcher />
-      </header>
+      </BrandPageHeader>
       <main tabIndex={-1} className={cn(shellGutter, 'flex-1 pb-16 outline-none')}>
         <article className="mx-auto w-full max-w-prose space-y-10">
           <header className="space-y-3">
-            <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-              {t('spotifyAccess.title')}
+            <h1 className="tape type-headline">
+              <Handwritten>{t('spotifyAccess.title')}</Handwritten>
             </h1>
             <p className="leading-relaxed text-ink-body">{t(
                 isOpen ? 'spotifyAccess.intro' : 'restricted.accessIntro',
               )}</p>
           </header>
           <section className="space-y-3">
-            <h2 className="font-display text-xl font-semibold text-ink">
+            <h2 className="type-panel-title text-ink">
               {t('spotifyAccess.whyTitle')}
             </h2>
             <p className="leading-relaxed text-ink-body">{t('spotifyAccess.whyBody')}</p>
             <p className="leading-relaxed text-ink-body">{t('spotifyAccess.retry')}</p>
           </section>
           <section className="space-y-3">
-            <h2 className="font-display text-xl font-semibold text-ink">
+            <h2 className="type-panel-title text-ink">
               {t('spotifyAccess.optionsTitle')}
             </h2>
-            <h3 className="pt-1 font-display text-body leading-6 font-semibold text-ink">
+            <h3 className="pt-1 type-heading text-ink">
               {t('spotifyAccess.withoutTitle')}
             </h3>
             <p className="leading-relaxed text-ink-body">
@@ -61,7 +51,7 @@ export function SpotifyAccessPage() {
                 isOpen ? 'spotifyAccess.withoutBody' : 'restricted.accessWithoutBody',
               )}
             </p>
-            <h3 className="pt-3 font-display text-body leading-6 font-semibold text-ink">
+            <h3 className="pt-3 type-heading text-ink">
               {t('spotifyAccess.withTitle')}
             </h3>
             <p className="leading-relaxed text-ink-body">{t(

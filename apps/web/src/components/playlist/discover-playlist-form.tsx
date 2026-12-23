@@ -64,6 +64,7 @@ export function DiscoverPlaylistForm() {
         idleLabel={discover.submitLabel}
         busyLabel={discover.busyLabel}
         describedBy={budgetId}
+        docked={!settingsCollapse.isActive}
         icon={Compass}
       />
     </DiscoverRecipePanel>
@@ -74,6 +75,7 @@ export function DiscoverPlaylistForm() {
       <div className="space-y-3">
         <DiscoverBackLink origin={discover.seedOrigin} />
         <PageHeader
+          way="discover"
           title={t('discover.title')}
           description={t('discover.subtitle')}
           headingRef={seedPresentation.headingRef}

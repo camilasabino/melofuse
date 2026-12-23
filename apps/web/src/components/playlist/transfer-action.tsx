@@ -137,7 +137,7 @@ export function SoundiizTransfer({
     >
       <h3
         id={titleId}
-        className="font-display text-support font-semibold text-ink"
+        className="text-body font-semibold text-ink"
       >
         {t('transfer.title')}
       </h3>

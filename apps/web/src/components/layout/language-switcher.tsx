@@ -75,7 +75,7 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
         onClick={popover.toggle}
         onKeyDown={onTriggerKeyDown}
         className={cn(
-          'inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full px-2.5 type-control text-ink-secondary transition-colors hover:bg-hover hover:text-ink',
+          'inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-control px-2.5 type-control text-ink-secondary transition-colors hover:bg-hover hover:text-ink',
           open && 'bg-hover text-ink',
           focusRing,
         )}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { MelofuseMark } from '@/components/brand/melofuse-mark'
+import { Handwritten } from '@/components/brand/handwritten'
+import { MelofuseLogo } from '@/components/brand/melofuse-mark'
 import { LanguageSwitcher } from '@/components/layout/language-switcher'
 import { Spinner } from '@/components/ui/spinner'
 import { useDocumentTitle } from '@/hooks/use-document-title'
@@ -59,7 +60,7 @@ export function RecoveryScreen({
   }, [showReloading])
 
   return (
-    <div className="bg-atmosphere flex min-h-svh flex-col">
+    <div className="flex min-h-svh flex-col">
       <header
         className={cn(shellGutter, 'flex items-center justify-between gap-4 py-6')}
       >
@@ -67,11 +68,11 @@ export function RecoveryScreen({
           href="/"
           aria-label="Melofuse"
           className={cn(
-            'inline-flex items-center rounded-control transition-opacity hover:opacity-80',
+            'inline-flex items-center rounded-control hover:brightness-110',
             focusRing,
           )}
         >
-          <MelofuseMark cut="master" decorative />
+          <MelofuseLogo lockup="stacked" decorative className="h-24" />
         </a>
         {withLanguageSwitcher ? <LanguageSwitcher /> : null}
       </header>
@@ -86,9 +87,9 @@ export function RecoveryScreen({
             <h1
               ref={headingRef}
               tabIndex={-1}
-              className="font-display text-3xl font-bold tracking-tight text-ink outline-none sm:text-4xl"
+              className="tape type-headline outline-none"
             >
-              {t(title)}
+              <Handwritten>{t(title)}</Handwritten>
             </h1>
             <p className="leading-relaxed text-ink-body">{t(body)}</p>
             <div className="flex flex-wrap gap-3 pt-2">{children}</div>

@@ -79,6 +79,8 @@ function embedCommands(page: Page): Promise<string[]> {
   return page.evaluate(() => (window as unknown as { embedCommands: string[] }).embedCommands)
 }
 
+const MINIMUM_PLAYER_WIDTH_PX = 280
+
 test.describe('Listen here continuity', () => {
   test.beforeEach(async ({ page }) => {
     await mockAuthenticatedSession(page)
@@ -92,38 +94,43 @@ test.describe('Listen here continuity', () => {
     )
   })
 
-  test('keeps the player below the header while the list scrolls', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
-    const stream = mockGenerationStream(page, '**/api/previews/mix', [
-      generationProgress,
-      { type: 'result', playlist: preview },
-    ])
-    stream.release()
-    await page.goto('/create/mix')
-    await page
-      .getByRole('group', { name: 'Artists or genres' })
-      .getByText('Genres', { exact: true })
-      .click()
-    await page.getByRole('button', { name: /Jazz/ }).click()
-    await page.getByRole('button', { name: 'Create Fuselist' }).click()
-    await page.getByRole('button', { name: /Show all 12 songs/ }).click()
-    await page.getByRole('button', { name: /^Play.*Listed song 12/ }).evaluate((row) => {
-      row.scrollIntoView({ block: 'center' })
-    })
+  for (const width of [390, 320]) {
+    test(`keeps the player whole and below the tabs while the list scrolls at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 })
+      const stream = mockGenerationStream(page, '**/api/previews/mix', [
+        generationProgress,
+        { type: 'result', playlist: preview },
+      ])
+      stream.release()
+      await page.goto('/create/mix')
+      await page
+        .getByRole('group', { name: 'Artists or genres' })
+        .getByText('Genres', { exact: true })
+        .click()
+      await page.getByRole('button', { name: /Jazz/ }).click()
+      await page.getByRole('button', { name: 'Create Fuselist' }).click()
+      await page.getByRole('button', { name: /Show all 12 songs/ }).click()
+      await page.getByRole('button', { name: /^Play.*Listed song 12/ }).evaluate((row) => {
+        row.scrollIntoView({ block: 'center' })
+      })
 
-    await expect
-      .poll(() =>
-        page.evaluate(() => {
-          const header = document.querySelector('header') as HTMLElement
-          const player = document.querySelector('[data-player-deck]') as HTMLElement
-          return {
-            headerTop: Math.round(header.getBoundingClientRect().top),
-            gap: Math.round(player.getBoundingClientRect().top - header.getBoundingClientRect().bottom),
-          }
-        }),
-      )
-      .toEqual({ headerTop: 0, gap: 0 })
-  })
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const tabs = document.querySelector('header nav') as HTMLElement
+            const header = document.querySelector('header') as HTMLElement
+            const player = document.querySelector('[data-player-deck]') as HTMLElement
+            return {
+              tabsTop: Math.round(tabs.getBoundingClientRect().top),
+              gap: Math.round(player.getBoundingClientRect().top - header.getBoundingClientRect().bottom),
+            }
+          }),
+        )
+        .toEqual({ tabsTop: 0, gap: 0 })
+      const deck = await page.locator('[data-player-deck]').boundingBox()
+      expect(deck!.width).toBeGreaterThanOrEqual(MINIMUM_PLAYER_WIDTH_PX)
+    })
+  }
 
   test('plays on past the collapsed list and cues the same song after leaving', async ({ page }) => {
     const stream = mockGenerationStream(page, '**/api/previews/mix', [

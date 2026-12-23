@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Plus, RefreshCw } from 'lucide-react'
 import { api, type Genre } from '@/lib/api'
+import { Handwritten } from '@/components/brand/handwritten'
 import { GenreIcon } from '@/components/genres/genre-icon'
 import { useGenreLabel } from '@/components/genres/genre-labels'
 import {
@@ -183,16 +184,13 @@ function GenreExploreSection({
                 onClick={() => onSelect(genre)}
                 aria-label={t('create.addSuggestion', { name: label(genre) })}
                 className={cn(
-                  'group inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border border-divider bg-field px-3.5 py-1.5 text-left text-support text-ink transition-colors',
-                  'hover:border-control-hover hover:bg-hover',
+                  'paper-strip inline-flex min-h-11 max-w-full items-center gap-2.5 px-4 pb-1 pt-1.5 text-left text-[1.375rem] leading-none',
                   'disabled:cursor-not-allowed disabled:opacity-40',
                   focusRing,
                 )}
               >
-                <span className="truncate tracking-tight">
-                  {label(genre)}
-                </span>
-                <Plus aria-hidden className="size-3.5 shrink-0 text-accent-fg" />
+                <Handwritten className="truncate">{label(genre)}</Handwritten>
+                <Plus aria-hidden className="size-4 shrink-0" />
               </button>
             </li>
           ))}
@@ -205,7 +203,7 @@ function GenreExploreSection({
           disabled={exploreFetching || !exploreHasMore}
           onClick={onLoadMore}
           className={cn(
-            'inline-flex min-h-8 items-center gap-2 rounded-control text-support font-medium text-accent-fg transition-colors hover:text-accent-hover disabled:opacity-50',
+            'inline-flex min-h-11 items-center gap-2 rounded-control px-2.5 type-control font-medium text-ink transition-colors hover:bg-hover disabled:opacity-50',
             focusRing,
           )}
         >

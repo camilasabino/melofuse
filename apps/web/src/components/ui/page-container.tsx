@@ -15,7 +15,7 @@ export function PageContainer({
   return (
     <div
       className={cn(
-        'w-full min-w-0 space-y-8 animate-fade-up',
+        'w-full min-w-0 space-y-8 animate-fade-in',
         width === 'form' && 'max-w-3xl',
         className,
       )}

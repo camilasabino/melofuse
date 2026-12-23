@@ -8,7 +8,7 @@ import { AuthErrorNotice } from '@/components/layout/auth-error-notice'
 import { ConnectSpotifyButton } from '@/components/layout/connect-spotify-button'
 import { SpotifyAccessLink } from '@/components/layout/spotify-access-link'
 import { LanguageSwitcher } from '@/components/layout/language-switcher'
-import { MelofuseLogo } from '@/components/brand/melofuse-mark'
+import { BrandPageHeader } from '@/components/layout/brand-page-header'
 import { LandingHeroArt } from '@/components/landing/landing-hero-art'
 import { CreationMethodTile } from '@/components/landing/creation-method-tile'
 import { Footer } from '@/components/layout/footer'
@@ -18,7 +18,7 @@ import { clearAppReturnTarget } from '@/lib/app-return-target'
 import { APP_HOME_PATH } from '@/lib/app-routes'
 import type { AppCapabilities } from '@/lib/capabilities'
 import { CREATION_METHODS } from '@/lib/creation-methods'
-import { cn, focusRing, shellGutter } from '@/lib/utils'
+import { cn, shellGutter } from '@/lib/utils'
 
 export function LandingPage() {
   const capabilities = useCapabilities()
@@ -43,27 +43,11 @@ export function LandingPage() {
   }
 
   return (
-    <div className="bg-atmosphere relative flex min-h-svh flex-col overflow-x-hidden">
-      <header
-        className={cn(
-          shellGutter,
-          'relative z-20 flex h-14 items-center justify-between gap-4 lg:h-17',
-        )}
-      >
-        <Link
-          to="/"
-          className={cn(
-            'inline-flex items-center rounded-control transition-opacity hover:opacity-80',
-            focusRing,
-          )}
-        >
-          <MelofuseLogo />
-        </Link>
-        <div className="flex items-center gap-0.5 sm:gap-1">
-          <LanguageSwitcher />
-          {showConnect ? <ConnectSpotifyButton compact /> : null}
-        </div>
-      </header>
+    <div className="relative flex min-h-svh flex-col overflow-x-hidden">
+      <BrandPageHeader>
+        <LanguageSwitcher />
+        {showConnect ? <ConnectSpotifyButton compact /> : null}
+      </BrandPageHeader>
 
       {authError ? (
         <div className={cn(shellGutter, 'relative z-20 w-full')}>
@@ -75,11 +59,11 @@ export function LandingPage() {
         <section
           className={cn(
             shellGutter,
-            'grid items-center gap-12 pb-16 pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:gap-14 xl:grid-cols-[minmax(0,1fr)_minmax(0,36rem)] lg:pb-24 lg:pt-16',
+            'grid items-center gap-12 pb-16 pt-10 lg:grid-cols-2 lg:gap-14 lg:pb-24 lg:pt-12',
           )}
         >
           <div className="max-w-xl space-y-6 animate-fade-up lg:max-w-none">
-            <h1 className="type-display max-w-[16ch] text-ink">
+            <h1 className="type-display max-w-[24ch] text-ink">
               {t('brand.tagline')}
             </h1>
             <p className="type-lede max-w-[46ch] text-ink-secondary">
@@ -132,7 +116,7 @@ function LandingActions({
               {t('landing.ctaGuest')}
               <ArrowRight aria-hidden className="size-4.5" />
             </Link>
-            <ConnectSpotifyButton size="lg" variant="outline" />
+            <ConnectSpotifyButton size="lg" variant="secondary" />
           </>
         ) : (
           <ConnectSpotifyButton size="lg" variant="default" />
@@ -159,15 +143,15 @@ function WaysToStart() {
   return (
     <section
       aria-labelledby="landing-ways"
-      className="border-t border-divider bg-surface/60"
+      className="border-t border-divider bg-rack/50"
     >
       <div className={cn(shellGutter, 'space-y-8 py-12 sm:py-14')}>
-        <h2 id="landing-ways" className="type-title text-ink">
+        <h2 id="landing-ways" className="type-headline text-ink">
           {t('landing.waysTitle')}
         </h2>
         <ul
           className={cn(
-            'm-0 grid list-none gap-4 p-0',
+            'm-0 grid list-none gap-x-7 gap-y-8 p-0',
             CREATION_METHODS.length > 2 ? 'md:grid-cols-3' : 'md:grid-cols-2',
           )}
         >

@@ -27,11 +27,11 @@ function StepButton({
         }
       }}
       className={cn(
-        'inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-control border border-control px-2 text-support text-ink transition-colors sm:px-3',
+        'inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-control px-2 pb-1 text-support font-medium sm:px-3',
         iconSide === 'end' && 'flex-row-reverse',
         disabled
-          ? 'cursor-not-allowed opacity-40'
-          : 'hover:border-control-hover hover:bg-hover',
+          ? 'cursor-not-allowed text-ink-muted shadow-[inset_0_0_0_1px_var(--color-divider)]'
+          : 'metal-cap hover:brightness-110',
         focusRing,
       )}
     >
@@ -59,7 +59,7 @@ export function PlayerStepBar({
   const t = useT()
 
   return (
-    <div className="flex items-center gap-2 border-y border-divider px-2 py-1">
+    <div className="flex items-center gap-2 shadow-[inset_0_-1px_0_var(--color-divider)] px-2 py-1.25">
       <StepButton
         label={t('preview.previousTrack')}
         disabled={number <= 1}
@@ -69,7 +69,7 @@ export function PlayerStepBar({
       />
       <div className="min-w-0 flex-1 text-center text-fine text-ink-muted">
         {hint ? null : (
-          <p className="tabular-nums">
+          <p className="type-digits text-support text-ink">
             {t('preview.trackPosition', { number, total })}
           </p>
         )}

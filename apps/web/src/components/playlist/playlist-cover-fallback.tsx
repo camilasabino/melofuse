@@ -1,42 +1,35 @@
-import { RecordDisc } from '@/components/brand/record-disc'
-import { SEED_TINTS } from '@/components/brand/editorial-music'
 import { cn } from '@/lib/utils'
 
-const SLEEVE_TINTS = [SEED_TINTS.clay, SEED_TINTS.sand, SEED_TINTS.sage] as const
+const LABEL_CLASSES = ['fill-way-mix', 'fill-way-discover', 'fill-way-ai', 'fill-label-raw'] as const
 
-function tintFor(id: string): string {
+function labelClassFor(id: string): string {
   let hash = 0
   for (const char of id) {
-    hash = (hash * 31 + char.charCodeAt(0)) % SLEEVE_TINTS.length
+    hash = (hash * 31 + char.charCodeAt(0)) % LABEL_CLASSES.length
   }
-  return SLEEVE_TINTS[hash]
+  return LABEL_CLASSES[hash]
 }
 
 export function PlaylistCoverFallback({
   id,
   className,
 }: Readonly<{ id: string; className?: string }>) {
-  const tint = tintFor(id)
-
   return (
     <span
       aria-hidden
-      className={cn('relative size-14 shrink-0 overflow-hidden rounded-art', className)}
-      style={{
-        backgroundColor: `color-mix(in oklab, ${tint} 22%, var(--color-panel))`,
-      }}
+      className={cn('relative block size-14 shrink-0 overflow-hidden rounded-art', className)}
     >
-      <span
-        className="absolute left-[14%] top-[22%] h-[56%] w-0.75 rounded-full"
-        style={{ backgroundColor: tint }}
-      />
-      <RecordDisc
-        bands={[tint, tint]}
-        ringStep={9}
-        ringWidth={2.4}
-        label="plain"
-        className="absolute left-[34%] top-1/2 size-[78%] -translate-y-1/2"
-      />
+      <svg viewBox="0 0 56 56" focusable="false" className="brand-art size-full">
+        <rect width="56" height="56" className="fill-selected-strong" />
+        <rect x="5" y="8" width="46" height="40" rx="2.5" className={labelClassFor(id)} />
+        <rect x="5" y="39" width="46" height="2.5" className="fill-print" />
+        <rect x="5" y="43" width="46" height="1.5" className="fill-seed-2" />
+        <rect x="10" y="19" width="36" height="17" rx="8.5" className="fill-print" />
+        <circle cx="18.5" cy="27.5" r="5" className="fill-paper" />
+        <circle cx="37.5" cy="27.5" r="5" className="fill-paper" />
+        <circle cx="18.5" cy="27.5" r="2" className="fill-print" />
+        <circle cx="37.5" cy="27.5" r="2" className="fill-print" />
+      </svg>
     </span>
   )
 }

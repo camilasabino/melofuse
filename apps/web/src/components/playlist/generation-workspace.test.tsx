@@ -9,9 +9,8 @@ describe('GenerationWorkspace', () => {
       </GenerationWorkspace>,
     )
 
-    expect(container.firstElementChild?.className).not.toContain(
-      'lg:grid-cols-[minmax(0,1fr)_21.5rem]',
-    )
+    expect(container.firstElementChild).not.toHaveClass('flex')
+    expect(container.querySelector('aside')).toBeNull()
   })
 
   it('uses the recipe column only while the aside is open', () => {
@@ -21,8 +20,7 @@ describe('GenerationWorkspace', () => {
       </GenerationWorkspace>,
     )
 
-    expect(container.firstElementChild?.className).toContain(
-      'lg:grid-cols-[minmax(0,1fr)_21.5rem]',
-    )
+    expect(container.firstElementChild).toHaveClass('flex', 'flex-wrap')
+    expect(container.firstElementChild?.children).toHaveLength(2)
   })
 })

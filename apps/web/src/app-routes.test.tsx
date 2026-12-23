@@ -34,7 +34,7 @@ function mainNav() {
 function linkLabels(nav: HTMLElement) {
   return within(nav)
     .getAllByRole('link')
-    .map((link) => link.textContent)
+    .map((link) => link.getAttribute('aria-label') ?? link.textContent)
 }
 
 afterEach(() => {
@@ -184,10 +184,7 @@ describe('Guest routing', () => {
     renderApp('/create/mix')
     await screen.findByRole('heading', { name: 'What goes into your mix?' })
 
-    expect(linkLabels(mainNav())).toEqual(['Create'])
-    expect(
-      linkLabels(screen.getByRole('navigation', { name: 'Create sections' })),
-    ).toEqual(['Mix', 'Discover', 'Create with AI'])
+    expect(linkLabels(mainNav())).toEqual(['Mix', 'Discover', 'Create with AI'])
     expect(screen.queryByRole('link', { name: 'Library' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Stats' })).toBeNull()
     expect(screen.queryByRole('button', { name: /Account menu/ })).toBeNull()
@@ -412,11 +409,15 @@ describe('Spotify Mode routing', () => {
     renderApp('/create/mix')
     await screen.findByRole('heading', { name: 'What goes into your mix?' })
 
-    expect(linkLabels(mainNav())).toEqual(['Create', 'Library'])
-    expect(
-      linkLabels(screen.getByRole('navigation', { name: 'Create sections' })),
-    ).toEqual(['Mix', 'Discover', 'Create with AI'])
-    expect(mainNav().querySelector('[aria-current]')).toHaveTextContent('Create')
+    expect(linkLabels(mainNav())).toEqual([
+      'Mix',
+      'Discover',
+      'Create with AI',
+      'Library',
+      'Stats',
+    ])
+    expect(mainNav().querySelectorAll('[aria-current]')).toHaveLength(1)
+    expect(mainNav().querySelector('[aria-current="page"]')).toHaveTextContent('Mix')
     expect(
       screen.getByRole('button', { name: 'Account menu: Camila' }),
     ).toBeVisible()

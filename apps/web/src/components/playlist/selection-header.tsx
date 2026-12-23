@@ -23,7 +23,7 @@ export function SelectionHeader({
       ) : (
         <span className="type-label text-ink">{label}</span>
       )}
-      <span className="type-caption rounded-full bg-selected px-2 py-0.5 tabular-nums text-ink-secondary">
+      <span className="type-digits text-support text-ink-secondary">
         {count}/{max}
       </span>
       {count > 0 ? (

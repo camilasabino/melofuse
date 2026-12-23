@@ -59,10 +59,10 @@ export function AppHomePage() {
       <ul
         aria-label={t('home.actionsLabel')}
         className={cn(
-          'grid list-none gap-4 p-0',
+          'grid gap-x-4 gap-y-8 xl:gap-x-7',
           CREATION_METHODS.length > 2
-            ? 'md:grid-cols-2 lg:grid-cols-3'
-            : 'md:grid-cols-2',
+            ? 'sm:grid-cols-3'
+            : 'sm:grid-cols-2',
         )}
       >
         {CREATION_METHODS.map((method) => (
@@ -86,7 +86,7 @@ function ConnectSpotifySection() {
   return (
     <section
       aria-labelledby={headingId}
-      className="flex max-w-3xl flex-wrap items-center gap-4 rounded-panel border border-divider bg-card p-5"
+      className="flex max-w-3xl flex-wrap items-center gap-4 notice p-5 pl-6.5"
     >
       <div className="w-full min-w-0 space-y-1 sm:flex-1">
         <h2 id={headingId} className="type-heading text-ink">

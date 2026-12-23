@@ -7,6 +7,7 @@ import {
   ORDER_OPTIONS,
   POPULARITY_OPTIONS,
 } from '@/components/playlist/generation-options'
+import { ActionDock } from '@/components/layout/action-dock'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/feedback'
 import { panelVariants } from '@/components/ui/panel-styles'
@@ -117,6 +118,7 @@ export function GenerationSubmitBar({
   idleLabel,
   busyLabel,
   describedBy,
+  docked,
   icon: Icon,
 }: Readonly<{
   formId?: string
@@ -127,6 +129,7 @@ export function GenerationSubmitBar({
   idleLabel: string
   busyLabel: string
   describedBy?: string
+  docked?: boolean
   icon: LucideIcon
 }>) {
   const reasonId = useId()
@@ -140,26 +143,31 @@ export function GenerationSubmitBar({
       <FieldError id={errorId} role="alert">
         {error}
       </FieldError>
-      <Button
-        type="submit"
-        form={formId}
-        size="lg"
-        className={cn('w-full', isGenerating ? 'animate-pulse-glow' : '')}
-        loading={isGenerating}
-        disabled={Boolean(disabledReason)}
-        aria-describedby={describedByIds || undefined}
-      >
-        {!isGenerating ? <Icon aria-hidden className="size-4" /> : null}
-        {isGenerating ? busyLabel : idleLabel}
-      </Button>
-      {showReason ? (
-        <p id={reasonId} className="type-caption text-ink-muted">
-          {disabledReason}
-        </p>
-      ) : null}
+      <ActionDock docked={docked}>
+        <Button
+          type="submit"
+          form={formId}
+          size="lg"
+          className="w-full"
+          loading={isGenerating}
+          disabled={Boolean(disabledReason)}
+          aria-describedby={describedByIds || undefined}
+        >
+          {!isGenerating ? <Icon aria-hidden className="size-4" /> : null}
+          {isGenerating ? busyLabel : idleLabel}
+        </Button>
+        {showReason ? (
+          <p id={reasonId} className="type-caption text-ink-muted">
+            {disabledReason}
+          </p>
+        ) : null}
+      </ActionDock>
     </div>
   )
 }
+
+// Side by side while both fit, whatever the rack, the viewport or the zoom leaves.
+const workspaceMainClass = 'flex-[999_1_min(100%,34rem)]'
 
 export function GenerationWorkspace({
   aside,
@@ -171,13 +179,13 @@ export function GenerationWorkspace({
   return (
     <div
       className={cn(
-        'grid gap-6 lg:items-start lg:gap-8',
-        aside ? 'lg:grid-cols-[minmax(0,1fr)_21.5rem]' : null,
+        'gap-6',
+        aside ? 'flex flex-wrap items-start' : 'grid',
       )}
     >
-      <div className="min-w-0 space-y-6">{children}</div>
+      <div className={cn('min-w-0 space-y-6', aside && workspaceMainClass)}>{children}</div>
       {aside ? (
-        <aside className="min-w-0">{aside}</aside>
+        <aside className="min-w-0 flex-[1_1_20.5rem]">{aside}</aside>
       ) : null}
     </div>
   )
@@ -210,7 +218,7 @@ export function GenerationSettingsCollapse({
           aria-controls={regionId}
           onClick={onToggle}
           className={cn(
-            'flex w-full items-center gap-3 rounded-panel border border-divider bg-panel px-4 py-3 text-left transition-colors hover:border-control-hover hover:bg-hover motion-reduce:transition-none',
+            'flex w-full items-center gap-3 panel-face px-4 py-3 text-left hover:brightness-110',
             focusRing,
           )}
         >
@@ -225,7 +233,7 @@ export function GenerationSettingsCollapse({
               </span>
             ) : null}
           </span>
-          <span className="shrink-0 type-caption font-semibold text-accent-fg">
+          <span className="shrink-0 type-caption font-semibold text-link max-sm:sr-only">
             {collapsed ? t('create.showSettings') : t('create.hideSettings')}
           </span>
           <ChevronDown
@@ -240,7 +248,7 @@ export function GenerationSettingsCollapse({
       <div
         id={regionId}
         hidden={collapsed}
-        className={cn(active && !collapsed && 'animate-fade-up space-y-6')}
+        className={cn(active && !collapsed && 'animate-fade-in space-y-6')}
       >
         {active && note ? (
           <p

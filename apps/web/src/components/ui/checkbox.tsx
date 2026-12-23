@@ -6,11 +6,11 @@ export type CheckboxProps = Omit<ComponentProps<'input'>, 'type'>
 
 export function Checkbox({ className, ...props }: Readonly<CheckboxProps>) {
   return (
-    <span className={cn('relative inline-flex size-5 shrink-0', className)}>
+    <span className={cn('relative inline-flex size-5.5 shrink-0', className)}>
       <input
         type="checkbox"
         className={cn(
-          'peer size-5 cursor-pointer appearance-none rounded-md border-[1.5px] border-control bg-field transition-colors duration-150 hover:border-control-hover',
+          'peer size-5.5 cursor-pointer appearance-none rounded-label border-[1.5px] border-control bg-field hover:border-control-hover',
           'checked:border-accent checked:bg-accent checked:hover:border-accent-hover checked:hover:bg-accent-hover',
           'disabled:cursor-not-allowed disabled:opacity-50',
           focusRing,

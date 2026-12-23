@@ -113,7 +113,7 @@ export function DeviceTargetControl({
               }
             }}
             className={cn(
-              'mt-1 flex h-9 w-full min-w-0 rounded-control border border-control bg-field px-3 text-support text-ink transition-[border-color,box-shadow] duration-150 hover:border-control-hover',
+              'mt-1 pit flex h-11 w-full min-w-0 rounded-control px-3 text-support text-ink',
               fieldFocus,
             )}
           >

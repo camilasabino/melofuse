@@ -94,7 +94,7 @@ function SearchComboboxOptions<T extends { id: string }>({
   footer?: ReactNode
 }>) {
   return (
-    <div className="absolute z-20 mt-2 flex max-h-72 w-full flex-col overflow-hidden rounded-card border border-line-strong bg-raised p-1 shadow-popover animate-fade-in">
+    <div className="absolute z-20 mt-2 flex max-h-72 w-full flex-col overflow-hidden on-paper p-1 animate-fade-in">
       {isError ? (
         <div className="px-3 py-2">
           <FieldError>{errorLabel(error)}</FieldError>
@@ -118,7 +118,7 @@ function SearchComboboxOptions<T extends { id: string }>({
               key={item.id}
               role="none"
               className={cn(
-                'flex w-full items-center pr-1 transition-colors duration-150',
+                'flex w-full items-center rounded-label pr-1',
                 active && !selected && 'bg-accent-soft',
               )}
             >
@@ -139,8 +139,8 @@ function SearchComboboxOptions<T extends { id: string }>({
                   onSelect(item)
                 }}
                 className={cn(
-                  'flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left',
-                  selected ? 'cursor-default opacity-40' : 'cursor-pointer',
+                  'flex min-h-11 min-w-0 flex-1 items-center gap-3 px-3 py-1.5 text-left',
+                  selected ? 'cursor-default opacity-45' : 'cursor-pointer',
                 )}
               >
                 {renderOption(item, selected, items)}
@@ -151,7 +151,7 @@ function SearchComboboxOptions<T extends { id: string }>({
         })}
       </ul>
       {footer && showOptions ? (
-        <div className="shrink-0 px-3 pb-2 pt-3">{footer}</div>
+        <div className="-mx-1 -mb-1 mt-1 shrink-0 bg-panel px-4 py-3">{footer}</div>
       ) : null}
     </div>
   )
@@ -344,7 +344,7 @@ export function SearchCombobox<T extends { id: string }>({
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           disabled={disabled}
-          className={cn('pl-10.5', query ? 'pr-10' : undefined)}
+          className={cn('pl-10.5', query ? 'pr-12' : undefined)}
           aria-label={inputId ? undefined : (label ?? placeholder)}
           aria-autocomplete="list"
           aria-invalid={errorId ? true : undefined}
@@ -360,7 +360,7 @@ export function SearchCombobox<T extends { id: string }>({
             type="button"
             onClick={clear}
             className={cn(
-              'absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-hover-strong hover:text-ink',
+              'absolute right-1 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-control text-ink-secondary transition-colors hover:bg-hover-strong hover:text-ink',
               focusRing,
             )}
             aria-label={clearLabel}

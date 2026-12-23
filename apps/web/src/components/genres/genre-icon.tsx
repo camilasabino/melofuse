@@ -18,7 +18,7 @@ export function GenreIcon({
   return (
     <span
       className={cn(
-        'inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-raised text-accent-fg',
+        'inline-flex size-6 shrink-0 items-center justify-center rounded-art bg-raised text-ink',
         className,
       )}
       aria-hidden

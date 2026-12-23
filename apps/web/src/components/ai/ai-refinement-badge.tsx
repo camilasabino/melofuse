@@ -19,7 +19,7 @@ export function AiRefinementBadge({ tone, icon, children, label }: AiRefinementB
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 type-caption font-medium',
+        'inline-flex shrink-0 items-center gap-1 rounded-art border px-2 py-0.5 type-caption font-medium',
         TONE_CLASS_NAMES[tone],
       )}
     >

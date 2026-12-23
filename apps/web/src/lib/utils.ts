@@ -5,8 +5,8 @@ const twMerge = extendTailwindMerge({
   extend: {
     theme: {
       text: ['display', 'headline', 'title', 'heading', 'lede', 'body', 'control', 'label', 'support', 'caption', 'fine'],
-      radius: ['art', 'control', 'card', 'panel', 'feature'],
-      shadow: ['panel', 'popover', 'accent', 'segment'],
+      radius: ['art', 'label', 'control', 'card', 'key', 'panel'],
+      shadow: ['panel', 'popover', 'pit'],
     },
   },
 })
@@ -16,17 +16,17 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
+  'focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus'
 
-export const pageGutter = 'mx-auto w-full max-w-4xl px-4 sm:px-6'
+export const pageGutter = 'mx-auto w-full max-w-4xl px-3 sm:px-6'
 
-export const shellGutter = 'mx-auto w-full max-w-310 px-4.5 sm:px-6 lg:px-10'
+export const shellGutter = 'mx-auto w-full max-w-310 px-3 sm:px-6 xl:px-10'
 
 export const fieldFocus =
-  'focus-visible:border-focus focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-soft aria-invalid:not-focus-visible:border-danger-line'
+  'focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus aria-invalid:shadow-[inset_0_3px_8px_#000,0_0_0_2px_var(--color-danger-line)]'
 
 export const focusWithinRing =
-  'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus'
+  'has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-focus'
 
 export function formatDuration(ms: number): string {
   if (!Number.isFinite(ms) || ms <= 0) {

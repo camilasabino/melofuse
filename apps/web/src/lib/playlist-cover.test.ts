@@ -126,11 +126,12 @@ describe('renderPlaylistCoverBase64', () => {
       }
     }
 
+    const { leftLoop, rightLoop, crossingTape, reels } = melofuseIsotypeCuts.small
     const mark = paints.texts.find((entry) => entry.text === 'Melofuse')
     expect(mark).toBeDefined()
     expect(mark!.x).toBeGreaterThan(320)
     expect(paints.paths.length).toBeGreaterThan(0)
-    expect(new Set(paints.paths)).toEqual(new Set([melofuseIsotypeCuts.small.path]))
+    expect(new Set(paints.paths)).toEqual(new Set([leftLoop, rightLoop, crossingTape, reels]))
     expect(paints.texts.some((entry) => entry.text === 'MELOFUSE')).toBe(false)
     const greenish = paints.colors.filter((color) => {
       const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(color)

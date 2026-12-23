@@ -3,27 +3,28 @@ import type { ComponentProps } from 'react'
 import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 
+const quietClass =
+  'rounded-control text-[0.9375rem] font-medium leading-tight transition-colors duration-150 disabled:opacity-50'
+
 export const buttonVariants = cva(
-  'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border border-transparent font-semibold leading-none transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-standard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none active:scale-[0.98] motion-reduce:active:scale-100',
+  'inline-flex max-w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-focus disabled:cursor-not-allowed',
   {
     variants: {
       variant: {
-        default:
-          'bg-accent text-on-accent shadow-accent hover:bg-accent-hover disabled:bg-disabled disabled:text-ink-muted disabled:shadow-none',
-        secondary:
-          'border-divider bg-hover text-ink hover:bg-hover-strong disabled:opacity-50',
-        outline:
-          'border-control text-ink hover:border-control-hover hover:bg-hover disabled:opacity-50',
-        ghost:
-          'text-ink-secondary hover:bg-hover hover:text-ink disabled:opacity-50',
-        danger:
-          'border-danger-line text-danger hover:border-danger hover:bg-danger-soft disabled:opacity-50',
+        default: 'key',
+        secondary: 'key key-blue',
+        danger: 'key key-danger',
+        outline: cn(
+          quietClass,
+          'text-ink shadow-[inset_0_0_0_1px_var(--color-control)] hover:bg-hover',
+        ),
+        ghost: cn(quietClass, 'text-ink hover:bg-hover'),
       },
       size: {
-        default: 'h-11 px-5 type-control',
-        sm: 'h-9 px-3.5 text-support',
-        lg: 'h-13 px-6.5 text-body leading-6',
-        icon: 'size-10',
+        default: 'min-h-11.5 px-4.5 py-2 text-[1rem]',
+        sm: 'min-h-11 px-3.5 py-1.5 text-[0.9375rem]',
+        lg: 'min-h-15.5 px-6.5 py-2.5 text-[1.1875rem] [--key-drop:7px]',
+        icon: 'size-11',
       },
     },
     defaultVariants: {

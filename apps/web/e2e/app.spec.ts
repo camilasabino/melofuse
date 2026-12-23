@@ -35,16 +35,14 @@ test.describe('Guest bootstrap and shell', () => {
     ).toBeVisible()
 
     const mainNav = page.getByRole('navigation', { name: 'Main menu' }).first()
-    await expect(mainNav.getByRole('link')).toHaveText(['Create'])
-    await expect(mainNav.getByRole('link', { name: 'Create' })).toHaveAttribute(
+    await expect(mainNav.getByRole('listitem')).toHaveCount(3)
+    for (const name of ['Mix', 'Discover', 'Create with AI']) {
+      await expect(mainNav.getByRole('link', { name, exact: true })).toBeVisible()
+    }
+    await expect(mainNav.getByRole('link', { name: 'Mix' })).toHaveAttribute(
       'aria-current',
-      'true',
+      'page',
     )
-    await expect(
-      page
-        .getByRole('navigation', { name: 'Create sections' })
-        .getByRole('link'),
-    ).toHaveText(['Mix', 'Discover', 'Create with AI'])
     await expect(page.getByRole('link', { name: 'Library' })).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Stats' })).toHaveCount(0)
 
@@ -64,7 +62,7 @@ test.describe('Guest bootstrap and shell', () => {
       page.getByRole('heading', { name: 'What goes into your mix?' }),
     ).toBeVisible()
     const discoverLink = page
-      .getByRole('navigation', { name: 'Create sections' })
+      .getByRole('navigation', { name: 'Main menu' })
       .getByRole('link', { name: 'Discover', exact: true })
     const mixScroll = await discoverLink.evaluate(async (link) => {
       const untilPositionIsRecorded = () =>

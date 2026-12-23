@@ -1,30 +1,19 @@
-export const SEED_TINTS = {
-  clay: '#d9795a',
-  sand: '#e6d9bf',
-  sage: '#8fbfa8',
-} as const
-
-const EDITORIAL_TINTS = {
-  amber: 'var(--color-accent)',
-  ivory: 'var(--color-ink)',
-  mutedAmber: 'var(--color-accent-muted)',
-} as const
-
-type SeedTint = (typeof EDITORIAL_TINTS)[keyof typeof EDITORIAL_TINTS]
-
-type EditorialSeed = Readonly<{ name: string; tint: SeedTint }>
+export const SEED_INKS = [
+  'var(--color-seed-1)',
+  'var(--color-seed-2)',
+  'var(--color-seed-3)',
+  'var(--color-seed-4)',
+  'var(--color-seed-5)',
+  'var(--color-seed-6)',
+] as const
 
 type EditorialTrack = Readonly<{ title: string; seed: 0 | 1 | 2 }>
 
 export const EDITORIAL_MIX: Readonly<{
-  seeds: readonly [EditorialSeed, EditorialSeed, EditorialSeed]
+  seeds: readonly [string, string, string]
   tracks: readonly EditorialTrack[]
 }> = {
-  seeds: [
-    { name: 'Led Zeppelin', tint: EDITORIAL_TINTS.amber },
-    { name: 'Muddy Waters', tint: EDITORIAL_TINTS.ivory },
-    { name: 'Etta James', tint: EDITORIAL_TINTS.mutedAmber },
-  ],
+  seeds: ['Led Zeppelin', 'Muddy Waters', 'Etta James'],
   tracks: [
     { title: 'Stairway to Heaven', seed: 0 },
     { title: 'Mannish Boy', seed: 1 },

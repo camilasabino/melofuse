@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { MelofuseMark } from '@/components/brand/melofuse-mark'
+import { Handwritten } from '@/components/brand/handwritten'
+import { BrandPageHeader } from '@/components/layout/brand-page-header'
 import { Footer } from '@/components/layout/footer'
 import { LanguageSwitcher } from '@/components/layout/language-switcher'
 import { useDocumentTitle } from '@/hooks/use-document-title'
@@ -11,7 +12,7 @@ import {
 } from '@/components/legal/legal-document'
 
 const linkClass = cn(
-  'rounded-control text-accent-fg underline underline-offset-4 transition-colors hover:text-accent-hover',
+  'rounded-control text-link underline underline-offset-4 transition-colors hover:text-ink',
   focusRing,
 )
 
@@ -35,25 +36,14 @@ export function LegalDocumentView({
 
   return (
     <div className="flex min-h-svh flex-col">
-      <header
-        className={cn(shellGutter, 'flex items-center justify-between gap-4 py-6')}
-      >
-        <Link
-          to="/"
-          className={cn(
-            'inline-flex items-center rounded-control transition-opacity hover:opacity-80',
-            focusRing,
-          )}
-        >
-          <MelofuseMark cut="master" />
-        </Link>
+      <BrandPageHeader>
         <LanguageSwitcher />
-      </header>
+      </BrandPageHeader>
       <main tabIndex={-1} className={cn(shellGutter, 'flex-1 pb-16 outline-none')}>
         <article className="mx-auto w-full max-w-prose space-y-10">
           <header className="space-y-2">
-            <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-              {document.title}
+            <h1 className="tape type-headline">
+              <Handwritten>{document.title}</Handwritten>
             </h1>
             <p className="text-support text-ink-quiet">
               {document.updated
@@ -64,7 +54,7 @@ export function LegalDocumentView({
           </header>
           {document.sections.map((section) => (
             <section key={section.title} className="space-y-3">
-              <h2 className="font-display text-xl font-semibold text-ink">
+              <h2 className="type-panel-title text-ink">
                 {section.title}
               </h2>
               {section.body.map((block, index) =>

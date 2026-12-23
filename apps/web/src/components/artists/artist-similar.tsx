@@ -8,6 +8,7 @@ import {
   type SimilarArtistSuggestion,
 } from '@/lib/api'
 import { artistLabels } from '@/components/artists/artist-labels'
+import { Handwritten } from '@/components/brand/handwritten'
 import { LastFmArtistLink } from '@/components/brand/lastfm-link'
 import { ProviderCredits } from '@/components/brand/provider-credits'
 import { SeedChip } from '@/components/ui/chip'
@@ -111,19 +112,16 @@ function SimilarSuggestionsList({
               onClick={() => onResolve(artist.name)}
               aria-label={t('create.addSuggestion', { name: artist.name })}
               className={cn(
-                'group inline-flex min-h-9 min-w-0 items-center gap-2 rounded-full border border-divider bg-field px-3.5 py-1.5 text-left text-support text-ink transition-colors',
-                'hover:border-control-hover hover:bg-hover',
+                'paper-strip inline-flex min-h-11 min-w-0 items-center gap-2.5 px-4 pb-1 pt-1.5 text-left text-[1.375rem] leading-none',
                 'disabled:cursor-wait disabled:opacity-60',
                 focusRing,
               )}
             >
-              <span className="truncate tracking-tight">
-                {artist.name}
-              </span>
+              <Handwritten className="truncate">{artist.name}</Handwritten>
               {busy ? (
-                <Spinner size="sm" className="shrink-0" />
+                <Spinner size="sm" className="shrink-0 text-current" />
               ) : (
-                <Plus aria-hidden className="size-3.5 shrink-0 text-accent-fg" />
+                <Plus aria-hidden className="size-4 shrink-0" />
               )}
             </button>
             <LastFmArtistLink name={artist.name} url={artist.url} />
@@ -150,7 +148,7 @@ function SuggestMoreButton({
       disabled={fetching || !hasMore}
       onClick={onLoadMore}
       className={cn(
-        'inline-flex min-h-8 items-center gap-2 rounded-control text-support font-medium text-accent-fg transition-colors hover:text-accent-hover disabled:opacity-50',
+        'inline-flex min-h-11 items-center gap-2 rounded-control px-2.5 type-control font-medium text-ink transition-colors hover:bg-hover disabled:opacity-50',
         focusRing,
       )}
     >

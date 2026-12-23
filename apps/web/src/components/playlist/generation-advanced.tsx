@@ -28,7 +28,7 @@ export function AdvancedOptions({
           aria-describedby={expanded ? undefined : summaryId}
           onClick={onToggle}
           className={cn(
-            'flex w-full cursor-pointer items-center justify-between gap-3 rounded-control text-left',
+            'flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-control text-left',
             focusRing,
           )}
         >

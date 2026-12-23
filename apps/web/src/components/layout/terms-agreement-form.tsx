@@ -10,7 +10,7 @@ import { cn, focusRing } from '@/lib/utils'
 const TERMS_VERSION_MISMATCH = 'TERMS_VERSION_MISMATCH'
 
 const linkClass = cn(
-  'rounded-control text-accent-fg underline underline-offset-4 transition-colors hover:text-accent-hover',
+  'rounded-control text-link underline underline-offset-4 transition-colors hover:text-ink',
   focusRing,
 )
 

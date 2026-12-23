@@ -88,11 +88,6 @@ export function AccountMenu({
     onDeleteAccount()
   }
 
-  const ring = cn(
-    'ring-1 transition-shadow',
-    open ? 'ring-2 ring-accent-line' : 'ring-divider',
-  )
-
   return (
     <div ref={popover.rootRef} className="relative inline-flex">
       <button
@@ -106,7 +101,7 @@ export function AccountMenu({
         onClick={popover.toggle}
         onKeyDown={onTriggerKeyDown}
         className={cn(
-          'relative inline-flex size-10 shrink-0 items-center justify-center rounded-full transition-opacity hover:opacity-85',
+          'relative inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-key hover:brightness-110',
           focusRing,
         )}
       >
@@ -114,16 +109,13 @@ export function AccountMenu({
           <img
             src={imageUrl}
             alt=""
-            className={cn('size-9 rounded-full object-cover', ring)}
+            className="size-full object-cover"
           />
         ) : (
           <span
-            className={cn(
-              'flex size-9 items-center justify-center rounded-full bg-selected-strong font-display text-support font-semibold text-ink',
-              ring,
-            )}
+            className="flex size-full items-center justify-center bg-linear-to-b from-(--cap-hi) to-(--cap-lo) font-display text-support text-print"
           >
-            {initials ?? <Music2 aria-hidden className="size-4 text-accent-fg" />}
+            {initials ?? <Music2 aria-hidden className="size-4" />}
           </span>
         )}
       </button>

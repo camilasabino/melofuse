@@ -257,7 +257,7 @@ export function AiGeneratedView({
       )
     }
     return (
-      <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full px-2 py-1 text-caption font-semibold text-ink-secondary hover:bg-hover">
+      <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-control px-2 py-1 text-caption font-semibold text-ink-secondary hover:bg-hover">
         <Checkbox
           checked={draft.selected.has(position)}
           disabled={isRefining || isExpired}

@@ -31,7 +31,7 @@ export function SeedArtwork({
     <span
       aria-hidden
       className={cn(
-        'flex shrink-0 items-center justify-center bg-selected-strong font-display font-semibold text-ink-secondary',
+        'flex shrink-0 items-center justify-center bg-selected-strong font-semibold text-ink',
         rounded ? 'rounded-full' : 'rounded-art',
         className,
         initialClassName,

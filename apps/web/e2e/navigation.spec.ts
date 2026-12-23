@@ -1,47 +1,178 @@
+import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures/test'
 import {
   mockAuthenticatedSession,
   mockEmptyLibrary,
+  mockEmptyUsageStats,
   mockGuestSession,
 } from './fixtures/api-mocks'
 
-const NARROW_VIEWPORT = { width: 320, height: 640 }
-
-const LOCALES = [
-  { lang: 'en', create: 'Create', library: 'Library', account: 'Account menu: Camila' },
-  { lang: 'es', create: 'Crear', library: 'Biblioteca', account: 'Menú de cuenta: Camila' },
-  { lang: 'pt', create: 'Criar', library: 'Biblioteca', account: 'Menu da conta: Camila' },
+const RACK_VIEWPORTS = [
+  { width: 1440, height: 900 },
+  { width: 1024, height: 768 },
+] as const
+const TAB_VIEWPORTS = [
+  { width: 390, height: 844 },
+  { width: 320, height: 640 },
 ] as const
 
-test.describe('Header at 320 px', () => {
-  test.use({ viewport: NARROW_VIEWPORT })
+const MINIMUM_CREATE_ACTION_WIDTH_PX = 280
 
-  for (const { lang, create, library, account } of LOCALES) {
-    test(`keeps Create and Library readable in ${lang}`, async ({ page }) => {
+const LOCALES = [
+  {
+    lang: 'en',
+    menu: 'Main menu',
+    tabs: ['Mix', 'Discover', 'Create with AI', 'Library'],
+    account: 'Account menu: Camila',
+  },
+  {
+    lang: 'es',
+    menu: 'Menú principal',
+    tabs: ['Mezclar', 'Descubrir', 'Crear con IA', 'Biblioteca'],
+    account: 'Menú de cuenta: Camila',
+  },
+  {
+    lang: 'pt',
+    menu: 'Menu principal',
+    tabs: ['Misturar', 'Descobrir', 'Criar com IA', 'Biblioteca'],
+    account: 'Menu da conta: Camila',
+  },
+] as const
+
+function mainMenu(page: Page) {
+  return page.getByRole('navigation', { name: 'Main menu' })
+}
+
+async function overflowsSideways(page: Page): Promise<boolean> {
+  return page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  )
+}
+
+async function openMix(page: Page, viewport: { width: number; height: number }) {
+  await page.setViewportSize(viewport)
+  await mockAuthenticatedSession(page)
+  await mockEmptyLibrary(page)
+  await mockEmptyUsageStats(page)
+  await page.goto('/create/mix')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+}
+
+for (const viewport of RACK_VIEWPORTS) {
+  test.describe(`Side rack at ${viewport.width} px`, () => {
+    test('stays beside the content with every destination and the small lockup', async ({ page }) => {
+      await openMix(page, viewport)
+
+      const links = mainMenu(page).getByRole('link')
+      await expect(links).toHaveCount(5)
+      for (const name of ['Mix', 'Discover', 'Create with AI', 'Library', 'Stats']) {
+        await expect(mainMenu(page).getByRole('link', { name, exact: true })).toBeVisible()
+      }
+      await expect(
+        page.getByRole('link', { name: 'Melofuse home' }).locator('svg'),
+      ).toHaveAttribute('data-cut', 'small')
+
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+      const menu = await mainMenu(page).boundingBox()
+      const main = await page.getByRole('main').boundingBox()
+      expect(menu!.y).toBeGreaterThanOrEqual(0)
+      expect(menu!.x + menu!.width).toBeLessThanOrEqual(main!.x)
+      expect(await overflowsSideways(page)).toBe(false)
+    })
+
+    test('pulls out the current destination with its own ink and name', async ({ page }) => {
+      await openMix(page, viewport)
+
+      const current = mainMenu(page).locator('[aria-current="page"]')
+      await expect(current).toHaveText('Mix')
+      await expect(current).toHaveAttribute('data-way', 'mix')
+
+      await mainMenu(page).getByRole('link', { name: 'Discover', exact: true }).click()
+
+      await expect(current).toHaveText('Discover')
+      await expect(current).toHaveAttribute('data-way', 'discover')
+      const resting = mainMenu(page).getByRole('link', { name: 'Library', exact: true })
+      await expect
+        .poll(async () => {
+          const [pulled, still] = await Promise.all([current.boundingBox(), resting.boundingBox()])
+          return Math.round(pulled!.x - still!.x)
+        })
+        .toBe(24)
+    })
+  })
+}
+
+for (const viewport of TAB_VIEWPORTS) {
+  test.describe(`Tabs at ${viewport.width} px`, () => {
+    test('keeps only the tabs pinned and leaves Stats inside Library', async ({ page }) => {
+      await openMix(page, viewport)
+      await expect(mainMenu(page).getByRole('link')).toHaveCount(4)
+
+      await page.evaluate(() => window.scrollTo(0, 600))
+      await expect
+        .poll(async () => Math.round((await mainMenu(page).boundingBox())!.y))
+        .toBe(0)
+      await expect(page.getByRole('link', { name: 'Melofuse home' })).not.toBeInViewport()
+
+      await mainMenu(page).getByRole('link', { name: 'Library', exact: true }).click()
+      const sections = page.getByRole('navigation', { name: 'Library sections' })
+      await sections.getByRole('link', { name: 'Stats', exact: true }).click()
+
+      await expect(page).toHaveURL(/\/stats$/)
+      await expect(sections.getByRole('link', { name: 'Stats' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      )
+      await expect(
+        mainMenu(page).getByRole('link', { name: 'Library', exact: true }),
+      ).toHaveAttribute('aria-current', 'true')
+      expect(await overflowsSideways(page)).toBe(false)
+    })
+
+    test('docks the main action without covering the focused control', async ({ page }) => {
+      await openMix(page, viewport)
+
+      const action = page.getByRole('button', { name: 'Create Fuselist' })
+      const actionBox = await action.boundingBox()
+      expect(actionBox!.width).toBeGreaterThanOrEqual(MINIMUM_CREATE_ACTION_WIDTH_PX)
+      expect(actionBox!.y + actionBox!.height).toBeLessThanOrEqual(viewport.height)
+
+      const dockTop = (await page.locator('[data-action-dock]').boundingBox())!.y
+      const footerLink = page.getByRole('link', { name: 'Privacy' })
+      await footerLink.focus()
+      await expect
+        .poll(async () => {
+          const box = await footerLink.boundingBox()
+          return box!.y + box!.height
+        })
+        .toBeLessThanOrEqual(dockTop)
+    })
+  })
+}
+
+test.describe('Header at 320 px', () => {
+  test.use({ viewport: { width: 320, height: 640 } })
+
+  for (const { lang, menu, tabs, account } of LOCALES) {
+    test(`keeps the four tabs and the brand readable in ${lang}`, async ({ page }) => {
       await mockAuthenticatedSession(page)
       await mockEmptyLibrary(page)
       await page.goto(`/create?lang=${lang}`)
 
-      const nav = page.getByRole('navigation').first()
-      const links = nav.getByRole('link')
-      await expect(links).toHaveText([create, library])
-
-      for (const link of await links.all()) {
+      const links = page.getByRole('navigation', { name: menu }).getByRole('link')
+      await expect(links).toHaveCount(tabs.length)
+      for (const [index, name] of tabs.entries()) {
+        const link = links.nth(index)
+        await expect(link).toHaveAccessibleName(name)
         await expect(link).toBeVisible()
         const clipped = await link.evaluate((element) => element.scrollWidth > element.clientWidth)
         expect(clipped).toBe(false)
       }
 
       await expect(page.getByRole('button', { name: account })).toBeVisible()
-
-      const wordmark = page.getByRole('link', { name: /Melofuse|Início|Inicio/ }).first()
-      const wordmarkText = wordmark.locator('span', { hasText: 'Melofuse' }).last()
-      expect(await wordmarkText.evaluate((element) => element.getBoundingClientRect().width)).toBeLessThanOrEqual(1)
-
-      const overflows = await page.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-      )
-      expect(overflows).toBe(false)
+      const brand = page.locator('header svg[data-cut="small"]').first()
+      await expect(brand).toBeInViewport({ ratio: 1 })
+      expect(await overflowsSideways(page)).toBe(false)
     })
   }
 
@@ -49,29 +180,32 @@ test.describe('Header at 320 px', () => {
     await mockGuestSession(page)
     await page.goto('/create')
 
-    await expect(page.getByRole('navigation').first().getByRole('link')).toHaveText(['Create'])
+    await expect(mainMenu(page).getByRole('link')).toHaveCount(3)
     await expect(page.getByRole('button', { name: 'Connect Spotify' }).first()).toBeVisible()
-    const overflows = await page.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-    )
-    expect(overflows).toBe(false)
+    expect(await overflowsSideways(page)).toBe(false)
   })
 })
 
-test.describe('Header on desktop', () => {
-  test.use({ viewport: { width: 1440, height: 900 } })
+test.describe('Brand on the landing', () => {
+  for (const [width, cut, minimumMarkHeight] of [
+    [1440, 'master', 40],
+    [390, 'small', 20],
+  ] as const) {
+    test(`uses the ${cut} cut at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 })
+      await mockGuestSession(page)
+      await page.goto('/')
 
-  test('shows the brand wordmark next to the primary destinations', async ({ page }) => {
-    await mockAuthenticatedSession(page)
-    await mockEmptyLibrary(page)
-    await page.goto('/create')
-
-    await expect(page.getByRole('link', { name: 'Melofuse home' })).toContainText('Melofuse')
-  })
+      const brand = page.getByRole('banner').locator('svg[data-cut]').filter({ visible: true })
+      await expect(brand).toHaveCount(1)
+      await expect(brand).toHaveAttribute('data-cut', cut)
+      expect((await brand.boundingBox())!.height).toBeGreaterThanOrEqual(minimumMarkHeight)
+    })
+  }
 })
 
 test.describe('Navigation by keyboard', () => {
-  test('reaches the primary destinations and the account menu with a visible focus ring', async ({
+  test('reaches the destinations and the account menu with a visible focus ring', async ({
     page,
   }) => {
     await mockAuthenticatedSession(page)
@@ -80,22 +214,29 @@ test.describe('Navigation by keyboard', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
     const stops: string[] = []
-    for (let step = 0; step < 6; step += 1) {
+    for (let step = 0; step < 8; step += 1) {
       await page.keyboard.press('Tab')
       const focused = page.locator(':focus')
       const label = await focused.evaluate(
         (element) => element.getAttribute('aria-label') ?? element.textContent?.trim() ?? '',
       )
       stops.push(label)
+      const outline = await focused.evaluate((element) => getComputedStyle(element).outlineStyle)
+      expect(outline).not.toBe('none')
       if (label.startsWith('Account menu')) {
-        const outline = await focused.evaluate((element) => getComputedStyle(element).outlineStyle)
-        expect(outline).not.toBe('none')
         break
       }
     }
-    expect(stops).toContain('Create')
-    expect(stops).toContain('Library')
-    expect(stops.at(-1)).toMatch(/^Account menu/)
+    expect(stops).toEqual([
+      'Skip to content',
+      'Melofuse home',
+      'Mix',
+      'Discover',
+      'Create with AI',
+      'Library',
+      'Stats',
+      'Account menu: Camila',
+    ])
 
     await page.keyboard.press('Enter')
     await expect(page.getByRole('menuitemcheckbox', { name: /Save to Library/ })).toBeVisible()
@@ -103,19 +244,16 @@ test.describe('Navigation by keyboard', () => {
     await expect(page.getByRole('button', { name: 'Account menu: Camila' })).toBeFocused()
   })
 
-  test('shows Melofusions and Stats inside Library and marks the current one', async ({ page }) => {
-    await mockAuthenticatedSession(page)
-    await mockEmptyLibrary(page)
-    await page.goto('/library')
+  test('brings the logo row back when the keyboard reaches it on narrow screens', async ({
+    page,
+  }) => {
+    await openMix(page, { width: 390, height: 844 })
+    await page.evaluate(() => window.scrollTo(0, 600))
 
-    const sections = page.getByRole('navigation', { name: 'Library sections' })
-    await expect(sections.getByRole('link')).toHaveText(['Melofusions', 'Stats'])
-    await expect(sections.getByRole('link', { name: 'Melofusions' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
-    await expect(
-      page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: 'Library' }),
-    ).toHaveAttribute('aria-current', 'page')
+    await mainMenu(page).getByRole('link', { name: 'Mix', exact: true }).focus()
+    await page.keyboard.press('Shift+Tab')
+
+    await expect(page.getByRole('link', { name: 'Melofuse home' })).toBeFocused()
+    await expect(page.getByRole('link', { name: 'Melofuse home' })).toBeInViewport({ ratio: 1 })
   })
 })

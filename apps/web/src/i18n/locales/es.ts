@@ -1311,7 +1311,6 @@ export const es: Record<MessageKey, string> = {
   'nav.createSection': 'Crear',
   'nav.mix': 'Mezclar',
   'nav.libraryPlaylists': 'Melofusiones',
-  'nav.createMenu': 'Secciones de Crear',
   'nav.libraryMenu': 'Secciones de la biblioteca',
   'account.connectedWithSpotify': 'Conectado con Spotify',
   'landing.waysTitle': 'Formas de empezar',

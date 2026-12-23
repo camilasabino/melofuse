@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { MelofuseMark } from '@/components/brand/melofuse-mark'
 import { useT } from '@/i18n/use-t'
 import { cn, focusRing, shellGutter } from '@/lib/utils'
 
@@ -12,7 +13,9 @@ export function Footer() {
           'flex flex-col items-center gap-2 py-5 text-center text-support text-ink-secondary sm:flex-row sm:justify-between sm:py-6 sm:text-left',
         )}
       >
-        <p>
+        <p className="flex items-center gap-3">
+          <MelofuseMark cut="small" decorative className="h-5.5" />
+          <span>
           ©{' '}
           {new Date().getFullYear()}{' '}
           <a
@@ -20,18 +23,19 @@ export function Footer() {
             target="_blank"
             rel="noreferrer"
             className={cn(
-              'rounded-control underline-offset-4 transition-colors hover:text-accent-fg hover:underline',
+              'rounded-control underline-offset-4 transition-colors hover:text-ink hover:underline',
               focusRing,
             )}
           >
             Camila Sabino
           </a>
+          </span>
         </p>
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-5 *:inline-flex *:min-h-11 *:items-center">
           <Link
             to="/terms"
             className={cn(
-              'rounded-control transition-colors hover:text-accent-fg',
+              'rounded-control transition-colors hover:text-ink',
               focusRing,
             )}
           >
@@ -40,7 +44,7 @@ export function Footer() {
           <Link
             to="/privacy"
             className={cn(
-              'rounded-control transition-colors hover:text-accent-fg',
+              'rounded-control transition-colors hover:text-ink',
               focusRing,
             )}
           >
@@ -51,7 +55,7 @@ export function Footer() {
             target="_blank"
             rel="noreferrer"
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-control transition-colors hover:text-accent-fg',
+              'inline-flex items-center gap-1.5 rounded-control transition-colors hover:text-ink',
               focusRing,
             )}
           >

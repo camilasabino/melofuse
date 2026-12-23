@@ -129,8 +129,9 @@ Zod, Tailwind CSS 4, and Zustand.
   it; nothing is loaded until the listener accepts), `stores/generation-store.ts` (epoch and
   `AbortController` for Create with AI) and `stores/auth-store.ts` (current
   user; its migration to TanStack Query is tracked in the code conventions).
-- **Design system**: Tailwind tokens in `src/index.css` (charcoal and amber
-  palette), primitives in `src/components/ui/`.
+- **Design system**: Tailwind tokens in `src/styles/theme.css`, shared materials
+  (keys, panels, tape, side rack) in `src/styles/materials.css`, primitives in
+  `src/components/ui/`.
 - **i18n**: English, Spanish, and Brazilian Portuguese in `src/i18n/locales/`.
   `?lang=en|es|pt` selects a language (see the root README).
 - **Contracts**: request and response types are inferred from

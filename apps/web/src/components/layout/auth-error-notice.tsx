@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom'
 import { AlertCircle, X } from 'lucide-react'
 import { ConnectSpotifyButton } from '@/components/layout/connect-spotify-button'
 import { buttonVariants } from '@/components/ui/button'
-import { panelVariants } from '@/components/ui/panel-styles'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { useT } from '@/i18n/use-t'
 import type { MessageKey } from '@/i18n/messages'
@@ -39,15 +38,12 @@ export function AuthErrorNotice({
   return (
     <div
       role="status"
-      className={panelVariants({
-        material: 'card',
-        className: 'mx-auto mb-6 flex w-full max-w-3xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center',
-      })}
+      className="notice mx-auto mb-6 flex w-full max-w-3xl flex-col gap-3 pl-5 pr-3 py-3 sm:flex-row sm:items-center"
     >
       <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
         <AlertCircle
           aria-hidden
-          className="mt-0.5 size-4 shrink-0 text-accent-fg sm:mt-0"
+          className="mt-0.5 size-4 shrink-0 text-ink-secondary sm:mt-0"
         />
         <p className="min-w-0 text-support text-ink-body">
           {t(messageKeys[error])}
@@ -61,7 +57,7 @@ export function AuthErrorNotice({
           aria-label={t('authError.dismiss')}
           title={t('authError.dismiss')}
           className={cn(
-            'inline-flex size-8 items-center justify-center rounded-control text-ink-quiet transition-colors hover:bg-hover hover:text-ink',
+            'inline-flex size-11 items-center justify-center rounded-control text-ink-quiet transition-colors hover:bg-hover hover:text-ink',
             focusRing,
           )}
         >

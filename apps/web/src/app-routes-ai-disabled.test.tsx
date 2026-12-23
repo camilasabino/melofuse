@@ -53,7 +53,7 @@ describe('Create with AI disabled', () => {
     await renderAppWithAiCreationDisabled('/create/mix')
 
     await screen.findByRole('heading', { name: 'What goes into your mix?' })
-    const nav = screen.getByRole('navigation', { name: 'Create sections' })
+    const nav = screen.getByRole('navigation', { name: 'Main menu' })
     expect(
       within(nav)
         .getAllByRole('link')

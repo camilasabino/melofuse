@@ -68,6 +68,7 @@ export function MixPlaylistForm() {
         idleLabel={mix.submitLabel}
         busyLabel={mix.busyLabel}
         describedBy={budgetId}
+        docked={!settingsCollapse.isActive}
         icon={Blend}
       />
     </MixRecipePanel>
@@ -75,7 +76,11 @@ export function MixPlaylistForm() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('create.title')} description={t('create.subtitle')} />
+      <PageHeader
+        way="mix"
+        title={t('create.title')}
+        description={t('create.subtitle')}
+      />
 
       <GenerationWorkspace aside={!ready || settingsCollapse.collapsed ? null : recipe}>
         <GenerationRunResult

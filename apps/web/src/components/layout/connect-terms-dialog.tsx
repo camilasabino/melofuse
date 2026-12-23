@@ -46,7 +46,7 @@ export function ConnectTermsDialog() {
           login()
         }}
         className={cn(
-          'mt-4 rounded-control text-left text-support text-ink-quiet underline underline-offset-4 transition-colors hover:text-accent-fg',
+          'mt-4 rounded-control text-left text-support text-ink-quiet underline underline-offset-4 transition-colors hover:text-ink',
           focusRing,
         )}
       >

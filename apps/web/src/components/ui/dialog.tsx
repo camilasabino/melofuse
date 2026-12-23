@@ -84,7 +84,7 @@ export function Dialog({
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
       className={cn(
-        'melofuse-dialog w-[calc(100%-2rem)] max-w-md rounded-panel border border-line-strong bg-raised p-6 text-ink shadow-popover open:animate-fade-up',
+        'melofuse-dialog w-[calc(100%-2rem)] max-w-md panel-face p-6 text-ink open:animate-fade-up',
         className,
       )}
       onCancel={(event) => {
@@ -114,7 +114,7 @@ export function Dialog({
       <div className="relative">
         <h2
           id={titleId}
-          className="font-display text-xl font-semibold tracking-[-0.01em] text-ink"
+          className="type-panel-title text-ink"
         >
           {title}
         </h2>
@@ -192,7 +192,7 @@ export function ConfirmDialog({
           {workingLabel}
         </output>
       ) : null}
-      <div className="mt-6 flex flex-wrap justify-end gap-2">
+      <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
         {cancelLabel ? (
           <Button
             ref={cancelRef}

@@ -259,7 +259,7 @@ export function LibraryItem({
         selecting && !selected && "hover:bg-hover",
       )}
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
         {selecting ? (
           <button
             type="button"
@@ -285,7 +285,7 @@ export function LibraryItem({
         )}
 
         {!selecting ? (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:justify-end">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:pl-[4.25rem] xl:justify-end xl:pl-0">
             <div className="flex flex-wrap items-center gap-1.5">
               <Button
                 id={recipeToggleId}
@@ -337,7 +337,7 @@ export function LibraryItem({
                   aria-expanded={menuOpen}
                   aria-controls={menuOpen ? menuId : undefined}
                   onClick={menu.toggle}
-                  className={cn("w-9 px-0", menuOpen && "bg-hover text-ink")}
+                  className={cn("w-11 px-0", menuOpen && "bg-hover text-ink")}
                 >
                   <MoreHorizontal aria-hidden className="size-4" />
                 </Button>

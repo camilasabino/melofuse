@@ -119,7 +119,7 @@ function ListenModeTabs({
     <div
       className={cn(
         segmentGroupClass,
-        'inline-flex items-center gap-0.5 rounded-full',
+        'inline-flex items-center gap-0.5',
       )}
       role="tablist"
       aria-label={t('preview.modeLabel')}
@@ -141,7 +141,6 @@ function ListenModeTabs({
             onClick={() => onChange(mode)}
             onKeyDown={handleKeyDown}
             className={cn(
-              'rounded-full',
               segmentOptionClass(selected, 'sm'),
               focusRing,
             )}
@@ -358,6 +357,7 @@ export function PlaylistPreview({
               />
               <DevicePlayFeedback
                 status={status}
+                revealStatus={!activeUri}
                 error={playError}
                 openSpotifyHref={openSpotifyHref}
                 retrying={playMutation.isPending}

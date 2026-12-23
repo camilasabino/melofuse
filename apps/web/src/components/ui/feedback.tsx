@@ -15,11 +15,11 @@ export function EmptyState({ title, body, action, className }: EmptyStateProps) 
   return (
     <div
       className={cn(
-        'grid justify-items-center gap-3 rounded-panel border border-dashed border-line-strong px-6 py-16 text-center',
+        'grid justify-items-center gap-3 rounded-panel border-2 border-dashed border-line-strong px-6 py-14 text-center',
         className,
       )}
     >
-      <h2 className="font-display text-xl font-semibold text-ink">{title}</h2>
+      <h2 className="type-panel-title text-ink">{title}</h2>
       <p className="max-w-[46ch] text-pretty text-ink-secondary">{body}</p>
       {action ? (
         <Link to={action.to} className={cn(buttonVariants({ className: 'mt-3' }))}>
@@ -50,11 +50,11 @@ export function ErrorState({
   return (
     <div
       className={cn(
-        'space-y-3 rounded-card border border-danger-line bg-danger-soft p-4',
+        'notice notice-danger space-y-3 py-3.5 pl-5.5 pr-4',
         className,
       )}
     >
-      <p role={messageRole} className="text-support text-danger">{message}</p>
+      <p role={messageRole} className="text-ink">{message}</p>
       {children}
       {onRetry && retryLabel ? (
         <Button size="sm" variant="secondary" onClick={onRetry}>
@@ -87,7 +87,7 @@ export function FieldError({
 }
 
 const statusTones = {
-  neutral: 'border-divider bg-card text-ink-secondary',
+  neutral: 'border-divider bg-field text-ink-secondary',
   accent: 'border-accent-line bg-accent-soft text-accent-fg',
   success: 'border-success-line bg-success-soft text-success',
   warning: 'border-warning-line bg-warning-soft text-warning',
@@ -110,7 +110,7 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-caption font-semibold leading-tight',
+        'inline-flex shrink-0 items-center gap-1 rounded-art border px-2 py-0.5 text-caption font-medium leading-tight',
         statusTones[tone],
         className,
       )}

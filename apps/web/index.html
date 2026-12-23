@@ -2,12 +2,19 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" href="/favicon.ico?v=3" sizes="16x16 24x24 32x32 48x48" />
-    <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" sizes="any" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
-    <meta name="theme-color" content="#14110e" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.ico?v=4" sizes="16x16 24x24 32x32 48x48" />
+    <link rel="icon" type="image/png" href="/favicon-96x96.png?v=4" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=4" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4" />
+    <meta name="theme-color" content="#0c1133" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <link
+      rel="preload"
+      href="/src/assets/fonts/covered-by-your-grace-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <title>Melofuse — Playlist builder for Spotify</title>
     <meta
       name="description"
@@ -109,11 +116,11 @@
           var wrap = document.createElement('main')
           wrap.setAttribute('role', 'alert')
           wrap.style.cssText =
-            'box-sizing:border-box;min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:16px;max-width:36rem;margin:0 auto;padding:24px;background:#14110e;color:#d3c7b5;font:16px/1.6 "Funnel Sans",ui-sans-serif,system-ui,sans-serif'
+            'box-sizing:border-box;min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:16px;max-width:36rem;margin:0 auto;padding:24px;background:#0c1133;color:#b9c1ea;font:16px/1.6 Rubik,ui-sans-serif,system-ui,sans-serif'
           var title = document.createElement('h1')
           title.textContent = copy.title
           title.style.cssText =
-            'margin:0;color:#f3eadb;font:700 32px/1.2 "Funnel Display",ui-sans-serif,system-ui,sans-serif'
+            'margin:0;color:#fbeacb;font:400 40px/1 "Covered By Your Grace",ui-sans-serif,system-ui,sans-serif'
           var body = document.createElement('p')
           body.textContent = copy.body
           body.style.margin = '0'
@@ -121,7 +128,7 @@
           button.type = 'button'
           button.textContent = copy.reload
           button.style.cssText =
-            'align-self:flex-start;height:44px;padding:0 22px;border:0;border-radius:9999px;background:#e9ad50;color:#1d1307;font:600 16px ui-sans-serif,system-ui,sans-serif;cursor:pointer'
+            'align-self:flex-start;min-height:46px;padding:0 20px;border:0;border-radius:9px;background:#ff7435;box-shadow:0 5px 0 #b83e0c;color:#0d1130;font:600 16px Rubik,ui-sans-serif,system-ui,sans-serif;cursor:pointer'
           button.addEventListener('click', function () {
             location.reload()
           })
@@ -129,7 +136,7 @@
           wrap.appendChild(body)
           wrap.appendChild(button)
           root.appendChild(wrap)
-          document.documentElement.style.background = '#14110e'
+          document.documentElement.style.background = '#0c1133'
         }
 
         window.addEventListener(

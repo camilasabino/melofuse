@@ -142,7 +142,7 @@ function RouteLoading() {
   const t = useT()
   return (
     <output
-      className="bg-atmosphere flex min-h-svh items-center justify-center"
+      className="flex min-h-svh items-center justify-center"
       aria-label={t('common.loading')}
     >
       <Spinner size="lg" />

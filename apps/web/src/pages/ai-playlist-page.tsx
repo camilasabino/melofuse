@@ -231,6 +231,7 @@ export function AiPlaylistPage() {
     <PageContainer>
       <div className="max-w-3xl space-y-8">
         <PageHeader
+          way="ai"
           title={t('ai.title')}
           description={
             isCompact || flow.phase === 'restoring'

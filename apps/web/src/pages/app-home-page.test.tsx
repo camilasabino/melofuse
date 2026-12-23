@@ -85,7 +85,7 @@ describe('Create home', () => {
       ).toHaveAttribute('href', '/create/ai')
     })
 
-    it('presents each method with its symbol, title and description only', () => {
+    it('presents each method with its cassette, title and description only', () => {
       renderHome()
 
       const methods = within(
@@ -96,10 +96,9 @@ describe('Create home', () => {
         'DiscoverStart from artists or songs you love and find related music.',
         'Create with AITell us what you want to hear.',
       ])
-      for (const method of methods) {
-        expect(method).toHaveClass('group', 'bg-tile', 'hover:bg-tile-hover')
-        expect(method.querySelectorAll('svg g[data-layer]')).toHaveLength(3)
-      }
+      expect(
+        methods.map((method) => method.querySelector('svg')?.getAttribute('data-label')),
+      ).toEqual(['mix', 'discover', 'ai'])
     })
 
     it('has no eyebrow above the headline', () => {

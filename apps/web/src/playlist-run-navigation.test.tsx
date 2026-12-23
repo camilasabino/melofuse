@@ -136,38 +136,16 @@ async function startSadeDiscover(user: ReturnType<typeof userEvent.setup>) {
 
 type User = ReturnType<typeof userEvent.setup>;
 
-async function clickIn(user: User, navigation: string, name: string) {
-  await user.click(
-    within(screen.getByRole("navigation", { name: navigation })).getByRole(
-      "link",
-      { name },
-    ),
-  );
-}
-
 async function goTo(
   user: User,
   name: "Library" | "Stats" | "Mix" | "Discover",
 ) {
-  if (name === "Library") {
-    await clickIn(user, "Main menu", "Library");
-    return;
-  }
-  if (name === "Stats") {
-    if (!screen.queryByRole("navigation", { name: "Library sections" })) {
-      await clickIn(user, "Main menu", "Library");
-    }
-    await clickIn(user, "Library sections", "Stats");
-    return;
-  }
-  if (!screen.queryByRole("navigation", { name: "Create sections" })) {
-    await clickIn(user, "Main menu", "Create");
-    await user.click(
-      await screen.findByRole("link", { name: new RegExp(`^${name}`) }),
-    );
-    return;
-  }
-  await clickIn(user, "Create sections", name);
+  await user.click(
+    within(screen.getByRole("navigation", { name: "Main menu" })).getByRole(
+      "link",
+      { name },
+    ),
+  );
 }
 
 function statusRegion() {

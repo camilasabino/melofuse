@@ -26,7 +26,7 @@ function PlayingBars() {
         <span
           key={bar}
           className={cn(
-            'w-0.5 origin-bottom animate-equalizer rounded-full bg-current motion-reduce:animate-none',
+            'w-0.5 origin-bottom animate-equalizer bg-current motion-reduce:animate-none',
             bar,
           )}
         />
@@ -71,7 +71,7 @@ export function PlayerTrackRow({
 
   return (
     <li
-      className={cn('flex items-center gap-1', selected && 'bg-accent-soft')}
+      className={cn('flex items-center gap-1', selected && 'bg-selected')}
     >
       <button
         type="button"
@@ -88,8 +88,8 @@ export function PlayerTrackRow({
         </span>
         <span
           className={cn(
-            'flex w-6 shrink-0 items-center justify-end text-fine tabular-nums',
-            selected ? 'text-accent-fg' : 'text-ink-muted',
+            'type-digits flex w-6 shrink-0 items-center justify-end text-support',
+            selected ? 'text-seed-2' : 'text-ink-secondary',
           )}
         >
           <RowMarker number={number} phase={phase} />
@@ -98,10 +98,10 @@ export function PlayerTrackRow({
           <TrackTitle
             name={track.name}
             explicit={track.explicit}
-            className={cn('text-support', selected ? 'text-accent-fg' : 'text-ink')}
+            className={cn('type-control text-ink', selected && 'highlight')}
           />
           <span
-            className="block truncate text-fine text-ink-muted"
+            className="block truncate text-support text-ink-secondary"
             title={formatCreditedArtists(track)}
           >
             {formatCreditedArtists(track)}
@@ -110,7 +110,7 @@ export function PlayerTrackRow({
         </span>
         <span
           className={cn(
-            'shrink-0 text-fine tabular-nums text-ink-muted',
+            'shrink-0 text-support tabular-nums text-ink-secondary',
             rowAction && 'max-sm:hidden',
           )}
         >

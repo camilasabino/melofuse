@@ -15,7 +15,7 @@ type FormSectionProps = Readonly<{
   description?: string
   children: ReactNode
   className?: string
-  accent?: 'amber' | 'soft'
+  accent?: 'solid' | 'soft'
   disclosure?: FormSectionDisclosure
 }>
 
@@ -28,7 +28,7 @@ export function FormSection({
   accent = 'soft',
   disclosure,
 }: FormSectionProps) {
-  const emphasized = accent === 'amber'
+  const emphasized = accent === 'solid'
   const contentId = useId()
   const summaryId = useId()
   const collapsed = disclosure !== undefined && !disclosure.expanded
@@ -52,17 +52,17 @@ export function FormSection({
         {step != null ? (
           <span
             className={cn(
-              'flex size-8 shrink-0 items-center justify-center rounded-full font-display text-support font-semibold tabular-nums',
+              'type-digits flex size-8 shrink-0 items-center justify-center rounded-label text-body',
               emphasized
-                ? 'bg-accent-soft text-accent-fg ring-1 ring-inset ring-accent-line'
-                : 'bg-selected text-accent-fg',
+                ? 'bg-accent text-print'
+                : 'bg-field text-ink',
             )}
           >
             {step}
           </span>
         ) : null}
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-xl font-semibold tracking-[-0.01em] text-ink">
+          <h2 className="type-panel-title text-ink">
             {disclosure ? (
               <button
                 type="button"

@@ -52,7 +52,7 @@ function RankBarRow({
         focusRing,
       )}
     >
-      <span className="w-6 shrink-0 text-right type-caption tabular-nums text-ink-muted">
+      <span className="type-digits w-7 shrink-0 text-right text-[1.0625rem] text-ink-secondary">
         {rank}
       </span>
       {leading(item)}
@@ -68,9 +68,9 @@ function RankBarRow({
             {countLabel}
           </span>
         </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-track">
+        <div className="h-2.5 overflow-hidden rounded-[2px] bg-track">
           <div
-            className="h-full rounded-full bg-accent transition-[width] duration-200 ease-standard motion-reduce:transition-none"
+            className="h-full rounded-[2px] bg-accent transition-[width] duration-200 ease-[steps(5)] motion-reduce:transition-none"
             style={{ width: `${barWidthPercent(item.useCount, max)}%` }}
           />
         </div>

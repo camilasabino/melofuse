@@ -21,6 +21,8 @@ type CoverPalette = {
 
 const COVER_SIZE = 640
 const MAX_COVER_BYTES = 250 * 1024
+const DISPLAY_FONT = 'Anybody, Rubik, ui-sans-serif, system-ui, sans-serif'
+const BODY_FONT = 'Rubik, ui-sans-serif, system-ui, sans-serif'
 const JPEG_QUALITIES = [0.92, 0.85, 0.75, 0.65, 0.55] as const
 const TITLE_LEN_XL = 32
 const TITLE_LEN_LG = 22
@@ -55,7 +57,11 @@ export async function renderPlaylistCoverBase64(
   }
 
   try {
-    await document.fonts.ready
+    await Promise.all(
+      [`750 20px ${DISPLAY_FONT}`, `600 15px ${BODY_FONT}`].map((font) =>
+        document.fonts.load(font, input.title),
+      ),
+    )
   } catch {
     // Fall back to system fonts if loading fails.
   }
@@ -219,7 +225,7 @@ function paintGraphicField(
   ctx.fillStyle = `${palette.fieldText}18`
   ctx.textAlign = 'right'
   ctx.textBaseline = 'bottom'
-  ctx.font = `800 ${Math.round(size * 0.72)}px "Funnel Display", "Funnel Sans", ui-sans-serif, system-ui, sans-serif`
+  ctx.font = `750 ${Math.round(size * 0.72)}px ${DISPLAY_FONT}`
   ctx.fillText(initial, size - 18, artH + 24)
 }
 
@@ -227,12 +233,11 @@ function paintBrandMark(
   ctx: CanvasRenderingContext2D,
   palette: CoverPalette,
 ): void {
-  const display = '"Funnel Display", "Funnel Sans", ui-sans-serif, system-ui, sans-serif'
   const markH = 18
   const markW = melofuseMarkWidth('small', markH)
   const padX = 14
   const gap = 8
-  ctx.font = `700 20px ${display}`
+  ctx.font = `750 20px ${DISPLAY_FONT}`
   const label = 'Melofuse'
   const textW = ctx.measureText(label).width
   const chipW = padX * 2 + markW + gap + textW
@@ -269,8 +274,6 @@ function paintBottomBar(
   eyebrow: string,
   headline: string,
 ): void {
-  const display = '"Funnel Display", "Funnel Sans", ui-sans-serif, system-ui, sans-serif'
-  const body = '"Funnel Sans", ui-sans-serif, system-ui, sans-serif'
   const y0 = size - barH
 
   ctx.fillStyle = palette.bar
@@ -283,12 +286,12 @@ function paintBottomBar(
   ctx.fillStyle = `${palette.barText}aa`
   ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
-  ctx.font = `800 15px ${body}`
+  ctx.font = `600 15px ${BODY_FONT}`
   ctx.fillText(kindLabel, 28, y0 + 26)
 
   const fontSize = headlineFontSize(headline.length)
   ctx.fillStyle = palette.barText
-  ctx.font = `800 ${fontSize}px ${display}`
+  ctx.font = `750 ${fontSize}px ${DISPLAY_FONT}`
   const lines = wrapText(ctx, headline, size - 56, 2)
   const lineHeight = fontSize * 1.02
   const blockH = lines.length * lineHeight

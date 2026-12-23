@@ -27,7 +27,7 @@ import { cn } from '@/lib/utils'
 
 // overflow-clip, unlike overflow-hidden, keeps the sticky player working.
 const playerShellClass =
-  'overflow-clip rounded-panel border border-divider bg-surface shadow-[0_20px_60px_-28px_rgb(0_0_0_/_0.85)]'
+  'overflow-clip rounded-art bg-surface shadow-[0_0_0_1px_var(--color-divider)]'
 
 const embedAllow =
   'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture'
@@ -226,8 +226,8 @@ export function InPagePlaylistPlayer({
       <div
         data-player-deck=""
         className={cn(
-          'z-10 bg-surface [@media(min-height:501px)]:sticky [@media(min-height:501px)]:top-(--app-header-height)',
-          !showList && '[&>*:last-child]:border-b-0',
+          'z-10 bg-pit [@media(min-height:501px)]:sticky [@media(min-height:501px)]:top-(--app-header-height)',
+          !showList && '[&>*:last-child]:shadow-none',
         )}
       >
         {/*
@@ -236,7 +236,7 @@ export function InPagePlaylistPlayer({
           only cover uri/url, width, height, and theme — not hiding native links.
         */}
         {/* A dark color scheme makes the browser paint white behind the iframe's rounded corners. */}
-        <div className="relative bg-[#121212] [color-scheme:normal]">
+        <div className="relative bg-pit [color-scheme:normal]">
           <div
             ref={embed.containerRef}
             className={cn('w-full', showFallback && 'hidden')}

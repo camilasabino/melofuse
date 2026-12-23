@@ -8,43 +8,27 @@ export type Destination =
   | 'Create with AI'
   | 'Stats'
 
-const SECTION_OF: Record<Destination, 'Create' | 'Library'> = {
-  Create: 'Create',
-  Library: 'Library',
-  Mix: 'Create',
-  Discover: 'Create',
-  'Create with AI': 'Create',
-  Stats: 'Library',
-}
-
-function primaryLink(page: Page, name: 'Create' | 'Library') {
+function mainMenuLink(page: Page, name: Exclude<Destination, 'Create'>) {
   return page
     .getByRole('navigation', { name: 'Main menu' })
-    .first()
     .getByRole('link', { name, exact: true })
 }
 
 export async function goTo(page: Page, destination: Destination): Promise<void> {
-  if (destination === 'Create' || destination === 'Library') {
-    await primaryLink(page, destination).click()
+  if (destination === 'Create') {
+    await page.getByRole('link', { name: 'Melofuse home' }).click()
     return
   }
 
-  const section = SECTION_OF[destination]
-  const sectionNav = page.getByRole('navigation', { name: `${section} sections` })
-  if (await sectionNav.isVisible()) {
-    await sectionNav.getByRole('link', { name: destination, exact: true }).click()
+  const link = mainMenuLink(page, destination)
+  if (destination === 'Stats' && !(await link.isVisible())) {
+    await mainMenuLink(page, 'Library').click()
+    await page
+      .getByRole('navigation', { name: 'Library sections' })
+      .getByRole('link', { name: 'Stats', exact: true })
+      .click()
     return
   }
 
-  await primaryLink(page, section).click()
-  if (section === 'Library') {
-    await sectionNav.getByRole('link', { name: destination, exact: true }).click()
-    return
-  }
-
-  await page
-    .getByRole('list', { name: 'Ways to create' })
-    .getByRole('link', { name: new RegExp(`^${destination}`) })
-    .click()
+  await link.click()
 }

@@ -36,7 +36,7 @@ function StatFact({
 function ArtistAvatarFallback() {
   return (
     <span
-      className="flex size-10 shrink-0 items-center justify-center rounded-full bg-selected-strong text-ink-secondary ring-1 ring-divider"
+      className="flex size-10 shrink-0 items-center justify-center rounded-art bg-selected-strong text-ink"
       aria-hidden
     >
       <Music2 className="size-4" strokeWidth={1.75} />
@@ -148,7 +148,7 @@ export function UsageStatsView({
         </dl>
       </section>
 
-      <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
+      <div className="grid gap-12 xl:grid-cols-2 xl:gap-16">
         <RankingList
           title={t('stats.topArtists')}
           items={artistRanking?.items ?? stats.topArtists}

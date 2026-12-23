@@ -1,0 +1,270 @@
+@theme {
+  --color-*: initial;
+  --breakpoint-rack: 56.3125rem;
+
+  --font-hand: "Covered By Your Grace", "Handwriting Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Anybody", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Rubik", ui-sans-serif, system-ui, sans-serif;
+
+  --color-rack: #03051a;
+  --color-pit: #070a20;
+  --color-canvas: #0c1133;
+  --color-surface: #10163c;
+  --color-panel: #1a2258;
+  --color-raised: #222d73;
+  --color-tile: #222d73;
+  --color-tile-hover: #2b3786;
+  --color-card: #10163c;
+  --color-field: #070a20;
+  --color-track: #070a20;
+
+  --color-ink: #fbeacb;
+  --color-ink-strong: #fbeacb;
+  --color-ink-body: #e6e2dc;
+  --color-ink-secondary: #b9c1ea;
+  --color-ink-quiet: #b9c1ea;
+  --color-ink-muted: #b9c1ea;
+
+  --color-paper: #fbeacb;
+  --color-strip: #d9d2bf;
+  --color-print: #0d1130;
+  --color-print-soft: #3d4474;
+
+  --color-divider: #36458f;
+  --color-line-strong: #36458f;
+  --color-row-line: #36458f;
+  --color-control: #7688ef;
+  --color-control-hover: #a4b0f5;
+
+  --color-hover: rgb(255 255 255 / 0.08);
+  --color-hover-strong: rgb(255 255 255 / 0.14);
+  --color-selected: rgb(251 234 203 / 0.12);
+  --color-selected-strong: #2b3786;
+
+  --color-accent: #ff7435;
+  --color-accent-hover: #ffa06a;
+  --color-accent-low: #b83e0c;
+  --color-accent-fg: #ff9259;
+  --color-accent-soft: rgb(255 116 53 / 0.14);
+  --color-accent-line: #ff7435;
+  --color-on-accent: #0d1130;
+  --color-link: #ffd23e;
+  --color-focus: #ffd23e;
+
+  --color-explicit: rgb(251 234 203 / 0.18);
+  --color-explicit-ink: #fbeacb;
+
+  --color-success: #fbeacb;
+  --color-success-soft: rgb(251 234 203 / 0.1);
+  --color-success-line: rgb(251 234 203 / 0.45);
+  --color-warning: #ffd23e;
+  --color-warning-soft: rgb(255 210 62 / 0.1);
+  --color-warning-line: rgb(255 210 62 / 0.5);
+  --color-danger: #ff9fb0;
+  --color-danger-soft: #3a1230;
+  --color-danger-line: #ff5d79;
+
+  --color-way-mix: #69bdf8;
+  --color-way-discover: #ff6fac;
+  --color-way-ai: #67dfba;
+
+  --color-seed-1: #ff7a3c;
+  --color-seed-2: #ffd23e;
+  --color-seed-3: #b9a2ff;
+  --color-seed-4: #69bdf8;
+  --color-seed-5: #ff6fac;
+  --color-seed-6: #67dfba;
+
+  --color-label-raw: #c9c2ae;
+  --color-label-dead: #8a8794;
+  --color-recording: #ff2b38;
+
+  --text-base: initial;
+  --text-sm: initial;
+  --text-xs: initial;
+
+  --text-display: clamp(3.375rem, 6.6vw, 5.75rem);
+  --text-display--line-height: 0.92;
+  --text-headline: clamp(2.125rem, 3.7vw, 3.125rem);
+  --text-headline--line-height: 1;
+  --text-title: 2rem;
+  --text-title--line-height: 1;
+  --text-heading: 1.125rem;
+  --text-heading--line-height: 1.3;
+  --text-lede: 1.0625rem;
+  --text-lede--line-height: 1.5;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5;
+  --text-label: 0.9375rem;
+  --text-label--line-height: 1.3;
+  --text-support: 0.875rem;
+  --text-support--line-height: calc(1.25 / 0.875);
+  --text-caption: 0.875rem;
+  --text-caption--line-height: 1.4;
+  --text-fine: 0.8125rem;
+  --text-fine--line-height: 1.35;
+
+  --radius-art: 0.25rem;
+  --radius-label: 0.3125rem;
+  --radius-control: 0.4375rem;
+  --radius-card: 0.5rem;
+  --radius-key: 0.5625rem;
+  --radius-panel: 0.875rem;
+
+  --shadow-panel: inset 0 1.5px 0 var(--color-control), inset 0 -3px 0 #0a0e2e, 0 20px 40px rgb(0 0 0 / 0.4);
+  --shadow-popover: 0 20px 50px rgb(0 0 0 / 0.8);
+  --shadow-pit: inset 0 3px 8px #000, 0 0 0 1px var(--color-control);
+
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --animate-spin: spin 1s steps(12) infinite;
+  --animate-fade-up: fade-up 0.2s steps(5);
+  --animate-fade-in: fade-in 0.2s steps(5);
+  --animate-chip-in: chip-in 0.14s steps(4);
+  --animate-hub: hub-turn 2.6s steps(48) infinite;
+  --animate-recording: recording 1.1s steps(2, jump-none) infinite;
+  --animate-equalizer: equalizer 0.9s steps(5) infinite alternate;
+}
+
+:root {
+  --cap-hi: #f5f7ff;
+  --cap-lo: #a5adc9;
+  --type-control-size: 0.9375rem;
+  --type-control-line-height: 1.2;
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --color-divider: var(--color-control);
+    --color-line-strong: var(--color-control);
+    --color-row-line: var(--color-control);
+    --color-ink-secondary: var(--color-paper);
+    --color-ink-quiet: var(--color-paper);
+    --color-ink-muted: var(--color-paper);
+  }
+}
+
+@keyframes fade-up {
+  from {
+    transform: translateY(6px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0.6;
+  }
+}
+
+@keyframes chip-in {
+  from {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes hub-turn {
+  to {
+    transform: rotate(-1turn);
+  }
+}
+
+@keyframes recording {
+  to {
+    opacity: 0.25;
+  }
+}
+
+@keyframes equalizer {
+  from {
+    transform: scaleY(0.35);
+  }
+}
+
+@keyframes progress-indeterminate {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(280%);
+  }
+}
+
+@utility type-display {
+  font-family: var(--font-hand);
+  font-size: var(--text-display);
+  line-height: var(--text-display--line-height);
+  font-weight: 400;
+  text-wrap: balance;
+}
+
+@utility type-headline {
+  font-family: var(--font-hand);
+  font-size: var(--text-headline);
+  line-height: var(--text-headline--line-height);
+  font-weight: 400;
+  text-wrap: balance;
+}
+
+@utility type-title {
+  font-family: var(--font-hand);
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  font-weight: 400;
+  text-wrap: balance;
+}
+
+@utility type-panel-title {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  line-height: 1.2;
+  font-weight: 750;
+  font-stretch: 108%;
+  text-wrap: balance;
+}
+
+@utility type-heading {
+  font-family: var(--font-sans);
+  font-size: var(--text-heading);
+  line-height: var(--text-heading--line-height);
+  font-weight: 600;
+}
+
+@utility type-digits {
+  font-family: var(--font-display);
+  font-weight: 750;
+  font-stretch: 85%;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility type-lede {
+  font-size: var(--text-lede);
+  line-height: var(--text-lede--line-height);
+  text-wrap: pretty;
+}
+
+@utility type-body {
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+}
+
+@utility type-control {
+  font-size: var(--type-control-size);
+  line-height: var(--type-control-line-height);
+}
+
+@utility type-label {
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  font-weight: 600;
+}
+
+@utility type-caption {
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+}
+
+@utility text-eyebrow {
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  font-weight: 600;
+}

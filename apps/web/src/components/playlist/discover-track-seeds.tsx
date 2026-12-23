@@ -94,7 +94,7 @@ function TrackSeedChip({
   const credit = formatCreditedArtists(track)
 
   return (
-    <li className="animate-chip-in inline-flex max-w-full items-center gap-2.5 rounded-card border border-seed-line bg-accent-soft py-1.5 pl-1.5 pr-1">
+    <li className="animate-chip-in inline-flex max-w-full items-center gap-2.5 rounded-control bg-tile shadow-[inset_0_1px_0_var(--color-control)] py-1.5 pl-1.5 pr-1">
       <SeedArtwork
         imageUrl={track.albumImageUrl}
         title={track.name}
@@ -121,7 +121,7 @@ function TrackSeedChip({
         type="button"
         onClick={onRemove}
         className={cn(
-          'flex size-8 shrink-0 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-hover-strong hover:text-ink disabled:pointer-events-none disabled:opacity-50',
+          'flex size-8 shrink-0 items-center justify-center rounded-control text-ink-secondary transition-colors hover:bg-hover-strong hover:text-ink disabled:pointer-events-none disabled:opacity-50',
           focusRing,
         )}
         aria-label={t('discover.removeTrack', { name: track.name })}

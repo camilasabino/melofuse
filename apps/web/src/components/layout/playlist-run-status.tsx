@@ -24,7 +24,7 @@ function RunStatusCard({ run }: Readonly<{ run: PlaylistRun }>) {
   return (
     <section
       aria-label={t('runStatus.label')}
-      className="animate-fade-up fixed inset-x-4 bottom-4 z-40 space-y-3 rounded-panel border border-accent-line/50 bg-panel p-4 shadow-[0_24px_60px_-24px_rgb(0_0_0_/_0.95)] sm:inset-x-auto sm:right-6 sm:w-96"
+      className="animate-fade-up fixed inset-x-3 bottom-[calc(var(--dock-height)+0.75rem)] z-40 space-y-3 panel-face p-4 sm:inset-x-auto sm:right-6 sm:w-96"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">

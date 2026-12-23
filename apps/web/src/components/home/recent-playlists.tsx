@@ -59,7 +59,7 @@ export function RecentPlaylists() {
         <Link
           to={LIBRARY_PATH}
           className={cn(
-            "inline-flex min-h-9 items-center gap-1.5 rounded-full type-control text-link hover:underline",
+            "inline-flex min-h-11 items-center gap-1.5 rounded-control type-control font-medium text-link hover:underline",
             focusRing,
           )}
         >
@@ -67,7 +67,7 @@ export function RecentPlaylists() {
           <ArrowRight aria-hidden className="size-4" />
         </Link>
       </div>
-      <ul className="m-0 grid list-none gap-3 p-0 md:grid-cols-3">
+      <ul className="m-0 grid list-none gap-3 p-0 md:grid-cols-2 xl:grid-cols-3">
         {data.playlists.map((playlist) => (
           <RecentPlaylistRow key={playlist.id} playlist={playlist} />
         ))}

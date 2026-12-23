@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
-import { Upload } from 'lucide-react'
+import { SpotifyIcon } from '@/components/brand/spotify-mark'
 import { SpotifyLimitExplanation } from '@/components/brand/spotify-limit-explanation'
 import { Button } from '@/components/ui/button'
 import { panelVariants } from '@/components/ui/panel-styles'
@@ -67,7 +67,7 @@ export function SpotifySavePanel({
 
   return (
     <section aria-labelledby={headingId} className={destinationCardClassName}>
-      <h3 id={headingId} className="font-display text-support font-semibold text-ink">
+      <h3 id={headingId} className="text-body font-semibold text-ink">
         {t('ai.destination.spotifyTitle')}
       </h3>
       <p id={hintId} className="text-support leading-relaxed text-ink-secondary">
@@ -97,7 +97,7 @@ export function SpotifySavePanel({
           aria-describedby={describedBy}
           onClick={onSave}
         >
-          {isBusy ? null : <Upload aria-hidden className="size-4" />}
+          {isBusy ? null : <SpotifyIcon surface="light" />}
           {isBusy ? t('ai.destination.saving') : t('ai.destination.save')}
         </Button>
       )}
