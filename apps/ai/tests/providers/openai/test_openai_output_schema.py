@@ -1,4 +1,3 @@
-import json
 from typing import Any
 
 import pytest
@@ -146,6 +145,9 @@ def test_refinement_bounds_dropped_for_the_model_are_still_enforced() -> None:
         refinement_interpretation_adapter.validate_python(output)
 
 
-@pytest.mark.parametrize("result_type", [IntentInterpretation, RefinementInterpretation])
-def test_the_artist_limit_is_read_but_not_offered_to_the_model(result_type: object) -> None:
-    assert "maxArtists" not in json.dumps(build_model_output_schema(result_type))
+def test_the_model_must_answer_a_field_the_wire_allows_omitting() -> None:
+    intent = build_model_output_schema(IntentInterpretation)["$defs"]["PlaylistIntent"]
+    patch = build_model_output_schema(RefinementInterpretation)["$defs"]["IntentPatch"]
+
+    assert "maxArtists" in intent["required"]
+    assert "maxArtists" in patch["required"]
