@@ -1158,7 +1158,7 @@ export const pt: Record<MessageKey, string> = {
     'Escolha por onde começar. Sem conectar o Spotify, o resultado é temporário e o Melofuse não o guarda.',
   'home.actionsLabel': 'Formas de criar',
   'home.mixDescription': 'Una os artistas ou gêneros que você ama.',
-  'home.discoverDescription': 'Parta de um artista ou de uma música e descubra o que toca por perto.',
+  'home.discoverDescription': 'Comece com artistas ou músicas que você ama e encontre músicas relacionadas.',
   'home.aiDescription': 'Conte o que você quer ouvir.',
   'home.connectTitle': 'Quer salvar suas playlists direto no Spotify?',
   'home.connectBody':
