@@ -21,7 +21,7 @@ export function PreviewStage({
           {identity}
         </div>
         {actions ? (
-          <aside className="min-w-0 space-y-4 @min-[52rem]:sticky @min-[52rem]:top-24 @min-[52rem]:col-start-2 @min-[52rem]:row-span-2 @min-[52rem]:row-start-1">
+          <aside className="min-w-0 space-y-4 @min-[52rem]:col-start-2 @min-[52rem]:row-span-2 @min-[52rem]:row-start-1">
             {actions}
           </aside>
         ) : null}

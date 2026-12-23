@@ -329,10 +329,29 @@ export function SpotifyPreviewResult({
   const confirmCount = { count: keptTracks.length }
   const singular = keptTracks.length === 1
 
+  const published =
+    save.phase === 'settled' && save.destination.status === 'published'
+      ? save.destination
+      : null
+  const readOnlyEditing =
+    save.phase === 'expired' && editing
+      ? { ...editing, canEdit: false }
+      : editing
+  const music = (
+    <>
+      <PreviewTracks
+        playlist={playlist}
+        editing={readOnlyEditing}
+        spotifyId={published?.spotifyId}
+        spotifyUrl={published?.spotifyUrl}
+      />
+      <ProviderCredits spotify lastFmHref={LASTFM_URL} />
+    </>
+  )
+
   if (save.phase === 'expired') {
-    return (
+    const notice = (
       <div className="space-y-4">
-        <output className="sr-only">{announcement}</output>
         <h2
           id={titleId}
           ref={headingRef}
@@ -346,6 +365,10 @@ export function SpotifyPreviewResult({
         <p role="status" className="text-sm leading-relaxed text-ink-secondary">
           {expiredMessage(save, t)}
         </p>
+      </div>
+    )
+    const recovery = (
+      <>
         <Button type="button" onClick={onGenerateAgain}>
           {t('spotifyPreview.generateAgain')}
         </Button>
@@ -353,22 +376,27 @@ export function SpotifyPreviewResult({
           onAdjust={onAdjust}
           onCreateAnother={onCreateAnother}
         />
-      </div>
+      </>
+    )
+
+    if (!playlist) {
+      return (
+        <div className="space-y-4">
+          <output className="sr-only">{announcement}</output>
+          {notice}
+          {recovery}
+        </div>
+      )
+    }
+
+    // Same tree position as the live preview, so the player is not recreated.
+    return (
+      <>
+        <output className="sr-only">{announcement}</output>
+        <PreviewStage identity={notice} actions={recovery} music={music} />
+      </>
     )
   }
-
-  const published =
-    save.phase === 'settled' && save.destination.status === 'published'
-      ? save.destination
-      : null
-  const tracks = (
-    <PreviewTracks
-      playlist={playlist}
-      editing={editing}
-      spotifyId={published?.spotifyId}
-      spotifyUrl={published?.spotifyUrl}
-    />
-  )
 
   return (
     <>
@@ -509,12 +537,7 @@ export function SpotifyPreviewResult({
             )}
           </>
         }
-        music={
-          <>
-            {tracks}
-            <ProviderCredits spotify lastFmHref={LASTFM_URL} />
-          </>
-        }
+        music={music}
       />
       {interruption && isUnsaved ? (
         <ConfirmDialog

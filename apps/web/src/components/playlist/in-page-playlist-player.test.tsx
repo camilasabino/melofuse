@@ -239,6 +239,90 @@ describe('InPagePlaylistPlayer iFrame API', () => {
   })
 })
 
+describe('InPagePlaylistPlayer previous and next', () => {
+  const list = [1, 2, 3].map(numbered)
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    iframeApi.resetSpotifyIFrameAPIForTests()
+  })
+
+  function step(name: 'Previous' | 'Next') {
+    return screen.getByRole('button', { name })
+  }
+
+  it('plays the neighbor song and stops at both ends without looping', async () => {
+    const player = await renderPlayer(list)
+    expect(screen.getByText('1 of 3')).toBeVisible()
+    expect(step('Previous')).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(step('Previous'))
+    expect(player.loadEntity).not.toHaveBeenCalled()
+
+    fireEvent.click(step('Next'))
+    fireEvent.click(step('Next'))
+
+    expect(player.loadEntity).toHaveBeenLastCalledWith(list[2].uri)
+    expect(player.play).toHaveBeenCalledTimes(2)
+    expect(screen.getByText('3 of 3')).toBeVisible()
+    expect(step('Next')).toHaveAttribute('aria-disabled', 'true')
+    player.clearCommands()
+    fireEvent.click(step('Next'))
+    expect(player.loadEntity).not.toHaveBeenCalled()
+
+    fireEvent.click(step('Previous'))
+    expect(player.loadEntity).toHaveBeenCalledExactlyOnceWith(list[1].uri)
+  })
+
+  it('loads the song again instead of pausing when the neighbor is the same track', async () => {
+    const player = await renderPlayer([list[0], { ...list[0] }])
+    fireEvent.click(screen.getAllByRole('button', { name: /^Play.*Listed song 1/ })[0])
+    player.report(list[0].uri, { position: 700 })
+    player.clearCommands()
+
+    fireEvent.click(step('Next'))
+
+    expect(player.loadEntity).toHaveBeenCalledExactlyOnceWith(list[0].uri)
+    expect(player.pause).not.toHaveBeenCalled()
+  })
+
+  it('leaves the next song ready for one tap when its start is blocked', async () => {
+    const player = await renderPlayer(list)
+    vi.useFakeTimers()
+    fireEvent.click(step('Next'))
+    player.report(list[1].uri, { isPaused: true })
+    act(() => {
+      vi.advanceTimersByTime(STALLED_START_WAIT_MS)
+    })
+
+    expect(screen.getByRole('status')).toHaveTextContent('Tap the song again')
+    expect(screen.queryByText('2 of 3')).toBeNull()
+    player.clearCommands()
+    fireEvent.click(row('Play', 'Listed song 2'))
+
+    expect(player.play).toHaveBeenCalledTimes(1)
+    expect(player.loadEntity).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['narrow', true, '80px'],
+    ['wide', false, '152px'],
+  ])('sizes the embed once for a %s screen', async (_, matches, height) => {
+    const matchMedia = vi.fn().mockReturnValue({ matches })
+    vi.stubGlobal('matchMedia', matchMedia)
+    const player = await renderPlayer(list)
+    const host = player.view.container.querySelector('[data-spotify-embed-host]')
+    expect(host).toHaveStyle({ minHeight: height })
+
+    matchMedia.mockReturnValue({ matches: !matches })
+    fireEvent.click(step('Next'))
+
+    expect(host).toHaveStyle({ minHeight: height })
+    expect(player.destroy).not.toHaveBeenCalled()
+  })
+})
+
 describe('InPagePlaylistPlayer when songs are removed', () => {
   const third: TrackDto = {
     ...tracks[1],

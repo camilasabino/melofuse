@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -15,6 +15,11 @@ import {
   jazzTracks,
   publishedDestination,
 } from '@/test/playlist-fixtures'
+import {
+  loadSpotifyIFrameAPI,
+  resetSpotifyIFrameAPIForTests,
+} from '@/lib/spotify-iframe-api'
+import { installFakeSpotifyEmbed } from '@/test/fake-spotify-embed'
 import { SpotifyPreviewResult } from './spotify-preview-result'
 
 function setup(
@@ -446,5 +451,67 @@ describe('SpotifyPreviewResult', () => {
     expect(
       screen.getByRole('heading', { name: preview.playlist.name }),
     ).toHaveFocus()
+  })
+})
+
+describe('SpotifyPreviewResult when the preview expires while listening', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    resetSpotifyIFrameAPIForTests()
+  })
+
+  it('keeps the same player and a read-only list, without Save', async () => {
+    useLocaleStore.getState().setLocale('en')
+    const player = installFakeSpotifyEmbed()
+    const base = jazzPreview()
+    const preview = { ...base, playlist: { ...base.playlist, tracks: jazzTracks } }
+    const client = new QueryClient()
+    const result = (save: SpotifySaveState) => (
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <SpotifyPreviewResult
+            titleId="title"
+            outcome={{ mode: 'spotify', preview }}
+            session={{ ...newSpotifySession(preview.playlist.name), save }}
+            actions={{
+              setTitle: vi.fn(),
+              setCoverOption: vi.fn(),
+              save: vi.fn(),
+              checkStatus: vi.fn(),
+            }}
+            editing={{
+              curation: { removed: [{ position: 2, trackId: 'track-2' }] },
+              canEdit: true,
+              onChange: vi.fn(),
+            }}
+            requestedTrackCount={3}
+            focusOnArrival={false}
+            copied={false}
+            onCopy={vi.fn()}
+            onGenerateAgain={vi.fn()}
+            onAdjust={vi.fn()}
+            onCreateAnother={vi.fn()}
+          />
+        </QueryClientProvider>
+      </MemoryRouter>
+    )
+    const view = render(result({ phase: 'idle' }))
+    await act(async () => {})
+    await userEvent.click(screen.getByRole('button', { name: /^Play.*Third Room/ }))
+    player.report(jazzTracks[2].uri, { position: 700 })
+    player.clearCommands()
+
+    view.rerender(result({ phase: 'expired', mayHaveSaved: false }))
+
+    expect(screen.getByRole('heading', { name: 'This Fuselist expired' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Fuse again' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /^Pause.*Third Room/ })).toBeVisible()
+    expect(screen.queryByText('Second Light')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Save to Spotify' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /edit/i })).toBeNull()
+    expect(player.destroy).not.toHaveBeenCalled()
+    expect(player.loadEntity).not.toHaveBeenCalled()
+    expect(player.pause).not.toHaveBeenCalled()
+    expect(loadSpotifyIFrameAPI).toHaveBeenCalledTimes(1)
   })
 })

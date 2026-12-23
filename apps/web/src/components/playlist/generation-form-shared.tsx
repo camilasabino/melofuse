@@ -176,7 +176,7 @@ export function GenerationWorkspace({
     >
       <div className="min-w-0 space-y-6">{children}</div>
       {aside ? (
-        <aside className="min-w-0 lg:sticky lg:top-24">{aside}</aside>
+        <aside className="min-w-0">{aside}</aside>
       ) : null}
     </div>
   )

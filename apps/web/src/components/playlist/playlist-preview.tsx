@@ -59,6 +59,7 @@ type PlaylistPreviewProps = Readonly<{
   className?: string
   mode?: 'full' | 'embed'
   rowAction?: TrackRowAction
+  showList?: boolean
   resultKey?: string
 }>
 
@@ -396,6 +397,7 @@ export function PlaylistPreview({
   mode = 'full',
   rowAction,
   resultKey,
+  showList = true,
 }: PlaylistPreviewProps) {
   const t = useT()
   const tabsId = useId()
@@ -600,6 +602,7 @@ export function PlaylistPreview({
             active={listenMode === 'here' || mode === 'embed'}
             rowAction={rowAction}
             listening={listening}
+            showList={showList}
           />
         ) : null}
 
@@ -628,21 +631,23 @@ export function PlaylistPreview({
               }}
               openSpotifyHref={openSpotifyHref}
             />
-            <PlaybackTrackList
-              deviceListId={deviceListId}
-              tracks={disclosure.visible}
-              activeUri={activeUri}
-              isPending={playMutation.isPending}
-              isSuccess={playMutation.isSuccess}
-              playError={playError}
-              playDisabled={!canStartPlayback}
-              onPlayTrack={playTrack}
-              collapsible={disclosure.collapsible}
-              expanded={disclosure.expanded}
-              total={list.length}
-              onToggle={disclosure.toggle}
-              rowAction={rowAction}
-            />
+            {showList ? (
+              <PlaybackTrackList
+                deviceListId={deviceListId}
+                tracks={disclosure.visible}
+                activeUri={activeUri}
+                isPending={playMutation.isPending}
+                isSuccess={playMutation.isSuccess}
+                playError={playError}
+                playDisabled={!canStartPlayback}
+                onPlayTrack={playTrack}
+                collapsible={disclosure.collapsible}
+                expanded={disclosure.expanded}
+                total={list.length}
+                onToggle={disclosure.toggle}
+                rowAction={rowAction}
+              />
+            ) : null}
           </section>
         ) : null}
 
