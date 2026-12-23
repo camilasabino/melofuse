@@ -45,7 +45,7 @@ export function AuthErrorNotice({
           aria-hidden
           className="mt-0.5 size-4 shrink-0 text-accent-fg sm:mt-0"
         />
-        <p className="min-w-0 text-sm text-cream-200">
+        <p className="min-w-0 text-support text-ink-body">
           {t(messageKeys[error])}
         </p>
       </div>
@@ -57,7 +57,7 @@ export function AuthErrorNotice({
           aria-label={t('authError.dismiss')}
           title={t('authError.dismiss')}
           className={cn(
-            'inline-flex size-8 items-center justify-center rounded-control text-cream-400 transition-colors hover:bg-hover hover:text-cream-50',
+            'inline-flex size-8 items-center justify-center rounded-control text-ink-quiet transition-colors hover:bg-hover hover:text-ink',
             focusRing,
           )}
         >

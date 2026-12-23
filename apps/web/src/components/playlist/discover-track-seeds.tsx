@@ -100,7 +100,7 @@ function TrackSeedChip({
         title={track.name}
         rounded={false}
         className="size-10"
-        initialClassName="text-base"
+        initialClassName="text-body leading-6"
       />
       <div className="min-w-0">
         <SeedTitle

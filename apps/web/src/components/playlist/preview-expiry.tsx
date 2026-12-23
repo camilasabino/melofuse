@@ -34,7 +34,7 @@ export function PreviewExpiry({
       {hint ? (
         <div
           id={id}
-          className="space-y-1 rounded-card border border-divider bg-card p-4 text-sm leading-relaxed"
+          className="space-y-1 rounded-card border border-divider bg-card p-4 text-support leading-relaxed"
         >
           <p className="flex items-start gap-1.5 font-semibold text-warning">
             <Timer aria-hidden className="mt-[0.2em] size-4 shrink-0" />

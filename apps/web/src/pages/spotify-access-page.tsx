@@ -35,42 +35,42 @@ export function SpotifyAccessPage() {
       <main tabIndex={-1} className={cn(shellGutter, 'flex-1 pb-16 outline-none')}>
         <article className="mx-auto w-full max-w-prose space-y-10">
           <header className="space-y-3">
-            <h1 className="font-display text-3xl font-bold tracking-tight text-cream-50 sm:text-4xl">
+            <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
               {t('spotifyAccess.title')}
             </h1>
-            <p className="leading-relaxed text-cream-200">{t(
+            <p className="leading-relaxed text-ink-body">{t(
                 isOpen ? 'spotifyAccess.intro' : 'restricted.accessIntro',
               )}</p>
           </header>
           <section className="space-y-3">
-            <h2 className="font-display text-xl font-semibold text-cream-50">
+            <h2 className="font-display text-xl font-semibold text-ink">
               {t('spotifyAccess.whyTitle')}
             </h2>
-            <p className="leading-relaxed text-cream-200">{t('spotifyAccess.whyBody')}</p>
-            <p className="leading-relaxed text-cream-200">{t('spotifyAccess.retry')}</p>
+            <p className="leading-relaxed text-ink-body">{t('spotifyAccess.whyBody')}</p>
+            <p className="leading-relaxed text-ink-body">{t('spotifyAccess.retry')}</p>
           </section>
           <section className="space-y-3">
-            <h2 className="font-display text-xl font-semibold text-cream-50">
+            <h2 className="font-display text-xl font-semibold text-ink">
               {t('spotifyAccess.optionsTitle')}
             </h2>
-            <h3 className="pt-1 font-display text-base font-semibold text-cream-50">
+            <h3 className="pt-1 font-display text-body leading-6 font-semibold text-ink">
               {t('spotifyAccess.withoutTitle')}
             </h3>
-            <p className="leading-relaxed text-cream-200">
+            <p className="leading-relaxed text-ink-body">
               {t(
                 isOpen ? 'spotifyAccess.withoutBody' : 'restricted.accessWithoutBody',
               )}
             </p>
-            <h3 className="pt-3 font-display text-base font-semibold text-cream-50">
+            <h3 className="pt-3 font-display text-body leading-6 font-semibold text-ink">
               {t('spotifyAccess.withTitle')}
             </h3>
-            <p className="leading-relaxed text-cream-200">{t(
+            <p className="leading-relaxed text-ink-body">{t(
                 isOpen ? 'spotifyAccess.withBody' : 'restricted.accessWithBody',
               )}</p>
-            <p className="leading-relaxed text-cream-200">
+            <p className="leading-relaxed text-ink-body">
               {t('spotifyAccess.privatePlaylists')}
             </p>
-            <p className="leading-relaxed text-cream-200">
+            <p className="leading-relaxed text-ink-body">
               {t('spotifyAccess.otherAccount')}
             </p>
           </section>

@@ -53,7 +53,7 @@ export function FormSection({
         {step != null ? (
           <span
             className={cn(
-              'flex size-8 shrink-0 items-center justify-center rounded-full font-display text-sm font-semibold tabular-nums',
+              'flex size-8 shrink-0 items-center justify-center rounded-full font-display text-support font-semibold tabular-nums',
               emphasized
                 ? 'bg-accent-soft text-accent-fg ring-1 ring-inset ring-accent-line'
                 : 'bg-selected text-accent-fg',
@@ -92,13 +92,13 @@ export function FormSection({
           {collapsed ? (
             <p
               id={summaryId}
-              className="mt-1 text-sm leading-relaxed text-ink-secondary"
+              className="mt-1 text-support leading-relaxed text-ink-secondary"
             >
               {disclosure.summary}
             </p>
           ) : null}
           {description ? (
-            <p className="mt-1 text-sm leading-relaxed text-ink-secondary">
+            <p className="mt-1 text-support leading-relaxed text-ink-secondary">
               {description}
             </p>
           ) : null}

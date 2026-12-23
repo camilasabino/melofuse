@@ -22,7 +22,7 @@ describe('LandingHeroArt', () => {
 
   it('matches six ring pairs to the artist indicators, in one repeating sequence', () => {
     const { container } = render(<LandingHeroArt />)
-    const palette = ['var(--color-accent)', 'var(--color-ink)', 'var(--color-amber-muted)']
+    const palette = ['var(--color-accent)', 'var(--color-ink)', 'var(--color-accent-muted)']
     const pairs = [...container.querySelectorAll('svg g[stroke]')]
     const indicators = [...container.querySelectorAll<HTMLElement>('ol li span.w-0\\.75')]
 
@@ -38,7 +38,7 @@ describe('LandingHeroArt', () => {
     const mark = container.querySelector('path')
 
     expect(mark).toHaveAttribute('d', melofuseIsotypeCuts.master.path)
-    expect(mark).toHaveClass('fill-charcoal-950')
+    expect(mark).toHaveClass('fill-canvas')
     expect(container.querySelector('circle.fill-accent')).not.toBeNull()
     expect(container.querySelector('rect')).toBeNull()
   })

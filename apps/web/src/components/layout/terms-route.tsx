@@ -41,7 +41,7 @@ function TermsGate() {
         acceptLabel={t('terms.accept')}
         onAccepted={() => undefined}
       />
-      <p className="text-sm leading-relaxed text-ink-muted">
+      <p className="text-support leading-relaxed text-ink-muted">
         {t('terms.declineNote')}
       </p>
     </PageContainer>

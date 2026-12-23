@@ -333,7 +333,7 @@ export function AiGeneratedView({
         <div className="flex flex-col gap-3 rounded-card border border-divider p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 space-y-1">
             {settlement === 'applied' ? (
-              <p className="flex items-center gap-1.5 text-sm text-ink">
+              <p className="flex items-center gap-1.5 text-support text-ink">
                 <CircleCheck
                   aria-hidden
                   className="size-4 shrink-0 text-accent-fg"
@@ -341,11 +341,11 @@ export function AiGeneratedView({
                 {t('ai.refine.applied')}
               </p>
             ) : null}
-            <p className="text-sm leading-relaxed text-ink-secondary">
+            <p className="text-support leading-relaxed text-ink-secondary">
               {t('ai.refine.openHint')}
             </p>
             {refinementError ? (
-              <p role="alert" className="text-sm leading-relaxed text-danger">
+              <p role="alert" className="text-support leading-relaxed text-danger">
                 {refinementErrorMessage(
                   refinementError,
                   t,
@@ -396,7 +396,7 @@ export function AiGeneratedView({
       ) : null}
 
       {showsDetachedError ? (
-        <p role="alert" className="text-sm leading-relaxed text-danger">
+        <p role="alert" className="text-support leading-relaxed text-danger">
           {refinementErrorMessage(
             refinementError,
             t,
@@ -406,7 +406,7 @@ export function AiGeneratedView({
       ) : null}
 
       {showsPendingNotice ? (
-        <p className="rounded-card border border-divider bg-card p-4 text-sm leading-relaxed text-ink-secondary">
+        <p className="rounded-card border border-divider bg-card p-4 text-support leading-relaxed text-ink-secondary">
           {t('ai.refine.pendingDestination')}
         </p>
       ) : null}

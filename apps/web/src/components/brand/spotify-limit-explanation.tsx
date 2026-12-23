@@ -15,7 +15,7 @@ export function SpotifyLimitExplanation() {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
-        className="inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-cream-300 underline-offset-4 hover:text-cream-50 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+        className="inline-flex items-center gap-1.5 rounded-sm text-support font-medium text-ink-secondary underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
       >
         {open ? t('errors.spotifyLimit.hide') : t('errors.spotifyLimit.why')}
         <ChevronDown
@@ -26,7 +26,7 @@ export function SpotifyLimitExplanation() {
       <p
         id={panelId}
         hidden={!open}
-        className="text-sm leading-relaxed text-cream-300"
+        className="text-support leading-relaxed text-ink-secondary"
       >
         {t('errors.spotifyLimit.explanation')}
       </p>

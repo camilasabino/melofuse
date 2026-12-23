@@ -183,7 +183,7 @@ function GenreExploreSection({
                 onClick={() => onSelect(genre)}
                 aria-label={t('create.addSuggestion', { name: label(genre) })}
                 className={cn(
-                  'group inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border border-divider bg-field px-3.5 py-1.5 text-left text-sm text-ink transition-colors',
+                  'group inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border border-divider bg-field px-3.5 py-1.5 text-left text-support text-ink transition-colors',
                   'hover:border-control-hover hover:bg-hover',
                   'disabled:cursor-not-allowed disabled:opacity-40',
                   focusRing,
@@ -205,7 +205,7 @@ function GenreExploreSection({
           disabled={exploreFetching || !exploreHasMore}
           onClick={onLoadMore}
           className={cn(
-            'inline-flex min-h-8 items-center gap-2 rounded-control text-sm font-medium text-accent-fg transition-colors hover:text-accent-hover disabled:opacity-50',
+            'inline-flex min-h-8 items-center gap-2 rounded-control text-support font-medium text-accent-fg transition-colors hover:text-accent-hover disabled:opacity-50',
             focusRing,
           )}
         >

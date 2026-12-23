@@ -94,7 +94,7 @@ export function MixArtistSource({
           aria-controls={pasteRegionId}
           onClick={onTogglePaste}
           className={cn(
-            'inline-flex min-h-9 items-center gap-2 rounded-control text-sm font-medium text-ink-secondary transition-colors hover:text-ink',
+            'inline-flex min-h-9 items-center gap-2 rounded-control text-support font-medium text-ink-secondary transition-colors hover:text-ink',
             focusRing,
           )}
         >

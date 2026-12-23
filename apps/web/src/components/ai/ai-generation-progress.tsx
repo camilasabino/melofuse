@@ -36,9 +36,9 @@ export function AiGenerationProgress({
       </h2>
       <div className="space-y-3">
         <div className="flex items-baseline justify-between gap-4">
-          <p className="text-sm font-medium text-ink">{stageLabel}</p>
+          <p className="text-support font-medium text-ink">{stageLabel}</p>
           {progress ? (
-            <span className="shrink-0 text-xs font-medium tabular-nums text-accent-fg">
+            <span className="shrink-0 text-fine font-medium tabular-nums text-accent-fg">
               {progress.percent}%
             </span>
           ) : null}
@@ -48,7 +48,7 @@ export function AiGenerationProgress({
       <output className="sr-only">{isStalled ? t('ai.generating.stalled') : stageLabel}</output>
       {isStalled ? (
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-sm text-ink-secondary">{t('ai.generating.stalled')}</p>
+          <p className="text-support text-ink-secondary">{t('ai.generating.stalled')}</p>
           <Button type="button" variant="secondary" size="sm" onClick={onCheckAgain}>
             {t('ai.generating.checkAgain')}
           </Button>

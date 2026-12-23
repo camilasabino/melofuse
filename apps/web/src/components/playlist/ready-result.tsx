@@ -89,11 +89,11 @@ function GuestReadyResult({
                 {playlist.name}
               </h2>
               {playlist.description ? (
-                <p className="break-words text-sm text-ink-secondary">
+                <p className="break-words text-support text-ink-secondary">
                   {playlist.description}
                 </p>
               ) : null}
-              <p className="text-sm text-ink-secondary">
+              <p className="text-support text-ink-secondary">
                 {resultMeta(keptTracks, t)}
               </p>
               <FillStatusMessages
@@ -113,7 +113,7 @@ function GuestReadyResult({
       }
       actions={
         <>
-          <p className="text-sm leading-relaxed text-ink-secondary">
+          <p className="text-support leading-relaxed text-ink-secondary">
             {t('guestResult.temporary')}
           </p>
           {playlist.transfer ? (

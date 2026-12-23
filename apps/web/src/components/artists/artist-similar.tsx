@@ -111,7 +111,7 @@ function SimilarSuggestionsList({
               onClick={() => onResolve(artist.name)}
               aria-label={t('create.addSuggestion', { name: artist.name })}
               className={cn(
-                'group inline-flex min-h-9 min-w-0 items-center gap-2 rounded-full border border-divider bg-field px-3.5 py-1.5 text-left text-sm text-ink transition-colors',
+                'group inline-flex min-h-9 min-w-0 items-center gap-2 rounded-full border border-divider bg-field px-3.5 py-1.5 text-left text-support text-ink transition-colors',
                 'hover:border-control-hover hover:bg-hover',
                 'disabled:cursor-wait disabled:opacity-60',
                 focusRing,
@@ -150,7 +150,7 @@ function SuggestMoreButton({
       disabled={fetching || !hasMore}
       onClick={onLoadMore}
       className={cn(
-        'inline-flex min-h-8 items-center gap-2 rounded-control text-sm font-medium text-accent-fg transition-colors hover:text-accent-hover disabled:opacity-50',
+        'inline-flex min-h-8 items-center gap-2 rounded-control text-support font-medium text-accent-fg transition-colors hover:text-accent-hover disabled:opacity-50',
         focusRing,
       )}
     >

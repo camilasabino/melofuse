@@ -27,7 +27,7 @@ import { cn } from '@/lib/utils'
 
 // overflow-clip, unlike overflow-hidden, keeps the sticky player working.
 const playerShellClass =
-  'overflow-clip rounded-panel border border-divider bg-charcoal-900 shadow-[0_20px_60px_-28px_rgb(0_0_0_/_0.85)]'
+  'overflow-clip rounded-panel border border-divider bg-surface shadow-[0_20px_60px_-28px_rgb(0_0_0_/_0.85)]'
 
 const embedAllow =
   'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture'
@@ -226,7 +226,7 @@ export function InPagePlaylistPlayer({
       <div
         data-player-deck=""
         className={cn(
-          'z-10 bg-charcoal-900 [@media(min-height:501px)]:sticky [@media(min-height:501px)]:top-(--app-header-height)',
+          'z-10 bg-surface [@media(min-height:501px)]:sticky [@media(min-height:501px)]:top-(--app-header-height)',
           !showList && '[&>*:last-child]:border-b-0',
         )}
       >

@@ -11,7 +11,7 @@ import {
 } from '@/components/legal/legal-document'
 
 const linkClass = cn(
-  'rounded-control text-accent-fg underline underline-offset-4 transition-colors hover:text-amber-300',
+  'rounded-control text-accent-fg underline underline-offset-4 transition-colors hover:text-accent-hover',
   focusRing,
 )
 
@@ -52,26 +52,26 @@ export function LegalDocumentView({
       <main tabIndex={-1} className={cn(shellGutter, 'flex-1 pb-16 outline-none')}>
         <article className="mx-auto w-full max-w-prose space-y-10">
           <header className="space-y-2">
-            <h1 className="font-display text-3xl font-bold tracking-tight text-cream-50 sm:text-4xl">
+            <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
               {document.title}
             </h1>
-            <p className="text-sm text-cream-400">
+            <p className="text-support text-ink-quiet">
               {document.updated
                 .replace('{date}', formatLegalDate(updatedIso, locale))
                 .replace('{version}', version)}
             </p>
-            <p className="pt-2 leading-relaxed text-cream-200">{document.intro}</p>
+            <p className="pt-2 leading-relaxed text-ink-body">{document.intro}</p>
           </header>
           {document.sections.map((section) => (
             <section key={section.title} className="space-y-3">
-              <h2 className="font-display text-xl font-semibold text-cream-50">
+              <h2 className="font-display text-xl font-semibold text-ink">
                 {section.title}
               </h2>
               {section.body.map((block, index) =>
                 typeof block === 'string' ? (
                   <p
                     key={`${section.title}-${index}`}
-                    className="leading-relaxed text-cream-200"
+                    className="leading-relaxed text-ink-body"
                   >
                     {withEmail(block)}
                   </p>
@@ -83,7 +83,7 @@ export function LegalDocumentView({
                     {block.map((item) => (
                       <li
                         key={item}
-                        className="list-disc leading-relaxed text-cream-200 marker:text-cream-500"
+                        className="list-disc leading-relaxed text-ink-body marker:text-ink-muted"
                       >
                         {withEmail(item)}
                       </li>

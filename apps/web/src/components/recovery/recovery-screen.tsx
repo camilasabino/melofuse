@@ -77,7 +77,7 @@ export function RecoveryScreen({
       </header>
       <main className={cn(shellGutter, 'flex flex-1 items-center pb-24')}>
         {showReloading ? (
-          <output className="mx-auto flex items-center gap-3 text-cream-200">
+          <output className="mx-auto flex items-center gap-3 text-ink-body">
             <Spinner size="lg" />
             <span>{t('recovery.update.reloading')}</span>
           </output>
@@ -86,11 +86,11 @@ export function RecoveryScreen({
             <h1
               ref={headingRef}
               tabIndex={-1}
-              className="font-display text-3xl font-bold tracking-tight text-cream-50 outline-none sm:text-4xl"
+              className="font-display text-3xl font-bold tracking-tight text-ink outline-none sm:text-4xl"
             >
               {t(title)}
             </h1>
-            <p className="leading-relaxed text-cream-200">{t(body)}</p>
+            <p className="leading-relaxed text-ink-body">{t(body)}</p>
             <div className="flex flex-wrap gap-3 pt-2">{children}</div>
           </section>
         )}

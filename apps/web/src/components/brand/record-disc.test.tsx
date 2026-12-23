@@ -10,7 +10,7 @@ describe('RecordDisc', () => {
     const mark = container.querySelector('path')
 
     expect(mark).toHaveAttribute('d', melofuseIsotypeCuts.master.path)
-    expect(mark).toHaveClass('fill-charcoal-950')
+    expect(mark).toHaveClass('fill-canvas')
     expect(mark?.parentElement).toHaveAttribute(
       'transform',
       `translate(100.6 99.6) scale(${36 / 115}) translate(-57.5 -50)`,
@@ -47,7 +47,7 @@ describe('RecordDisc', () => {
       expect(ring).toHaveClass('line-art')
       expect(ring).not.toHaveAttribute('stroke-opacity')
     }
-    expect(container.querySelector('circle')).toHaveClass('line-art', 'stroke-charcoal-500')
+    expect(container.querySelector('circle')).toHaveClass('line-art', 'stroke-groove')
     expect(container.querySelector('[stroke-width]')).toBeNull()
   })
 
@@ -55,7 +55,7 @@ describe('RecordDisc', () => {
     const { container } = render(<RecordDisc bands={bands} label="spindle" />)
 
     expect(container.querySelector('path')).toBeNull()
-    expect(container.querySelector('circle.fill-charcoal-950')).toHaveAttribute('r', '8')
+    expect(container.querySelector('circle[r="8"]')).toHaveClass('fill-canvas')
     expect(container.querySelectorAll('circle.fill-accent')).toHaveLength(1)
   })
 
@@ -63,7 +63,7 @@ describe('RecordDisc', () => {
     const { container } = render(<RecordDisc bands={bands} label="plain" />)
 
     expect(container.querySelector('path')).toBeNull()
-    expect(container.querySelector('circle.fill-charcoal-950')).toBeNull()
+    expect(container.querySelector('circle[r="8"]')).toBeNull()
     expect(container.querySelector('circle.fill-accent')).not.toBeNull()
   })
 })

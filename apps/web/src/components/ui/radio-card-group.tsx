@@ -77,7 +77,7 @@ export function RadioCardGroup<T extends string | number>({
                   className={cn(
                     'block',
                     Icon
-                      ? 'text-sm font-medium'
+                      ? 'text-support font-medium'
                       : 'font-display text-xl font-semibold tabular-nums',
                   )}
                 >
@@ -86,7 +86,7 @@ export function RadioCardGroup<T extends string | number>({
                 {option.hint ? (
                   <span
                     className={cn(
-                      'mt-0.5 block text-xs leading-snug',
+                      'mt-0.5 block text-fine leading-snug',
                       'text-ink-secondary',
                     )}
                   >

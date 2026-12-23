@@ -159,7 +159,7 @@ export function AiGeneratedPlaylist({
                   isLocked={isTitleLocked}
                   headingRef={headingRef}
                 >
-                  <p className="text-sm text-ink-secondary">
+                  <p className="text-support text-ink-secondary">
                     {meta}
                     {requestedDuration ? (
                       <span className="text-ink-muted">
@@ -179,7 +179,7 @@ export function AiGeneratedPlaylist({
               />
             ) : null}
             {isSpotifyDestination(destination) ? null : (
-              <p className="text-sm text-ink-secondary">
+              <p className="text-support text-ink-secondary">
                 {t('ai.result.previewNote')}
               </p>
             )}

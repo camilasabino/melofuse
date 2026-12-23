@@ -196,7 +196,7 @@ export function CuratedTracks({
     <div ref={containerRef} className="space-y-3">
       {canEdit ? (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <p className="min-h-5 text-sm text-ink-secondary">
+          <p className="min-h-5 text-support text-ink-secondary">
             {removedCount > 0
               ? t(removedCount === 1 ? 'curation.removedOne' : 'curation.removedMany', {
                   count: removedCount,
@@ -242,12 +242,12 @@ export function CuratedTracks({
         </div>
       ) : null}
       {editing?.savedWithAnotherSelection ? (
-        <p role="alert" className="text-sm leading-relaxed text-ink-secondary">
+        <p role="alert" className="text-support leading-relaxed text-ink-secondary">
           {t('curation.savedWithAnotherSelection')}
         </p>
       ) : null}
       {isEditMode && isLastTrack ? (
-        <p id={lastTrackHintId} className="text-xs text-ink-muted">
+        <p id={lastTrackHintId} className="text-fine text-ink-muted">
           {t('curation.lastTrack')}
         </p>
       ) : null}

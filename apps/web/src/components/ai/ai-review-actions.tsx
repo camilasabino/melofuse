@@ -20,11 +20,11 @@ export function AiReviewActions({
   return (
     <div className="space-y-3">
       {requestError ? (
-        <p role="alert" className="text-sm leading-relaxed text-danger">
+        <p role="alert" className="text-support leading-relaxed text-danger">
           {requestError}
         </p>
       ) : null}
-      <p id={hintId} className="text-sm text-ink-muted">
+      <p id={hintId} className="text-support text-ink-muted">
         {t('ai.createHint')}
       </p>
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">

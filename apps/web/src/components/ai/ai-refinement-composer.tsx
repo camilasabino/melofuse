@@ -84,13 +84,13 @@ export function AiRefinementComposer({
       aria-labelledby={headingId}
       className="animate-fade-up space-y-4 rounded-card border border-divider bg-card p-4"
     >
-      <h3 id={headingId} className="font-display text-sm font-semibold text-ink">
+      <h3 id={headingId} className="font-display text-support font-semibold text-ink">
         {t('ai.refine.title')}
       </h3>
       <form onSubmit={submit} className="space-y-4" aria-busy={isPending}>
         <div className="space-y-2">
           <Label htmlFor={fieldId}>{t('ai.refine.label')}</Label>
-          <p id={hintId} className="text-sm leading-relaxed text-ink-secondary">
+          <p id={hintId} className="text-support leading-relaxed text-ink-secondary">
             {t('ai.refine.hint')}
           </p>
           <Textarea
@@ -112,7 +112,7 @@ export function AiRefinementComposer({
         </div>
 
         <div className="space-y-2">
-          <p className="text-sm text-ink-secondary">{t('ai.refine.examplesLabel')}</p>
+          <p className="text-support text-ink-secondary">{t('ai.refine.examplesLabel')}</p>
           <ul className="flex flex-wrap gap-2">
             {EXAMPLE_KEYS.map((key) => (
               <li key={key}>
@@ -124,7 +124,7 @@ export function AiRefinementComposer({
           </ul>
         </div>
 
-        <div className="space-y-1 text-sm text-ink-secondary">
+        <div className="space-y-1 text-support text-ink-secondary">
           <p>{t('ai.refine.keepHint')}</p>
           {keptCount > 0 ? (
             <p className="text-ink-muted">
@@ -143,7 +143,7 @@ export function AiRefinementComposer({
         </div>
 
         {requestError && !isPending ? (
-          <p role="alert" className="text-sm leading-relaxed text-danger">
+          <p role="alert" className="text-support leading-relaxed text-danger">
             {requestError}
           </p>
         ) : null}

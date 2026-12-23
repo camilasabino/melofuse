@@ -44,8 +44,8 @@ export function AiGenerationFailure({
         {t('ai.generationError.title')}
       </h2>
       <div role="alert" className="space-y-1">
-        <p className="text-sm leading-relaxed text-danger">{view.message}</p>
-        {view.hint ? <p className="text-sm text-ink-secondary">{view.hint}</p> : null}
+        <p className="text-support leading-relaxed text-danger">{view.message}</p>
+        {view.hint ? <p className="text-support text-ink-secondary">{view.hint}</p> : null}
       </div>
       {view.explainsSpotifyLimit ? <SpotifyLimitExplanation /> : null}
       <div className="flex flex-wrap gap-2">

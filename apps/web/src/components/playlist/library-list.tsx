@@ -117,14 +117,14 @@ function LibrarySelectionBar({
                 })}
           </p>
         ) : (
-          <p className="text-sm text-ink-secondary">{t("library.selectHint")}</p>
+          <p className="text-support text-ink-secondary">{t("library.selectHint")}</p>
         )}
         {eligibility ? (
           <p className="type-caption max-w-[48ch] text-pretty text-ink-secondary">
             {eligibility}
           </p>
         ) : null}
-        <label className="inline-flex items-center gap-2 text-sm text-ink-secondary">
+        <label className="inline-flex items-center gap-2 text-support text-ink-secondary">
           <Checkbox
             checked={allVisibleSelected}
             onChange={() => onToggleAllVisible(!allVisibleSelected)}
@@ -314,7 +314,7 @@ export function LibraryList() {
         <p
           role="status"
           aria-live="polite"
-          className="rounded-card border border-divider bg-card px-4 py-3 text-sm text-pretty text-ink-secondary"
+          className="rounded-card border border-divider bg-card px-4 py-3 text-support text-pretty text-ink-secondary"
         >
           {list.refreshSummary}
         </p>

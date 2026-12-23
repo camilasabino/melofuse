@@ -31,7 +31,7 @@ export function DevicePlayFeedback({
     <output className="block">
       {error ? (
         <div ref={errorRef} className="scroll-mt-24 space-y-2 pt-3">
-          <p className="text-sm text-warning">{error}</p>
+          <p className="text-support text-warning">{error}</p>
           <div className="flex flex-wrap gap-2">
             <OpenSpotifyLink href={openSpotifyHref} />
             {onRetry ? (
@@ -49,7 +49,7 @@ export function DevicePlayFeedback({
         </div>
       ) : null}
       {!error && status ? (
-        <p className="pt-3 text-sm text-ink-secondary">{status}</p>
+        <p className="pt-3 text-support text-ink-secondary">{status}</p>
       ) : null}
     </output>
   )

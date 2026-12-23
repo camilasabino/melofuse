@@ -110,7 +110,7 @@ function OfferCard({
         {t('spotifyPreview.resume.action')}
       </Button>
       {hasFailed ? (
-        <p role="alert" className="text-sm leading-relaxed text-danger">
+        <p role="alert" className="text-support leading-relaxed text-danger">
           {t('spotifyPreview.resume.failed')}
         </p>
       ) : null}

@@ -161,7 +161,7 @@ function AiSpotifyPublish({
       onSave={() => void save()}
     >
       {isOutcomeUnknown && !isBusy ? (
-        <p role="alert" className="text-sm leading-relaxed text-danger">
+        <p role="alert" className="text-support leading-relaxed text-danger">
           {t('ai.destination.outcomeUnknown')}
         </p>
       ) : null}

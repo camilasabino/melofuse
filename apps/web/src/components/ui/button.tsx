@@ -21,8 +21,8 @@ export const buttonVariants = cva(
       },
       size: {
         default: 'h-11 px-5 type-control',
-        sm: 'h-9 px-3.5 text-sm',
-        lg: 'h-13 px-6.5 text-base',
+        sm: 'h-9 px-3.5 text-support',
+        lg: 'h-13 px-6.5 text-body leading-6',
         icon: 'size-10',
       },
     },

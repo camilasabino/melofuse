@@ -154,14 +154,14 @@ export function AiIntentSummary({
               {t('ai.summary.title')}
             </h2>
             {isContext ? (
-              <p className="text-sm text-ink-muted">{t(contextSubtitleKey)}</p>
+              <p className="text-support text-ink-muted">{t(contextSubtitleKey)}</p>
             ) : null}
           </header>
 
           {items.length > 0 ? <RecipeSummary items={items} layout="compact" /> : null}
 
           {isDiscoverPlaylistKind(intent.kind) ? (
-            <p className="text-sm text-ink-muted">{t('ai.summary.picksNotIncluded')}</p>
+            <p className="text-support text-ink-muted">{t('ai.summary.picksNotIncluded')}</p>
           ) : null}
 
           {intent.mood && intent.moodNotAppliedReason ? (
@@ -175,7 +175,7 @@ export function AiIntentSummary({
           {intent.unmetConstraints.length > 0 ? (
             <div className="space-y-2 border-t border-divider pt-4">
               <h3 className="type-label text-ink">{t('ai.summary.unmet')}</h3>
-              <ul className="space-y-1 text-sm text-ink-secondary">
+              <ul className="space-y-1 text-support text-ink-secondary">
                 {intent.unmetConstraints.map((constraint) => (
                   <li key={`${constraint.category}:${constraint.userText}`}>
                     <span className="text-ink-muted">
