@@ -487,8 +487,7 @@ change rather than a blind mechanical fix:
 2. **`lib/utils.ts` cleanup** — move `PLAYLIST_TRACK_CAP`/`estimateTrackCount`
    into `lib/playlist-generation.ts`, and artist/track formatting helpers
    into their feature folders.
-3. **Large form components** (`discover-playlist-form.tsx`,
-   `library-item.tsx`, `playlist-preview.tsx`) —
+3. **Large components** (`library-item.tsx`, `playlist-preview.tsx`) —
    extract locally-defined subcomponents to files and move
    submit/mutation/retry orchestration into feature hooks.
 4. **Duplicated Spotify track mappers** — `mapPlaylistTrack` in
