@@ -8,6 +8,7 @@ import {
   canRetryAiRequest,
   clarificationMessage,
   isAiRateLimited,
+  optionLabel,
 } from './ai-copy'
 
 function apiError(status: number, code: string) {
@@ -62,6 +63,21 @@ describe.each(LOCALES)('Create with AI clarification copy (%s)', (locale) => {
         t,
       ),
     ).toContain('1999–1990')
+  })
+
+  it('offers the smallest artist limit a Discover can use', () => {
+    const asked: AiClarification = {
+      ...clarification('artist_limit_under_minimum'),
+      seedType: null,
+      limit: 2,
+      names: [],
+      options: [{ id: 'set_max_artists:2', type: 'set_max_artists', maxArtists: 2 }],
+    }
+
+    expect(clarificationMessage(asked, t)).toBe(t('ai.clarify.artistLimitMinimum', { limit: 2 }))
+    expect(optionLabel(asked.options[0], asked, t, ({ name }) => name)).toBe(
+      t('ai.option.maxArtists', { count: 2 }),
+    )
   })
 
   it('quotes a region outside the curated list as the user wrote it', () => {

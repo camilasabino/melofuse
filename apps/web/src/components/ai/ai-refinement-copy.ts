@@ -5,7 +5,9 @@ import type {
   PlaylistKind,
 } from '@melofuse/contracts'
 import { REGION_LABEL_KEYS, type GenreLabelSource } from '@/components/genres/genre-labels'
+import { maxArtistsValueText } from '@/components/playlist/discover-max-artists'
 import { releaseRangeLabel } from '@/components/playlist/release-decades'
+import { supportsArtistLimit } from './ai-artist-limit'
 import { isDiscoverPlaylistKind } from './ai-intent-seeds'
 import type { MessageKey } from '@/i18n/messages'
 import { ApiError, getApiErrorMessage, isRequestLimited } from '@/lib/api-error'
@@ -108,6 +110,10 @@ export function refinementClarificationMessage(
       return tooManyRefinementSeedsMessage(clarification, t)
     case 'seed_inclusion_not_supported':
       return t('ai.refine.clarify.seedInclusion')
+    case 'artist_limit_under_minimum':
+      return t('ai.refine.clarify.artistLimitMinimum', { limit: clarification.limit ?? 0 })
+    case 'artist_limit_not_supported':
+      return t('ai.refine.clarify.artistLimitNotSupported')
     default:
       return clarificationMessage({ ...clarification, reason: clarification.reason }, t)
   }
@@ -156,6 +162,17 @@ function seedListLabelKey(
   return isSeedList && isDiscoverPlaylistKind(kind)
     ? 'ai.summary.similarTo'
     : LIST_FIELD_LABEL_KEYS[field]
+}
+
+function artistLimitLabel(value: number | null, t: Translate): string {
+  return value === null ? t('ai.refine.diff.notSet') : maxArtistsValueText(value, t)
+}
+
+function artistLimitChangeLabel(value: number | null, kind: PlaylistKind, t: Translate): string {
+  const label = artistLimitLabel(value, t)
+  return value === null || supportsArtistLimit(kind)
+    ? label
+    : `${label} · ${t('ai.summary.artistLimitNotUsed')}`
 }
 
 function trackLabel(track: AiTrackReference, t: Translate): string {
@@ -231,6 +248,14 @@ export function intentChangeView(
         label: t('ai.summary.duration'),
         from: minutesLabel(change.from, t),
         to: minutesLabel(change.to, t),
+      }
+    case 'maxArtists':
+      return {
+        key,
+        type: 'value',
+        label: t('library.recipeMaxArtists'),
+        from: artistLimitLabel(change.from, t),
+        to: artistLimitChangeLabel(change.to, kind, t),
       }
     case 'region':
       return {

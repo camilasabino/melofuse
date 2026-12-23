@@ -271,6 +271,39 @@ describe('English refinement copy', () => {
     expect(message).toBe(t(key, { limit: 5, count: 6 }))
   })
 
+  it.each([
+    ['artist_limit_under_minimum', 'ai.refine.clarify.artistLimitMinimum'],
+    ['artist_limit_not_supported', 'ai.refine.clarify.artistLimitNotSupported'],
+  ] as const)('explains %s without a choice to click', (reason, key) => {
+    const message = refinementClarificationMessage(
+      clarification(reason, { limit: 2, names: [] }),
+      t,
+    )
+
+    expect(message).toBe(t(key, { limit: 2 }))
+    expect(message).not.toContain('{')
+  })
+
+  it('shows an artist limit being set, changed and removed', () => {
+    const view = (from: number | null, to: number | null) =>
+      intentChangeView({ field: 'maxArtists', from, to }, t, identityLabel, 'discover_artist')
+
+    expect(view(null, 5)).toMatchObject({ label: 'Artist limit', from: 'Not set', to: 'Up to 5 artists' })
+    expect(view(5, 8)).toMatchObject({ from: 'Up to 5 artists', to: 'Up to 8 artists' })
+    expect(view(8, null)).toMatchObject({ from: 'Up to 8 artists', to: 'Not set' })
+  })
+
+  it('says when a new artist limit is not used by the proposed kind', () => {
+    const view = intentChangeView(
+      { field: 'maxArtists', from: null, to: 5 },
+      t,
+      identityLabel,
+      'artist_mix',
+    )
+
+    expect(view).toMatchObject({ to: 'Up to 5 artists · Not used here' })
+  })
+
   it('localizes genre names through the shared genre label', () => {
     const view = intentChangeView(
       { field: 'genres', added: ['Latin Ballad'], removed: ['Ballad'] },
