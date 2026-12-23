@@ -1,5 +1,4 @@
 import { render } from '@testing-library/react'
-import { melofuseIsotypeCuts } from '@/components/brand/melofuse-isotype'
 import { CreationSymbol } from '@/components/creation/creation-symbol'
 import { CREATION_SYMBOLS } from '@/components/creation/creation-symbol-geometry'
 import type { CreationMethodId } from '@/lib/creation-methods'
@@ -9,12 +8,13 @@ function layerPaths(container: HTMLElement, layer: string) {
 }
 
 describe('CreationSymbol', () => {
-  it('builds the M from the master isotype without altering it', () => {
-    const paths = CREATION_SYMBOLS.mix.modules.map((module) => module.path)
-
-    expect(paths).toHaveLength(3)
-    expect(paths.join(' ')).toBe(melofuseIsotypeCuts.master.path)
-    expect(CREATION_SYMBOLS.mix.width).toBe(melofuseIsotypeCuts.master.width)
+  it('keeps the approved geometry of the Mix symbol', () => {
+    expect(CREATION_SYMBOLS.mix.width).toBe(115)
+    expect(CREATION_SYMBOLS.mix.modules.map((module) => module.path)).toEqual([
+      'M0 0 L50 50 L0 100 Z',
+      'M50 50 L80 20 L80 50 L50 80 Z',
+      'M85 0 L100 0 A15 15 0 0 1 115 15 L115 100 L85 100 Z',
+    ])
   })
 
   it('mirrors the lower module of the C across the horizontal axis', () => {

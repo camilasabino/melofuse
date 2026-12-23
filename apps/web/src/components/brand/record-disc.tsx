@@ -1,4 +1,4 @@
-import { melofuseIsotypeCuts } from '@/components/brand/melofuse-isotype'
+import { MelofuseMarkShape } from '@/components/brand/melofuse-mark'
 import { cn } from '@/lib/utils'
 
 const OUTER_RADIUS = 99
@@ -6,7 +6,6 @@ const GROOVE_OUTER_RADIUS = 94
 const GROOVE_INNER_RADIUS = 36
 const LABEL_RADIUS = 31
 const BAND_GAP = 3.5
-const LABEL_MARK = melofuseIsotypeCuts.master
 const LABEL_MARK_WIDTH = 36
 const LABEL_MARK_OFFSET_X = 0.6
 const LABEL_MARK_OFFSET_Y = -0.4
@@ -23,13 +22,6 @@ type RecordDiscProps = Readonly<{
   spinning?: boolean
   className?: string
 }>
-
-function labelMarkTransform(spinning: boolean): string {
-  const offsetX = spinning ? 0 : LABEL_MARK_OFFSET_X
-  const offsetY = spinning ? 0 : LABEL_MARK_OFFSET_Y
-
-  return `translate(${100 + offsetX} ${100 + offsetY}) scale(${LABEL_MARK_WIDTH / LABEL_MARK.width}) translate(${-LABEL_MARK.width / 2} ${-LABEL_MARK.height / 2})`
-}
 
 function ringRadii(start: number, end: number, step: number): number[] {
   const radii: number[] = []
@@ -96,9 +88,13 @@ export function RecordDisc({
             spinning ? 'origin-[100px_100px] motion-safe:animate-record-spin' : undefined
           }
         >
-          <g transform={labelMarkTransform(spinning)}>
-            <path d={LABEL_MARK.path} className="fill-canvas" />
-          </g>
+          <MelofuseMarkShape
+            cut="master"
+            centerX={100 + (spinning ? 0 : LABEL_MARK_OFFSET_X)}
+            centerY={100 + (spinning ? 0 : LABEL_MARK_OFFSET_Y)}
+            markWidth={LABEL_MARK_WIDTH}
+            className="fill-canvas"
+          />
         </g>
       ) : null}
       {label === 'spindle' ? (

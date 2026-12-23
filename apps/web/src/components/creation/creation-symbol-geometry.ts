@@ -1,4 +1,3 @@
-import { melofuseIsotypeCuts } from '@/components/brand/melofuse-isotype'
 import type { CreationMethodId } from '@/lib/creation-methods'
 
 export type SymbolTone = 'amber' | 'ivory'
@@ -12,19 +11,13 @@ type CreationSymbolGeometry = Readonly<{
 
 export const SYMBOL_HEIGHT = 100
 
-function isotypeModules(): readonly string[] {
-  return melofuseIsotypeCuts.master.path.split(/(?<=Z)\s*/)
-}
-
-const [mLead, mDiagonal, mStem] = isotypeModules()
-
 export const CREATION_SYMBOLS: Readonly<Record<CreationMethodId, CreationSymbolGeometry>> = {
   mix: {
-    width: melofuseIsotypeCuts.master.width,
+    width: 115,
     modules: [
-      { path: mLead, tone: 'amber' },
-      { path: mDiagonal, tone: 'ivory' },
-      { path: mStem, tone: 'amber' },
+      { path: 'M0 0 L50 50 L0 100 Z', tone: 'amber' },
+      { path: 'M50 50 L80 20 L80 50 L50 80 Z', tone: 'ivory' },
+      { path: 'M85 0 L100 0 A15 15 0 0 1 115 15 L115 100 L85 100 Z', tone: 'amber' },
     ],
   },
   discover: {
