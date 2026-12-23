@@ -97,7 +97,7 @@ No credentials, `.env` files or accounts are involved.
   `http://127.0.0.1:5173`, serves artwork from local data, and aborts
   and reports everything else. The run prints the blocked requests, or
   `No non-local requests were attempted.`
-- **Fonts:** Funnel Display and Funnel Sans are bundled with the app
+- **Fonts:** Covered By Your Grace, Anybody and Rubik are bundled with the app
   (`apps/web/src/assets/fonts/`) and load from the local dev server, so the
   run makes no external request.
 - **Output:** WebP at quality 80 under the 100 KB budget (the script fails
