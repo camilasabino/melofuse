@@ -4,6 +4,7 @@ import {
   StartPlaybackInput,
 } from '@/domain/repositories/music-provider.port';
 import { SpotifyApiClient } from './spotify-api.client';
+import { playbackRestrictedError } from './spotify-playback-error';
 import { SPOTIFY_NO_ACTIVE_DEVICE_REASON } from './spotify.constants';
 
 export class SpotifyPlaybackClient {
@@ -60,14 +61,24 @@ export class SpotifyPlaybackClient {
   }
 
   private async resolvePlaybackDeviceId(token: string): Promise<string> {
-    const devices = await this.fetchPlaybackDevices(token);
+    const devices = await this.fetchPlaybackDevices(token).catch(
+      (error: unknown) => {
+        throw this.api.toPlaybackError('startPlayback', error);
+      },
+    );
     if (devices.length === 0) {
       throw new BusinessRuleError(
         'No active Spotify device. Open Spotify on your phone or computer, play anything once, then try again.',
         SPOTIFY_NO_ACTIVE_DEVICE_REASON,
       );
     }
-    return devices.find((device) => device.isActive)?.id ?? devices[0].id;
+    const controllable = devices.filter((device) => !device.isRestricted);
+    if (controllable.length === 0) {
+      throw playbackRestrictedError();
+    }
+    return (
+      controllable.find((device) => device.isActive)?.id ?? controllable[0].id
+    );
   }
 
   private async fetchPlaybackDevices(token: string): Promise<PlaybackDevice[]> {
@@ -77,6 +88,7 @@ export class SpotifyPlaybackClient {
         name: string;
         type: string;
         is_active: boolean;
+        is_restricted?: boolean;
       }>;
     }>(token, {
       method: 'GET',
@@ -91,6 +103,7 @@ export class SpotifyPlaybackClient {
         name: device.name,
         type: device.type,
         isActive: device.is_active,
+        isRestricted: device.is_restricted === true,
       }));
   }
 

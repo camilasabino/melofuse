@@ -579,7 +579,7 @@ describe('SpotifyApiClient playback errors', () => {
 
   it.each([
     [404, 'PLAYBACK_NOT_FOUND'],
-    [403, 'PREMIUM_REQUIRED'],
+    [403, 'PLAYBACK_FAILED'],
     [401, 'PLAYBACK_UNAUTHORIZED'],
     [500, 'PLAYBACK_FAILED'],
   ])('maps %s to %s without echoing Spotify text', (status, code) => {
@@ -595,5 +595,44 @@ describe('SpotifyApiClient playback errors', () => {
     expect((mapped as BusinessRuleError).code).toBe(code);
     expect(mapped.message).not.toContain('private-id');
     expect(String(error.mock.calls.at(-1)?.[0])).not.toContain('private-id');
+  });
+
+  it.each([
+    ['Player command failed: Premium required', 'PREMIUM_REQUIRED'],
+    ['Player command failed: Premium required', undefined],
+  ])('keeps asking for Premium on %s (%s)', (message, reason) => {
+    jest.spyOn(Logger.prototype, 'error').mockImplementation();
+    const client = new SpotifyApiClient({} as SpotifyTokenService);
+
+    const mapped = client.toPlaybackError(
+      'startPlayback',
+      playbackFailure(403, message, reason),
+    );
+
+    expect((mapped as BusinessRuleError).code).toBe('PREMIUM_REQUIRED');
+  });
+
+  it.each([
+    [
+      'Player command failed: Restriction violated',
+      'UNKNOWN',
+      'PLAYBACK_RESTRICTED',
+    ],
+    ['Restricted device', undefined, 'PLAYBACK_RESTRICTED'],
+    ['Player command failed', 'DEVICE_NOT_CONTROLLABLE', 'PLAYBACK_RESTRICTED'],
+    ['Player command failed', 'REMOTE_CONTROL_DISALLOW', 'PLAYBACK_RESTRICTED'],
+    ['Insufficient client scope', undefined, 'PLAYBACK_UNAUTHORIZED'],
+    ['Player command failed', 'CONTEXT_DISALLOW', 'PLAYBACK_FAILED'],
+  ])('does not blame Premium for a 403 %s (%s)', (message, reason, code) => {
+    jest.spyOn(Logger.prototype, 'error').mockImplementation();
+    const client = new SpotifyApiClient({} as SpotifyTokenService);
+
+    const mapped = client.toPlaybackError(
+      'startPlayback',
+      playbackFailure(403, message, reason),
+    );
+
+    expect((mapped as BusinessRuleError).code).toBe(code);
+    expect(mapped.message).not.toMatch(/premium/i);
   });
 });
