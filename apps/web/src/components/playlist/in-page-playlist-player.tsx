@@ -4,9 +4,14 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
 } from 'react'
 import type { TrackDto } from '@melofuse/contracts'
 import type { TrackRowAction } from '@/components/playlist/curated-tracks'
+import {
+  PLAYER_STEP_BAR_HEIGHT_PX,
+  PlayerStepBar,
+} from '@/components/playlist/player-step-bar'
 import { PlayerTrackRow } from '@/components/playlist/player-track-row'
 import { TrackListToggle } from '@/components/playlist/track-list-disclosure'
 import { occurrenceKeys } from '@/components/playlist/track-curation'
@@ -20,13 +25,26 @@ import { useT } from '@/i18n/use-t'
 import { spotifyEmbedSrc, trackEmbedEntity } from '@/lib/spotify-iframe-api'
 import { cn } from '@/lib/utils'
 
+// overflow-clip, unlike overflow-hidden, keeps the sticky player working.
 const playerShellClass =
-  'overflow-hidden rounded-panel border border-divider bg-charcoal-900 shadow-[0_20px_60px_-28px_rgb(0_0_0_/_0.85)]'
+  'overflow-clip rounded-panel border border-divider bg-charcoal-900 shadow-[0_20px_60px_-28px_rgb(0_0_0_/_0.85)]'
 
 const embedAllow =
   'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture'
 
+const FULL_EMBED_HEIGHT_PX = 152
+const COMPACT_EMBED_HEIGHT_PX = 80
+const NARROW_SCREEN_QUERY = '(max-width: 639px)'
+
 type Notice = 'loading' | 'unavailable' | null
+
+// Read once per player: a new height would recreate the embed and stop playback.
+function embedHeightForScreen(): number {
+  const isNarrow =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia(NARROW_SCREEN_QUERY).matches
+  return isNarrow ? COMPACT_EMBED_HEIGHT_PX : FULL_EMBED_HEIGHT_PX
+}
 
 export function InPagePlaylistPlayer({
   tracks,
@@ -34,12 +52,14 @@ export function InPagePlaylistPlayer({
   active = true,
   rowAction,
   listening,
+  showList = true,
 }: Readonly<{
   tracks: TrackDto[]
   spotifyId?: string | null
   active?: boolean
   rowAction?: TrackRowAction
   listening?: ListeningMemory
+  showList?: boolean
 }>) {
   const t = useT()
   const list = tracks.filter((track) => track.id && track.name)
@@ -61,9 +81,12 @@ export function InPagePlaylistPlayer({
     onChange: (expanded) => remember({ expanded }),
   })
 
+  const [embedHeight] = useState(embedHeightForScreen)
+
   const embed = useSpotifyEmbedController({
     enabled: active && Boolean(seedTrackId),
     seedTrackId,
+    height: embedHeight,
     onEnded: advanceFrom,
   })
 
@@ -87,7 +110,7 @@ export function InPagePlaylistPlayer({
     embed.load(next.id)
   }
 
-  function pressTrack(track: TrackDto) {
+  function start(track: TrackDto, command: (trackId: string) => boolean) {
     select(track)
 
     if (!active || embed.status === 'fallback') {
@@ -99,8 +122,15 @@ export function InPagePlaylistPlayer({
       return
     }
 
-    if (!embed.press(track.id)) {
+    if (!command(track.id)) {
       setNotice('unavailable')
+    }
+  }
+
+  function stepTo(index: number) {
+    const neighbor = list[index]
+    if (neighbor) {
+      start(neighbor, embed.load)
     }
   }
 
@@ -187,58 +217,76 @@ export function InPagePlaylistPlayer({
     announcement = t('preview.announcePaused', { track: current.name })
   }
 
+  const deckStyle = {
+    '--deck-offset': `calc(var(--app-header-height) + ${embedHeight + PLAYER_STEP_BAR_HEIGHT_PX}px)`,
+  } as CSSProperties
+
   return (
-    <div className={playerShellClass}>
-      {/*
-        Spotify owns the embed chrome (logo, overflow menu, Play on Spotify).
-        Melofuse does not intercept those controls. Official iFrame API options
-        only cover uri/url, width, height, and theme — not hiding native links.
-      */}
-      <div className="relative bg-[#121212]">
-        <div
-          ref={embed.containerRef}
-          className={cn('min-h-[152px] w-full', showFallback && 'hidden')}
-          data-spotify-embed-host=""
-        />
-        {showFallback ? (
-          <iframe
-            key={current.id}
-            title={current.name}
-            src={spotifyEmbedSrc('track', current.id)}
-            width="100%"
-            height={152}
-            allow={embedAllow}
-            className="block border-0"
-          />
-        ) : null}
-      </div>
-      <p
-        role="status"
+    <div className={playerShellClass} style={deckStyle}>
+      <div
+        data-player-deck=""
         className={cn(
-          hint ? 'border-t border-divider px-3 py-2 text-xs text-ink-muted' : 'sr-only',
+          'z-10 bg-charcoal-900 [@media(min-height:501px)]:sticky [@media(min-height:501px)]:top-(--app-header-height)',
+          !showList && '[&>*:last-child]:border-b-0',
         )}
       >
-        {hint ?? announcement}
-      </p>
-      <ol id={listId} className="border-t border-divider">
-        {disclosure.visible.map((track, trackIndex) => (
-          <PlayerTrackRow
-            key={keys[trackIndex]}
-            track={track}
-            number={trackIndex + 1}
-            phase={trackIndex === selectedIndex ? embed.phase : null}
-            onPress={() => pressTrack(track)}
-            rowAction={rowAction}
+        {/*
+          Spotify owns the embed chrome (logo, overflow menu, Play on Spotify).
+          Melofuse does not intercept those controls. Official iFrame API options
+          only cover uri/url, width, height, and theme — not hiding native links.
+        */}
+        {/* A dark color scheme makes the browser paint white behind the iframe's rounded corners. */}
+        <div className="relative bg-[#121212] [color-scheme:normal]">
+          <div
+            ref={embed.containerRef}
+            className={cn('w-full', showFallback && 'hidden')}
+            style={{ minHeight: embedHeight }}
+            data-spotify-embed-host=""
           />
-        ))}
-      </ol>
-      {disclosure.collapsible ? (
-        <TrackListToggle
-          expanded={disclosure.expanded}
+          {showFallback ? (
+            <iframe
+              key={current.id}
+              title={current.name}
+              src={spotifyEmbedSrc('track', current.id)}
+              width="100%"
+              height={embedHeight}
+              allow={embedAllow}
+              className="block border-0"
+            />
+          ) : null}
+        </div>
+        <PlayerStepBar
+          number={selectedIndex + 1}
           total={list.length}
-          controls={listId}
-          onToggle={disclosure.toggle}
+          hint={hint}
+          announcement={announcement}
+          onPrevious={() => stepTo(selectedIndex - 1)}
+          onNext={() => stepTo(selectedIndex + 1)}
         />
+      </div>
+      {showList ? (
+        <div className="[@media(min-height:501px)]:[&_:is(a,button)]:scroll-mt-(--deck-offset)">
+          <ol id={listId}>
+            {disclosure.visible.map((track, trackIndex) => (
+              <PlayerTrackRow
+                key={keys[trackIndex]}
+                track={track}
+                number={trackIndex + 1}
+                phase={trackIndex === selectedIndex ? embed.phase : null}
+                onPress={() => start(track, embed.press)}
+                rowAction={rowAction}
+              />
+            ))}
+          </ol>
+          {disclosure.collapsible ? (
+            <TrackListToggle
+              expanded={disclosure.expanded}
+              total={list.length}
+              controls={listId}
+              onToggle={disclosure.toggle}
+            />
+          ) : null}
+        </div>
       ) : null}
     </div>
   )

@@ -258,6 +258,9 @@ export const pt: Record<MessageKey, string> = {
   'preview.embedLoading': 'Carregando o player do Spotify…',
   'preview.embedPlayHint':
     'Toque na música de novo ou em Play no player.',
+  'preview.previousTrack': 'Anterior',
+  'preview.nextTrack': 'Próxima',
+  'preview.trackPosition': '{number} de {total}',
   'preview.rowPlay': 'Tocar',
   'preview.rowPause': 'Pausar',
   'preview.announcePlaying': 'Tocando: {track}',

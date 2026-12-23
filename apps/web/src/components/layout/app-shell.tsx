@@ -168,7 +168,7 @@ export function AppShell() {
   }
 
   return (
-    <div className="bg-atmosphere relative flex min-h-svh flex-col overflow-x-hidden">
+    <div className="bg-atmosphere relative flex min-h-svh flex-col overflow-x-clip">
       <a
         href="#main-content"
         className={cn(
@@ -218,6 +218,7 @@ export function AppShell() {
 
       <main
         id="main-content"
+        data-app-content=""
         tabIndex={-1}
         className={cn(
           usesShellWidth(location.pathname) ? shellGutter : pageGutter,

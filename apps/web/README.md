@@ -82,7 +82,9 @@ play tracks without leaving the page:
 
 - **Listen here** — Spotify Embed (iFrame API) in the preview surface. The API
   has no "ended" event, so the end of a song is inferred from playback reports
-  (`src/lib/embed-playback.ts`) before loading the next one.
+  (`src/lib/embed-playback.ts`) before loading the next one. The player and its
+  Previous/Next bar are sticky, so no ancestor may use `overflow: hidden` or
+  `auto` (use `clip`).
 - **Play on a device** — Spotify Connect via `GET /api/player/devices` and
   `POST /api/player/play`, with an explicit device selector when more than one
   compatible device is available. Unsaved previews send track `uris`; saved

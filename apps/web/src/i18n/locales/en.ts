@@ -252,6 +252,9 @@ export const en = {
   'preview.embedLoading': 'Loading the Spotify player…',
   'preview.embedPlayHint':
     'Tap the song again, or press play in the player.',
+  'preview.previousTrack': 'Previous',
+  'preview.nextTrack': 'Next',
+  'preview.trackPosition': '{number} of {total}',
   'preview.rowPlay': 'Play',
   'preview.rowPause': 'Pause',
   'preview.announcePlaying': 'Playing {track}',

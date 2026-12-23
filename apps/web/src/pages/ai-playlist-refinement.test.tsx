@@ -20,6 +20,8 @@ import {
   settingsOnlyRefinement,
   storeAiSession,
 } from '@/test/ai-session-fixtures'
+import { installFakeSpotifyEmbed } from '@/test/fake-spotify-embed'
+import { resetSpotifyIFrameAPIForTests } from '@/lib/spotify-iframe-api'
 import { AiPlaylistPage } from './ai-playlist-page'
 
 const SESSION_ROUTE = `GET /api/ai/sessions/${AI_SESSION_ID}`
@@ -91,9 +93,67 @@ afterEach(() => {
   sessionStorage.clear()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+  resetSpotifyIFrameAPIForTests()
 })
 
 describe('Create with AI refinement', () => {
+  it('keeps the Spotify player while composing, with the keep checkboxes in its rows', async () => {
+    const user = userEvent.setup()
+    const player = installFakeSpotifyEmbed()
+    setAuthState(testUser)
+    storeAiSession()
+    stubApi({ [SESSION_ROUTE]: () => jsonResponse(generatedAiSessionState()) })
+    renderWithProviders(<AiPlaylistPage />, { route: '/create/ai' })
+    await user.click((await screen.findAllByRole('button', { name: /^Play.*Song 1/ }))[0])
+    player.clearCommands()
+
+    await openComposer(user)
+    const keep = screen.getAllByRole('checkbox', { name: /^Keep / })[0]
+    await user.click(keep)
+
+    expect(keep).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Next' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('checkbox', { name: /^Keep / })).toBeNull()
+    expect(player.destroy).not.toHaveBeenCalled()
+    expect(player.loadEntity).not.toHaveBeenCalled()
+    expect(player.pause).not.toHaveBeenCalled()
+  })
+
+  it('keeps the player, without the current rows, while a proposal is under review and after cancelling it', async () => {
+    const user = userEvent.setup()
+    const player = installFakeSpotifyEmbed()
+    setAuthState(testUser)
+    storeAiSession()
+    stubApi({
+      [SESSION_ROUTE]: () => jsonResponse(generatedAiSessionState()),
+      [REFINE_ROUTE]: () => refinementResult(candidateReadyRefinement()),
+      [DISMISS_ROUTE]: () => jsonResponse(generatedAiSessionState()),
+    })
+    renderWithProviders(<AiPlaylistPage />, { route: '/create/ai' })
+    await user.click((await screen.findAllByRole('button', { name: /^Play.*Song 1/ }))[0])
+    player.clearCommands()
+
+    await user.type(await openComposer(user), 'More popular')
+    await user.click(screen.getByRole('button', { name: 'Preview changes' }))
+    await screen.findByRole('heading', { name: 'Proposed changes' })
+
+    expect(screen.getByRole('button', { name: 'Next' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Play.*Song 1/ })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: 'Proposed changes' })).toBeNull(),
+    )
+
+    expect(screen.getAllByRole('button', { name: /Song 1/ })[0]).toBeInTheDocument()
+    expect(player.destroy).not.toHaveBeenCalled()
+    expect(player.loadEntity).not.toHaveBeenCalled()
+    expect(player.pause).not.toHaveBeenCalled()
+  })
+
   it('offers Fine-tune next to the destination and opens a focused, labelled composer', async () => {
     const user = userEvent.setup()
     await renderPage({})

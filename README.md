@@ -104,8 +104,9 @@ In Spotify Mode you can listen to a Fuselist before deciding whether to save it,
 in two ways:
 
 - **Listen here** plays songs in the page through the official Spotify Embed,
-  continuing with the next song until the Fuselist ends. A browser that blocks
-  a start may ask for one more tap. What it plays (full songs or short
+  continuing with the next song until the Fuselist ends. The player stays in
+  view while you scroll, with Previous and Next buttons under it. A browser
+  that blocks a start may ask for one more tap. What it plays (full songs or short
   previews) is decided by Spotify, according to the Spotify session in the
   browser and the account's plan.
 - **Play on a device** sends playback to a Spotify Connect device. It requires

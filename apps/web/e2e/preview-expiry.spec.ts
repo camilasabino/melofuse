@@ -107,6 +107,8 @@ test.describe('Spotify Mode preview expiry', () => {
       page.getByRole('heading', { name: 'This Fuselist expired' }),
     ).toBeVisible()
     await expect(page.getByText(/^Expires in/)).toHaveCount(0)
+    await expect(page.locator('iframe[title="Spotify embed stub"]')).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Save to Spotify' })).toHaveCount(0)
   })
 
   test('expires on return to the tab when the clock jumped past expiresAt', async ({

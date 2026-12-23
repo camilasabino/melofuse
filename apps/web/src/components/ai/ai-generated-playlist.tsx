@@ -101,7 +101,7 @@ export function AiGeneratedPlaylist({
         })
       : null
   const published = destination?.status === 'published' ? destination : null
-  const canPlayPreview = mode === 'spotify' && !trackAccessory
+  const canPlayPreview = mode === 'spotify'
 
   const originalPositions = new Map(
     kept.map(({ track, occurrence }) => [track, occurrence.position]),
@@ -110,8 +110,11 @@ export function AiGeneratedPlaylist({
     ? (track: TrackDto, position: number) =>
         trackAccessory(track, originalPositions.get(track) ?? position)
     : undefined
+  const playerAccessory = trackAccessory
+    ? (track: TrackDto) => trackAccessory(track, originalPositions.get(track)!)
+    : undefined
 
-  const trackList: ReactNode = showTracks ? (
+  const trackList: ReactNode = showTracks || canPlayPreview ? (
     <CuratedTracks tracks={playlist.tracks} editing={editing}>
       {({ tracks, rowAction, resultKey }) =>
         canPlayPreview ? (
@@ -120,8 +123,9 @@ export function AiGeneratedPlaylist({
             tracks={tracks}
             spotifyId={published?.spotifyId}
             spotifyUrl={published?.spotifyUrl}
-            rowAction={rowAction}
+            rowAction={playerAccessory ?? rowAction}
             resultKey={resultKey}
+            showList={showTracks}
           />
         ) : (
           <GeneratedTrackList
@@ -191,12 +195,13 @@ export function AiGeneratedPlaylist({
         }
         music={
           <>
-            {musicExtra}
+            {showTracks ? musicExtra : null}
             <DiscoverFromResultProvider
               source={offersDiscover ? aiResultSource(intent) : null}
             >
               {trackList}
             </DiscoverFromResultProvider>
+            {showTracks ? null : musicExtra}
             <ProviderCredits spotify lastFmHref={LASTFM_URL} />
           </>
         }
