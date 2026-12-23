@@ -165,7 +165,7 @@ def test_preflight_states_the_run_bounds_without_secrets_or_prompts() -> None:
     assert f"max model requests:       {plan.request_budget}" in preflight
     assert f"provider:                 {FAKE_PROVIDER}" in preflight
     assert "model:                    test-model" in preflight
-    assert "intent-eval-v7" in preflight
+    assert "intent-eval-v8" in preflight
     assert "intent-v8" in preflight
     assert "explicitly enabled" in preflight
     assert API_KEY not in preflight

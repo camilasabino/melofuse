@@ -467,7 +467,7 @@ describe('catalog artist identity across generation flows', () => {
       const { request } = buildAiExecutionPlan(intent, {
         artists: [],
         genres: [{ id: INDIE_ROCK, name: 'Indie Rock' }],
-        track: null,
+        tracks: [],
       });
       if (request.kind !== 'genre_mix') {
         throw new Error('expected a Genre Mix plan');

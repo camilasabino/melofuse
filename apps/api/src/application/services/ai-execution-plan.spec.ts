@@ -30,7 +30,7 @@ function intent(overrides: Partial<AiIntent>): AiIntent {
 }
 
 function seeds(overrides: Partial<ResolvedAiSeeds> = {}): ResolvedAiSeeds {
-  return { artists: [], genres: [], track: null, ...overrides };
+  return { artists: [], genres: [], tracks: [], ...overrides };
 }
 
 const TWO_ARTISTS = seeds({
@@ -260,15 +260,17 @@ describe('buildAiExecutionPlan', () => {
         targetTrackCount: 20,
       }),
       seeds({
-        track: {
-          id: 'teardrop-id',
-          name: 'Teardrop',
-          artistId: 'massive-id',
-          artistName: 'Massive Attack',
-          uri: 'spotify:track:teardrop-id',
-          durationMs: 330_000,
-          popularity: 70,
-        },
+        tracks: [
+          {
+            id: 'teardrop-id',
+            name: 'Teardrop',
+            artistId: 'massive-id',
+            artistName: 'Massive Attack',
+            uri: 'spotify:track:teardrop-id',
+            durationMs: 330_000,
+            popularity: 70,
+          },
+        ],
       }),
     );
 
@@ -340,5 +342,81 @@ describe('buildAiExecutionPlan', () => {
       artists: ['Coldplay'],
       tracks: [{ title: 'Creep', artist: 'Radiohead' }],
     });
+  });
+});
+
+describe('buildAiExecutionPlan with several Discover seeds', () => {
+  const artists = seeds({
+    artists: [
+      { id: 'radiohead-id', name: 'Radiohead' },
+      { id: 'muse-id', name: 'Muse' },
+      { id: 'blur-id', name: 'Blur' },
+    ],
+  });
+  const songs = seeds({
+    tracks: ['creep', 'yellow'].map((id) => ({
+      id,
+      name: id,
+      artistId: `${id}-artist`,
+      artistName: `${id} artist`,
+      uri: `spotify:track:${id}`,
+      durationMs: 200_000,
+      popularity: 50,
+    })),
+  });
+
+  it('sends every artist seed in the order it was named', () => {
+    const plan = buildAiExecutionPlan(
+      intent({ kind: 'discover_artist' }),
+      artists,
+    );
+
+    expect(plan.request).toMatchObject({
+      artistId: 'radiohead-id',
+      additionalArtistIds: ['muse-id', 'blur-id'],
+      targetTrackCount: 30,
+    });
+  });
+
+  it('sends every song seed', () => {
+    const plan = buildAiExecutionPlan(
+      intent({ kind: 'discover_track' }),
+      songs,
+    );
+
+    expect(plan.request).toMatchObject({
+      trackId: 'creep',
+      additionalTracks: [{ id: 'yellow', artistName: 'yellow artist' }],
+    });
+  });
+
+  it.each([
+    ['discover_artist', artists],
+    ['discover_track', songs],
+  ] as const)(
+    'asks %s for the exact count instead of trimming a preset',
+    (kind, resolved) => {
+      const plan = buildAiExecutionPlan(
+        intent({ kind, targetTrackCount: 10 }),
+        resolved,
+      );
+
+      expect(plan.request).toMatchObject({ targetTrackCount: 10 });
+    },
+  );
+
+  it('keeps the preset for a duration and for a smaller refinement fill', () => {
+    const timed = buildAiExecutionPlan(
+      intent({ kind: 'discover_artist', targetDurationMinutes: 30 }),
+      artists,
+    );
+    const fill = buildAiExecutionPlan(
+      intent({ kind: 'discover_artist', targetTrackCount: 20 }),
+      artists,
+      4,
+    );
+
+    expect(timed.request).toMatchObject({ targetTrackCount: 15 });
+    expect(fill.request).toMatchObject({ targetTrackCount: 15 });
   });
 });

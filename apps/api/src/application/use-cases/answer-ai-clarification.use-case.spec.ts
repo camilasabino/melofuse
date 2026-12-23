@@ -15,7 +15,7 @@ const EXPIRES_AT = new Date(NOW.getTime() + 10 * 60_000);
 
 const DISCOVER_INTENT: AiIntent = {
   kind: 'discover_artist',
-  artists: ['Radiohead', 'Interpol'],
+  artists: ['Radiohead', 'Interpol', 'Muse', 'Blur', 'Pulp', 'Suede'],
   genres: [],
   seedTracks: [],
   filters: {
@@ -99,12 +99,12 @@ describe('AnswerAiClarificationUseCase', () => {
 
     const { session } = await useCase.execute({
       token: TOKEN,
-      optionId: 'keep_seed:artist:1',
+      optionId: 'set_kind:artist_mix',
       userId: null,
     });
 
     expect(session.aiSafe.intent).toMatchObject({
-      artists: ['Interpol'],
+      kind: 'artist_mix',
       targetDurationMinutes: 45,
       mood: 'dark',
     });
@@ -147,7 +147,11 @@ describe('AnswerAiClarificationUseCase', () => {
     const { useCase } = createUseCase(session);
 
     await expect(
-      useCase.execute({ token: TOKEN, optionId: 'keep_seed:artist:0', userId }),
+      useCase.execute({
+        token: TOKEN,
+        optionId: 'set_kind:artist_mix',
+        userId,
+      }),
     ).rejects.toEqual(AiSessionError.notFound());
   });
 
@@ -162,7 +166,7 @@ describe('AnswerAiClarificationUseCase', () => {
 
     expect(session.aiSafe.intent).toMatchObject({
       kind: 'artist_mix',
-      artists: ['Radiohead', 'Interpol'],
+      artists: ['Radiohead', 'Interpol', 'Muse', 'Blur', 'Pulp', 'Suede'],
     });
     expect(session.clarification).toBeNull();
   });

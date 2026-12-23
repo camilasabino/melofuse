@@ -84,7 +84,7 @@ describe('AiIntentResolver', () => {
           { id: 'dream pop', name: 'Dream Pop' },
           { id: 'shoegaze', name: 'Shoegaze' },
         ],
-        track: null,
+        tracks: [],
       },
     });
     expect(catalog.searchArtists).not.toHaveBeenCalled();
@@ -99,7 +99,7 @@ describe('AiIntentResolver', () => {
 
     expect(resolution).toEqual({
       status: 'resolved',
-      seeds: { artists: [], genres: [], track: null },
+      seeds: { artists: [], genres: [], tracks: [] },
     });
     expect(catalog.searchArtists).not.toHaveBeenCalled();
     expect(catalog.searchTracks).not.toHaveBeenCalled();
@@ -142,7 +142,7 @@ describe('AiIntentResolver', () => {
           { id: 'chamber folk', name: 'Chamber Folk' },
           { id: 'chamber pop', name: 'Chamber Pop' },
         ],
-        track: null,
+        tracks: [],
       },
     });
     expect(catalog.searchArtists).not.toHaveBeenCalled();
@@ -167,7 +167,7 @@ describe('AiIntentResolver', () => {
           { id: 'rock', name: 'Rock' },
           { id: 'ballad', name: 'Ballad' },
         ],
-        track: null,
+        tracks: [],
       },
     });
     expect(catalog.searchArtists).not.toHaveBeenCalled();
@@ -194,7 +194,7 @@ describe('AiIntentResolver', () => {
             { id: 'rock', name: 'Rock' },
             { id: 'r&b', name: 'R&B' },
           ],
-          track: null,
+          tracks: [],
         },
       });
     },
@@ -247,7 +247,7 @@ describe('AiIntentResolver', () => {
           { id: 'interpol', name: 'Interpol' },
         ],
         genres: [],
-        track: null,
+        tracks: [],
       },
     });
     expect(catalog.searchArtists.mock.calls.map(([name]) => name)).toEqual([
@@ -315,11 +315,13 @@ describe('AiIntentResolver', () => {
     expect(resolution).toMatchObject({
       status: 'resolved',
       seeds: {
-        track: {
-          id: 'teardrop',
-          name: 'Teardrop',
-          artistName: 'Massive Attack',
-        },
+        tracks: [
+          {
+            id: 'teardrop',
+            name: 'Teardrop',
+            artistName: 'Massive Attack',
+          },
+        ],
       },
     });
   });
@@ -347,7 +349,7 @@ describe('AiIntentResolver', () => {
 
     expect(resolution).toMatchObject({
       status: 'resolved',
-      seeds: { track: { id: 'original', artistName: 'Depeche Mode' } },
+      seeds: { tracks: [{ id: 'original', artistName: 'Depeche Mode' }] },
     });
   });
 
@@ -369,7 +371,7 @@ describe('AiIntentResolver', () => {
     });
 
     await expect(resolver.resolve(request)).resolves.toMatchObject({
-      seeds: { track: { id: 'remaster' } },
+      seeds: { tracks: [{ id: 'remaster' }] },
     });
 
     catalog.searchTracks.mockResolvedValue([
@@ -418,6 +420,66 @@ describe('AiIntentResolver artist identity', () => {
     expect(resolution).toMatchObject({
       status: 'resolved',
       seeds: { artists: [{ id: 'nirvana-us' }, { id: 'nirvana-uk' }] },
+    });
+  });
+});
+
+describe('AiIntentResolver with several song seeds', () => {
+  const reference = (title: string) => ({ title, artist: 'Band' });
+
+  function songResolver() {
+    const world = createResolver();
+    world.catalog.resolveTrack.mockImplementation((_artist, title) =>
+      Promise.resolve(
+        title.startsWith('Missing')
+          ? null
+          : Track.create({
+              id: TrackId.create(title.replace(' (again)', '')),
+              name: title,
+              artistId: ArtistId.create('band'),
+              artistName: 'Band',
+              durationMs: 200_000,
+              popularity: 50,
+              uri: `spotify:track:${title}`,
+            }),
+      ),
+    );
+    return world;
+  }
+
+  it('resolves each song in order and counts one recording once', async () => {
+    const { resolver } = songResolver();
+    const beforeLookup = jest.fn();
+
+    const resolution = await resolver.resolve(
+      intent({
+        kind: 'discover_track',
+        seedTracks: ['One', 'Two', 'One (again)'].map(reference),
+      }),
+      beforeLookup,
+    );
+
+    expect(resolution).toMatchObject({
+      status: 'resolved',
+      seeds: { tracks: [{ id: 'One' }, { id: 'Two' }] },
+    });
+    expect(beforeLookup).toHaveBeenCalledTimes(3);
+  });
+
+  it('names every song it could not find', async () => {
+    const { resolver } = songResolver();
+
+    const resolution = await resolver.resolve(
+      intent({
+        kind: 'discover_track',
+        seedTracks: ['Missing A', 'Two', 'Missing B'].map(reference),
+      }),
+    );
+
+    expect(resolution).toEqual({
+      status: 'not_found',
+      seedType: 'track',
+      names: ['Missing A — Band', 'Missing B — Band'],
     });
   });
 });

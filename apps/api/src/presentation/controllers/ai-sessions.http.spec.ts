@@ -1075,7 +1075,11 @@ describe('Create with AI sessions over HTTP', () => {
 
   it('applies a structured clarification choice without another model call', async () => {
     world.interpreter.interpretIntent.mockResolvedValue(
-      interpreted({ kind: 'discover_artist', unsupportedConstraints: [] }),
+      interpreted({
+        kind: 'discover_artist',
+        artists: ['Radiohead', 'Interpol', 'Muse', 'Blur', 'Pulp', 'Suede'],
+        unsupportedConstraints: [],
+      }),
     );
 
     const created = AiSessionCreatedSchema.parse(
@@ -1085,18 +1089,18 @@ describe('Create with AI sessions over HTTP', () => {
     expect(created.clarification).toMatchObject({
       reason: 'too_many_seeds',
       seedType: 'artist',
-      limit: 1,
+      limit: 5,
     });
 
     const answered = await answer(
       created.accessKey,
-      'keep_seed:artist:0',
+      'set_kind:artist_mix',
     ).expect(200);
 
     expect(AiSessionSchema.parse(answered.body)).toMatchObject({
       sessionId: created.sessionId,
       status: 'ready',
-      intent: { kind: 'discover_artist', artists: ['Radiohead'] },
+      intent: { kind: 'artist_mix' },
     });
     expect(world.interpreter.interpretIntent).toHaveBeenCalledTimes(1);
     expectNoProviderCalls(world);

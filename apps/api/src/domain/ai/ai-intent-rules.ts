@@ -1,4 +1,5 @@
 import {
+  MAX_DISCOVER_ARTIST_SEEDS,
   TRACK_ORDER_MODES,
   supportsSelectionFilter,
   type AiClarificationReason,
@@ -23,6 +24,11 @@ import {
   withCanonicalReleaseRange,
 } from './ai-selection-filters';
 import {
+  requestsSeedInclusion,
+  withoutSeedInclusion,
+} from './ai-seed-inclusion';
+import {
+  isDiscoverKind,
   kindForSeedType,
   presentSeedTypes,
   seedLabels,
@@ -30,7 +36,6 @@ import {
   seedTypeOfKind,
 } from './ai-seeds';
 
-const MAX_KEEP_SEED_OPTIONS = 5;
 export const MIN_TARGET_DURATION_MINUTES = 1;
 const MOOD_ONLY_KIND: PlaylistKind = 'genre_mix';
 
@@ -52,7 +57,10 @@ export function normalizeAiIntent(intent: AiIntent): AiIntent {
   if (seedTypes.length !== 1) {
     return normalized;
   }
-  return { ...normalized, kind: kindForSeedType(seedTypes[0], intent.kind) };
+  const kind = kindForSeedType(seedTypes[0], intent.kind);
+  return kind === 'artist_mix'
+    ? withoutSeedInclusion({ ...normalized, kind })
+    : { ...normalized, kind };
 }
 
 export function clarificationFromModel(
@@ -74,6 +82,11 @@ export function findIntentClarification(
       hasConstraints ? 'unsupported_constraint' : 'ambiguous_request',
       { unsupportedConstraints: intent.unsupportedConstraints },
     );
+  }
+
+  const inclusionClarification = seedInclusionClarification(intent);
+  if (inclusionClarification) {
+    return inclusionClarification;
   }
 
   if (seedTypes.length > 1) {
@@ -118,6 +131,27 @@ export function applyClarificationOption(
   }
 }
 
+function seedInclusionClarification(
+  intent: AiIntent,
+): AiIntentClarification | null {
+  const canMix =
+    intent.artists.length > 0 && intent.artists.length <= MAX_ARTISTS;
+
+  if (
+    !isDiscoverKind(intent.kind) ||
+    !requestsSeedInclusion(intent.unsupportedConstraints) ||
+    !canMix
+  ) {
+    return null;
+  }
+
+  return clarify('seed_inclusion_not_supported', {
+    seedType: 'artist',
+    names: intent.artists,
+    options: [{ type: 'set_kind', kind: 'artist_mix' }],
+  });
+}
+
 function seedLimitClarification(
   intent: AiIntent,
   seedType: AiSeedType,
@@ -129,17 +163,15 @@ function seedLimitClarification(
     return null;
   }
 
-  const options: AiClarificationOption[] = [];
-  if (limit === 1) {
-    labels.slice(0, MAX_KEEP_SEED_OPTIONS).forEach((label, index) => {
-      options.push({ type: 'keep_seed', seedType, index, label });
-    });
-  }
-  if (seedType === 'artist' && limit === 1 && labels.length <= MAX_ARTISTS) {
-    options.push({ type: 'set_kind', kind: 'artist_mix' });
-  }
+  const canMix =
+    intent.kind === 'discover_artist' && labels.length <= MAX_ARTISTS;
 
-  return clarify('too_many_seeds', { seedType, limit, names: labels, options });
+  return clarify('too_many_seeds', {
+    seedType,
+    limit,
+    names: labels,
+    options: canMix ? [{ type: 'set_kind', kind: 'artist_mix' }] : [],
+  });
 }
 
 function trackCountClarification(
@@ -233,7 +265,9 @@ function releaseRangeClarification(
 }
 
 function discoverArtistOption(intent: AiIntent): AiClarificationOption[] {
-  return intent.artists.length === 1
+  const count = intent.artists.length;
+
+  return count > 0 && count <= MAX_DISCOVER_ARTIST_SEEDS
     ? [{ type: 'set_kind', kind: 'discover_artist' }]
     : [];
 }

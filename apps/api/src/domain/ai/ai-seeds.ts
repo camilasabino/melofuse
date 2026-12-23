@@ -1,8 +1,11 @@
-import type { AiSeedType, PlaylistKind } from '@melofuse/contracts';
+import {
+  MAX_DISCOVER_ARTIST_SEEDS,
+  MAX_DISCOVER_TRACK_SEEDS,
+  type AiSeedType,
+  type PlaylistKind,
+} from '@melofuse/contracts';
 import { MAX_ARTISTS, MAX_GENRES } from '@/domain/constants';
 import type { AiIntent } from './ai-intent';
-
-export const DISCOVER_SEED_LIMIT = 1;
 
 const SEED_TYPE_BY_KIND: Record<PlaylistKind, AiSeedType> = {
   artist_mix: 'artist',
@@ -14,8 +17,8 @@ const SEED_TYPE_BY_KIND: Record<PlaylistKind, AiSeedType> = {
 const SEED_LIMIT_BY_KIND: Record<PlaylistKind, number> = {
   artist_mix: MAX_ARTISTS,
   genre_mix: MAX_GENRES,
-  discover_artist: DISCOVER_SEED_LIMIT,
-  discover_track: DISCOVER_SEED_LIMIT,
+  discover_artist: MAX_DISCOVER_ARTIST_SEEDS,
+  discover_track: MAX_DISCOVER_TRACK_SEEDS,
 };
 
 export function seedTypeOfKind(kind: PlaylistKind): AiSeedType {

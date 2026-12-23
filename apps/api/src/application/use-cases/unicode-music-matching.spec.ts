@@ -227,7 +227,7 @@ describe('Create with AI with non-Latin names', () => {
       ),
     ).resolves.toMatchObject({
       status: 'resolved',
-      seeds: { track: { id: wanted.id } },
+      seeds: { tracks: [{ id: wanted.id }] },
     });
   });
 

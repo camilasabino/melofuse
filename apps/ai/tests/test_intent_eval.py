@@ -36,6 +36,8 @@ HISTORICAL_V5_DATASET_PATH = DATASET_PATH.parent / "intent-eval-v5.json"
 HISTORICAL_V5_DATASET_SHA256 = "5184cdaecefc5976198ee1f82eeabf824ce3bbd2e4208b3dfdb9a7ce1fed89cf"
 HISTORICAL_V6_DATASET_PATH = DATASET_PATH.parent / "intent-eval-v6.json"
 HISTORICAL_V6_DATASET_SHA256 = "1060fc39c68fd2f74e53f21b8c24a0bda8ab3ea0fbc3ff4114954bda141341f8"
+HISTORICAL_V7_DATASET_PATH = DATASET_PATH.parent / "intent-eval-v7.json"
+HISTORICAL_V7_DATASET_SHA256 = "e6bb6bd0978cc4df9330276c71a2f7018d6510a95452f82beaca2892475357ea"
 RELEASE_RANGE_SUPERSEDED_EXPECTATIONS: dict[str, dict[str, Any]] = {
     "es-era-random-order": {
         "outcome": "interpreted",
@@ -70,6 +72,7 @@ ALL_DATASET_CASES = [
         HISTORICAL_V4_DATASET_PATH,
         HISTORICAL_V5_DATASET_PATH,
         HISTORICAL_V6_DATASET_PATH,
+        HISTORICAL_V7_DATASET_PATH,
         DATASET_PATH,
     )
     for case in load_dataset(path)[1]
@@ -84,8 +87,17 @@ PROVIDER_CONTENT_PATTERN = re.compile(r"spotify:|open\.spotify|https?://|\b[0-9A
 def test_dataset_is_versioned_with_unique_case_ids() -> None:
     ids = [case.id for case in CASES]
 
-    assert DATASET_VERSION == "intent-eval-v7"
+    assert DATASET_VERSION == "intent-eval-v8"
     assert len(ids) == len(set(ids))
+
+
+def test_historical_v7_dataset_stays_frozen_and_inside_the_current_dataset() -> None:
+    digest = hashlib.sha256(HISTORICAL_V7_DATASET_PATH.read_bytes()).hexdigest()
+    version, cases = load_dataset(HISTORICAL_V7_DATASET_PATH)
+
+    assert digest == HISTORICAL_V7_DATASET_SHA256
+    assert version == "intent-eval-v7"
+    assert CASES[: len(cases)] == cases
 
 
 def test_historical_v6_dataset_stays_frozen_and_inside_the_current_dataset() -> None:

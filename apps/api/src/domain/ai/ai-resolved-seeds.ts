@@ -15,5 +15,5 @@ export interface ResolvedAiTrackSeed extends ResolvedAiSeed {
 export interface ResolvedAiSeeds {
   artists: ResolvedAiSeed[];
   genres: ResolvedAiSeed[];
-  track: ResolvedAiTrackSeed | null;
+  tracks: ResolvedAiTrackSeed[];
 }

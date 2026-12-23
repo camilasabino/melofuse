@@ -561,7 +561,7 @@ describe('automatic track resolution', () => {
 
         expect(resolution).toMatchObject(
           accepted
-            ? { status: 'resolved', seeds: { track: { name: found } } }
+            ? { status: 'resolved', seeds: { tracks: [{ name: found }] } }
             : { status: 'not_found', seedType: 'track' },
         );
       });

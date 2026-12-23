@@ -3,7 +3,10 @@ import {
   AI_DEFAULT_POPULARITY,
   type AiIntent,
 } from '@/domain/ai/ai-intent';
-import type { ResolvedAiSeeds } from '@/domain/ai/ai-resolved-seeds';
+import type {
+  ResolvedAiSeeds,
+  ResolvedAiTrackSeed,
+} from '@/domain/ai/ai-resolved-seeds';
 import { aiSelectionFilters } from '@/domain/ai/ai-selection-filters';
 import { candidateTrackCountForDuration } from '@/domain/ai/ai-target-duration';
 import type { AiExclusions } from '@/domain/ai/ai-track-selection';
@@ -94,7 +97,7 @@ function generationRequest(
       };
     }
     case 'discover_artist': {
-      const [artist] = seeds.artists;
+      const [artist, ...others] = seeds.artists;
       return {
         ...settings,
         kind: 'discover_artist',
@@ -104,27 +107,32 @@ function generationRequest(
           name: artist.name,
           imageUrl: artist.imageUrl ?? null,
         },
-        targetTrackCount: discoverTarget(candidateCount),
+        ...(others.length > 0
+          ? { additionalArtistIds: others.map((other) => other.id) }
+          : {}),
+        targetTrackCount: discoverTarget(
+          intent,
+          candidateCount,
+          seeds.artists.length,
+        ),
         filters: aiSelectionFilters(intent),
       };
     }
     case 'discover_track': {
-      const track = requiredTrackSeed(seeds);
+      const [track, ...others] = requiredTrackSeeds(seeds);
       return {
         ...settings,
         kind: 'discover_track',
         trackId: track.id,
-        track: {
-          id: track.id,
-          name: track.name,
-          artistId: track.artistId,
-          artistName: track.artistName,
-          albumImageUrl: track.imageUrl ?? null,
-          uri: track.uri,
-          durationMs: track.durationMs,
-          popularity: track.popularity,
-        },
-        targetTrackCount: discoverTarget(candidateCount),
+        track: trackSnapshot(track),
+        ...(others.length > 0
+          ? { additionalTracks: others.map(trackSnapshot) }
+          : {}),
+        targetTrackCount: discoverTarget(
+          intent,
+          candidateCount,
+          seeds.tracks.length,
+        ),
         filters: aiSelectionFilters(intent),
       };
     }
@@ -151,9 +159,18 @@ function tracksPerSeed(
   return Math.min(maxPerSeed, Math.ceil(candidateCount / seedCount));
 }
 
-function discoverTarget(candidateCount: number | null): number {
+function discoverTarget(
+  intent: AiIntent,
+  candidateCount: number | null,
+  seedCount: number,
+): number {
   if (candidateCount === null) {
     return DEFAULT_DISCOVER_TRACK_TARGET;
+  }
+  const trimCouldDropSeeds =
+    seedCount > 1 && candidateCount === intent.targetTrackCount;
+  if (trimCouldDropSeeds) {
+    return candidateCount;
   }
   return (
     AI_DISCOVER_TRACK_PRESETS.find((target) => target >= candidateCount) ??
@@ -161,9 +178,22 @@ function discoverTarget(candidateCount: number | null): number {
   );
 }
 
-function requiredTrackSeed(seeds: ResolvedAiSeeds) {
-  if (!seeds.track) {
+function requiredTrackSeeds(seeds: ResolvedAiSeeds): ResolvedAiTrackSeed[] {
+  if (seeds.tracks.length === 0) {
     throw new Error('A resolved seed track is required for track discovery.');
   }
-  return seeds.track;
+  return seeds.tracks;
+}
+
+function trackSnapshot(track: ResolvedAiTrackSeed) {
+  return {
+    id: track.id,
+    name: track.name,
+    artistId: track.artistId,
+    artistName: track.artistName,
+    albumImageUrl: track.imageUrl ?? null,
+    uri: track.uri,
+    durationMs: track.durationMs,
+    popularity: track.popularity,
+  };
 }
