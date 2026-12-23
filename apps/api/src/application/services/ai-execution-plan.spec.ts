@@ -420,3 +420,46 @@ describe('buildAiExecutionPlan with several Discover seeds', () => {
     expect(fill.request).toMatchObject({ targetTrackCount: 15 });
   });
 });
+
+describe('buildAiExecutionPlan with a maximum number of artists', () => {
+  const artist = seeds({
+    artists: [{ id: 'radiohead-id', name: 'Radiohead' }],
+  });
+  const requestOf = (overrides: Partial<AiIntent>, candidates?: number) =>
+    buildAiExecutionPlan(
+      intent({ kind: 'discover_artist', ...overrides }),
+      artist,
+      candidates,
+    ).request;
+
+  it.each([
+    [{ maxArtists: 5 }, 5],
+    [{ maxArtists: 20 }, 12],
+    [{ maxArtists: 12, targetTrackCount: 8 }, 8],
+    [{ maxArtists: 5, targetDurationMinutes: 60 }, 5],
+  ])('sends %o to Discover as %i', (overrides, expected) => {
+    expect(requestOf(overrides)).toMatchObject({ maxArtists: expected });
+  });
+
+  it('adds nothing to the request when no limit is stated', () => {
+    expect(requestOf({})).not.toHaveProperty('maxArtists');
+  });
+
+  it('bounds the limit by the list actually requested for a small refill', () => {
+    expect(
+      requestOf({ maxArtists: 12, targetTrackCount: 30 }, 2),
+    ).toMatchObject({ targetTrackCount: 15, maxArtists: 12 });
+  });
+
+  it('omits the limit when a single song leaves nothing to limit', () => {
+    expect(
+      requestOf({ maxArtists: 5, targetTrackCount: 1 }),
+    ).not.toHaveProperty('maxArtists');
+  });
+
+  it('never limits a mix', () => {
+    const plan = buildAiExecutionPlan(intent({ maxArtists: 2 }), TWO_ARTISTS);
+
+    expect(plan.request).not.toHaveProperty('maxArtists');
+  });
+});

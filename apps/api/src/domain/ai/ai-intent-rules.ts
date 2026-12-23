@@ -1,5 +1,6 @@
 import {
   MAX_DISCOVER_ARTIST_SEEDS,
+  MIN_DISCOVER_ARTISTS,
   TRACK_ORDER_MODES,
   supportsSelectionFilter,
   type AiClarificationReason,
@@ -9,6 +10,11 @@ import {
 import type { IntentClarification } from '@melofuse/contracts/ai-service';
 import { normalizeArtistName } from '@/domain/artist/artist-name-match';
 import { MAX_ARTISTS, MAX_GENRES, MAX_TRACKS } from '@/domain/constants';
+import {
+  statedArtistLimit,
+  supportsArtistLimit,
+  withArtistLimit,
+} from './ai-artist-limit';
 import { constraintCapability } from './ai-capability-matrix';
 import { aiGenreKey, resolveAiGenreSeeds } from './ai-genre-seeds';
 import type {
@@ -41,14 +47,17 @@ const MOOD_ONLY_KIND: PlaylistKind = 'genre_mix';
 
 export function normalizeAiIntent(intent: AiIntent): AiIntent {
   const regional = withCanonicalReleaseRange(withCanonicalRegion(intent));
-  const normalized: AiIntent = {
-    ...regional,
-    artists: uniqueNames(regional.artists),
-    genres: uniqueByKey(regional.genres, aiGenreKey),
-    seedTracks: uniqueTracks(regional.seedTracks),
-    excludeArtists: uniqueNames(regional.excludeArtists),
-    excludeTracks: uniqueTracks(regional.excludeTracks),
-  };
+  const normalized = withArtistLimit(
+    {
+      ...regional,
+      artists: uniqueNames(regional.artists),
+      genres: uniqueByKey(regional.genres, aiGenreKey),
+      seedTracks: uniqueTracks(regional.seedTracks),
+      excludeArtists: uniqueNames(regional.excludeArtists),
+      excludeTracks: uniqueTracks(regional.excludeTracks),
+    },
+    statedArtistLimit(regional),
+  );
   const seedTypes = presentSeedTypes(normalized);
 
   if (seedTypes.length === 0 && normalized.mood !== null) {
@@ -105,6 +114,7 @@ export function findIntentClarification(
 
   return (
     seedClarification ??
+    artistLimitClarification(intent) ??
     trackCountClarification(intent) ??
     durationClarification(intent) ??
     orderingClarification(intent) ??
@@ -126,6 +136,8 @@ export function applyClarificationOption(
       return keepSingleSeed(intent, option.seedType, option.index);
     case 'set_track_count':
       return { ...intent, targetTrackCount: option.trackCount };
+    case 'set_max_artists':
+      return withArtistLimit(intent, option.maxArtists);
     case 'set_order_mode':
       return { ...intent, orderMode: option.orderMode };
   }
@@ -171,6 +183,25 @@ function seedLimitClarification(
     limit,
     names: labels,
     options: canMix ? [{ type: 'set_kind', kind: 'artist_mix' }] : [],
+  });
+}
+
+function artistLimitClarification(
+  intent: AiIntent,
+): AiIntentClarification | null {
+  const limit = statedArtistLimit(intent);
+
+  if (
+    !supportsArtistLimit(intent) ||
+    limit === null ||
+    limit >= MIN_DISCOVER_ARTISTS
+  ) {
+    return null;
+  }
+
+  return clarify('artist_limit_under_minimum', {
+    limit: MIN_DISCOVER_ARTISTS,
+    options: [{ type: 'set_max_artists', maxArtists: MIN_DISCOVER_ARTISTS }],
   });
 }
 

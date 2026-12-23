@@ -16,6 +16,7 @@ from app.prompts.refinement_v3 import REFINEMENT_V3_PROMPT_VERSION, REFINEMENT_V
 from app.prompts.refinement_v4 import REFINEMENT_V4_PROMPT_VERSION, REFINEMENT_V4_SYSTEM_PROMPT
 from app.prompts.refinement_v5 import REFINEMENT_V5_PROMPT_VERSION, REFINEMENT_V5_SYSTEM_PROMPT
 from app.prompts.refinement_v6 import REFINEMENT_V6_PROMPT_VERSION, REFINEMENT_V6_SYSTEM_PROMPT
+from app.prompts.refinement_v7 import REFINEMENT_V7_PROMPT_VERSION, REFINEMENT_V7_SYSTEM_PROMPT
 from tests.fakes import current_intent, empty_preservation
 
 INTENT_V3_BASELINE_SHA256 = "4a523cd6a58f3ef21e0812fa209e4466289dc768eb682358474ac1bde7d8cf8f"
@@ -25,6 +26,7 @@ REFINEMENT_V3_BASELINE_SHA256 = "b677ca5d0b5f386c321c8dfb0b35c043f2e373bc4fe7163
 REFINEMENT_V4_BASELINE_SHA256 = "ccf8946dde152f595aa76fd49d0fb64d74f379276ac64d37b003823e7787f309"
 REFINEMENT_V5_BASELINE_SHA256 = "c6744ee12d18653b1b64bb08c8bbdf53da00f441c4b3441dca64dffc9458669e"
 REFINEMENT_V6_BASELINE_SHA256 = "dfc5ad1493a94cc3364131cdfcfa9b6715abfbbefb5dc6e2c02a7ebe0cb832a8"
+REFINEMENT_V7_BASELINE_SHA256 = "d3eb118b3b3abaf135671de060ddec7123d7aac45b9b92dcafa4e1a6ffba0153"
 
 
 def plan_request(refinement: str) -> PlanRefinementRequest:
@@ -36,7 +38,7 @@ def plan_request(refinement: str) -> PlanRefinementRequest:
 def test_refinement_has_its_own_prompt_version() -> None:
     request = build_refinement_model_request(plan_request("Remove Coldplay"))
 
-    assert REFINEMENT_PROMPT_VERSION == "refinement-v7"
+    assert REFINEMENT_PROMPT_VERSION == "refinement-v8"
     assert request.prompt_version == REFINEMENT_PROMPT_VERSION
     assert request.system_prompt == REFINEMENT_SYSTEM_PROMPT
     assert REFINEMENT_SYSTEM_PROMPT != INTENT_SYSTEM_PROMPT
@@ -261,3 +263,33 @@ def test_teaches_the_same_closed_vocabularies_as_the_first_turn() -> None:
 def test_has_examples_in_every_supported_language() -> None:
     for example in ('"Make it less mainstream"', '"Saca a Interpol"', '"Mantenha as faixas 2 e 4"'):
         assert example in REFINEMENT_SYSTEM_PROMPT
+
+
+def test_refinement_v7_stays_frozen_for_the_accepted_baseline() -> None:
+    digest = hashlib.sha256(REFINEMENT_V7_SYSTEM_PROMPT.encode()).hexdigest()
+
+    assert REFINEMENT_V7_PROMPT_VERSION == "refinement-v7"
+    assert digest == REFINEMENT_V7_BASELINE_SHA256
+    assert REFINEMENT_V7_SYSTEM_PROMPT != REFINEMENT_SYSTEM_PROMPT
+
+
+def test_plans_an_artist_limit_without_computing_one() -> None:
+    prompt = " ".join(REFINEMENT_SYSTEM_PROMPT.split())
+
+    assert "maxArtists: the most different artists" in prompt
+    assert "Never compute it from the current value" in prompt
+    assert "maxArtists never adds or removes an artist" in prompt
+
+
+def test_leaves_an_unstated_artist_limit_out_of_the_model_request() -> None:
+    unlimited = build_refinement_model_request(plan_request("At most 4 artists"))
+    limited = PlanRefinementRequest.model_validate(
+        {
+            "intent": current_intent(maxArtists=4),
+            "preservation": empty_preservation(),
+            "refinement": "Remove the artist limit",
+        }
+    )
+
+    assert "maxArtists" not in unlimited.user_prompt
+    assert '"maxArtists": 4' in build_refinement_model_request(limited).user_prompt

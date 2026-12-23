@@ -2036,6 +2036,469 @@
     {"name": "refinement that sets every new selection filter", "schema": "PlanRefinementResponse", "valid": true, "payload": {"promptVersion": "refinement-v0", "result": {"outcome": "interpreted", "patch": {"kind": null, "artists": {"add": ["Portishead"], "remove": ["Interpol"]}, "genres": {"add": [], "remove": []}, "seedTracks": {"add": [], "remove": []}, "filters": {"region": null, "femaleVocals": {"operation": "set", "value": true}, "releaseRange": {"operation": "set", "value": {"fromYear": 1990, "toYear": 1999}}, "excludeLive": {"operation": "set", "value": true}}, "targetTrackCount": null, "targetDurationMinutes": null, "mood": {"operation": "clear"}, "popularity": {"operation": "set", "value": "rarities"}, "orderMode": null, "excludeArtists": {"add": [], "remove": []}, "excludeTracks": {"add": [{"title": "Creep", "artist": "Radiohead"}], "remove": []}}, "preservation": {"firstTracks": {"operation": "set", "value": 5}, "positions": {"add": [8], "remove": []}, "artists": {"add": [], "remove": []}}, "unsupportedConstraints": [{"category": "energy", "userText": "build up the energy"}]}}},
     {"name": "refinement that clears every new selection filter", "schema": "PlanRefinementResponse", "valid": true, "payload": {"promptVersion": "refinement-v0", "result": {"outcome": "interpreted", "patch": {"kind": null, "artists": {"add": ["Portishead"], "remove": ["Interpol"]}, "genres": {"add": [], "remove": []}, "seedTracks": {"add": [], "remove": []}, "filters": {"region": null, "femaleVocals": {"operation": "clear"}, "releaseRange": {"operation": "clear"}, "excludeLive": {"operation": "clear"}}, "targetTrackCount": null, "targetDurationMinutes": null, "mood": {"operation": "clear"}, "popularity": {"operation": "set", "value": "rarities"}, "orderMode": null, "excludeArtists": {"add": [], "remove": []}, "excludeTracks": {"add": [{"title": "Creep", "artist": "Radiohead"}], "remove": []}}, "preservation": {"firstTracks": {"operation": "set", "value": 5}, "positions": {"add": [8], "remove": []}, "artists": {"add": [], "remove": []}}, "unsupportedConstraints": [{"category": "energy", "userText": "build up the energy"}]}}},
     {"name": "refinement that sets the vocal filter to false instead of clearing it", "schema": "PlanRefinementResponse", "valid": false, "payload": {"promptVersion": "refinement-v0", "result": {"outcome": "interpreted", "patch": {"kind": null, "artists": {"add": ["Portishead"], "remove": ["Interpol"]}, "genres": {"add": [], "remove": []}, "seedTracks": {"add": [], "remove": []}, "filters": {"region": null, "femaleVocals": {"operation": "set", "value": false}, "releaseRange": null, "excludeLive": null}, "targetTrackCount": null, "targetDurationMinutes": null, "mood": {"operation": "clear"}, "popularity": {"operation": "set", "value": "rarities"}, "orderMode": null, "excludeArtists": {"add": [], "remove": []}, "excludeTracks": {"add": [{"title": "Creep", "artist": "Radiohead"}], "remove": []}}, "preservation": {"firstTracks": {"operation": "set", "value": 5}, "positions": {"add": [8], "remove": []}, "artists": {"add": [], "remove": []}}, "unsupportedConstraints": [{"category": "energy", "userText": "build up the energy"}]}}},
-    {"name": "refinement that sets a release range without bounds", "schema": "PlanRefinementResponse", "valid": false, "payload": {"promptVersion": "refinement-v0", "result": {"outcome": "interpreted", "patch": {"kind": null, "artists": {"add": ["Portishead"], "remove": ["Interpol"]}, "genres": {"add": [], "remove": []}, "seedTracks": {"add": [], "remove": []}, "filters": {"region": null, "femaleVocals": null, "releaseRange": {"operation": "set", "value": {"fromYear": null}}, "excludeLive": null}, "targetTrackCount": null, "targetDurationMinutes": null, "mood": {"operation": "clear"}, "popularity": {"operation": "set", "value": "rarities"}, "orderMode": null, "excludeArtists": {"add": [], "remove": []}, "excludeTracks": {"add": [{"title": "Creep", "artist": "Radiohead"}], "remove": []}}, "preservation": {"firstTracks": {"operation": "set", "value": 5}, "positions": {"add": [8], "remove": []}, "artists": {"add": [], "remove": []}}, "unsupportedConstraints": [{"category": "energy", "userText": "build up the energy"}]}}}
+    {"name": "refinement that sets a release range without bounds", "schema": "PlanRefinementResponse", "valid": false, "payload": {"promptVersion": "refinement-v0", "result": {"outcome": "interpreted", "patch": {"kind": null, "artists": {"add": ["Portishead"], "remove": ["Interpol"]}, "genres": {"add": [], "remove": []}, "seedTracks": {"add": [], "remove": []}, "filters": {"region": null, "femaleVocals": null, "releaseRange": {"operation": "set", "value": {"fromYear": null}}, "excludeLive": null}, "targetTrackCount": null, "targetDurationMinutes": null, "mood": {"operation": "clear"}, "popularity": {"operation": "set", "value": "rarities"}, "orderMode": null, "excludeArtists": {"add": [], "remove": []}, "excludeTracks": {"add": [{"title": "Creep", "artist": "Radiohead"}], "remove": []}}, "preservation": {"firstTracks": {"operation": "set", "value": 5}, "positions": {"add": [8], "remove": []}, "artists": {"add": [], "remove": []}}, "unsupportedConstraints": [{"category": "energy", "userText": "build up the energy"}]}}},
+    {
+      "name": "interpreted intent with an artist limit",
+      "schema": "InterpretIntentResponse",
+      "valid": true,
+      "payload": {
+        "promptVersion": "intent-v0",
+        "result": {
+          "outcome": "interpreted",
+          "intent": {
+            "kind": "artist_mix",
+            "artists": [
+              "Radiohead",
+              "Interpol"
+            ],
+            "genres": [
+              "indie rock"
+            ],
+            "seedTracks": [
+              {
+                "title": "Teardrop",
+                "artist": "Massive Attack"
+              },
+              {
+                "title": "Enjoy the Silence",
+                "artist": null
+              }
+            ],
+            "filters": {
+              "region": null,
+              "femaleVocals": false,
+              "releaseRange": null,
+              "excludeLive": false
+            },
+            "targetTrackCount": 30,
+            "targetDurationMinutes": null,
+            "mood": null,
+            "popularity": "rarities",
+            "orderMode": "random",
+            "excludeArtists": [
+              "Coldplay"
+            ],
+            "excludeTracks": [
+              {
+                "title": "Creep",
+                "artist": "Radiohead"
+              }
+            ],
+            "unsupportedConstraints": [
+              {
+                "category": "energy",
+                "userText": "more energetic over time"
+              }
+            ],
+            "maxArtists": 5
+          }
+        }
+      }
+    },
+    {
+      "name": "interpreted intent with a zero artist limit",
+      "schema": "InterpretIntentResponse",
+      "valid": false,
+      "payload": {
+        "promptVersion": "intent-v0",
+        "result": {
+          "outcome": "interpreted",
+          "intent": {
+            "kind": "artist_mix",
+            "artists": [
+              "Radiohead",
+              "Interpol"
+            ],
+            "genres": [
+              "indie rock"
+            ],
+            "seedTracks": [
+              {
+                "title": "Teardrop",
+                "artist": "Massive Attack"
+              },
+              {
+                "title": "Enjoy the Silence",
+                "artist": null
+              }
+            ],
+            "filters": {
+              "region": null,
+              "femaleVocals": false,
+              "releaseRange": null,
+              "excludeLive": false
+            },
+            "targetTrackCount": 30,
+            "targetDurationMinutes": null,
+            "mood": null,
+            "popularity": "rarities",
+            "orderMode": "random",
+            "excludeArtists": [
+              "Coldplay"
+            ],
+            "excludeTracks": [
+              {
+                "title": "Creep",
+                "artist": "Radiohead"
+              }
+            ],
+            "unsupportedConstraints": [
+              {
+                "category": "energy",
+                "userText": "more energetic over time"
+              }
+            ],
+            "maxArtists": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "interpreted intent with a fractional artist limit",
+      "schema": "InterpretIntentResponse",
+      "valid": false,
+      "payload": {
+        "promptVersion": "intent-v0",
+        "result": {
+          "outcome": "interpreted",
+          "intent": {
+            "kind": "artist_mix",
+            "artists": [
+              "Radiohead",
+              "Interpol"
+            ],
+            "genres": [
+              "indie rock"
+            ],
+            "seedTracks": [
+              {
+                "title": "Teardrop",
+                "artist": "Massive Attack"
+              },
+              {
+                "title": "Enjoy the Silence",
+                "artist": null
+              }
+            ],
+            "filters": {
+              "region": null,
+              "femaleVocals": false,
+              "releaseRange": null,
+              "excludeLive": false
+            },
+            "targetTrackCount": 30,
+            "targetDurationMinutes": null,
+            "mood": null,
+            "popularity": "rarities",
+            "orderMode": "random",
+            "excludeArtists": [
+              "Coldplay"
+            ],
+            "excludeTracks": [
+              {
+                "title": "Creep",
+                "artist": "Radiohead"
+              }
+            ],
+            "unsupportedConstraints": [
+              {
+                "category": "energy",
+                "userText": "more energetic over time"
+              }
+            ],
+            "maxArtists": 2.5
+          }
+        }
+      }
+    },
+    {
+      "name": "interpreted intent with a textual artist limit",
+      "schema": "InterpretIntentResponse",
+      "valid": false,
+      "payload": {
+        "promptVersion": "intent-v0",
+        "result": {
+          "outcome": "interpreted",
+          "intent": {
+            "kind": "artist_mix",
+            "artists": [
+              "Radiohead",
+              "Interpol"
+            ],
+            "genres": [
+              "indie rock"
+            ],
+            "seedTracks": [
+              {
+                "title": "Teardrop",
+                "artist": "Massive Attack"
+              },
+              {
+                "title": "Enjoy the Silence",
+                "artist": null
+              }
+            ],
+            "filters": {
+              "region": null,
+              "femaleVocals": false,
+              "releaseRange": null,
+              "excludeLive": false
+            },
+            "targetTrackCount": 30,
+            "targetDurationMinutes": null,
+            "mood": null,
+            "popularity": "rarities",
+            "orderMode": "random",
+            "excludeArtists": [
+              "Coldplay"
+            ],
+            "excludeTracks": [
+              {
+                "title": "Creep",
+                "artist": "Radiohead"
+              }
+            ],
+            "unsupportedConstraints": [
+              {
+                "category": "energy",
+                "userText": "more energetic over time"
+              }
+            ],
+            "maxArtists": "five"
+          }
+        }
+      }
+    },
+    {
+      "name": "refinement request with an artist limit",
+      "schema": "PlanRefinementRequest",
+      "valid": true,
+      "payload": {
+        "intent": {
+          "kind": "artist_mix",
+          "artists": [
+            "Radiohead",
+            "Interpol"
+          ],
+          "genres": [],
+          "seedTracks": [],
+          "filters": {
+            "region": null,
+            "femaleVocals": false,
+            "releaseRange": null,
+            "excludeLive": false
+          },
+          "targetTrackCount": 30,
+          "targetDurationMinutes": null,
+          "mood": null,
+          "popularity": "balanced",
+          "orderMode": null,
+          "excludeArtists": [
+            "Coldplay"
+          ],
+          "excludeTracks": [],
+          "unsupportedConstraints": [
+            {
+              "category": "activity",
+              "userText": "for a long run"
+            }
+          ],
+          "maxArtists": 4
+        },
+        "preservation": {
+          "firstTracks": 5,
+          "positions": [
+            7,
+            9
+          ],
+          "artists": [
+            "Radiohead"
+          ]
+        },
+        "refinement": "Make it less mainstream and remove Interpol"
+      }
+    },
+    {
+      "name": "refinement that sets the artist limit",
+      "schema": "PlanRefinementResponse",
+      "valid": true,
+      "payload": {
+        "promptVersion": "refinement-v0",
+        "result": {
+          "outcome": "interpreted",
+          "patch": {
+            "kind": null,
+            "artists": {
+              "add": [],
+              "remove": []
+            },
+            "genres": {
+              "add": [],
+              "remove": []
+            },
+            "seedTracks": {
+              "add": [],
+              "remove": []
+            },
+            "filters": {
+              "region": null,
+              "femaleVocals": null,
+              "releaseRange": null,
+              "excludeLive": null
+            },
+            "targetTrackCount": null,
+            "targetDurationMinutes": null,
+            "mood": null,
+            "popularity": null,
+            "orderMode": null,
+            "excludeArtists": {
+              "add": [],
+              "remove": []
+            },
+            "excludeTracks": {
+              "add": [],
+              "remove": []
+            },
+            "maxArtists": {
+              "operation": "set",
+              "value": 4
+            }
+          },
+          "preservation": {
+            "firstTracks": null,
+            "positions": {
+              "add": [],
+              "remove": []
+            },
+            "artists": {
+              "add": [],
+              "remove": []
+            }
+          },
+          "unsupportedConstraints": []
+        }
+      }
+    },
+    {
+      "name": "refinement that clears the artist limit",
+      "schema": "PlanRefinementResponse",
+      "valid": true,
+      "payload": {
+        "promptVersion": "refinement-v0",
+        "result": {
+          "outcome": "interpreted",
+          "patch": {
+            "kind": null,
+            "artists": {
+              "add": [],
+              "remove": []
+            },
+            "genres": {
+              "add": [],
+              "remove": []
+            },
+            "seedTracks": {
+              "add": [],
+              "remove": []
+            },
+            "filters": {
+              "region": null,
+              "femaleVocals": null,
+              "releaseRange": null,
+              "excludeLive": null
+            },
+            "targetTrackCount": null,
+            "targetDurationMinutes": null,
+            "mood": null,
+            "popularity": null,
+            "orderMode": null,
+            "excludeArtists": {
+              "add": [],
+              "remove": []
+            },
+            "excludeTracks": {
+              "add": [],
+              "remove": []
+            },
+            "maxArtists": {
+              "operation": "clear"
+            }
+          },
+          "preservation": {
+            "firstTracks": null,
+            "positions": {
+              "add": [],
+              "remove": []
+            },
+            "artists": {
+              "add": [],
+              "remove": []
+            }
+          },
+          "unsupportedConstraints": []
+        }
+      }
+    },
+    {
+      "name": "refinement that adjusts the artist limit",
+      "schema": "PlanRefinementResponse",
+      "valid": false,
+      "payload": {
+        "promptVersion": "refinement-v0",
+        "result": {
+          "outcome": "interpreted",
+          "patch": {
+            "kind": null,
+            "artists": {
+              "add": [],
+              "remove": []
+            },
+            "genres": {
+              "add": [],
+              "remove": []
+            },
+            "seedTracks": {
+              "add": [],
+              "remove": []
+            },
+            "filters": {
+              "region": null,
+              "femaleVocals": null,
+              "releaseRange": null,
+              "excludeLive": null
+            },
+            "targetTrackCount": null,
+            "targetDurationMinutes": null,
+            "mood": null,
+            "popularity": null,
+            "orderMode": null,
+            "excludeArtists": {
+              "add": [],
+              "remove": []
+            },
+            "excludeTracks": {
+              "add": [],
+              "remove": []
+            },
+            "maxArtists": {
+              "operation": "adjust",
+              "deltaMinutes": -1
+            }
+          },
+          "preservation": {
+            "firstTracks": null,
+            "positions": {
+              "add": [],
+              "remove": []
+            },
+            "artists": {
+              "add": [],
+              "remove": []
+            }
+          },
+          "unsupportedConstraints": []
+        }
+      }
+    }
   ]
 }

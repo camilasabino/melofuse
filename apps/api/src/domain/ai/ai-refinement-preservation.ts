@@ -1,5 +1,6 @@
 import { normalizeArtistName } from '@/domain/artist/artist-name-match';
 import type { Track } from '@/domain/track/track.entity';
+import { appliedArtistLimit, distinctArtistCount } from './ai-artist-limit';
 import type { AiIntent } from './ai-intent';
 import type { AiPreservation } from './ai-intent-patch';
 import type { AiRefinementClarification } from './ai-refinement';
@@ -71,6 +72,14 @@ export function resolvePreservation(input: {
     lastPosition > intent.targetTrackCount
   ) {
     return clarify('conflicting_changes', { limit: intent.targetTrackCount });
+  }
+
+  const artistLimit = appliedArtistLimit(intent);
+  const kept = positions.map((position) => tracks[position - 1]);
+  if (artistLimit !== null && distinctArtistCount(kept) > artistLimit) {
+    return clarify('conflicting_changes', {
+      names: [...new Set(kept.map((track) => track.artistName))],
+    });
   }
 
   return { status: 'resolved', positions };

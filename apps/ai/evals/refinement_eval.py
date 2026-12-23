@@ -24,7 +24,7 @@ from evals.intent_eval import (
     normalize_name,
 )
 
-DATASET_PATH = Path(__file__).resolve().parent / "refinement-eval-v6.json"
+DATASET_PATH = Path(__file__).resolve().parent / "refinement-eval-v7.json"
 
 RefinementResult = InterpretedRefinement | RefinementClarificationNeeded
 ListPatch = NameListPatch | TrackListPatch | PositionListPatch
@@ -35,6 +35,7 @@ SCALAR_PATHS = (
     "kind",
     "targetTrackCount",
     "targetDurationMinutes",
+    "maxArtists",
     "mood",
     "popularity",
     "orderMode",
@@ -154,6 +155,7 @@ def _scalar_operations(result: InterpretedRefinement) -> dict[str, Any]:
         "kind": patch.kind,
         "targetTrackCount": patch.target_track_count,
         "targetDurationMinutes": patch.target_duration_minutes,
+        "maxArtists": patch.max_artists,
         "mood": patch.mood,
         "popularity": patch.popularity,
         "orderMode": patch.order_mode,

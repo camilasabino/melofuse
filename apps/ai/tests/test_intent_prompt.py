@@ -13,6 +13,7 @@ from app.prompts.intent_v4 import INTENT_V4_PROMPT_VERSION, INTENT_V4_SYSTEM_PRO
 from app.prompts.intent_v5 import INTENT_V5_PROMPT_VERSION, INTENT_V5_SYSTEM_PROMPT
 from app.prompts.intent_v6 import INTENT_V6_PROMPT_VERSION, INTENT_V6_SYSTEM_PROMPT
 from app.prompts.intent_v7 import INTENT_V7_PROMPT_VERSION, INTENT_V7_SYSTEM_PROMPT
+from app.prompts.intent_v8 import INTENT_V8_PROMPT_VERSION, INTENT_V8_SYSTEM_PROMPT
 
 INTENT_V1_BASELINE_SHA256 = "6f765db08aaf50eee3d7934fccbf8ebcbc132a18ee53d9acd1fd78b3dc4fbcb5"
 INTENT_V2_BASELINE_SHA256 = "274418d1f63e9f9ef65fe99f62af3027dffeece6783f933afe86c786ad3e64c2"
@@ -21,16 +22,17 @@ INTENT_V4_BASELINE_SHA256 = "6a8789ecde010f09c1a61c52d48a0234291ee40c7fab27083ab
 INTENT_V5_BASELINE_SHA256 = "41b1c37f1c28b2cac7f8d528f7a32ed86c39e322b5f439632660349ac8cfeff9"
 INTENT_V6_BASELINE_SHA256 = "fac12a1655ee133ca08b119505c19e799cce1af8ad01b543d3926cfa36cdca37"
 INTENT_V7_BASELINE_SHA256 = "4405f1a725c7f9246435eb9f4a6190f5743cbffc6c127d0de6b5ed0129bb70e8"
+INTENT_V8_BASELINE_SHA256 = "4125c2d2b00580c8b22d0fb84a9960ee128e38b737c5bf2265c81ce98a870668"
 
 
 def flat(prompt: str) -> str:
     return " ".join(prompt.split())
 
 
-def test_current_prompt_is_intent_v8() -> None:
+def test_current_prompt_is_intent_v9() -> None:
     request = build_intent_model_request("Pop music for an hour")
 
-    assert INTENT_PROMPT_VERSION == "intent-v8"
+    assert INTENT_PROMPT_VERSION == "intent-v9"
     assert request.prompt_version == INTENT_PROMPT_VERSION
     assert request.system_prompt == INTENT_SYSTEM_PROMPT
     assert request.user_prompt == "Pop music for an hour"
@@ -221,3 +223,21 @@ def test_current_prompt_reports_musical_characteristics_as_other() -> None:
 
 def test_current_prompt_never_duplicates_a_canonicalized_mood() -> None:
     assert "never reported again under unsupportedConstraints" in INTENT_SYSTEM_PROMPT
+
+
+def test_intent_v8_stays_frozen_for_the_accepted_baseline() -> None:
+    digest = hashlib.sha256(INTENT_V8_SYSTEM_PROMPT.encode()).hexdigest()
+
+    assert INTENT_V8_PROMPT_VERSION == "intent-v8"
+    assert digest == INTENT_V8_BASELINE_SHA256
+    assert INTENT_V8_SYSTEM_PROMPT != INTENT_SYSTEM_PROMPT
+
+
+def test_reads_an_artist_limit_only_from_a_stated_maximum() -> None:
+    prompt = flat(INTENT_SYSTEM_PROMPT)
+
+    assert "maxArtists: the most different artists" in prompt
+    assert "an exact or minimum number of artists" in prompt
+    assert "Never invent a number" in prompt
+    assert "A limit of songs per artist" in prompt
+    assert "the artists the user names as the starting point" in prompt

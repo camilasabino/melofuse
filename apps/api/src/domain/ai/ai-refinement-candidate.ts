@@ -7,6 +7,11 @@ import {
   createOrderingStrategy,
 } from '@/domain/services/strategies/track-ordering.strategy';
 import type { Track } from '@/domain/track/track.entity';
+import {
+  appliedArtistLimit,
+  boundedArtistLimit,
+  withinArtistLimit,
+} from './ai-artist-limit';
 import { resolveAiGenreSeeds } from './ai-genre-seeds';
 import {
   AI_DEFAULT_ORDER_MODE,
@@ -197,7 +202,11 @@ export function assembleRefinementCandidate(
     (track) => !isExcluded(track),
   );
   const added = takeUnique(allowedGenerated, usedIds);
-  const priority = [...keepPriority(retained), ...keepPriority(added)];
+  const priority = withinArtistLimit(
+    [...keepPriority(retained), ...keepPriority(added)],
+    [...fixed.values()],
+    appliedArtistLimit(intent),
+  );
 
   const lastFixed = preservedPositions.at(-1) ?? 0;
   const desired =
@@ -289,6 +298,7 @@ function generationBasis(intent: AiIntent): string {
     seeds: basisSeeds(intent),
     region: aiSelectionFilters(intent).region,
     popularity: intent.popularity ?? AI_DEFAULT_POPULARITY,
+    maxArtists: boundedArtistLimit(intent),
   });
 }
 

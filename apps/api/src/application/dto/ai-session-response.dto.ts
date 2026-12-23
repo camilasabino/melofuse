@@ -12,6 +12,10 @@ import {
   type AiIntent,
   type AiIntentClarification,
 } from '@/domain/ai/ai-intent';
+import {
+  shownArtistLimit,
+  statedArtistLimit,
+} from '@/domain/ai/ai-artist-limit';
 import { resolveAiGenreSeeds } from '@/domain/ai/ai-genre-seeds';
 import { aiSelectionFilters } from '@/domain/ai/ai-selection-filters';
 import { moodNotAppliedReason } from '@/domain/ai/ai-mood-execution';
@@ -56,6 +60,7 @@ export function toIntentSummary(intent: AiIntent): AiIntentSummary {
     ...(additionalSeedTracks.length > 0 ? { additionalSeedTracks } : {}),
     targetTrackCount: intent.targetTrackCount,
     targetDurationMinutes: intent.targetDurationMinutes,
+    ...artistLimitSummary(intent),
     mood: intent.mood,
     moodNotAppliedReason: moodNotAppliedReason(intent),
     popularity: intent.popularity,
@@ -63,6 +68,21 @@ export function toIntentSummary(intent: AiIntent): AiIntentSummary {
     excludeArtists: intent.excludeArtists,
     excludeTracks: intent.excludeTracks,
     unmetConstraints: intent.unsupportedConstraints,
+  };
+}
+
+function artistLimitSummary(
+  intent: AiIntent,
+): Pick<AiIntentSummary, 'maxArtists' | 'requestedMaxArtists'> {
+  const requested = statedArtistLimit(intent);
+  const shown = shownArtistLimit(intent);
+
+  if (requested === null || shown === null) {
+    return {};
+  }
+  return {
+    maxArtists: shown,
+    ...(shown === requested ? {} : { requestedMaxArtists: requested }),
   };
 }
 
@@ -113,6 +133,8 @@ function toOption(option: AiClarificationOption): AiClarificationOptionDto {
       };
     case 'set_track_count':
       return { id, type: option.type, trackCount: option.trackCount };
+    case 'set_max_artists':
+      return { id, type: option.type, maxArtists: option.maxArtists };
     case 'set_order_mode':
       return { id, type: option.type, orderMode: option.orderMode };
   }

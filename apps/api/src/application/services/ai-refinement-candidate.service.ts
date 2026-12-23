@@ -1,4 +1,14 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  discoverMaxArtistsBounds,
+  type PlaylistGeneration,
+} from '@melofuse/contracts';
+import {
+  appliedArtistLimit,
+  fillArtistLimit,
+  regenerationTrackCount,
+  withArtistLimit,
+} from '@/domain/ai/ai-artist-limit';
 import { AI_DEFAULT_ORDER_MODE, type AiIntent } from '@/domain/ai/ai-intent';
 import type { AiPreservation } from '@/domain/ai/ai-intent-patch';
 import type { AiRefinementClarification } from '@/domain/ai/ai-refinement';
@@ -52,7 +62,10 @@ import {
   fromTrackResponse,
   toGeneratedPlaylistPreview,
 } from '@/application/dto/playlist-response.dto';
-import { buildAiExecutionPlan } from '@/application/services/ai-execution-plan';
+import {
+  buildAiExecutionPlan,
+  recordedDiscoverTarget,
+} from '@/application/services/ai-execution-plan';
 import {
   measureGeneration,
   recordDeliveredTracks,
@@ -218,7 +231,7 @@ export class AiRefinementCandidateBuilder {
         break;
     }
 
-    const result = this.resultOf(input, generated, assembly.tracks);
+    const result = this.resultOf(input, generated, assembly.tracks, strategy);
     const unsatisfied = unsatisfiedRefinementConstraints({
       intent: input.proposed,
       current: input.currentResult,
@@ -308,7 +321,10 @@ export class AiRefinementCandidateBuilder {
 
     input.checkpoint();
     const plan = buildAiExecutionPlan(
-      input.proposed,
+      withArtistLimit(
+        input.proposed,
+        fillArtistLimit(input.proposed, kept, strategy.kind === 'regenerate'),
+      ),
       resolution.seeds,
       strategy.kind === 'retain_and_fill'
         ? fillCandidateTrackCount(
@@ -316,7 +332,7 @@ export class AiRefinementCandidateBuilder {
             kept.length,
             input.currentResult.playlist.tracks.length,
           )
-        : undefined,
+        : (regenerationTrackCount(input.proposed, kept) ?? undefined),
     );
     const isExcluded = exclusionMatcher(plan.exclusions);
     const keptIds = new Set(kept.map((track) => track.id.getValue()));
@@ -332,6 +348,7 @@ export class AiRefinementCandidateBuilder {
     input: AiRefinementCandidateInput,
     generated: GeneratedPlaylist | null,
     tracks: Track[],
+    strategy: AiRefinementStrategy,
   ): AiGenerationResult {
     const { currentResult, proposed } = input;
     const current = currentResult.playlist;
@@ -339,11 +356,15 @@ export class AiRefinementCandidateBuilder {
       name: generated?.name ?? current.name,
       description: generated?.description ?? current.description,
       generation: withAppliedRecipeConstraints(
-        generated?.generation ?? {
-          ...currentResult.recipe,
-          filters: aiSelectionFilters(proposed),
-          orderMode: proposed.orderMode ?? AI_DEFAULT_ORDER_MODE,
-        },
+        withRecipeArtistLimit(
+          generated?.generation ?? {
+            ...currentResult.recipe,
+            filters: aiSelectionFilters(proposed),
+            orderMode: proposed.orderMode ?? AI_DEFAULT_ORDER_MODE,
+          },
+          proposed,
+          strategy.kind === 'regenerate',
+        ),
         appliedRecipeConstraints({
           exclusions: {
             artists: proposed.excludeArtists,
@@ -393,6 +414,34 @@ function keptTracks(
     isEligible,
   );
   return [...new Set([...fixed, ...retained])];
+}
+
+/**
+ * A fill can ask for other artist and song counts than the playlist was built
+ * with, and Reuse must restore what was asked for.
+ */
+function withRecipeArtistLimit(
+  recipe: PlaylistGeneration,
+  proposed: AiIntent,
+  regenerated: boolean,
+): PlaylistGeneration {
+  if (recipe.kind !== 'discover_artist') {
+    return recipe;
+  }
+  const unlimited = { ...recipe };
+  delete unlimited.maxArtists;
+  if (regenerated) {
+    unlimited.targetTrackCount = recordedDiscoverTarget(
+      proposed,
+      1 + (recipe.additionalSeeds?.length ?? 0),
+    );
+  }
+  const limit = appliedArtistLimit(proposed);
+  const bounds = discoverMaxArtistsBounds(unlimited.targetTrackCount);
+
+  return limit === null || !bounds
+    ? unlimited
+    : { ...unlimited, maxArtists: Math.min(limit, bounds.max) };
 }
 
 function coverFor(

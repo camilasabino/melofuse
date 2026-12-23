@@ -2,12 +2,13 @@ from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints, TypeAdapter
 
-from app.models.wire import WireModel
+from app.models.wire import WireModel, is_unset
 
 AI_INTENT_NAME_MAX_LENGTH = 200
 AI_INTENT_LIST_MAX_ITEMS = 25
 AI_INTENT_TARGET_TRACK_COUNT_MAX = 1_000
 AI_INTENT_TARGET_DURATION_MINUTES_MAX = 10_080
+AI_INTENT_ARTIST_LIMIT_MAX = 1_000
 AI_INTENT_USER_TEXT_MAX_LENGTH = 300
 MIN_RELEASE_YEAR = 1900
 MAX_RELEASE_YEAR = 2100
@@ -59,6 +60,7 @@ TargetTrackCount = Annotated[int, Field(ge=1, le=AI_INTENT_TARGET_TRACK_COUNT_MA
 TargetDurationMinutes = Annotated[
     int, Field(ge=0, le=AI_INTENT_TARGET_DURATION_MINUTES_MAX, strict=True)
 ]
+ArtistLimit = Annotated[int, Field(ge=1, le=AI_INTENT_ARTIST_LIMIT_MAX, strict=True)]
 ReleaseYear = Annotated[int, Field(ge=MIN_RELEASE_YEAR, le=MAX_RELEASE_YEAR, strict=True)]
 
 
@@ -92,6 +94,7 @@ class PlaylistIntent(WireModel):
     filters: IntentFilters
     target_track_count: TargetTrackCount | None
     target_duration_minutes: TargetDurationMinutes | None
+    max_artists: ArtistLimit | None = Field(default=None, exclude_if=is_unset)
     mood: Mood | None
     popularity: PopularityMode | None
     order_mode: TrackOrderMode | None

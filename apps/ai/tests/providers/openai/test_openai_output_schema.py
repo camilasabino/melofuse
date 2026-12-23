@@ -143,3 +143,11 @@ def test_refinement_bounds_dropped_for_the_model_are_still_enforced() -> None:
 
     with pytest.raises(ValidationError):
         refinement_interpretation_adapter.validate_python(output)
+
+
+def test_the_model_must_answer_a_field_the_wire_allows_omitting() -> None:
+    intent = build_model_output_schema(IntentInterpretation)["$defs"]["PlaylistIntent"]
+    patch = build_model_output_schema(RefinementInterpretation)["$defs"]["IntentPatch"]
+
+    assert "maxArtists" in intent["required"]
+    assert "maxArtists" in patch["required"]

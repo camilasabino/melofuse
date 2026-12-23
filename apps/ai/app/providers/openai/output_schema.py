@@ -56,4 +56,7 @@ def _to_strict_mode(schema: JsonSchema) -> JsonSchema:
         else:
             converted[keyword] = value
 
+    if "properties" in converted:
+        converted["required"] = list(converted["properties"])
+
     return converted

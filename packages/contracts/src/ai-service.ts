@@ -16,6 +16,7 @@ export const AI_INTENT_PROMPT_MAX_LENGTH = AI_PROMPT_MAX_LENGTH;
 export const AI_INTENT_NAME_MAX_LENGTH = 200;
 export const AI_INTENT_LIST_MAX_ITEMS = 25;
 export const AI_INTENT_TARGET_TRACK_COUNT_MAX = 1_000;
+export const AI_INTENT_ARTIST_LIMIT_MAX = 1_000;
 export const AI_INTENT_TARGET_DURATION_MINUTES_MAX = 10_080;
 export const AI_INTENT_USER_TEXT_MAX_LENGTH = 300;
 export const AI_PROMPT_VERSION_MAX_LENGTH = 64;
@@ -55,6 +56,7 @@ const TrackCountSchema = z
   .int()
   .min(1)
   .max(AI_INTENT_TARGET_TRACK_COUNT_MAX);
+const ArtistLimitSchema = z.number().int().min(1).max(AI_INTENT_ARTIST_LIMIT_MAX);
 const DurationMinutesSchema = z
   .number()
   .int()
@@ -102,6 +104,7 @@ export const PlaylistIntentSchema = z.strictObject({
   filters: IntentFiltersSchema,
   targetTrackCount: TrackCountSchema.nullable(),
   targetDurationMinutes: DurationMinutesSchema.nullable(),
+  maxArtists: ArtistLimitSchema.nullable().optional(),
   mood: AiMoodSchema.nullable(),
   popularity: PopularityModeSchema.nullable(),
   orderMode: TrackOrderModeSchema.nullable(),
@@ -193,6 +196,7 @@ export const IntentPatchSchema = z.strictObject({
   filters: IntentFiltersPatchSchema,
   targetTrackCount: nullableValuePatch(TrackCountSchema),
   targetDurationMinutes: DurationMinutesPatchSchema,
+  maxArtists: nullableValuePatch(ArtistLimitSchema).optional(),
   mood: nullableValuePatch(AiMoodSchema),
   popularity: nullableValuePatch(PopularityModeSchema),
   orderMode: nullableValuePatch(TrackOrderModeSchema),
