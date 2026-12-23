@@ -43,6 +43,7 @@ export type PlaylistRunView = {
   busyFeature: PlaylistRunFeature | null
   result: GenerationOutcome | null
   progress: GenerationProgress | null
+  startedAt: number | null
   failure: PlaylistRunFailure | null
   preparedTransfer: PlaylistTransferDto | null
   curation: TrackCuration | null
@@ -55,6 +56,7 @@ export type PlaylistRunView = {
   confirmReplacement: () => void
   cancelReplacement: () => void
   rerun: () => boolean
+  cancel: () => 'restored' | 'cleared' | 'ignored'
   dismiss: () => void
   attachTransfer: (transfer: PlaylistTransferDto, preparedFor: TrackCuration) => void
 }
@@ -104,6 +106,7 @@ export function usePlaylistRun(feature: PlaylistRunFeature): PlaylistRunView {
     busyFeature: blockingFeature ?? (isSaving ? feature : null),
     result: status?.phase === 'succeeded' ? status.outcome : null,
     progress: status?.phase === 'active' ? status.progress : null,
+    startedAt: status?.phase === 'active' ? status.startedAt : null,
     failure: status?.phase === 'failed' ? { error: status.error } : null,
     preparedTransfer: status?.phase === 'succeeded' ? status.transfer : null,
     curation: status?.phase === 'succeeded' ? status.curation : null,
@@ -138,6 +141,7 @@ export function usePlaylistRun(feature: PlaylistRunFeature): PlaylistRunView {
     },
     cancelReplacement: () => setPendingSpec(null),
     rerun: () => rerunPlaylistRun(),
+    cancel: () => (run ? usePlaylistRunStore.getState().cancel(run.id) : 'ignored'),
     dismiss: () => {
       const { run: latest, discard } = usePlaylistRunStore.getState()
       if (latest?.spec.feature === feature && !isRunBusy(latest)) {

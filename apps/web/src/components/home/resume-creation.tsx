@@ -8,6 +8,7 @@ import {
 } from '@/components/playlist/resume-card'
 import { ResumePreviewOffer } from '@/components/playlist/resume-preview-offer'
 import { describeRun } from '@/components/playlist/playlist-run-presentation'
+import { RunLamp } from '@/components/playlist/run-lamp'
 import { buttonVariants } from '@/components/ui/button'
 import { useT } from '@/i18n/use-t'
 import { isAiCreationEnabled } from '@/lib/ai-creation'
@@ -29,7 +30,7 @@ import {
 
 function RunResumeCard({ run }: Readonly<{ run: PlaylistRun }>) {
   const t = useT()
-  const { title, action, detail, progress } = describeRun(run, t)
+  const { title, action, detail, progress, lamp } = describeRun(run, t)
   const busy = isRunBusy(run)
   const activeProgress =
     run.status.phase === 'active' ? run.status.progress : null
@@ -38,7 +39,12 @@ function RunResumeCard({ run }: Readonly<{ run: PlaylistRun }>) {
     <section aria-label={t('runStatus.label')} className={resumeCardClass}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <h2 className="type-heading text-ink">{t(title)}</h2>
+          <h2 className="flex items-start gap-2.5 type-heading text-ink">
+            <span className="flex h-6 items-center">
+              <RunLamp state={lamp} />
+            </span>
+            {t(title)}
+          </h2>
           {detail ? (
             <p className="break-words type-control font-normal text-ink-secondary">
               {detail}

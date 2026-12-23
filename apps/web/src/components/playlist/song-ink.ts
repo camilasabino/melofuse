@@ -10,6 +10,10 @@ const SEED_INKS = [
   'var(--color-seed-6)',
 ] as const
 
+export function seedInk(position: number): string {
+  return SEED_INKS[position % SEED_INKS.length]
+}
+
 export type SongInk = (track: TrackDto) => CSSProperties | undefined
 
 export const PLAIN_INK: SongInk = () => undefined
@@ -32,7 +36,6 @@ export function songInkFor(seeds: readonly PlaylistSeedDto[]): SongInk {
     if (id == null) {
       return undefined
     }
-    const ink = SEED_INKS[(order.get(id) ?? 0) % SEED_INKS.length]
-    return { '--song-ink': ink } as CSSProperties
+    return { '--song-ink': seedInk(order.get(id) ?? 0) } as CSSProperties
   }
 }

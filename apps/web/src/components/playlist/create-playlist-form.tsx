@@ -90,8 +90,10 @@ export function MixPlaylistForm() {
           copiedLink={mix.copiedLink}
           regionRef={settingsCollapse.resultPanelRef}
           failure={mix.failureView}
+          seedNames={mix.seedNames}
           omittedNames={mix.omittedNames}
           durationMinutes={mix.resultDuration}
+          onCancel={mix.cancelGeneration}
           onAdjust={mix.adjustAndRecreate}
           onCreateAnother={mix.createAnotherFromResult}
         />
@@ -123,7 +125,9 @@ export function MixPlaylistForm() {
             >
               <fieldset
                 disabled={isGenerating}
-                className={panelVariants({ className: 'min-w-0 space-y-6 p-5 sm:p-6' })}
+                className={panelVariants({
+                  className: 'min-w-0 space-y-6 p-5 sm:p-6',
+                })}
               >
                 <MixSeedFields mix={mix} seedErrorId={rootError ? rootErrorId : undefined} />
                 <MixSizeFields mix={mix} />

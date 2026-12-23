@@ -73,6 +73,20 @@ test('mix with its fuselist', async ({ page }) => {
   await expectNoViolations(page)
 })
 
+test('melofusing', async ({ page }) => {
+  await mockAuthenticatedSession(page)
+  await mockNoLatestPreview(page)
+  await mockGenres(page)
+  mockGenerationStream(page, '**/api/previews/mix', [])
+  await page.goto('/create/mix')
+  await page.getByRole('radio', { name: 'Genres' }).check({ force: true })
+  await page.getByRole('button', { name: 'Jazz', exact: true }).click()
+  await page.getByRole('button', { name: 'Create Fuselist' }).click()
+  await expect(page.locator('[data-part="hub"]').first()).toBeVisible()
+
+  await expectNoViolations(page)
+})
+
 test('discover', async ({ page }) => {
   await mockAuthenticatedSession(page)
   await mockNoLatestPreview(page)

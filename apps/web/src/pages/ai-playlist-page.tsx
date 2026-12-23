@@ -101,6 +101,7 @@ export function AiPlaylistPage() {
     submit,
     choose,
     generate,
+    cancelGeneration,
     publish,
     prepareTransfer,
     refine,
@@ -320,15 +321,6 @@ export function AiPlaylistPage() {
           />
         ) : null}
 
-        {isCompact && flow.phase === 'generating' ? (
-          <AiGenerationProgress
-            progress={flow.progress}
-            isStalled={flow.isStalled}
-            onCheckAgain={checkStatus}
-            headingRef={targets.progress}
-          />
-        ) : null}
-
         {isCompact && flow.phase === 'generation_failed' ? (
           <AiGenerationFailure
             failure={flow.failure}
@@ -341,6 +333,18 @@ export function AiPlaylistPage() {
           />
         ) : null}
       </div>
+
+      {isCompact && flow.phase === 'generating' ? (
+        <AiGenerationProgress
+          intent={flow.intent}
+          progress={flow.progress}
+          isStalled={flow.isStalled}
+          isCancelling={flow.isCancelling}
+          onCheckAgain={checkStatus}
+          onCancel={flow.canCancel ? cancelGeneration : undefined}
+          headingRef={targets.progress}
+        />
+      ) : null}
 
       {isCompact && flow.phase === 'generated' ? (
         <AiGeneratedView

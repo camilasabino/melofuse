@@ -984,6 +984,57 @@ describe('Create with AI session restore', () => {
     expect(init.headers).toMatchObject({ 'X-Ai-Session-Key': AI_ACCESS_KEY })
   })
 
+  it('cancels a running generation and leaves the request ready to create again', async () => {
+    const user = userEvent.setup()
+    const { calls } = stubApi({
+      [CREATE_ROUTE]: () => jsonResponse(createdAiSession(), 201),
+      [GENERATE_ROUTE]: (_call, signal) => pendingNdjsonResponse(signal).response,
+      [CANCEL_ROUTE]: () => new Response(null, { status: 204 }),
+      [SESSION_ROUTE]: () => jsonResponse(reviewedAiSessionState()),
+    })
+    renderPage()
+    await reviewRequest(user)
+    await user.click(createButton())
+
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }))
+
+    expect(await screen.findByRole('button', { name: 'Create Fuselist' })).toBeEnabled()
+    const [generate] = generateCalls(calls)
+    expect(cancelCalls(calls).map((call) => call.body)).toEqual([
+      { attemptId: new URL(generate.url, 'http://x').searchParams.get('attemptId') },
+    ])
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Melofusing your songs…' })).toBeNull()
+    expect(interpretCalls(calls)).toHaveLength(1)
+  })
+
+  it('cancels a generation that was already running when the page was refreshed', async () => {
+    const user = userEvent.setup()
+    storeAiSession()
+    const stored = JSON.parse(
+      sessionStorage.getItem('melofuse.aiSession') ?? '{}',
+    ) as Record<string, unknown>
+    sessionStorage.setItem(
+      'melofuse.aiSession',
+      JSON.stringify({ ...stored, attemptId: 'attempt-1' }),
+    )
+    let cancelled = false
+    const { calls } = stubApi({
+      [SESSION_ROUTE]: () =>
+        jsonResponse(cancelled ? reviewedAiSessionState() : generatingAiSessionState()),
+      [CANCEL_ROUTE]: () => {
+        cancelled = true
+        return new Response(null, { status: 204 })
+      },
+    })
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }))
+
+    expect(await screen.findByRole('button', { name: 'Create Fuselist' })).toBeEnabled()
+    expect(cancelCalls(calls)[0].body).toEqual({ attemptId: 'attempt-1' })
+  })
+
   it('has nothing to cancel once the generation it asked for has finished', async () => {
     const user = userEvent.setup()
     const { calls } = stubApi({

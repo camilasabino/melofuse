@@ -560,3 +560,42 @@ describe('preview curation', () => {
     expect(curation()).toEqual(withoutSecond)
   })
 })
+
+describe('cancelling a generation', () => {
+  it('stops the request and leaves nothing behind, not even a failure', () => {
+    const { id, signal } = store().begin(spec)!
+
+    expect(store().cancel(id)).toBe('cleared')
+
+    expect(signal.aborted).toBe(true)
+    expect(store().run).toBeNull()
+    expect(store().fail(id, new Error('aborted'))).toBe(false)
+    expect(store().succeed(id, outcome)).toBe(false)
+    expect(store().run).toBeNull()
+  })
+
+  it('brings the previous preview back as already seen, with its edits and no error', () => {
+    const first = previewReady()
+    store().setTitle(first, 'My edit')
+    const { id } = store().begin(spec)!
+    store().reportProgress(id, progress)
+
+    expect(store().cancel(id)).toBe('restored')
+
+    expect(store().run).toMatchObject({
+      seen: true,
+      status: { phase: 'succeeded', outcome, spotify: { title: 'My edit' } },
+    })
+    expect(session()?.generationError ?? null).toBeNull()
+  })
+
+  it('ignores a run that already ended or was replaced', () => {
+    const id = previewReady()
+    expect(store().cancel(id)).toBe('ignored')
+    expect(store().run?.status.phase).toBe('succeeded')
+
+    const next = store().begin(spec)!
+    expect(store().cancel(id)).toBe('ignored')
+    expect(next.signal.aborted).toBe(false)
+  })
+})

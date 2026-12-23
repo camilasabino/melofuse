@@ -128,7 +128,10 @@ export function useDiscoverPlaylistForm() {
     }
 
     draft.setSubmittedSeeds(
-      (seedMode === 'track' ? tracks : artists).map(({ id, name }) => ({ id, name })),
+      (seedMode === 'track' ? tracks : artists).map(({ id, name }) => ({
+        id,
+        name,
+      })),
     )
     const request = buildDiscoverRequest({
       seedMode,
@@ -144,7 +147,11 @@ export function useDiscoverPlaylistForm() {
       return
     }
 
-    playlistRun.start({ feature: 'discover', mode: capabilities.mode, request })
+    playlistRun.start({
+      feature: 'discover',
+      mode: capabilities.mode,
+      request,
+    })
   }
 
   const submit = form.handleSubmit(onSubmit)
@@ -157,6 +164,14 @@ export function useDiscoverPlaylistForm() {
 
   function focusSettings() {
     window.requestAnimationFrame(() => formRef.current?.focus())
+  }
+
+  function cancelGeneration() {
+    if (playlistRun.cancel() === 'restored') {
+      settingsCollapse.resultPanelRef.current?.focus()
+      return
+    }
+    focusSettings()
   }
 
   function adjustAndRecreate() {
@@ -297,6 +312,7 @@ export function useDiscoverPlaylistForm() {
       seedMode === 'artist' ? effectiveMaxArtists(maxArtists, targetTrackCount) : null,
     toggleAdvanced: () => draft.setAdvancedExpanded((expanded) => !expanded),
     advancedSummary,
+    seedNames,
     settingsSummary,
     settingsNote: recreateNote(result, playlistRun.spotifySession, t),
     omittedNames,
@@ -306,6 +322,7 @@ export function useDiscoverPlaylistForm() {
     disabledReason,
     submitLabel: t(result ? formCopy.generateNew : formCopy.generate),
     busyLabel: t(formCopy.generating),
+    cancelGeneration,
     adjustAndRecreate,
     createAnother,
     createAnotherFromResult,

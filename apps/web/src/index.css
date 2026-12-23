@@ -3,6 +3,7 @@
 @import "./styles/theme.css";
 @import "./styles/materials.css";
 @import "./styles/fuselist.css";
+@import "./styles/melofusing.css";
 
 :root {
   --app-header-height: 3.75rem;
@@ -259,12 +260,12 @@
 
   progress.generation-progress--indeterminate::-webkit-progress-value {
     width: 40% !important;
-    animation: progress-indeterminate 1.35s ease-in-out infinite;
+    animation: progress-indeterminate 1.35s steps(16) infinite;
   }
 
   progress.generation-progress--indeterminate::-moz-progress-bar {
     width: 40%;
-    animation: progress-indeterminate 1.35s ease-in-out infinite;
+    animation: progress-indeterminate 1.35s steps(16) infinite;
   }
 
   /* One header, two shapes: a side rack on wide screens; below, a logo row that scrolls

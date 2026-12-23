@@ -1,9 +1,8 @@
 import type { RefObject } from 'react'
 import { Pencil, RotateCcw } from 'lucide-react'
 import type { AiGenerationFailureDto, PlaylistKind } from '@melofuse/contracts'
-import { SpotifyLimitExplanation } from '@/components/brand/spotify-limit-explanation'
+import { GenerationFailureNotice } from '@/components/playlist/generation-failure-notice'
 import { Button } from '@/components/ui/button'
-import { panelVariants } from '@/components/ui/panel-styles'
 import { useT } from '@/i18n/use-t'
 import { generationFailureView } from './ai-generation-copy'
 
@@ -32,43 +31,35 @@ export function AiGenerationFailure({
   const canRetry = view.recovery !== 'edit'
 
   return (
-    <section
-      aria-labelledby="ai-failure-title"
-      className={panelVariants({
-        tone: 'danger',
-        className: 'animate-fade-up space-y-4 p-5 sm:p-6',
-      })}
+    <GenerationFailureNotice
+      titleId="ai-failure-title"
+      title={t('ai.generationError.title')}
+      headingRef={headingRef}
+      explainsSpotifyLimit={view.explainsSpotifyLimit}
+      actions={
+        <>
+          {editFirst ? (
+            <Button type="button" onClick={onEdit}>
+              <Pencil aria-hidden className="size-4" />
+              {t('ai.editRequest')}
+            </Button>
+          ) : null}
+          {canRetry ? (
+            <Button type="button" variant={editFirst ? 'secondary' : 'default'} onClick={onRetry}>
+              <RotateCcw aria-hidden className="size-4" />
+              {t('common.retry')}
+            </Button>
+          ) : null}
+          <Button type="button" variant="ghost" onClick={onStartOver}>
+            {t('ai.startOver')}
+          </Button>
+        </>
+      }
     >
-      <h2
-        id="ai-failure-title"
-        ref={headingRef}
-        tabIndex={-1}
-        className="type-heading text-ink outline-none"
-      >
-        {t('ai.generationError.title')}
-      </h2>
       <div role="alert" className="space-y-1">
-        <p className="text-support leading-relaxed text-danger">{view.message}</p>
-        {view.hint ? <p className="text-support text-ink-secondary">{view.hint}</p> : null}
+        <p>{view.message}</p>
+        {view.hint ? <p className="text-ink-secondary">{view.hint}</p> : null}
       </div>
-      {view.explainsSpotifyLimit ? <SpotifyLimitExplanation /> : null}
-      <div className="flex flex-wrap gap-2">
-        {editFirst ? (
-          <Button type="button" onClick={onEdit}>
-            <Pencil aria-hidden className="size-4" />
-            {t('ai.editRequest')}
-          </Button>
-        ) : null}
-        {canRetry ? (
-          <Button type="button" variant={editFirst ? 'secondary' : 'default'} onClick={onRetry}>
-            <RotateCcw aria-hidden className="size-4" />
-            {t('common.retry')}
-          </Button>
-        ) : null}
-        <Button type="button" variant="ghost" onClick={onStartOver}>
-          {t('ai.startOver')}
-        </Button>
-      </div>
-    </section>
+    </GenerationFailureNotice>
   )
 }

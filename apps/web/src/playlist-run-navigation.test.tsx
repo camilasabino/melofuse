@@ -257,6 +257,30 @@ describe("Spotify Mix generation across navigation", () => {
     ).toBeVisible();
   });
 
+  it("cancels from the scene and returns to the same picks without an error", async () => {
+    const user = userEvent.setup();
+    const { calls, streams } = stubSpotifyApi();
+    renderApp("/create/mix");
+
+    await startJazzMix(user);
+    streams[0].push(matchingProgress);
+    await screen.findByText("42%");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByText("Melofusing your songs")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Create Fuselist" }),
+    ).toBeEnabled();
+    expect(usePlaylistRunStore.getState().run).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Create Fuselist" }));
+    expect(generationCalls(calls)).toHaveLength(2);
+    expect(generationCalls(calls)[1].body).toEqual(
+      generationCalls(calls)[0].body,
+    );
+  });
+
   it("shows a failure raised after navigating away and retries from the stored request", async () => {
     const user = userEvent.setup();
     const { calls, streams } = stubSpotifyApi();

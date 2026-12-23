@@ -93,9 +93,11 @@ export function DiscoverPlaylistForm() {
           copiedLink={discover.copiedLink}
           regionRef={settingsCollapse.resultPanelRef}
           failure={discover.failureView}
+          seedNames={discover.seedNames}
           omittedNames={discover.omittedNames}
           durationMinutes={discover.resultDuration}
           onDiscoverSamePage={discover.selectFromResult}
+          onCancel={discover.cancelGeneration}
           onAdjust={discover.adjustAndRecreate}
           onCreateAnother={discover.createAnotherFromResult}
         />
@@ -128,7 +130,9 @@ export function DiscoverPlaylistForm() {
               >
                 <fieldset
                   disabled={isGenerating}
-                  className={panelVariants({ className: 'min-w-0 space-y-6 p-5 sm:p-6' })}
+                  className={panelVariants({
+                    className: 'min-w-0 space-y-6 p-5 sm:p-6',
+                  })}
                 >
                   <SegmentedControl
                     label={t('discover.stepSeed')}

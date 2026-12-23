@@ -3,18 +3,16 @@ import { RotateCcw } from 'lucide-react'
 
 import type { GenerationProgress, PlaylistTransferDto } from '@melofuse/contracts'
 
-import { SpotifyLimitExplanation } from '@/components/brand/spotify-limit-explanation'
+import { Melofusing } from '@/components/melofusing/melofusing'
 import { Button } from '@/components/ui/button'
-import { panelVariants } from '@/components/ui/panel-styles'
 import { useConnectSpotify } from '@/hooks/use-connect-spotify'
 import type { MessageKey } from '@/i18n/messages'
 import { useT } from '@/i18n/use-t'
 import type { AppMode } from '@/lib/capabilities'
 import type { GenerationOutcome } from '@/lib/playlist-generation'
-import { cn } from '@/lib/utils'
 
 import type { TrackEditing } from './curated-tracks'
-import { GenerationProgressBar } from './generation-progress-bar'
+import { GenerationFailureNotice } from './generation-failure-notice'
 import type { RunFailureRecovery, RunFailureView } from './generation-result-helpers'
 import {
   loadedGenerationResult,
@@ -59,51 +57,6 @@ function leaveNoteKey(mode: AppMode): MessageKey {
   return mode === 'guest' ? 'create.leaveNoteGuest' : 'spotifyPreview.leaveNote'
 }
 
-function GeneratingState({
-  mode,
-  progress,
-  workingHintKey,
-  requestStarted,
-}: Readonly<{
-  mode: AppMode
-  progress: GenerationProgress | null
-  workingHintKey: MessageKey
-  requestStarted: boolean
-}>) {
-  const t = useT()
-  const percent = progress?.percent ?? 0
-  const progressLabel = progress
-    ? t(phaseMessageKey(progress.phase))
-    : t(workingHintKey)
-  const progressCount = progress ? songProgressLabel(progress, t) : null
-  const metaLine = progressCount ?? ''
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-baseline justify-between gap-4">
-        <p className="text-support font-medium text-ink">{progressLabel}</p>
-        {progress ? (
-          <span className="shrink-0 text-fine font-medium tabular-nums text-accent-fg">
-            {percent}%
-          </span>
-        ) : null}
-      </div>
-      <GenerationProgressBar
-        progress={progress}
-        progressLabel={progressLabel}
-      />
-      {metaLine ? (
-        <p className="type-caption text-ink-muted">{metaLine}</p>
-      ) : null}
-      {requestStarted ? (
-        <p className="type-caption leading-relaxed text-ink-muted">
-          {t(leaveNoteKey(mode))}
-        </p>
-      ) : null}
-    </div>
-  )
-}
-
 function ReconnectAction() {
   const t = useT()
   const connectSpotify = useConnectSpotify()
@@ -137,55 +90,66 @@ function GenerationErrorActions({
   }
 }
 
-function GenerationErrorState({
+function GenerationFailure({
+  titleId,
+  mode,
   failure,
   onRetry,
 }: Readonly<{
+  titleId: string
+  mode: AppMode
   failure: RunFailureView
   onRetry: () => void
 }>) {
+  const t = useT()
+
   return (
-    <div className="space-y-4">
-      <p role="alert" className="text-support leading-relaxed text-danger">
-        {failure.message}
-      </p>
-      {failure.explainsSpotifyLimit ? <SpotifyLimitExplanation /> : null}
-      <GenerationErrorActions recovery={failure.recovery} onRetry={onRetry} />
-    </div>
+    <GenerationFailureNotice
+      titleId={titleId}
+      title={t(failedTitleKey(mode))}
+      explainsSpotifyLimit={failure.explainsSpotifyLimit}
+      actions={<GenerationErrorActions recovery={failure.recovery} onRetry={onRetry} />}
+    >
+      <p role="alert">{failure.message}</p>
+    </GenerationFailureNotice>
   )
 }
 
-function GenerationStatus({
+function GenerationInProgress({
   titleId,
   mode,
+  isGenerating,
   progress,
   workingTitleKey,
   workingHintKey,
   requestStarted = false,
-  failure,
-  onRetry,
+  slowHintKey = null,
+  picks = [],
+  onCancel,
 }: PanelContentProps) {
   const t = useT()
 
   return (
-    <>
-      <h2 id={titleId} className="type-heading text-ink">
-        {t(failure ? failedTitleKey(mode) : workingTitleKey)}
-      </h2>
-      <output className="sr-only">
-        {failure ? '' : progressAnnouncement(progress, workingHintKey, t)}
-      </output>
-      {failure ? (
-        <GenerationErrorState failure={failure} onRetry={onRetry} />
-      ) : (
-        <GeneratingState
-          mode={mode}
-          progress={progress}
-          workingHintKey={workingHintKey}
-          requestStarted={requestStarted}
-        />
-      )}
-    </>
+    <Melofusing
+      titleId={titleId}
+      title={t(workingTitleKey)}
+      stage={t(progress ? phaseMessageKey(progress.phase) : workingHintKey)}
+      announcement={progressAnnouncement(progress, workingHintKey, t)}
+      progress={progress}
+      counts="songs"
+      picks={picks}
+      notes={
+        requestStarted ? (
+          <>
+            {slowHintKey ? (
+              <p className="font-medium text-ink">{t(slowHintKey)}</p>
+            ) : null}
+            <p>{t(leaveNoteKey(mode))}</p>
+          </>
+        ) : null
+      }
+      onCancel={isGenerating ? onCancel : undefined}
+    />
   )
 }
 
@@ -203,12 +167,15 @@ export type GenerationResultProps = Readonly<{
   workingTitleKey: MessageKey
   workingHintKey: MessageKey
   requestStarted?: boolean
+  slowHintKey?: MessageKey | null
+  picks?: readonly string[]
   preparedTransfer?: PlaylistTransferDto | null
   onTransferPrepared?: (transfer: PlaylistTransferDto, preparedFor: TrackCuration) => void
   editing?: TrackEditing | null
   spotify?: SpotifyPanelBinding | null
   copied: boolean
   onCopy: (url: string) => void
+  onCancel?: () => void
   onRetry: () => void
   onAdjust: () => void
   onCreateAnother: () => void
@@ -232,7 +199,7 @@ function DeferredResult(props: PanelContentProps) {
     throw failure
   }
   if (!panel) {
-    return <GenerationStatus {...props} />
+    return <GenerationInProgress {...props} />
   }
 
   return (
@@ -257,25 +224,21 @@ export function GenerationResultPanel(props: GenerationResultProps) {
     return null
   }
 
-  const showError = !isGenerating && failure != null
+  if (!isGenerating && failure) {
+    return (
+      <GenerationFailure
+        titleId={titleId}
+        mode={props.mode}
+        failure={failure}
+        onRetry={props.onRetry}
+      />
+    )
+  }
+
   return (
-    <section
-      aria-labelledby={titleId}
-      className={cn(
-        'animate-fade-up',
-        (isGenerating || showError) &&
-          panelVariants({
-            tone: showError ? 'danger' : 'default',
-            className: 'space-y-4 p-5 sm:p-6',
-          }),
-      )}
-    >
-      {isGenerating || showError ? (
-        <GenerationStatus
-          {...props}
-          titleId={titleId}
-          failure={showError ? failure : null}
-        />
+    <section aria-labelledby={titleId} className="animate-fade-up">
+      {isGenerating ? (
+        <GenerationInProgress {...props} titleId={titleId} />
       ) : (
         <DeferredResult {...props} titleId={titleId} />
       )}

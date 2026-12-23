@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import { CASSETTE_REEL_PATH } from '@/components/brand/melofuse-isotype'
+import { tapePackRadius } from '@/components/brand/tape-pack'
 import type { CreationMethodId } from '@/lib/creation-methods'
 import { cn } from '@/lib/utils'
 
@@ -16,8 +17,7 @@ const LABEL_CLASS: Readonly<Record<CassetteLabel, string>> = {
 const REELS = [292, 708] as const
 const REEL_CENTER_Y = 323
 const REEL_SCALE = 1.21
-const EMPTY_PACK_RADIUS = 72
-const FULL_PACK_RADIUS = 232
+const PACK = { empty: 72, full: 232 } as const
 const SCREWS = [[34, 34], [966, 34], [34, 604], [966, 604], [500, 560]] as const
 const HOLES = [[278, 596, 15], [388, 604, 11], [612, 604, 11], [722, 596, 15]] as const
 
@@ -29,13 +29,6 @@ type CassetteProps = Readonly<{
   children?: ReactNode
 }>
 
-function packRadius(share: number): number {
-  const area =
-    EMPTY_PACK_RADIUS ** 2 +
-    Math.min(1, Math.max(0, share)) * (FULL_PACK_RADIUS ** 2 - EMPTY_PACK_RADIUS ** 2)
-  return Math.round(Math.sqrt(area) * 10) / 10
-}
-
 export function Cassette({
   label,
   rightReelShare = 0.5,
@@ -46,7 +39,7 @@ export function Cassette({
   const id = useId()
   const shellId = `${id}-shell`
   const windowId = `${id}-window`
-  const packs = [packRadius(1 - rightReelShare), packRadius(rightReelShare)]
+  const packs = [tapePackRadius(1 - rightReelShare, PACK), tapePackRadius(rightReelShare, PACK)]
   const hasInk = label !== 'raw' && label !== 'dead'
 
   return (

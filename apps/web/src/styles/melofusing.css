@@ -1,0 +1,287 @@
+@layer components {
+  .melofusing {
+    --bleed: 0.75rem;
+    --reels-height: 13rem;
+    container: melofusing / inline-size;
+    margin-inline: calc(-1 * var(--bleed));
+  }
+
+  .melofusing-stage {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    background: #090d2b;
+    box-shadow:
+      inset 0 3px 12px #000,
+      0 1px 0 var(--color-divider),
+      0 -1px 0 var(--color-divider);
+  }
+
+  .melofusing-tell {
+    position: relative;
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    padding: var(--reels-height) 0.75rem 1.5rem;
+    text-align: center;
+  }
+
+  .melofusing-plate {
+    display: flex;
+    max-width: 100%;
+    align-items: center;
+    gap: 0.75rem;
+    border-radius: var(--radius-control);
+    background: rgb(7 10 32 / 0.93);
+  }
+
+  /* The margin keeps Cancel on screen when the title takes the focus. */
+  .melofusing-title {
+    max-width: 10.5em;
+    scroll-margin-block: 6rem 10rem;
+    color: var(--color-paper);
+    font-family: 'Anybody Melofusing', 'Melofusing Fallback', var(--font-sans);
+    font-size: clamp(1.75rem, 9.2cqi, 3.75rem);
+    font-style: italic;
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+    text-shadow:
+      0 0.06em 0 var(--color-canvas),
+      0 0 4px var(--color-canvas),
+      0 0 18px var(--color-canvas),
+      0 0 40px var(--color-canvas);
+  }
+
+  /* The reels already draw the progress, so the bar is only for assistive technology while they are there. */
+  .melofusing-progress {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .melofusing-picks {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    max-width: 52rem;
+    margin-top: 0.25rem;
+  }
+
+  .melofusing-picks li {
+    max-width: 100%;
+    padding: 0.375rem 0.875rem;
+    background:
+      linear-gradient(90deg, rgb(0 0 0 / 0.12), transparent 5% 95%, rgb(0 0 0 / 0.12)),
+      var(--ink);
+    color: var(--color-print);
+    font-size: 1.3125rem;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+
+  .melofusing-picks li:nth-child(odd) {
+    rotate: -0.7deg;
+  }
+
+  .melofusing-picks li:nth-child(even) {
+    rotate: 0.6deg;
+  }
+
+  .melofusing-notes {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    padding: 0.875rem 0.75rem;
+    background: rgb(7 10 32 / 0.93);
+    color: var(--color-ink-secondary);
+    font-size: var(--text-support);
+    line-height: var(--text-support--line-height);
+    text-align: center;
+    text-wrap: pretty;
+  }
+
+  @container melofusing (min-width: 36rem) {
+    .melofusing-tell {
+      padding-top: calc((100cqi - 3rem) * 700 / 1440 + 2rem);
+    }
+
+    .melofusing-title {
+      max-width: none;
+      font-size: clamp(2rem, 5cqi, 3rem);
+    }
+  }
+
+  @container melofusing (min-width: 56rem) {
+    .melofusing-stage {
+      min-height: clamp(34rem, 100svh - 15rem, 44rem);
+    }
+
+    .melofusing-tell {
+      align-content: center;
+      gap: 0.875rem;
+      padding-block: 1.75rem;
+    }
+
+    .melofusing-title {
+      max-width: 10.5em;
+      font-size: clamp(3.5rem, 6.7cqi, 5.5rem);
+      line-height: 0.9;
+    }
+  }
+
+  @media (min-width: 40rem) {
+    .melofusing {
+      --bleed: 1.5rem;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .melofusing {
+      --bleed: 2.5rem;
+    }
+  }
+
+  /* Past the content cap the scene no longer meets both edges of the page. */
+  @media (min-width: 93rem) {
+    .melofusing-stage {
+      overflow: clip;
+      border-radius: var(--radius-panel);
+    }
+  }
+
+  .melofusing[data-reels='missing'] .melofusing-stage {
+    min-height: 0;
+  }
+
+  .melofusing[data-reels='missing'] .melofusing-tell {
+    padding-top: 1.5rem;
+  }
+
+  .melofusing[data-reels='missing'] .melofusing-progress {
+    position: static;
+    width: min(100%, 30rem);
+    height: auto;
+    clip-path: none;
+  }
+
+  .tape-counter {
+    display: flex;
+    gap: 3px;
+    font-family: var(--font-display);
+    font-size: 1.875rem;
+    font-weight: 750;
+    font-stretch: 85%;
+    line-height: 1;
+  }
+
+  .tape-counter-window {
+    --window: 3rem;
+    width: 2.25rem;
+    height: var(--window);
+    overflow: hidden;
+    border-radius: var(--radius-art);
+    background: linear-gradient(#000, #2a2d3c 30% 70%, #000);
+    box-shadow: inset 0 0 0 1px #000;
+  }
+
+  .tape-counter-window:last-child {
+    background: linear-gradient(#7a2c0a, var(--color-accent) 30% 70%, #7a2c0a);
+    color: var(--color-print);
+  }
+
+  .tape-counter-wheel {
+    display: block;
+    transform: translateY(calc(var(--digit) * -1 * var(--window)));
+    transition: transform 280ms steps(7);
+  }
+
+  .tape-counter-wheel > span {
+    display: grid;
+    height: var(--window);
+    place-items: center;
+  }
+
+  /* Six states told apart by shape, not by hue. */
+  .run-lamp {
+    display: inline-grid;
+    flex: none;
+    width: 0.75rem;
+    height: 0.75rem;
+    place-items: center;
+    border-radius: 50%;
+  }
+
+  .run-lamp[data-lamp='recording'] {
+    background: var(--color-recording);
+    box-shadow: 0 0 14px var(--color-recording);
+    animation: var(--animate-recording);
+  }
+
+  .run-lamp[data-lamp='ready'] {
+    border: 2px solid var(--color-paper);
+  }
+
+  .run-lamp[data-lamp='saving'] {
+    border: 2px solid transparent;
+    border-top-color: var(--color-paper);
+    animation: var(--animate-spin);
+  }
+
+  .run-lamp[data-lamp='saved'] {
+    width: 1rem;
+    height: 1rem;
+    background: var(--color-paper);
+    color: var(--color-print);
+  }
+
+  .run-lamp[data-lamp='saved'] svg {
+    width: 0.6875rem;
+    height: 0.6875rem;
+  }
+
+  .run-lamp[data-lamp='expired'] {
+    border: 2px solid var(--color-label-dead);
+  }
+
+  .run-lamp[data-lamp='failed'] {
+    border-radius: 2px;
+    background: var(--color-danger);
+  }
+
+  @media (forced-colors: active) {
+    .melofusing-stage,
+    .melofusing-plate,
+    .melofusing-picks li,
+    .tape-counter-window {
+      border: 1px solid;
+    }
+
+    .run-lamp {
+      forced-color-adjust: none;
+    }
+
+    .run-lamp[data-lamp='ready'] {
+      border-color: CanvasText;
+    }
+
+    .run-lamp[data-lamp='saving'] {
+      border-top-color: CanvasText;
+    }
+
+    .melofusing-progress {
+      position: static;
+      width: min(100%, 30rem);
+      height: auto;
+      clip-path: none;
+    }
+  }
+}

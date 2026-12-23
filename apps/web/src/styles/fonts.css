@@ -93,3 +93,24 @@
   src: url("../assets/fonts/anybody-digits-750-condensed.woff2") format("woff2");
   unicode-range: U+0020, U+0025, U+002B-003A, U+2212;
 }
+
+/* The Melofusing title only. It loads with the first generation, never before. */
+@font-face {
+  font-family: "Anybody Melofusing";
+  font-style: italic;
+  font-display: swap;
+  font-weight: 900;
+  src: url("../assets/fonts/anybody-latin-900-italic.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+2215;
+}
+
+/* Arial stretched to the width of that title, so its lines do not break differently when it arrives. */
+@font-face {
+  font-family: "Melofusing Fallback";
+  src: local("Arial Bold"), local("Arial"), local("Liberation Sans Bold"), local("Roboto");
+  size-adjust: 170%;
+  ascent-override: 46.8%;
+  descent-override: 14.1%;
+  line-gap-override: 0%;
+}
