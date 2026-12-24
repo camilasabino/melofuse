@@ -123,7 +123,7 @@ export function SpotifySavePanel({
           </Button>
         )}
         {showsReason ? (
-          <p id={reasonId} className="text-support text-ink-muted">
+          <p id={reasonId} className="text-support text-ink-secondary">
             {disabledReason}
           </p>
         ) : null}

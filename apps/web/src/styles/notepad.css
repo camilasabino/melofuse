@@ -287,7 +287,7 @@
     gap: 0.75rem;
     min-width: 0;
     padding-block: 0.5rem 0.25rem;
-    border-bottom: 1px solid var(--color-row-line);
+    border-bottom: 1px solid var(--color-divider);
   }
 
   .fact-rows dd {
@@ -313,7 +313,6 @@
   .question-note {
     --color-ink: var(--color-print);
     --color-ink-secondary: var(--color-print);
-    --color-ink-muted: var(--color-print);
     --color-focus: var(--color-print);
     --color-danger: #8a0f28;
     --color-hover: rgb(13 17 48 / 0.12);

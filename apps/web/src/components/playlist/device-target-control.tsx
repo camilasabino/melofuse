@@ -67,7 +67,7 @@ export function DeviceTargetControl({
 
   if (playback.isLoading) {
     return (
-      <p className="flex items-center gap-2 text-fine text-ink-muted">
+      <p className="flex items-center gap-2 text-fine text-ink-secondary">
         <Spinner size="sm" />
         {t('preview.deviceLoading')}
       </p>
@@ -140,7 +140,7 @@ export function DeviceTargetControl({
         <DeviceRefreshButton onRefresh={playback.refresh} />
       </div>
       {resolution.status === 'needs_selection' ? (
-        <p className="text-fine text-ink-muted">{t('preview.deviceSelectNeeded')}</p>
+        <p className="text-fine text-ink-secondary">{t('preview.deviceSelectNeeded')}</p>
       ) : null}
       {onlyRestricted ? (
         <div className="space-y-2">

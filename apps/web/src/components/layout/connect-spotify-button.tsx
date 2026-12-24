@@ -24,7 +24,7 @@ export function ConnectSpotifyButton({
       size={size}
       variant={variant}
       onClick={connectSpotify}
-      className={cn('gap-[11px]', className)}
+      className={cn('gap-[11px]', compact && 'rack:px-2', className)}
     >
       <SpotifyIcon
         surface={variant === 'default' ? 'light' : 'dark'}

@@ -40,7 +40,7 @@ type RemovableChipProps = Readonly<{
 
 export function RemovableChip({ label, onRemove, removeLabel }: RemovableChipProps) {
   return (
-    <li className="animate-chip-in inline-flex max-w-full items-center gap-1 rounded-control bg-tile py-1 pr-1 pl-3 type-control font-medium text-ink shadow-[inset_0_1px_0_var(--color-control)]">
+    <li className="animate-chip-in inline-flex max-w-full items-center gap-1 rounded-control bg-raised py-1 pr-1 pl-3 type-control font-medium text-ink shadow-[inset_0_1px_0_var(--color-control)]">
       <span className="min-w-0 break-words">{label}</span>
       <button
         type="button"

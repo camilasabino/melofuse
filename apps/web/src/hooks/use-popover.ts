@@ -15,7 +15,7 @@ import {
 } from '@/lib/popover-position'
 
 export const popoverSurfaceClass =
-  'absolute z-20 max-w-[calc(100vw-1rem)] overflow-y-auto on-paper'
+  'absolute z-20 max-w-[calc(100vw-1rem)] overflow-y-auto popover-face'
 
 export const POPOVER_ITEM_SELECTOR = '[data-popover-item]:not(:disabled)'
 

@@ -47,7 +47,7 @@ export function AiClarification({
         <ul className="space-y-1 text-support text-ink-secondary">
           {clarification.unsupportedConstraints.map((constraint) => (
             <li key={`${constraint.category}:${constraint.userText}`}>
-              <span className="text-ink-muted">{t(CATEGORY_LABEL_KEYS[constraint.category])}: </span>
+              <span className="text-ink-secondary">{t(CATEGORY_LABEL_KEYS[constraint.category])}: </span>
               “{constraint.userText}”
             </li>
           ))}

@@ -27,7 +27,7 @@ function DeviceTrackArtwork({ src }: Readonly<{ src?: string | null }>) {
       <span
         aria-hidden
         data-artwork-placeholder=""
-        className="flex size-10 shrink-0 items-center justify-center rounded-[4px] bg-raised text-ink-muted lg:rounded-[8px]"
+        className="flex size-10 shrink-0 items-center justify-center rounded-[4px] bg-raised text-ink-secondary lg:rounded-[8px]"
       >
         <Music2 className="size-4" />
       </span>

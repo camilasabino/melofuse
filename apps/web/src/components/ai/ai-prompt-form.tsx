@@ -81,7 +81,7 @@ export function AiPromptForm({
             <p
               id={hintId}
               className={cn(
-                'type-caption text-ink-muted max-sm:hidden pointer-coarse:hidden',
+                'type-caption text-ink-secondary max-sm:hidden pointer-coarse:hidden',
                 isPending && 'sr-only',
               )}
             >

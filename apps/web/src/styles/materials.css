@@ -172,12 +172,6 @@
     transform: translateY(-3px);
   }
 
-  .paper-face {
-    background: var(--color-paper);
-    box-shadow: var(--shadow-popover);
-    color: var(--color-print);
-  }
-
   /* The song that is playing, marked over its title. */
   .highlight {
     --color-ink: var(--color-print);
@@ -192,32 +186,50 @@
     color: var(--color-print);
   }
 
-  /* Menus and results are paper. The semantic colors turn dark here, so their items need no variants. */
-  .on-paper {
-    --color-ink: var(--color-print);
-    --color-ink-strong: var(--color-print);
-    --color-ink-body: var(--color-print);
-    --color-ink-secondary: var(--color-print-soft);
-    --color-ink-quiet: var(--color-print-soft);
-    --color-ink-muted: var(--color-print-soft);
-    --color-accent-fg: var(--color-print);
-    --color-hover: var(--color-seed-2);
-    --color-hover-strong: rgb(13 17 48 / 0.14);
-    --color-accent-soft: var(--color-seed-2);
-    --color-divider: rgb(13 17 48 / 0.25);
-    --color-line-strong: rgb(13 17 48 / 0.25);
-    --color-row-line: rgb(13 17 48 / 0.18);
-    --color-focus: var(--color-print);
-    --color-link: var(--color-print);
-    --color-warning: var(--color-print);
-    --color-danger: #a01631;
-    --color-explicit: rgb(13 17 48 / 0.16);
-    --color-explicit-ink: var(--color-print);
-    border: 0;
+  /* Menus, option lists and search results share one blue surface. Hover only lights the row;
+     yellow marks the keyboard focus and the current choice. */
+  .popover-face {
     border-radius: var(--radius-card);
-    background: var(--color-paper);
-    box-shadow: var(--shadow-popover);
-    color: var(--color-print);
+    background: linear-gradient(#263179, var(--color-panel) 3.5rem);
+    box-shadow:
+      0 0 0 1px var(--color-control),
+      var(--shadow-popover);
+    color: var(--color-ink);
+  }
+
+  .popover-item {
+    display: flex;
+    width: 100%;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 1rem;
+    color: var(--color-ink);
+    font-size: var(--type-control-size);
+    line-height: var(--type-control-line-height);
+    text-align: left;
+    transition: background-color 120ms;
+  }
+
+  /* A result row lights by its data-active alone: the pointer and the keyboard share it. */
+  .popover-row {
+    transition: background-color 120ms;
+  }
+
+  .popover-item:hover,
+  .popover-row[data-active] {
+    background: var(--color-hover);
+  }
+
+  .popover-item:focus-visible,
+  .popover-row[data-active='keyboard'] {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+
+  .popover-item > .popover-check {
+    margin-left: auto;
+    color: var(--color-link);
   }
 
   /* Two stripes of its ink on a blue case. The current one is filled with its ink:
@@ -331,11 +343,16 @@
   .panel-face,
   .pit,
   .notice,
-  .on-paper,
-  .paper-face,
+  .popover-face,
   .tape,
   .paper-strip {
     border: 1px solid;
+  }
+
+  /* The system drops the gradients, so what floats over the page needs a ground of its own. */
+  .panel-face,
+  .popover-face {
+    background-color: Canvas;
   }
 
   .metal-cap,
@@ -345,5 +362,26 @@
 
   .brand-art {
     forced-color-adjust: none;
+  }
+
+  .brand-art[data-cut] :is(.fill-paper, .fill-print) {
+    fill: CanvasText !important;
+  }
+
+  /* The black and white files do not follow the system palette, so each brings its own ground. */
+  .spotify-art {
+    forced-color-adjust: none;
+    box-sizing: content-box;
+    padding: 2px;
+    background: #000;
+  }
+
+  .spotify-art[data-surface='light'] {
+    background: #fff;
+  }
+
+  .popover-item:focus-visible,
+  .popover-row[data-active='keyboard'] {
+    outline-color: Highlight;
   }
 }

@@ -10,9 +10,9 @@ export function SpotifyAccessActions() {
   const { mode } = useCapabilities()
 
   return (
-    <div className="flex flex-wrap items-center gap-4">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
       {mode === 'guest' ? (
-        <ConnectSpotifyButton size="lg" variant="outline" />
+        <ConnectSpotifyButton size="lg" variant="secondary" />
       ) : null}
       <SpotifyAccessLink />
     </div>

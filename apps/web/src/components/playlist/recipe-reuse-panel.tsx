@@ -75,7 +75,7 @@ export function UnavailableGenreList({
 
   return (
     <div className="space-y-2">
-      <p className="type-caption text-ink-muted">{t('reuse.genreUnavailable')}</p>
+      <p className="type-caption text-ink-secondary">{t('reuse.genreUnavailable')}</p>
       <ul className="flex flex-wrap gap-2">
         {genres.map((genre) => (
           <RemovableChip

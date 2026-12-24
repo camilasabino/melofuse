@@ -57,17 +57,17 @@ export function TrackSearch(props: TrackSearchProps) {
               className="text-support text-ink"
             />
             <span
-              className="block truncate type-caption text-ink-muted"
+              className="block truncate type-caption text-ink-secondary"
               title={formatCreditedArtists(track)}
             >
               {formatCreditedArtists(track)}
             </span>
           </span>
-          <span className="shrink-0 type-caption tabular-nums text-ink-muted">
+          <span className="shrink-0 type-caption tabular-nums text-ink-secondary">
             {formatDuration(track.durationMs)}
           </span>
           {selected ? (
-            <span className="shrink-0 type-caption text-ink-muted">
+            <span className="shrink-0 type-caption text-ink-secondary">
               {t('search.added')}
             </span>
           ) : null}

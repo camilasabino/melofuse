@@ -53,7 +53,7 @@ export function FamiliarityControl<T extends PopularityFields>({
               }))}
             />
             {selected ? (
-              <p className="type-caption mt-2 text-ink-muted">
+              <p className="type-caption mt-2 text-ink-secondary">
                 {t(selected.hintKey)}
               </p>
             ) : null}
@@ -91,7 +91,7 @@ export function OrderControl<T extends OrderFields>({
               }))}
             />
             {selected ? (
-              <p className="type-caption mt-2 text-ink-muted">
+              <p className="type-caption mt-2 text-ink-secondary">
                 {t(selected.hintKey)}
               </p>
             ) : null}
@@ -100,13 +100,6 @@ export function OrderControl<T extends OrderFields>({
       }}
     />
   )
-}
-
-export function CoverErrorNotice({ message }: Readonly<{ message: string | null }>) {
-  if (!message) {
-    return null
-  }
-  return <FieldError>{message}</FieldError>
 }
 
 export function GenerationSubmitBar({

@@ -22,7 +22,8 @@ export function SpotifyIcon({
       alt={alt}
       width={SPOTIFY_ICON_SIZE_PX}
       height={SPOTIFY_ICON_SIZE_PX}
-      className={cn('size-[21px] shrink-0 object-contain', className)}
+      data-surface={surface}
+      className={cn('spotify-art size-[21px] shrink-0 object-contain', className)}
     />
   )
 }
@@ -33,7 +34,8 @@ export function SpotifyLogo({ className, alt = 'Spotify' }: SpotifyBrandProps) {
       src={spotifyFullLogoUrl}
       alt={alt}
       width={SPOTIFY_FULL_LOGO_WIDTH_PX}
-      className={cn('h-auto w-[72px] shrink-0', className)}
+      data-surface="dark"
+      className={cn('spotify-art h-auto w-[72px] shrink-0', className)}
     />
   )
 }

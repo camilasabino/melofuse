@@ -78,7 +78,7 @@ export function Footer() {
       <p
         className={cn(
           shellGutter,
-          'pb-5 text-center text-fine text-ink-muted sm:pb-6 sm:text-left',
+          'pb-5 text-center text-fine text-ink-secondary sm:pb-6 sm:text-left',
         )}
       >
         {t('footer.nonAffiliation')}

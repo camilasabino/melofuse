@@ -62,7 +62,7 @@ function GenreCatalogResults({
           )
         })}
         {searching && !searchFetching && searchEmpty ? (
-          <p className="text-ink-muted">{t('genre.empty')}</p>
+          <p className="text-ink-secondary">{t('genre.empty')}</p>
         ) : null}
       </div>
     </div>

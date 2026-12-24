@@ -200,7 +200,7 @@ function IntentChange({ change }: Readonly<{ change: IntentChangeView }>) {
   }
   return (
     <div className="min-w-0 space-y-1">
-      <dt className="text-fine text-ink-muted">{change.label}</dt>
+      <dt className="text-fine text-ink-secondary">{change.label}</dt>
       <dd className="space-y-0.5 break-words text-support text-ink">
         {change.added.length > 0 ? (
           <p className="flex items-start gap-1.5">
@@ -224,10 +224,10 @@ function ValueChange({ label, from, to }: Readonly<{ label: string; from: string
 
   return (
     <div className="min-w-0 space-y-1">
-      <dt className="text-fine text-ink-muted">{label}</dt>
+      <dt className="text-fine text-ink-secondary">{label}</dt>
       <dd className="flex flex-wrap items-center gap-x-1.5 break-words text-support text-ink">
         <span className="text-ink-secondary">{from}</span>
-        <ArrowRight aria-hidden className="size-3.5 shrink-0 text-ink-muted" />
+        <ArrowRight aria-hidden className="size-3.5 shrink-0 text-ink-secondary" />
         <span className="sr-only">{t('ai.refine.diff.to')}</span>
         <span className="font-medium">{to}</span>
       </dd>
@@ -258,7 +258,7 @@ function TrackChanges({
       <ul className="space-y-1.5">
         {items.map((item) => (
           <li key={item.key} className="flex min-w-0 items-center gap-2 text-support">
-            <span className="w-6 shrink-0 text-right text-fine tabular-nums text-ink-muted">
+            <span className="w-6 shrink-0 text-right text-fine tabular-nums text-ink-secondary">
               {item.position}
             </span>
             <span className="min-w-0 flex-1">
@@ -278,7 +278,7 @@ function TrackChanges({
               )}
               {item.track ? (
                 <span
-                  className="block truncate text-fine text-ink-muted"
+                  className="block truncate text-fine text-ink-secondary"
                   title={formatCreditedArtists(item.track)}
                 >
                   {formatCreditedArtists(item.track)}

@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuthBootstrap } from '@/hooks/use-auth'
 import { useRouteScrollRestoration } from '@/hooks/use-route-scroll-restoration'
 import { useT } from '@/i18n/use-t'
+import { MelofuseMark } from '@/components/brand/melofuse-mark'
 import { RouteErrorBoundary } from '@/components/recovery/route-recovery'
 import { AppShell } from '@/components/layout/app-shell'
 import { DocumentMetadata } from '@/components/layout/document-metadata'
@@ -13,7 +14,6 @@ import { ConnectTermsDialog } from '@/components/layout/connect-terms-dialog'
 import { LegacyRouteRedirect } from '@/components/layout/legacy-route-redirect'
 import { TermsRoute } from '@/components/layout/terms-route'
 import { preloadStoredResult } from '@/components/playlist/load-generation-result'
-import { Spinner } from '@/components/ui/spinner'
 import { isAiCreationEnabled } from '@/lib/ai-creation'
 import {
   AI_PATH,
@@ -86,7 +86,7 @@ export default function App() {
     <>
       <DocumentMetadata />
       <RouteErrorBoundary>
-        <Suspense fallback={<RouteLoading />}>
+        <Suspense fallback={<AppLoading />}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
@@ -138,14 +138,14 @@ export default function App() {
   )
 }
 
-function RouteLoading() {
+function AppLoading() {
   const t = useT()
   return (
     <output
       className="flex min-h-svh items-center justify-center"
       aria-label={t('common.loading')}
     >
-      <Spinner size="lg" />
+      <MelofuseMark cut="master" decorative className="h-16" />
     </output>
   )
 }

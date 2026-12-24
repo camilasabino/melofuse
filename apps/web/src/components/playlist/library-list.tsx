@@ -80,7 +80,7 @@ function LibraryToolbar({
           </Button>
         </div>
       </div>
-      <p id={hintId} className="type-caption text-ink-muted sm:text-right">
+      <p id={hintId} className="type-caption text-ink-secondary sm:text-right">
         {t("library.refreshHint")}
       </p>
     </div>
@@ -132,7 +132,7 @@ function LibrarySelectionBar({
             {eligibility}
           </p>
         ) : null}
-        <label className="inline-flex items-center gap-2 text-support text-ink-secondary">
+        <label className="inline-flex min-h-11 items-center gap-2 text-support text-ink-secondary">
           <Checkbox
             checked={allVisibleSelected}
             onChange={() => onToggleAllVisible(!allVisibleSelected)}
@@ -242,7 +242,7 @@ function LibraryPlaylistList({
   const arrivalId = useOpenedFromHome();
   return (
     <div className="space-y-2.5">
-      <p className="type-caption tabular-nums text-ink-muted">
+      <p className="type-caption tabular-nums text-ink-secondary">
         {t("library.showingCount", { shown: playlists.length, total })}
       </p>
       <ul className="shelf">

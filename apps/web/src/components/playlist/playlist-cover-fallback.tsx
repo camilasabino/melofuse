@@ -9,7 +9,7 @@ export function PlaylistCoverFallback({ className }: Readonly<{ className?: stri
       className={cn('relative block size-14 shrink-0 overflow-hidden rounded-art', className)}
     >
       <svg viewBox="0 0 56 56" focusable="false" className="brand-art size-full">
-        <rect width="56" height="56" className="fill-field" />
+        <rect width="56" height="56" className="fill-pit" />
         <rect
           x="4"
           y="12"

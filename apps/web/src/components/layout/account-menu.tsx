@@ -17,9 +17,6 @@ type AccountMenuProps = Readonly<{
   onDeleteAccount: () => void
 }>
 
-const menuItemClass =
-  'flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left type-control transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus'
-
 function initialsOf(displayName: string | undefined): string | null {
   const words = displayName?.trim().split(/\s+/).filter(Boolean) ?? []
   if (words.length === 0) {
@@ -47,10 +44,13 @@ export function AccountMenu({
   const [persistToLibrary, setPersistToLibrary] = useState(() =>
     readPersistToLibraryPreference(),
   )
+  const initials = initialsOf(displayName)
   const label = displayName
     ? `${t('nav.account')}: ${displayName}`
     : t('nav.account')
-  const initials = initialsOf(displayName)
+  const showsSeveralInitials =
+    !imageUrl && initials !== null && Array.from(initials).length > 1
+  const triggerLabel = showsSeveralInitials ? `${label}, ${initials}` : label
 
   useEffect(() => {
     if (open) {
@@ -96,7 +96,7 @@ export function AccountMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        aria-label={label}
+        aria-label={triggerLabel}
         title={label}
         onClick={popover.toggle}
         onKeyDown={onTriggerKeyDown}
@@ -133,12 +133,12 @@ export function AccountMenu({
           onKeyDown={popover.onPanelKeyDown}
           className={cn(
             popoverSurfaceClass,
-            'w-80 max-w-[calc(100vw-1.5rem)] rounded-card py-2',
+            'w-80 max-w-[calc(100vw-1.5rem)] pb-1 pt-3',
           )}
         >
           {displayName ? (
-            <div className="space-y-1 px-4 pb-3 pt-1">
-              <p className="truncate type-control font-semibold text-ink">
+            <div className="space-y-1 px-4 pb-3">
+              <p className="type-control break-words font-semibold text-ink">
                 {displayName}
               </p>
               <p className="text-caption text-ink-secondary">
@@ -168,7 +168,7 @@ export function AccountMenu({
                 tabIndex={-1}
                 data-popover-item
                 onClick={togglePersistToLibrary}
-                className={cn(menuItemClass, 'items-start justify-between py-2.5')}
+                className="popover-item items-start justify-between py-2.5"
               >
                 <span className="min-w-0 space-y-0.5">
                   <span className="block text-ink">{t('preferences.persistToLibrary')}</span>
@@ -188,21 +188,21 @@ export function AccountMenu({
               tabIndex={-1}
               data-popover-item
               onClick={logOut}
-              className={cn(menuItemClass, 'text-ink')}
+              className="popover-item"
             >
               <LogOut aria-hidden className="size-4.5 shrink-0 text-ink-secondary" />
               {t('nav.logOut')}
             </button>
           </div>
 
-          <div className="mt-2 border-t border-divider pt-1">
+          <div className="mt-1 border-t border-divider pt-1">
             <button
               type="button"
               role="menuitem"
               tabIndex={-1}
               data-popover-item
               onClick={deleteAccount}
-              className={cn(menuItemClass, 'items-start text-danger')}
+              className="popover-item items-start text-danger"
             >
               <Trash2 aria-hidden className="mt-0.5 size-4.5 shrink-0" />
               {t('nav.deleteAccount')}

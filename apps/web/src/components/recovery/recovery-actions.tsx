@@ -4,14 +4,13 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { useT } from '@/i18n/use-t'
 import { APP_HOME_PATH } from '@/lib/app-routes'
 import { reloadPage } from '@/lib/runtime-recovery/reload-page'
-import { cn } from '@/lib/utils'
 
 type ActionProps = Readonly<{ primary?: boolean }>
 
 export function ReloadAction({ primary = true }: ActionProps) {
   const t = useT()
   return (
-    <Button variant={primary ? 'default' : 'outline'} onClick={reloadPage}>
+    <Button variant={primary ? 'default' : 'secondary'} onClick={reloadPage}>
       {t('recovery.reload')}
     </Button>
   )
@@ -33,7 +32,7 @@ export function BackToCreateAction({
   router,
 }: Readonly<{ router: boolean }>) {
   const t = useT()
-  const className = cn(buttonVariants({ variant: 'outline' }))
+  const className = buttonVariants({ variant: 'secondary' })
   const label: ReactNode = t('recovery.backToCreate')
   return router ? (
     <Link to={APP_HOME_PATH} className={className}>

@@ -323,7 +323,7 @@ export function PlaylistPreview({
         {showConnect ? (
           <>
             <div className="fuselist-device space-y-3">
-              <p className="text-fine text-ink-muted">{t('preview.connectHint')}</p>
+              <p className="text-fine text-ink-secondary">{t('preview.connectHint')}</p>
               <div>
                 <DeviceTargetControl
                   playback={playback}

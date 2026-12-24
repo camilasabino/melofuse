@@ -147,7 +147,7 @@ export function SoundiizTransfer({
 
       {transfer && continueUrl ? (
         <div className="space-y-3">
-          <output className="block text-fine text-ink-muted">
+          <output className="block text-fine text-ink-secondary">
             {transfer.trackCount === 1
               ? t('transfer.readyOne', {
                   expires: formatDateTime(transfer.expiresAt, locale),

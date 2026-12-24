@@ -28,7 +28,7 @@ export function CoverToggle({
     <div className="flex items-center justify-between gap-4">
       <div className="min-w-0">
         <Label htmlFor={id}>{t('create.generateCover')}</Label>
-        <p id={hintId} className="type-caption mt-1 text-ink-muted">
+        <p id={hintId} className="type-caption mt-1 text-ink-secondary">
           {hint}
         </p>
       </div>

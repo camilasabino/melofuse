@@ -9,6 +9,7 @@
 @import "./styles/library.css";
 @import "./styles/stats.css";
 @import "./styles/landing.css";
+@import "./styles/pages.css";
 
 :root {
   --app-header-height: 3.75rem;
@@ -64,7 +65,7 @@
   html {
     color-scheme: dark;
     accent-color: var(--color-accent);
-    scrollbar-color: var(--color-line-strong) transparent;
+    scrollbar-color: var(--color-divider) transparent;
   }
 
   body {
@@ -110,7 +111,7 @@
   }
 
   ::placeholder {
-    color: var(--color-ink-muted);
+    color: var(--color-ink-secondary);
     opacity: 1;
   }
 
@@ -125,7 +126,7 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: var(--color-line-strong);
+    background: var(--color-divider);
     border: 3px solid var(--color-canvas);
   }
 
@@ -152,12 +153,12 @@
     appearance: none;
     display: block;
     border: none;
-    background-color: var(--color-track);
+    background-color: var(--color-pit);
     color: var(--color-accent);
   }
 
   progress.generation-progress::-webkit-progress-bar {
-    background-color: var(--color-track);
+    background-color: var(--color-pit);
     border-radius: 3px;
   }
 

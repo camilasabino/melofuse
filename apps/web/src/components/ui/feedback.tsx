@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { LucideIcon } from 'lucide-react'
+import { CircleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Cassette } from '@/components/brand/cassette'
 import { Handwritten } from '@/components/brand/handwritten'
@@ -71,17 +71,20 @@ export function ErrorState({
   return (
     <div
       className={cn(
-        'notice notice-danger space-y-3 py-3.5 pl-5.5 pr-4',
+        'notice notice-danger grid max-w-3xl grid-cols-[auto_minmax(0,1fr)] gap-x-3 py-3.5 pl-5.5 pr-4',
         className,
       )}
     >
-      <p role={messageRole} className="text-ink">{message}</p>
-      {children}
-      {onRetry && retryLabel ? (
-        <Button size="sm" variant="secondary" onClick={onRetry}>
-          {retryLabel}
-        </Button>
-      ) : null}
+      <CircleAlert aria-hidden className="mt-0.5 size-5 text-danger" />
+      <div className="min-w-0 space-y-3">
+        <p role={messageRole} className="text-ink">{message}</p>
+        {children}
+        {onRetry && retryLabel ? (
+          <Button size="sm" variant="secondary" onClick={onRetry}>
+            {retryLabel}
+          </Button>
+        ) : null}
+      </div>
     </div>
   )
 }
@@ -106,41 +109,3 @@ export function FieldError({
     </p>
   )
 }
-
-const statusTones = {
-  neutral: 'border-divider bg-field text-ink-secondary',
-  accent: 'border-accent-line bg-accent-soft text-accent-fg',
-  success: 'border-success-line bg-success-soft text-success',
-  warning: 'border-warning-line bg-warning-soft text-warning',
-  danger: 'border-danger-line bg-danger-soft text-danger',
-} as const
-
-export type StatusTone = keyof typeof statusTones
-
-export function StatusBadge({
-  tone = 'neutral',
-  icon: Icon,
-  children,
-  className,
-}: Readonly<{
-  tone?: StatusTone
-  icon?: LucideIcon
-  children: ReactNode
-  className?: string
-}>) {
-  return (
-    <span
-      className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-art border px-2 py-0.5 text-caption font-medium leading-tight',
-        statusTones[tone],
-        className,
-      )}
-    >
-      {Icon ? <Icon aria-hidden className="size-3.5" /> : null}
-      {children}
-    </span>
-  )
-}
-
-export { LoadingState } from '@/components/ui/spinner'
-

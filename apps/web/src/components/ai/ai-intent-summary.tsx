@@ -139,7 +139,7 @@ export function AiIntentSummary({
             <Handwritten>{t('ai.summary.title')}</Handwritten>
           </h2>
           {isContext ? (
-            <p className="text-support text-ink-muted">{t(contextSubtitleKey)}</p>
+            <p className="text-support text-ink-secondary">{t(contextSubtitleKey)}</p>
           ) : null}
         </header>
 
@@ -148,7 +148,7 @@ export function AiIntentSummary({
         ) : null}
 
         {isDiscoverPlaylistKind(intent.kind) ? (
-          <p className="text-support text-ink-muted">{t('ai.summary.picksNotIncluded')}</p>
+          <p className="text-support text-ink-secondary">{t('ai.summary.picksNotIncluded')}</p>
         ) : null}
 
         <div className="answer-asides empty:hidden">

@@ -12,27 +12,16 @@
   --color-surface: #10163c;
   --color-panel: #1a2258;
   --color-raised: #222d73;
-  --color-tile: #222d73;
-  --color-tile-hover: #2b3786;
-  --color-card: #10163c;
-  --color-field: #070a20;
-  --color-track: #070a20;
 
   --color-ink: #fbeacb;
-  --color-ink-strong: #fbeacb;
   --color-ink-body: #e6e2dc;
   --color-ink-secondary: #b9c1ea;
-  --color-ink-quiet: #b9c1ea;
-  --color-ink-muted: #b9c1ea;
 
   --color-paper: #fbeacb;
   --color-strip: #d9d2bf;
   --color-print: #0d1130;
-  --color-print-soft: #3d4474;
 
   --color-divider: #36458f;
-  --color-line-strong: #36458f;
-  --color-row-line: #36458f;
   --color-control: #7688ef;
   --color-control-hover: #a4b0f5;
 
@@ -55,11 +44,7 @@
   --color-explicit-ink: #fbeacb;
 
   --color-success: #fbeacb;
-  --color-success-soft: rgb(251 234 203 / 0.1);
-  --color-success-line: rgb(251 234 203 / 0.45);
   --color-warning: #ffd23e;
-  --color-warning-soft: rgb(255 210 62 / 0.1);
-  --color-warning-line: rgb(255 210 62 / 0.5);
   --color-danger: #ff9fb0;
   --color-danger-soft: #3a1230;
   --color-danger-line: #ff5d79;
@@ -83,8 +68,6 @@
   --text-sm: initial;
   --text-xs: initial;
 
-  --text-display: clamp(3.375rem, 6.6vw, 5.75rem);
-  --text-display--line-height: 0.92;
   --text-headline: clamp(2.125rem, 3.7vw, 3.125rem);
   --text-headline--line-height: 1;
   --text-title: 2rem;
@@ -115,8 +98,6 @@
   --shadow-popover: 0 20px 50px rgb(0 0 0 / 0.8);
   --shadow-pit: inset 0 3px 8px #000, 0 0 0 1px var(--color-control);
 
-  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
-
   --animate-spin: spin 1s steps(12) infinite;
   --animate-fade-up: fade-up 0.2s steps(5);
   --animate-fade-in: fade-in 0.2s steps(5);
@@ -136,11 +117,7 @@
 @media (prefers-contrast: more) {
   :root {
     --color-divider: var(--color-control);
-    --color-line-strong: var(--color-control);
-    --color-row-line: var(--color-control);
     --color-ink-secondary: var(--color-paper);
-    --color-ink-quiet: var(--color-paper);
-    --color-ink-muted: var(--color-paper);
   }
 }
 
@@ -187,14 +164,6 @@
   100% {
     transform: translateX(280%);
   }
-}
-
-@utility type-display {
-  font-family: var(--font-hand);
-  font-size: var(--text-display);
-  line-height: var(--text-display--line-height);
-  font-weight: 400;
-  text-wrap: balance;
 }
 
 @utility type-headline {

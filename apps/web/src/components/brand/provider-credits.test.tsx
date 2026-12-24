@@ -127,11 +127,4 @@ describe('SpotifyArtwork', () => {
     expect(image).not.toHaveClass('object-cover')
     expect(image).toHaveAttribute('alt', '')
   })
-
-  it('keeps the circular mask only for artist photos', () => {
-    render(<SpotifyArtwork src="https://i.scdn.co/image/a" shape="circle" />)
-
-    const image = document.querySelector('img') as HTMLImageElement
-    expect(image).toHaveClass('rounded-full', 'object-cover')
-  })
 })

@@ -260,7 +260,7 @@ export function CuratedTracks({
           </p>
         ) : null}
         {isEditMode && isLastTrack ? (
-          <p id={lastTrackHintId} className="pb-1.5 text-fine text-ink-muted">
+          <p id={lastTrackHintId} className="pb-1.5 text-fine text-ink-secondary">
             {t('curation.lastTrack')}
           </p>
         ) : null}

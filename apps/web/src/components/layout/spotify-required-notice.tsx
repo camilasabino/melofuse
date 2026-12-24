@@ -1,8 +1,8 @@
-import { Lock, X } from 'lucide-react'
+import { Lock } from 'lucide-react'
 import { ConnectSpotifyButton } from '@/components/layout/connect-spotify-button'
+import { Notice } from '@/components/ui/notice'
 import type { SpotifyOnlyFeature } from '@/lib/spotify-required'
 import { useT } from '@/i18n/use-t'
-import { cn, focusRing } from '@/lib/utils'
 
 export function SpotifyRequiredNotice({
   feature,
@@ -12,33 +12,17 @@ export function SpotifyRequiredNotice({
   onDismiss: () => void
 }>) {
   const t = useT()
-  const message =
-    feature === 'library'
-      ? t('spotifyRequired.library')
-      : t('spotifyRequired.stats')
 
   return (
-    <div
+    <Notice
+      icon={Lock}
       role="status"
-      className="notice mb-6 flex max-w-3xl flex-wrap items-center gap-3 pl-5 pr-3 py-3"
+      action={<ConnectSpotifyButton variant="secondary" />}
+      dismiss={{ label: t('spotifyRequired.dismiss'), onDismiss }}
     >
-      <Lock aria-hidden className="size-4 shrink-0 text-ink-secondary" />
-      <p className="min-w-0 flex-1 text-support text-ink-body">{message}</p>
-      <div className="flex items-center gap-1">
-        <ConnectSpotifyButton variant="secondary" />
-        <button
-          type="button"
-          onClick={onDismiss}
-          aria-label={t('spotifyRequired.dismiss')}
-          title={t('spotifyRequired.dismiss')}
-          className={cn(
-            'inline-flex size-11 items-center justify-center rounded-control text-ink-quiet transition-colors hover:bg-hover hover:text-ink',
-            focusRing,
-          )}
-        >
-          <X aria-hidden className="size-4" />
-        </button>
-      </div>
-    </div>
+      {feature === 'library'
+        ? t('spotifyRequired.library')
+        : t('spotifyRequired.stats')}
+    </Notice>
   )
 }

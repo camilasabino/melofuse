@@ -32,7 +32,7 @@ export function SearchField({
     <div className={cn('relative min-w-0', className)}>
       <Search
         aria-hidden
-        className="pointer-events-none absolute left-3.5 top-1/2 size-[1.125rem] -translate-y-1/2 text-ink-muted"
+        className="pointer-events-none absolute left-3.5 top-1/2 size-[1.125rem] -translate-y-1/2 text-ink-secondary"
       />
       <Input
         value={value}

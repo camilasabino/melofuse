@@ -140,9 +140,9 @@ export function RankingList({
         <Handwritten>{title}</Handwritten>
       </h2>
       {items.length === 0 ? (
-        <p className="type-caption text-ink-muted">{empty}</p>
+        <p className="type-caption text-ink-secondary">{empty}</p>
       ) : (
-        <ol ref={listRef} className="divide-y divide-row-line">
+        <ol ref={listRef} className="divide-y divide-divider">
           {items.map((item, index) => (
             <RankBarRow
               key={item.seedKey || item.name}

@@ -53,6 +53,7 @@ describe('Spotify artist link-back', () => {
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
     expect(option).not.toContainElement(link)
+    expect(within(screen.getByRole('listbox')).queryByRole('link')).toBeNull()
     expect(screen.getAllByRole('link')).toHaveLength(1)
 
     await user.click(link)
@@ -146,7 +147,7 @@ describe('Spotify artist results presentation', () => {
     )
   })
 
-  it('keeps artist photos circular and cropped only by the mask', async () => {
+  it('shows artist photos whole and square, like the songs', async () => {
     vi.spyOn(api, 'searchArtists').mockResolvedValue({ artists: [sade] })
     const user = userEvent.setup()
     renderSearch()
@@ -154,6 +155,6 @@ describe('Spotify artist results presentation', () => {
     await user.type(screen.getByRole('combobox', { name: 'Artists' }), 'sad')
     await screen.findByRole('option', { name: 'Sade' })
 
-    expect(document.querySelector(`img[src="${sade.imageUrl}"]`)).toHaveClass('rounded-full')
+    expect(document.querySelector(`img[src="${sade.imageUrl}"]`)).toHaveClass('rounded-art', 'object-contain')
   })
 })

@@ -28,7 +28,7 @@ const SIDE_LABEL_KEYS = {
 } as const satisfies Record<SideId, MessageKey>
 
 export const trackRowClass =
-  'flex items-center border-b border-row-line transition-colors last:border-b-0'
+  'flex items-center border-b border-divider transition-colors last:border-b-0'
 
 export function TrackSheet({
   sheet,

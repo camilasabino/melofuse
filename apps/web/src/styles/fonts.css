@@ -4,7 +4,7 @@
   font-display: swap;
   font-weight: 400;
   src: url("../assets/fonts/covered-by-your-grace-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212;
+  unicode-range: U+0000-0025, U+0027-00FF, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212;
 }
 
 @font-face {
@@ -14,6 +14,17 @@
   font-weight: 400;
   src: url("../assets/fonts/covered-by-your-grace-latin-ext.woff2") format("woff2");
   unicode-range: U+0100-0130, U+0134-0149, U+014C-0151, U+0154-017E, U+0192, U+01FC-01FF, U+0218-0219, U+02C7, U+02DD, U+1E80-1E85, U+1EF2-1EF3, U+2020;
+}
+
+/* The `&` of the handwriting reads like an exclamation mark, so we draw that one glyph, inside the
+   same family so the DOM and the cover canvas both pick it up. */
+@font-face {
+  font-family: "Covered By Your Grace";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("../assets/fonts/melofuse-ampersand.woff2") format("woff2");
+  unicode-range: U+0026;
 }
 
 /* Arial squeezed to the width of the handwriting, so titles do not move when it arrives. */

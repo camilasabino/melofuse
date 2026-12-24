@@ -1,7 +1,6 @@
 Anybody: Copyright 2020 The Anybody Project Authors (https://github.com/Etcetera-Type-Co/Anybody)
 Rubik: Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik)
 Covered By Your Grace: Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
-Funnel Display and Funnel Sans: Copyright 2023 The Funnel Project Authors (https://github.com/Dicotype/Funnel)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

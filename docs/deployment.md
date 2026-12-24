@@ -1592,22 +1592,24 @@ they are not display metadata. Explicit tracks (`explicit: true`) show a compact
 and is never treated as clean.
 
 Spotify album artwork is shown whole (`object-contain`, square), without
-overlap, and nothing is drawn over it. Artist photos keep the circular mask used
-across the product. Melofuse-generated playlist covers (title, palette and an
-outlined Melofuse mark) are never composed from Spotify artwork and do not reuse
+overlap, and nothing is drawn over it. Artist photos are square as well, except
+in the overlapping seed stack of a recipe, which uses a circular mask.
+Melofuse-generated playlist covers (title, palette and an outlined Melofuse
+mark) are never composed from Spotify artwork and do not reuse
 Spotify's green. The official Spotify embed renders its own chrome, which
 Melofuse does not modify.
 
 Brand assets are the unmodified official files from Spotify's Design &
 Branding Guidelines, kept in `apps/web/src/assets/spotify/` (see its
 `SOURCE.md`) and served as separate files (never inlined or re-encoded).
-On Melofuse's charcoal surfaces only the **white monochrome** variants are
-used:
+Dark surfaces use the **white monochrome** files. The orange save button, a light
+surface, uses the black icon:
 
 | Place | Asset | Size |
 |---|---|---|
 | `ProviderCredits` | Full logo, white | 72 px wide (minimum 70 px), with at least half the icon height clear on every side |
-| Connect Spotify buttons | Icon, white | 21 px, 11 px gap (half icon height) |
+| Connect Spotify buttons, song rows, Open in Spotify | Icon, white | 21 px, with at least 11 px clear (half icon height) in the connect button |
+| Save to Spotify button | Icon, black | 21 px |
 
 External-link icons are Lucide's `ExternalLink`, not a Spotify mark. In search
 results they sit next to (not inside) the `role="option"` element, are reachable

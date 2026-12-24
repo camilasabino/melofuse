@@ -42,7 +42,7 @@ export function PreviewExpiry({
           data-expiring-soon={isExpiringSoon || undefined}
           className={cn(
             'type-caption flex items-center gap-1.5 tabular-nums',
-            isExpiringSoon ? 'font-semibold text-warning' : 'text-ink-muted',
+            isExpiringSoon ? 'font-semibold text-warning' : 'text-ink-secondary',
           )}
         >
           <Timer aria-hidden className="size-3.5 shrink-0" />

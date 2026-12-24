@@ -249,7 +249,7 @@ function CandidateReview({
             <h4 className="type-heading text-ink">
               {t('ai.refine.review.proposedPlaylist')}
             </h4>
-            <p className="text-support text-ink-muted">{meta}</p>
+            <p className="text-support text-ink-secondary">{meta}</p>
           </div>
           <GeneratedTrackList
             tracks={tracks}

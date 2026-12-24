@@ -82,7 +82,7 @@ export function Melofusing({
                 </p>
               ) : null}
               {progress ? (
-                <p className="type-digits text-support text-ink-muted">
+                <p className="type-digits text-support text-ink-secondary">
                   {`${progress.percent}%`}
                 </p>
               ) : null}

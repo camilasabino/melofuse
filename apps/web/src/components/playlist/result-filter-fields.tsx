@@ -116,7 +116,7 @@ function ExcludeLiveToggle({
     <div className="flex items-start justify-between gap-4 sm:max-w-xs">
       <div className="min-w-0">
         <Label htmlFor={id}>{t('create.excludeLive')}</Label>
-        <p id={hintId} className="mt-1 text-support text-ink-muted">
+        <p id={hintId} className="mt-1 text-support text-ink-secondary">
           {t('create.excludeLiveHint')}
         </p>
       </div>

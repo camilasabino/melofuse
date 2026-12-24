@@ -10,6 +10,7 @@ import {
   stubApi,
   testUser,
 } from '@/test/app-harness'
+import { preloadAppRoutes } from '@/test/preload-app-routes'
 import { jazzPreviewPlaylist, PREVIEW_ID } from '@/test/playlist-fixtures'
 import { usePlaylistRunStore } from '@/stores/playlist-run-store'
 
@@ -72,6 +73,16 @@ function callsTo(api: ReturnType<typeof stubApi>, url: string) {
 }
 
 const offerName = { name: 'Resume your Fuselist' }
+
+beforeAll(async () => {
+  setAuthState(testUser)
+  stubApi({
+    'GET /api/auth/me': () =>
+      jsonResponse({ user: testUser, spotifyAccess: true, terms: ACCEPTED_TERMS }),
+  })
+  await preloadAppRoutes(['/create', '/create/mix', '/create/discover'])
+  vi.unstubAllGlobals()
+})
 
 describe('resuming the latest preview in a tab without a result', () => {
   afterEach(() => {

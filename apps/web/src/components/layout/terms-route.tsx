@@ -1,9 +1,10 @@
 import { Outlet } from 'react-router-dom'
-import { RouteSpinner } from '@/components/layout/route-spinner'
+import { RouteLoading } from '@/components/layout/route-loading'
 import { SessionUnreachable } from '@/components/layout/session-unreachable'
 import { TermsAgreementForm } from '@/components/layout/terms-agreement-form'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
+import { panelVariants } from '@/components/ui/panel-styles'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useTerms } from '@/hooks/use-terms'
@@ -16,7 +17,7 @@ export function TermsRoute() {
   const sessionUnreachable = useAuthStore((state) => state.sessionUnreachable)
 
   if (!isResolved) {
-    return <RouteSpinner />
+    return <RouteLoading />
   }
 
   if (sessionUnreachable) {
@@ -37,11 +38,13 @@ function TermsGate() {
         title={t('terms.gateTitle')}
         description={t('terms.gateIntro', { version })}
       />
-      <TermsAgreementForm
-        acceptLabel={t('terms.accept')}
-        onAccepted={() => undefined}
-      />
-      <p className="text-support leading-relaxed text-ink-muted">
+      <div className={panelVariants({ className: 'max-w-2xl p-5 sm:p-6' })}>
+        <TermsAgreementForm
+          acceptLabel={t('terms.accept')}
+          onAccepted={() => undefined}
+        />
+      </div>
+      <p className="max-w-2xl text-support leading-relaxed text-ink-secondary">
         {t('terms.declineNote')}
       </p>
     </PageContainer>

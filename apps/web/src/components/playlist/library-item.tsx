@@ -24,7 +24,7 @@ import { LibraryRecipePanel } from "@/components/playlist/library-recipe-panel";
 import { SpineIdentity } from "@/components/playlist/library-spine";
 import { SavedPlaylistCover } from "@/components/playlist/saved-playlist-cover";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { CheckboxIndicator } from "@/components/ui/checkbox";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useLocaleStore } from "@/i18n/use-locale";
 import { useT } from "@/i18n/use-t";
@@ -92,7 +92,7 @@ function LibraryItemMeta({
             {t(availability.key)}
           </span>
           {checked ? (
-            <span className="text-ink-muted">
+            <span className="text-ink-secondary">
               {t("library.checkedOn", { date: checked })}
             </span>
           ) : null}
@@ -232,15 +232,9 @@ export function LibraryItem({
           className={cn("tape-spine", focusRing)}
           data-pulled={selected || undefined}
           aria-pressed={selected}
-          aria-label={t("library.selectItem", { name: playlist.name })}
         >
-          <Checkbox
-            checked={selected}
-            readOnly
-            tabIndex={-1}
-            aria-hidden
-            className="pointer-events-none"
-          />
+          <span className="sr-only">{t("library.editSelection")}</span>
+          <CheckboxIndicator checked={selected} />
           {identity}
         </button>
       </li>

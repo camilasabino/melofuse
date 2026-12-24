@@ -30,7 +30,7 @@ function StepButton({
         'inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-control px-2 pb-1 text-support font-medium sm:px-3',
         iconSide === 'end' && 'flex-row-reverse',
         disabled
-          ? 'cursor-not-allowed text-ink-muted shadow-[inset_0_0_0_1px_var(--color-divider)]'
+          ? 'cursor-not-allowed text-ink-secondary shadow-[inset_0_0_0_1px_var(--color-divider)]'
           : 'metal-cap hover:brightness-110',
         focusRing,
       )}
@@ -67,7 +67,7 @@ export function PlayerStepBar({
         icon={SkipBack}
         iconSide="start"
       />
-      <div className="min-w-0 flex-1 text-center text-fine text-ink-muted">
+      <div className="min-w-0 flex-1 text-center text-fine text-ink-secondary">
         {hint ? null : (
           <p className="type-digits text-support whitespace-nowrap text-ink">
             {t('preview.trackPosition', { number, total })}

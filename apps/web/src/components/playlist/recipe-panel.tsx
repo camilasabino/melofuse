@@ -56,7 +56,7 @@ export function RecipeSeeds({
   wrapNames?: boolean
 }>) {
   if (seeds.length === 0) {
-    return <p className="text-ink-muted">{emptyHint}</p>
+    return <p className="text-ink-secondary">{emptyHint}</p>
   }
 
   return (

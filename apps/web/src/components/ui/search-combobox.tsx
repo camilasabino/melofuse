@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useId,
   useRef,
@@ -12,6 +13,7 @@ import { Search, X } from 'lucide-react'
 import { FieldError } from '@/components/ui/feedback'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
+import { useActiveOption } from '@/hooks/use-active-option'
 import { useT } from '@/i18n/use-t'
 import { cn, focusRing } from '@/lib/utils'
 
@@ -66,9 +68,9 @@ function SearchComboboxOptions<T extends { id: string }>({
   showOptions,
   optionId,
   selectedIds,
-  activeIndex,
+  active,
   disabled,
-  onHover,
+  listProps,
   onSelect,
   renderOption,
   renderOptionAction,
@@ -85,16 +87,18 @@ function SearchComboboxOptions<T extends { id: string }>({
   showOptions: boolean
   optionId: (index: number) => string
   selectedIds: Set<string>
-  activeIndex: number
+  active: ReturnType<typeof useActiveOption>['active']
   disabled?: boolean
-  onHover: (index: number) => void
+  listProps: ReturnType<typeof useActiveOption>['listProps']
   onSelect: (item: T) => void
   renderOption: (item: T, selected: boolean, items: T[]) => ReactNode
   renderOptionAction?: (item: T, items: T[]) => ReactNode
   footer?: ReactNode
 }>) {
+  const rows = `1 / span ${Math.max(items.length, 1)}`
+
   return (
-    <div className="absolute z-20 mt-2 flex max-h-72 w-full flex-col overflow-hidden on-paper p-1 animate-fade-in">
+    <div className="absolute z-20 mt-2 flex max-h-72 w-full flex-col overflow-hidden popover-face py-1 animate-fade-in">
       {isError ? (
         <div className="px-3 py-2">
           <FieldError>{errorLabel(error)}</FieldError>
@@ -103,32 +107,42 @@ function SearchComboboxOptions<T extends { id: string }>({
       {!isError && !isFetching && items.length === 0 ? (
         <p className="px-3 py-2 text-support text-ink-secondary">{emptyLabel}</p>
       ) : null}
-      <ul
-        id={listId}
-        role="listbox"
-        aria-label={resultsLabel}
+      {/* A listbox may only hold options, so their links are a column beside it. */}
+      <div
+        {...listProps}
         hidden={!showOptions}
-        className="min-h-0 overflow-y-auto"
+        className="grid min-h-0 grid-cols-[minmax(0,1fr)_auto] content-start overflow-y-auto"
       >
-        {items.map((item, index) => {
-          const selected = selectedIds.has(item.id)
-          const active = index === activeIndex
-          return (
-            <li
-              key={item.id}
-              role="none"
-              className={cn(
-                'flex w-full items-center rounded-label pr-1',
-                active && !selected && 'bg-accent-soft',
-              )}
-            >
-              <div
+        {items.map((item, index) => (
+          <div
+            key={item.id}
+            aria-hidden
+            data-row={index}
+            data-active={
+              index === active.index && !selectedIds.has(item.id) ? active.by : undefined
+            }
+            className="popover-row col-span-2 col-start-1"
+            style={{ gridRow: index + 1 }}
+          />
+        ))}
+        <ul
+          id={listId}
+          role="listbox"
+          aria-label={resultsLabel}
+          className="col-start-1 grid grid-rows-subgrid pl-1"
+          style={{ gridRow: rows }}
+        >
+          {items.map((item, index) => {
+            const selected = selectedIds.has(item.id)
+            return (
+              <li
+                key={item.id}
                 id={optionId(index)}
+                data-row={index}
                 role="option"
                 tabIndex={-1}
-                aria-selected={active}
+                aria-selected={index === active.index}
                 aria-disabled={selected || disabled || undefined}
-                onMouseEnter={() => !selected && onHover(index)}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => onSelect(item)}
                 onKeyDown={(event) => {
@@ -139,19 +153,27 @@ function SearchComboboxOptions<T extends { id: string }>({
                   onSelect(item)
                 }}
                 className={cn(
-                  'flex min-h-11 min-w-0 flex-1 items-center gap-3 px-3 py-1.5 text-left',
+                  'flex min-h-11 min-w-0 items-center gap-3 px-3 py-1.5 text-left text-ink',
                   selected ? 'cursor-default opacity-45' : 'cursor-pointer',
                 )}
               >
                 {renderOption(item, selected, items)}
+              </li>
+            )
+          })}
+        </ul>
+        {renderOptionAction ? (
+          <div className="col-start-2 grid grid-rows-subgrid" style={{ gridRow: rows }}>
+            {items.map((item, index) => (
+              <div key={item.id} data-row={index} className="flex items-center pr-2">
+                {renderOptionAction(item, items)}
               </div>
-              {renderOptionAction?.(item, items)}
-            </li>
-          )
-        })}
-      </ul>
+            ))}
+          </div>
+        ) : null}
+      </div>
       {footer && showOptions ? (
-        <div className="-mx-1 -mb-1 mt-1 shrink-0 bg-panel px-4 py-3">{footer}</div>
+        <div className="mt-1 shrink-0 border-t border-divider px-4 pb-2 pt-3">{footer}</div>
       ) : null}
     </div>
   )
@@ -201,7 +223,6 @@ export function SearchCombobox<T extends { id: string }>({
   const [query, setQuery] = useState('')
   const [debounced, setDebounced] = useState('')
   const [open, setOpen] = useState(false)
-  const [activeIndex, setActiveIndex] = useState(-1)
   const containerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -221,27 +242,23 @@ export function SearchCombobox<T extends { id: string }>({
     .map((item, index) => ({ item, index }))
     .filter(({ item }) => !selectedIds.has(item.id))
 
-  useEffect(() => setActiveIndex(-1), [debounced, items.length])
+  const optionId = useCallback((index: number) => `${listId}-option-${index}`, [listId])
+  const { active, moveByKeyboard, reset, listProps } = useActiveOption({
+    optionId,
+    isSelectable: (index) => selectable.some((option) => option.index === index),
+  })
+  const activeIndex = active.index
 
-  const optionId = (index: number) => `${listId}-option-${index}`
+  useEffect(() => reset(), [debounced, items.length, reset])
+
   const showPopup = open && debounced.length >= MIN_SEARCH_QUERY_LENGTH
   const showOptions = showPopup && !result.isError && items.length > 0
-
-  useEffect(() => {
-    if (activeIndex < 0) {
-      return
-    }
-    const option = document.getElementById(`${listId}-option-${activeIndex}`)
-    if (typeof option?.scrollIntoView === 'function') {
-      option.scrollIntoView({ block: 'nearest' })
-    }
-  }, [activeIndex, listId])
 
   function clear() {
     setQuery('')
     setDebounced('')
     setOpen(false)
-    setActiveIndex(-1)
+    reset()
   }
 
   function select(item: T) {
@@ -253,7 +270,7 @@ export function SearchCombobox<T extends { id: string }>({
   }
 
   function moveActive(delta: 1 | -1) {
-    setActiveIndex((current) => {
+    moveByKeyboard((current) => {
       const position = selectable.findIndex(({ index }) => index === current)
       if (position < 0) {
         return delta > 0 ? selectable[0].index : selectable.at(-1)!.index
@@ -267,7 +284,7 @@ export function SearchCombobox<T extends { id: string }>({
     if (showPopup) {
       event.preventDefault()
       setOpen(false)
-      setActiveIndex(-1)
+      reset()
       return
     }
     if (query) {
@@ -324,12 +341,13 @@ export function SearchCombobox<T extends { id: string }>({
           return
         }
         setOpen(false)
+        reset()
       }}
     >
       <div className="relative">
         <Search
           aria-hidden
-          className="pointer-events-none absolute left-3.5 top-1/2 size-[1.125rem] -translate-y-1/2 text-ink-muted"
+          className="pointer-events-none absolute left-3.5 top-1/2 size-[1.125rem] -translate-y-1/2 text-ink-secondary"
         />
         <Input
           id={resolvedInputId}
@@ -388,9 +406,9 @@ export function SearchCombobox<T extends { id: string }>({
           showOptions={showOptions}
           optionId={optionId}
           selectedIds={selectedIds}
-          activeIndex={activeIndex}
+          active={active}
           disabled={disabled}
-          onHover={setActiveIndex}
+          listProps={listProps}
           onSelect={select}
           renderOption={renderOption}
           renderOptionAction={renderOptionAction}

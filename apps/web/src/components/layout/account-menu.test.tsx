@@ -102,7 +102,7 @@ describe('AccountMenu', () => {
     )
 
     expect(
-      screen.getByRole('button', { name: 'Account menu: Demo Listener' }),
+      screen.getByRole('button', { name: 'Account menu: Demo Listener, DL' }),
     ).toHaveTextContent('DL')
   })
 

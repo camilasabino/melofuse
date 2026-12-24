@@ -32,10 +32,10 @@ export function AiMoodNotApplied({
         {t('ai.moodNotApplied.title')}
       </Heading>
       <p className="text-support text-ink-secondary">
-        <span className="text-ink-muted">{t('ai.summary.mood')}: </span>
+        <span className="text-ink-secondary">{t('ai.summary.mood')}: </span>
         {t(MOOD_LABEL_KEYS[mood])}
       </p>
-      <p className="text-support text-ink-muted">{t(reasonKey)}</p>
+      <p className="text-support text-ink-secondary">{t(reasonKey)}</p>
     </div>
   )
 }
