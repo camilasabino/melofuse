@@ -1,7 +1,10 @@
 import { useId } from 'react'
-import { ListMusic } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ErrorState } from '@/components/ui/feedback'
+import { useFormDock } from '@/hooks/use-form-dock'
 import { useT } from '@/i18n/use-t'
+import { cn } from '@/lib/utils'
+import { AiRequestNotice } from './ai-request-notice'
 
 type AiReviewActionsProps = Readonly<{
   requestError: string | null
@@ -16,29 +19,38 @@ export function AiReviewActions({
 }: AiReviewActionsProps) {
   const t = useT()
   const hintId = useId()
+  const isDocked = useFormDock(true)
 
   return (
     <div className="space-y-3">
       {requestError ? (
-        <p role="alert" className="text-support leading-relaxed text-danger">
-          {requestError}
-        </p>
+        <AiRequestNotice>
+          <ErrorState message={requestError} messageRole="alert" />
+        </AiRequestNotice>
       ) : null}
-      <p id={hintId} className="text-support text-ink-muted">
-        {t('ai.createHint')}
-      </p>
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <Button
-          type="button"
-          size="lg"
-          className="w-full sm:w-auto"
-          aria-describedby={hintId}
-          onClick={onCreate}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div
+          data-action-dock={isDocked ? 'compact' : undefined}
+          className={cn(isDocked ? 'form-dock' : 'contents')}
         >
-          <ListMusic aria-hidden className="size-4" />
-          {t('ai.createPlaylist')}
-        </Button>
-        <Button type="button" variant="ghost" className="w-full sm:w-auto" onClick={onStartOver}>
+          <Button
+            type="button"
+            size={isDocked ? 'default' : 'lg'}
+            className={isDocked ? 'w-full' : 'max-sm:w-full'}
+            aria-describedby={hintId}
+            onClick={onCreate}
+          >
+            <span aria-hidden className="record-mark" />
+            {t('ai.createPlaylist')}
+          </Button>
+          <p
+            id={hintId}
+            className={cn('text-ink-secondary', !isDocked && 'order-1 basis-full type-caption')}
+          >
+            {t('ai.createHint')}
+          </p>
+        </div>
+        <Button type="button" variant="ghost" onClick={onStartOver}>
           {t('ai.startOver')}
         </Button>
       </div>

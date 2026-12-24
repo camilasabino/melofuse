@@ -9,17 +9,17 @@ type AiRefinementBadgeProps = Readonly<{
 }>
 
 const TONE_CLASS_NAMES: Record<AiRefinementBadgeProps['tone'], string> = {
-  added: 'border-accent-line text-accent-fg',
-  removed: 'border-danger-line text-danger',
-  moved: 'border-control text-ink-secondary',
-  kept: 'border-divider text-ink-secondary',
+  added: 'bg-paper text-print',
+  removed: 'bg-pit text-danger',
+  moved: 'bg-pit text-ink-secondary',
+  kept: 'bg-pit text-ink-secondary',
 }
 
 export function AiRefinementBadge({ tone, icon, children, label }: AiRefinementBadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-art border px-2 py-0.5 type-caption font-medium',
+        'inline-flex shrink-0 items-center gap-1 rounded-art px-2 py-1 type-caption leading-tight forced-colors:border font-medium',
         TONE_CLASS_NAMES[tone],
       )}
     >

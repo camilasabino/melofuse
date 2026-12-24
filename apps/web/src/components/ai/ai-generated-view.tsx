@@ -264,7 +264,12 @@ export function AiGeneratedView({
           onChange={() => draft.toggle(position)}
           aria-label={t('ai.refine.keepTrack', { track: track.name })}
         />
-        <span aria-hidden>{t('ai.refine.keepLabel')}</span>
+        <span
+          aria-hidden
+          className="@max-[26rem]/sheet:hidden @min-[44rem]/sheet:@max-[58rem]/sheet:hidden"
+        >
+          {t('ai.refine.keepLabel')}
+        </span>
       </label>
     )
   }
@@ -284,13 +289,13 @@ export function AiGeneratedView({
       </p>
 
       {canRefine && !draft.isOpen ? (
-        <div className="flex flex-col gap-3 rounded-card border border-divider p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 space-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-card bg-panel px-4 py-3 shadow-[0_0_0_1px_var(--color-divider)]">
+          <div className="min-w-0 flex-[1_1_16rem] space-y-1">
             {settlement === 'applied' ? (
-              <p className="flex items-center gap-1.5 text-support text-ink">
+              <p className="flex items-center gap-2 font-medium text-ink">
                 <CircleCheck
                   aria-hidden
-                  className="size-4 shrink-0 text-accent-fg"
+                  className="size-4.5 shrink-0"
                 />
                 {t('ai.refine.applied')}
               </p>
@@ -312,7 +317,7 @@ export function AiGeneratedView({
             ref={refineButtonRef}
             type="button"
             variant="secondary"
-            className="w-full shrink-0 sm:w-auto"
+            className="max-sm:w-full"
             disabled={isExpired}
             aria-describedby={blockedBy ?? undefined}
             onClick={openComposer}

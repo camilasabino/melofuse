@@ -1,11 +1,21 @@
 import type { ReactNode } from 'react'
-import { ArrowRight, ArrowUpDown, Minus, Plus } from 'lucide-react'
+import {
+  ArrowRight,
+  ArrowUpDown,
+  ChevronDown,
+  Equal,
+  Minus,
+  Pin,
+  Plus,
+  Replace,
+  type LucideIcon,
+} from 'lucide-react'
 import type { AiRefinementDiffDto, PlaylistKind, TrackDto } from '@melofuse/contracts'
 import { TrackTitle } from '@/components/brand/explicit-badge'
 import { useGenreLabel } from '@/components/genres/genre-labels'
 import { useT } from '@/i18n/use-t'
 import { trackSpotifyUrl } from '@/lib/spotify-links'
-import { formatCreditedArtists, formatListeningTime } from '@/lib/utils'
+import { cn, focusRing, formatCreditedArtists, formatListeningTime } from '@/lib/utils'
 import { AiRefinementBadge } from './ai-refinement-badge'
 import { intentChangeView, type IntentChangeView } from './ai-refinement-copy'
 import { changesSongs } from './ai-refinement-effect'
@@ -45,12 +55,12 @@ export function AiRefinementDiff({
   const current = tracksById(currentTracks)
   const proposed = tracksById(proposedTracks)
   const stats = [
-    { key: 'added', label: t('ai.refine.diff.added'), value: tracks.added.length },
-    { key: 'removed', label: t('ai.refine.diff.removed'), value: tracks.removed.length },
-    { key: 'replaced', label: t('ai.refine.diff.replacements'), value: tracks.replacedCount },
-    { key: 'moved', label: t('ai.refine.diff.moved'), value: tracks.moved.length },
-    { key: 'retained', label: t('ai.refine.diff.retained'), value: tracks.retainedCount },
-    { key: 'kept', label: t('ai.refine.diff.kept'), value: diff.preservedPositions.length },
+    { key: 'added', icon: Plus, label: t('ai.refine.diff.added'), value: tracks.added.length },
+    { key: 'removed', icon: Minus, label: t('ai.refine.diff.removed'), value: tracks.removed.length },
+    { key: 'replaced', icon: Replace, label: t('ai.refine.diff.replacements'), value: tracks.replacedCount },
+    { key: 'moved', icon: ArrowUpDown, label: t('ai.refine.diff.moved'), value: tracks.moved.length },
+    { key: 'retained', icon: Equal, label: t('ai.refine.diff.retained'), value: tracks.retainedCount },
+    { key: 'kept', icon: Pin, label: t('ai.refine.diff.kept'), value: diff.preservedPositions.length },
   ].filter((stat) => stat.value > 0)
   const songsChange = changesSongs(tracks)
 
@@ -92,8 +102,17 @@ export function AiRefinementDiff({
       )}
 
       {songsChange ? (
-        <details className="group rounded-control border border-divider">
-          <summary className="cursor-pointer px-3 py-2 text-support font-medium text-ink hover:text-ink focus-visible:outline-2 focus-visible:outline-focus">
+        <details className="group rounded-control bg-pit">
+          <summary
+            className={cn(
+              'flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-control px-3 type-control font-medium text-ink hover:bg-hover [&::-webkit-details-marker]:hidden',
+              focusRing,
+            )}
+          >
+            <ChevronDown
+              aria-hidden
+              className="size-4 shrink-0 text-ink-secondary transition-transform group-open:rotate-180 motion-reduce:transition-none"
+            />
             {t('ai.refine.diff.details')}
           </summary>
           <div className="space-y-3 border-t border-divider px-3 py-3">
@@ -148,19 +167,25 @@ export function AiRefinementDiff({
   )
 }
 
-function StatList({ stats }: Readonly<{ stats: readonly { key: string; label: string; value: number }[] }>) {
+type DiffStat = Readonly<{ key: string; icon: LucideIcon; label: string; value: number }>
+
+function StatList({ stats }: Readonly<{ stats: readonly DiffStat[] }>) {
   if (stats.length === 0) {
     return null
   }
   return (
     <dl className="flex flex-wrap gap-2">
-      {stats.map((stat) => (
+      {stats.map(({ key, icon: Icon, label, value }) => (
         <div
-          key={stat.key}
-          className="flex items-baseline gap-1.5 rounded-control border border-divider px-2.5 py-1.5"
+          key={key}
+          className="flex items-center gap-1.5 rounded-control bg-pit px-3 py-1.5"
         >
-          <dt className="text-fine text-ink-muted">{stat.label}</dt>
-          <dd className="text-support font-medium tabular-nums text-ink">{stat.value}</dd>
+          <Icon
+            aria-hidden
+            className={cn('size-4 shrink-0 text-ink-secondary', key === 'removed' && 'text-danger')}
+          />
+          <dt className="type-control text-ink-secondary">{label}</dt>
+          <dd className="type-digits text-[1.0625rem] text-ink">{value}</dd>
         </div>
       ))}
     </dl>
@@ -179,7 +204,7 @@ function IntentChange({ change }: Readonly<{ change: IntentChangeView }>) {
       <dd className="space-y-0.5 break-words text-support text-ink">
         {change.added.length > 0 ? (
           <p className="flex items-start gap-1.5">
-            <Plus aria-hidden className="mt-0.5 size-3.5 shrink-0 text-accent-fg" />
+            <Plus aria-hidden className="mt-0.5 size-3.5 shrink-0 text-ink" />
             {t('ai.refine.diff.addedItems', { items: change.added.join(', ') })}
           </p>
         ) : null}
@@ -246,7 +271,7 @@ function TrackChanges({
                     track: item.track.name,
                     artists: formatCreditedArtists(item.track),
                   })}
-                  className="text-ink"
+                  className={cn('text-ink', linked && 'line-through decoration-danger')}
                 />
               ) : (
                 <span className="block truncate text-ink">—</span>

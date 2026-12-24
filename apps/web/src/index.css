@@ -5,6 +5,7 @@
 @import "./styles/fuselist.css";
 @import "./styles/melofusing.css";
 @import "./styles/creation.css";
+@import "./styles/notepad.css";
 
 :root {
   --app-header-height: 3.75rem;

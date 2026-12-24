@@ -11,8 +11,7 @@ import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/feedback'
 import { panelVariants } from '@/components/ui/panel-styles'
 import { SegmentedControl } from '@/components/ui/segmented-control'
-import { useMediaQuery } from '@/hooks/use-media-query'
-import { useOnScreenKeyboard } from '@/hooks/use-on-screen-keyboard'
+import { useFormDock } from '@/hooks/use-form-dock'
 import { useT } from '@/i18n/use-t'
 import { cn, focusRing } from '@/lib/utils'
 
@@ -110,9 +109,6 @@ export function CoverErrorNotice({ message }: Readonly<{ message: string | null 
   return <FieldError>{message}</FieldError>
 }
 
-// Wherever the strip falls below the board, on screens tall enough to spare the room.
-const FORM_DOCK_QUERY = '(max-width: 74.5rem) and (min-height: 31.3125rem)'
-
 export function GenerationSubmitBar({
   formId,
   isGenerating,
@@ -137,9 +133,7 @@ export function GenerationSubmitBar({
   dockSummary?: ReactNode
 }>) {
   const reasonId = useId()
-  const hasDockRoom = useMediaQuery(FORM_DOCK_QUERY)
-  const keyboardOpen = useOnScreenKeyboard()
-  const isDocked = docked && hasDockRoom && !keyboardOpen
+  const isDocked = useFormDock(docked)
   const showReason = Boolean(disabledReason) && !isGenerating
   const describedByIds = [showReason ? reasonId : null, describedBy]
     .filter(Boolean)

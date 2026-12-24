@@ -1,3 +1,4 @@
+import { CircleSlash } from 'lucide-react'
 import type { AiMood, AiMoodNotAppliedReason } from '@melofuse/contracts'
 import { useT } from '@/i18n/use-t'
 import { cn } from '@/lib/utils'
@@ -25,8 +26,11 @@ export function AiMoodNotApplied({
       : MOOD_NOT_APPLIED_REASON_KEYS[reason]
 
   return (
-    <div className={cn('space-y-1.5 border-t border-divider pt-4', className)}>
-      <Heading className="text-support font-medium text-ink">{t('ai.moodNotApplied.title')}</Heading>
+    <div className={cn('min-w-0 space-y-1.5', className)}>
+      <Heading className="flex items-center gap-2 type-label text-ink">
+        <CircleSlash aria-hidden className="size-4 shrink-0 text-ink-secondary" />
+        {t('ai.moodNotApplied.title')}
+      </Heading>
       <p className="text-support text-ink-secondary">
         <span className="text-ink-muted">{t('ai.summary.mood')}: </span>
         {t(MOOD_LABEL_KEYS[mood])}

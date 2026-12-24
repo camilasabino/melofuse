@@ -1,3 +1,4 @@
+import { Info } from 'lucide-react'
 import type { AiGenerationUnmetConstraint } from '@melofuse/contracts'
 import { useT } from '@/i18n/use-t'
 import { unmetConstraintView } from './ai-generation-copy'
@@ -18,12 +19,13 @@ export function AiUnmetConstraints({
   return (
     <section
       aria-labelledby="ai-unmet-title"
-      className="space-y-2 border-t border-divider pt-4"
+      className="notice space-y-1.5 py-3.5 pl-5.5 pr-4"
     >
-      <h3 id="ai-unmet-title" className="text-support font-medium text-ink">
+      <h3 id="ai-unmet-title" className="flex items-start gap-2.5 type-label">
+        <Info aria-hidden className="size-5 shrink-0 text-ink-secondary" />
         {t('ai.unmet.title')}
       </h3>
-      <ul className="space-y-2 text-support">
+      <ul className="space-y-1 pl-7.5 text-support">
         {constraints.map((constraint) => {
           const view = unmetConstraintView(constraint, t, isPublished)
           return (
