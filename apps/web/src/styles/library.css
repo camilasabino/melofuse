@@ -1,0 +1,318 @@
+/* A shelf of tapes. Each spine shows its way on the edge; the open one is pulled out,
+   filled with its ink, and its case lies below it. */
+@layer components {
+  .shelf {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.375rem;
+    margin: 0;
+    padding: 0.5rem;
+    list-style: none;
+    border-radius: var(--radius-card);
+    background: var(--color-rack);
+    box-shadow:
+      inset 0 3px 14px #000,
+      0 1px 0 var(--color-divider);
+  }
+
+  @container (min-width: 44rem) {
+    .shelf-pair {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .shelf > li {
+    min-width: 0;
+  }
+
+  .tape-spine {
+    --spine-gloss: linear-gradient(rgb(255 255 255 / 0.15), transparent 7% 92%, rgb(0 0 0 / 0.32));
+    --spine-edge: var(--way);
+    --spine-gap: var(--color-print);
+    --spine-face: var(--color-raised);
+    position: relative;
+    display: flex;
+    width: 100%;
+    height: 100%;
+    min-height: 4.25rem;
+    align-items: center;
+    gap: 0.875rem;
+    padding: 0.4375rem 0.875rem 0.5rem 2.125rem;
+    border-radius: var(--radius-label);
+    background:
+      var(--spine-gloss),
+      linear-gradient(
+        90deg,
+        var(--spine-edge) 0 13px,
+        var(--spine-gap) 13px 16px,
+        var(--spine-edge) 16px 21px,
+        transparent 21px
+      ),
+      var(--spine-face);
+    color: var(--color-ink);
+    text-align: left;
+    transition: transform 160ms steps(4);
+  }
+
+  a.tape-spine:hover,
+  button.tape-spine:hover,
+  .tape-spine:has(> .spine-toggle:hover) {
+    transform: translateX(6px);
+  }
+
+  .tape-spine[data-pulled] {
+    --pull: 0.5rem;
+    width: calc(100% - var(--pull));
+    transform: translateX(var(--pull));
+  }
+
+  .tape-spine[data-open] {
+    --color-ink: var(--color-print);
+    --color-ink-secondary: var(--color-print);
+    --color-ink-muted: var(--color-print);
+    --color-warning: var(--color-print);
+    --spine-gloss: linear-gradient(rgb(255 255 255 / 0.33), transparent 7% 92%, rgb(0 0 0 / 0.25));
+    --spine-edge: var(--color-print);
+    --spine-gap: transparent;
+    --spine-face: var(--way);
+    border-radius: var(--radius-label) var(--radius-label) 0 0;
+  }
+
+  .spine-title {
+    overflow: hidden;
+    font-size: 1.5625rem;
+    line-height: 1.02;
+    overflow-wrap: break-word;
+    text-wrap: wrap;
+  }
+
+  .tape-spine:not([data-open]) .spine-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  /* The whole spine opens; the button keeps its own size for the icon. */
+  .spine-toggle {
+    display: grid;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-right: -0.5rem;
+    place-items: center;
+    border-radius: var(--radius-control);
+    outline: 0;
+  }
+
+  .spine-toggle::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .tape-spine:has(> .spine-toggle:focus-visible) {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .tape-spine[data-open]:has(> .spine-toggle:focus-visible) {
+    outline-color: var(--color-print);
+    outline-offset: -5px;
+  }
+
+  .tape-case {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.125rem;
+    margin: 0 0 0.375rem 0.5rem;
+    padding: 1rem 0.875rem;
+    border-radius: 0 0 var(--radius-label) var(--radius-label);
+    background: var(--color-card);
+    box-shadow: inset 0 10px 14px -10px #000;
+    animation: case-open 200ms steps(5);
+  }
+
+  .tape-case-front {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.875rem;
+  }
+
+  .tape-case-keys {
+    display: grid;
+    gap: 0.375rem;
+  }
+
+  .tape-case-keys > a {
+    padding-inline: 0.625rem;
+  }
+
+  .tape-case-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin: 0 -0.5rem -0.375rem;
+  }
+
+  @media (min-width: 40rem) {
+    .shelf {
+      padding: 0.625rem;
+    }
+
+    .tape-spine:not([data-open]) .spine-title {
+      -webkit-line-clamp: 2;
+    }
+
+    .tape-spine[data-pulled] {
+      --pull: 1.25rem;
+    }
+
+    .spine-toggle {
+      margin-right: -0.25rem;
+    }
+
+    .tape-case {
+      grid-template-columns: 13rem minmax(0, 1fr);
+      gap: 1rem 1.625rem;
+      margin: 0 0 0.5rem 1.25rem;
+      padding: 1.375rem;
+    }
+
+    .tape-case-front {
+      grid-template-columns: minmax(0, 1fr);
+      align-self: start;
+    }
+
+    .tape-case-tools {
+      grid-column: 1 / -1;
+      padding-top: 0.5rem;
+      border-top: 1px solid var(--color-row-line);
+    }
+  }
+
+  .tape-case > .notice {
+    align-self: start;
+  }
+
+  @media (max-width: 22.5rem) {
+    .tape-spine {
+      gap: 0.625rem;
+    }
+
+    .tape-spine:not([data-open]) .spine-title {
+      -webkit-line-clamp: 4;
+    }
+
+    .tape-case-front {
+      grid-template-columns: 5rem minmax(0, 1fr);
+    }
+  }
+
+  .shelf-loading > li {
+    height: 4.25rem;
+    border-radius: var(--radius-label);
+    background:
+      linear-gradient(
+        90deg,
+        var(--color-divider) 0 13px,
+        transparent 13px 16px,
+        var(--color-divider) 16px 21px,
+        transparent 21px
+      ),
+      var(--color-surface);
+    animation: shelf-wait 1.4s steps(6) infinite alternate;
+  }
+
+  .shelf-loading > li:nth-child(2n) {
+    animation-delay: 300ms;
+  }
+
+  .resume-strip {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.375rem 0.75rem;
+    padding: 0.5rem 0.5rem 0.5rem 0.875rem;
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    background: var(--color-pit);
+    box-shadow:
+      inset 0 3px 14px #000,
+      0 0 0 1px var(--color-divider);
+  }
+
+  .resume-strip-title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .resume-strip-detail {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 22.5rem) {
+    .resume-strip-detail {
+      -webkit-line-clamp: 2;
+    }
+  }
+
+  .resume-strip > progress {
+    position: absolute;
+    inset: auto 0 0;
+    height: 0.3125rem;
+    border-radius: 0;
+  }
+
+  @media (min-width: 40rem) {
+    .resume-strip {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 0.375rem 1.125rem;
+      padding: 0.75rem 0.875rem;
+    }
+
+    .resume-strip-title {
+      font-size: var(--text-heading);
+    }
+  }
+
+  .resume-strip:has(> progress) {
+    padding-bottom: 0.9375rem;
+  }
+}
+
+@keyframes case-open {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+@keyframes shelf-wait {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (forced-colors: active) {
+  .tape-spine,
+  .tape-case,
+  .resume-strip,
+  .shelf-loading > li {
+    border: 1px solid;
+  }
+
+  .tape-spine[data-open],
+  .tape-spine[aria-pressed='true'] {
+    border: 3px solid Highlight;
+  }
+}

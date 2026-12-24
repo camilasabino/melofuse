@@ -450,7 +450,6 @@ export const en = {
   'library.openSpotify': 'Open in Spotify',
   'library.copy': 'Copy link',
   'library.copied': 'Copied',
-  'library.more': 'More actions',
   'library.removeFromLibrary': 'Remove from Melofuse',
   'library.purgeSpotify': 'Remove from Spotify',
   'library.deleteConfirmActive':
@@ -510,13 +509,10 @@ export const en = {
   'library.kindGenreMix': 'Genre Mix',
   'library.kindDiscoverArtist': 'Discover from an artist',
   'library.kindDiscoverTrack': 'Discover from a song',
-  'library.viewRecipe': 'View recipe',
-  'library.hideRecipe': 'Hide recipe',
   'library.viewRecipeNamed': 'View recipe for {name}',
   'library.hideRecipeNamed': 'Hide recipe for {name}',
   'library.reuseRecipe': 'Reuse recipe',
   'library.reuseRecipeNamed': 'Reuse recipe for {name}',
-  'library.moreNamed': 'More actions for {name}',
   'library.recipeLoading': 'Loading recipe…',
   'library.recipeError': 'Couldn’t load this recipe.',
   'library.recipeKind': 'Kind',
@@ -1166,12 +1162,6 @@ export const en = {
     'You can explore other sections in the meantime, just keep this tab open. Nothing is saved to Spotify until you choose Save to Spotify.',
   'spotifyPreview.resume.title':
     'Resume your Fuselist',
-  'spotifyPreview.resume.ageNow':
-    'Created just now',
-  'spotifyPreview.resume.ageOne':
-    'Created 1 min ago',
-  'spotifyPreview.resume.age':
-    'Created {count} min ago',
   'spotifyPreview.resume.action':
     'Resume',
   'spotifyPreview.resume.failed':

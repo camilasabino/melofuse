@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { RotateCcw } from 'lucide-react'
 import { api } from '@/lib/api'
 import { UsageStatsView } from '@/components/playlist/usage-stats'
-import { ErrorState, LoadingState } from '@/components/ui/feedback'
+import { ErrorState } from '@/components/ui/feedback'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { Button } from '@/components/ui/button'
@@ -13,6 +13,25 @@ import { useT } from '@/i18n/use-t'
 import { useStatsArtistArtwork } from '@/hooks/use-stats-artist-artwork'
 import { useUsageRanking } from '@/hooks/use-usage-ranking'
 import { isUsageStatsEmpty, USAGE_STATS_QUERY_KEY } from '@/lib/usage-stats'
+
+function StatsLoading({ label }: Readonly<{ label: string }>) {
+  return (
+    <div className="@container">
+      <output className="sr-only">{label}</output>
+      <div aria-hidden className="stats-loading space-y-5 sm:space-y-6">
+        <div className="stat-facts">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div key={index} className="stat-fact" />
+          ))}
+        </div>
+        <div className="ranking-pair">
+          <div className="panel-face" />
+          <div className="panel-face" />
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export function StatsPage() {
   const t = useT()
@@ -59,7 +78,7 @@ export function StatsPage() {
     <PageContainer>
       <PageHeader title={t('stats.title')} description={t('stats.subtitle')} />
 
-      {isLoading && <LoadingState label={t('stats.loading')} />}
+      {isLoading && <StatsLoading label={t('stats.loading')} />}
 
       {isError && (
         <ErrorState
@@ -80,21 +99,22 @@ export function StatsPage() {
       )}
 
       {canReset ? (
-        <div className="space-y-3 border-t border-divider pt-6">
-          <p className="max-w-[62ch] text-pretty text-ink-secondary">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {resetMutation.isError ? (
+            <ErrorState message={t('stats.resetError')} className="w-full" />
+          ) : null}
+          <p className="text-pretty text-support text-ink-secondary">
             {t('stats.resetBody')}
           </p>
-          {resetMutation.isError ? (
-            <ErrorState message={t('stats.resetError')} />
-          ) : null}
           <Button
             type="button"
             size="sm"
-            variant="danger"
+            variant="ghost"
+            className="-ml-3.5 text-danger sm:ml-0"
             disabled={resetMutation.isPending}
             onClick={() => setConfirmOpen(true)}
           >
-            <RotateCcw aria-hidden className="size-3.5" />
+            <RotateCcw aria-hidden className="size-4" />
             {t('stats.reset')}
           </Button>
         </div>

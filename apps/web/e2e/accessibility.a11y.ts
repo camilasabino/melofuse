@@ -15,6 +15,11 @@ import {
   mockNoLatestPreview,
 } from './fixtures/api-mocks'
 import { generationProgress, jazzPreview } from './fixtures/playlists'
+import {
+  mockSavedCreations,
+  mockUnsavedPreview,
+  mockUsageStats,
+} from './fixtures/saved-creations'
 import { expect, test } from './fixtures/test'
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
@@ -123,6 +128,37 @@ test('library', async ({ page }) => {
   await mockEmptyLibrary(page)
   await page.goto('/library')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+
+  await expectNoViolations(page)
+})
+
+test('create home with unfinished work and saved creations', async ({ page }) => {
+  await mockAuthenticatedSession(page)
+  await mockUnsavedPreview(page)
+  await mockSavedCreations(page)
+  await page.goto('/create')
+  await expect(page.getByRole('region', { name: 'Resume your Fuselist' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Recently saved' })).toBeVisible()
+
+  await expectNoViolations(page)
+})
+
+test('library with open cases', async ({ page }) => {
+  await mockAuthenticatedSession(page)
+  await mockSavedCreations(page)
+  await page.goto('/library')
+  await page.getByRole('button', { name: /View recipe for/ }).first().click()
+  await page.getByRole('button', { name: /View recipe for Late night/ }).click()
+  await expect(page.locator('.fact-rows')).toHaveCount(2)
+
+  await expectNoViolations(page)
+})
+
+test('stats', async ({ page }) => {
+  await mockAuthenticatedSession(page)
+  await mockUsageStats(page)
+  await page.goto('/stats')
+  await expect(page.getByRole('heading', { name: 'Top artists' })).toBeVisible()
 
   await expectNoViolations(page)
 })

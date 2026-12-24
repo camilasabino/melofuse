@@ -84,7 +84,7 @@ describe('resuming the latest preview in a tab without a result', () => {
     const user = userEvent.setup()
     const api = renderApp('/app')
 
-    expect(await screen.findByRole('region', offerName)).toHaveTextContent('5 min ago')
+    expect(await screen.findByRole('region', offerName)).toHaveTextContent('Expires in 25 min')
     expect(callsTo(api, `/api/previews/${PREVIEW_ID}`)).toHaveLength(0)
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
 

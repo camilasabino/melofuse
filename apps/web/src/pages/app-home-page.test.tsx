@@ -35,7 +35,7 @@ function stubLibrary(playlists: unknown[] = []) {
               ...emptyLibraryPage,
               playlists,
               total: playlists.length,
-              limit: 3,
+              limit: 6,
             }
           : emptyLibraryPage,
       ),
@@ -232,7 +232,7 @@ describe('Create home', () => {
       })
     })
 
-    it('lists the latest saved playlists with a single link to the Library', async () => {
+    it('lists the latest saved playlists, each leading to the Library', async () => {
       const { calls } = stubLibrary([activePlaylist])
       renderHome()
 
@@ -242,10 +242,15 @@ describe('Create home', () => {
       expect(within(section).getAllByRole('listitem')).toHaveLength(1)
       expect(within(section).getByText('Evening mix')).toBeVisible()
       expect(
+        within(section)
+          .getAllByRole('link')
+          .map((link) => link.getAttribute('href')),
+      ).toEqual(['/library', '/library'])
+      expect(
         within(section).getByRole('link', { name: 'View Library' }),
-      ).toHaveAttribute('href', '/library')
+      ).toBeVisible()
       expect(calls.map((call) => call.url)).toEqual([
-        '/api/playlists?limit=3&offset=0',
+        '/api/playlists?limit=6&offset=0',
       ])
     })
 
@@ -262,7 +267,7 @@ describe('Create home', () => {
         'http://127.0.0.1:3000/api/playlists/playlist-1/cover',
       )
       expect(calls.map((call) => call.url)).toEqual([
-        '/api/playlists?limit=3&offset=0',
+        '/api/playlists?limit=6&offset=0',
       ])
       expect(calls.some((call) => call.url.includes('spotify'))).toBe(false)
       expect(
@@ -280,7 +285,7 @@ describe('Create home', () => {
       expect(section.querySelector('img')).toBeNull()
       expect(section.querySelector('svg circle')).not.toBeNull()
       expect(calls.map((call) => call.url)).toEqual([
-        '/api/playlists?limit=3&offset=0',
+        '/api/playlists?limit=6&offset=0',
       ])
     })
 

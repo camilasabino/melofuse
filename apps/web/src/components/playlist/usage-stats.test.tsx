@@ -164,7 +164,7 @@ describe('UsageStatsView', () => {
     useLocaleStore.getState().setLocale('en')
   })
 
-  it('fills ranking bars with the accent amber token over a neutral track', () => {
+  it('fills the level meter in proportion to the most used seed', () => {
     const { container } = render(
       <UsageStatsView
         stats={statsWithArtist({
@@ -175,10 +175,8 @@ describe('UsageStatsView', () => {
       />,
     )
 
-    const track = container.querySelector('.bg-track')
-    const fill = track?.querySelector('.bg-accent')
-    expect(track).not.toBeNull()
-    expect(fill).not.toBeNull()
-    expect(fill).toHaveStyle({ width: '100%' })
+    const meter = container.querySelector('.level-meter')
+    expect(meter).toHaveAttribute('aria-hidden')
+    expect(meter?.firstElementChild).toHaveStyle({ width: '100%' })
   })
 })

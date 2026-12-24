@@ -1,45 +1,17 @@
 import { useId } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import type { PlaylistSummary } from "@melofuse/contracts";
-import { libraryKindKey } from "@/components/playlist/library-list-helpers";
-import { SavedPlaylistCover } from "@/components/playlist/saved-playlist-cover";
-import { panelVariants } from "@/components/ui/panel-styles";
+import {
+  libraryKindKey,
+  libraryWay,
+} from "@/components/playlist/library-list-helpers";
+import { SpineIdentity } from "@/components/playlist/library-spine";
+import type { OpenedFromHomeState } from "@/hooks/use-opened-from-home";
 import { useRecentPlaylists } from "@/hooks/use-recent-playlists";
 import { useT } from "@/i18n/use-t";
 import { LIBRARY_PATH } from "@/lib/app-routes";
 import { formatSongCount } from "@/lib/song-count";
 import { cn, focusRing } from "@/lib/utils";
-
-function RecentPlaylistRow({
-  playlist,
-}: Readonly<{ playlist: PlaylistSummary }>) {
-  const t = useT();
-  const title = playlist.name;
-
-  return (
-    <li
-      className={panelVariants({
-        material: "card",
-        className: "flex min-w-0 items-center gap-4 p-3.5",
-      })}
-    >
-      <SavedPlaylistCover id={playlist.id} hasCover={playlist.hasCover} />
-      <div className="min-w-0">
-        <p
-          className="truncate type-control font-semibold text-ink"
-          title={title}
-        >
-          {title}
-        </p>
-        <p className="type-caption tabular-nums text-ink-secondary">
-          {t(libraryKindKey(playlist.kind))} ·{" "}
-          {formatSongCount(playlist.trackCount, t)}
-        </p>
-      </div>
-    </li>
-  );
-}
 
 export function RecentPlaylists() {
   const t = useT();
@@ -51,15 +23,15 @@ export function RecentPlaylists() {
   }
 
   return (
-    <section aria-labelledby={headingId} className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
+    <section aria-labelledby={headingId} className="@container space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4">
         <h2 id={headingId} className="type-title text-ink">
           {t("home.recentTitle")}
         </h2>
         <Link
           to={LIBRARY_PATH}
           className={cn(
-            "inline-flex min-h-11 items-center gap-1.5 rounded-control type-control font-medium text-link hover:underline",
+            "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control type-control font-medium text-link hover:underline",
             focusRing,
           )}
         >
@@ -67,9 +39,22 @@ export function RecentPlaylists() {
           <ArrowRight aria-hidden className="size-4" />
         </Link>
       </div>
-      <ul className="m-0 grid list-none gap-3 p-0 md:grid-cols-2 xl:grid-cols-3">
+      <ul className="shelf shelf-pair">
         {data.playlists.map((playlist) => (
-          <RecentPlaylistRow key={playlist.id} playlist={playlist} />
+          <li key={playlist.id} data-way={libraryWay(playlist.kind)}>
+            <Link
+              to={LIBRARY_PATH}
+              state={{ openPlaylistId: playlist.id } satisfies OpenedFromHomeState}
+              className={cn("tape-spine", focusRing)}
+            >
+              <SpineIdentity playlist={playlist} heading="h3">
+                <p className="type-caption tabular-nums text-ink-secondary">
+                  {t(libraryKindKey(playlist.kind))} ·{" "}
+                  {formatSongCount(playlist.trackCount, t)}
+                </p>
+              </SpineIdentity>
+            </Link>
+          </li>
         ))}
       </ul>
     </section>

@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { PlaylistAvailability, PlaylistSummary } from "@melofuse/contracts";
 import { LibraryItem } from "@/components/playlist/library-item";
@@ -14,6 +14,7 @@ import {
   jazzGeneration,
   spotifyJazzPlaylist,
 } from "@/test/playlist-fixtures";
+import { stubMinWidthQueries } from "@/test/viewport";
 
 function summary(
   hasCover = false,
@@ -51,6 +52,11 @@ function renderItem(
   return { ...view, ...api };
 }
 
+async function openCase(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: /View recipe for/ }));
+  return within(screen.getByRole("region", { name: /Hide recipe for/ }));
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -79,6 +85,14 @@ describe("LibraryItem cover", () => {
     fireEvent.error(container.querySelector("img") as HTMLImageElement);
 
     expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("draws a blank cassette, without the ink of any way of creating", () => {
+    const { container } = renderItem(summary());
+    const cassette = container.querySelector(".brand-art");
+
+    expect(cassette?.querySelector(".fill-label-raw")).not.toBeNull();
+    expect(cassette?.innerHTML).not.toMatch(/way|mix|discover|seed/);
   });
 });
 
@@ -153,14 +167,17 @@ describe("LibraryItem publication actions", () => {
       const user = userEvent.setup();
       renderItem(summary(false, state));
 
-      expect(screen.getByRole("link", { name: "Open in Spotify" })).toBeVisible();
-      await user.click(screen.getByRole("button", { name: /More actions/ }));
-      expect(screen.getByRole("menuitem", { name: "Copy link" })).toBeVisible();
+      expect(screen.queryByRole("link", { name: "Open in Spotify" })).toBeNull();
+      const tapeCase = await openCase(user);
       expect(
-        screen.getByRole("menuitem", { name: "Remove from Spotify" }),
+        tapeCase.getByRole("link", { name: "Open in Spotify" }),
+      ).toBeVisible();
+      expect(tapeCase.getByRole("button", { name: "Copy link" })).toBeVisible();
+      expect(
+        screen.getByRole("button", { name: "Remove from Spotify" }),
       ).toBeVisible();
       expect(
-        screen.getByRole("menuitem", { name: "Remove from Melofuse" }),
+        screen.getByRole("button", { name: "Remove from Melofuse" }),
       ).toBeVisible();
       if (state === "unknown") {
         expect(screen.getByText(AVAILABILITY_COPY.unknown)).toBeVisible();
@@ -179,14 +196,14 @@ describe("LibraryItem publication actions", () => {
     });
 
     expect(screen.getByText(AVAILABILITY_COPY.unknown)).toBeVisible();
-    expect(screen.queryByRole("link", { name: "Open in Spotify" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: /More actions/ }));
-    expect(screen.queryByRole("menuitem", { name: "Copy link" })).toBeNull();
+    const tapeCase = await openCase(user);
+    expect(tapeCase.queryByRole("link", { name: "Open in Spotify" })).toBeNull();
+    expect(tapeCase.queryByRole("button", { name: "Copy link" })).toBeNull();
     expect(
-      screen.getByRole("menuitem", { name: "Remove from Spotify" }),
+      screen.getByRole("button", { name: "Remove from Spotify" }),
     ).toBeVisible();
     expect(
-      screen.getByRole("menuitem", { name: "Remove from Melofuse" }),
+      screen.getByRole("button", { name: "Remove from Melofuse" }),
     ).toBeVisible();
   });
 
@@ -197,14 +214,16 @@ describe("LibraryItem publication actions", () => {
       renderItem(summary(false, state));
 
       expect(screen.getByText(AVAILABILITY_COPY[state])).toBeVisible();
-      expect(screen.queryByRole("link", { name: "Open in Spotify" })).toBeNull();
-      await user.click(screen.getByRole("button", { name: /More actions/ }));
-      expect(screen.queryByRole("menuitem", { name: "Copy link" })).toBeNull();
+      const tapeCase = await openCase(user);
       expect(
-        screen.queryByRole("menuitem", { name: "Remove from Spotify" }),
+        tapeCase.queryByRole("link", { name: "Open in Spotify" }),
+      ).toBeNull();
+      expect(tapeCase.queryByRole("button", { name: "Copy link" })).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "Remove from Spotify" }),
       ).toBeNull();
       expect(
-        screen.getByRole("menuitem", { name: "Remove from Melofuse" }),
+        screen.getByRole("button", { name: "Remove from Melofuse" }),
       ).toBeVisible();
     },
   );
@@ -215,8 +234,10 @@ describe("LibraryItem playlist link-back", () => {
     return container.querySelectorAll('a[href*="open.spotify.com/playlist"]');
   }
 
-  it("links the playlist once, from Open in Spotify and not from the cover", () => {
+  it("links the playlist once, from Open in Spotify and not from the covers", async () => {
+    const user = userEvent.setup();
     const { container } = renderItem(summary(true));
+    await openCase(user);
     const src = playlistCoverUrl(summary().id);
 
     const links = playlistLinks(container);
@@ -229,9 +250,9 @@ describe("LibraryItem playlist link-back", () => {
     expect(links[0]).toHaveAttribute("target", "_blank");
     expect(links[0]).toHaveAttribute("rel", "noopener noreferrer");
 
-    const image = container.querySelector(`img[src="${src}"]`);
-    expect(image).not.toBeNull();
-    expect(image?.closest("a")).toBeNull();
+    const images = [...container.querySelectorAll(`img[src="${src}"]`)];
+    expect(images).toHaveLength(2);
+    expect(images.map((image) => image.closest("a"))).toEqual([null, null]);
   });
 
   it("renders the stored cover whole, with the shared radius and no overlay", () => {
@@ -256,7 +277,8 @@ describe("LibraryItem playlist link-back", () => {
     expect(container.querySelector("img")).toBeNull();
   });
 
-  it("does not link an unsafe playlist URL", () => {
+  it("does not link an unsafe playlist URL", async () => {
+    const user = userEvent.setup();
     const playlist = summary(true);
     const { container } = renderItem({
       ...playlist,
@@ -266,7 +288,9 @@ describe("LibraryItem playlist link-back", () => {
       },
     });
 
+    await openCase(user);
     expect(container.querySelector('a[href^="javascript:"]')).toBeNull();
+    expect(screen.queryByRole("link", { name: "Open in Spotify" })).toBeNull();
   });
 
   it("keeps the row free of links inside controls while selecting", () => {
@@ -290,6 +314,55 @@ describe("LibraryItem playlist link-back", () => {
 });
 
 describe("LibraryItem recipe actions", () => {
+  beforeEach(() => {
+    stubMinWidthQueries(true);
+  });
+
+  it("keeps Reuse out of the closed spine on a phone and leads the case with it", async () => {
+    stubMinWidthQueries(false);
+    const user = userEvent.setup();
+    renderItem(summary());
+
+    expect(screen.queryByRole("link")).toBeNull();
+    const tapeCase = await openCase(user);
+    expect(
+      tapeCase.getAllByRole("link").map((link) => link.textContent),
+    ).toEqual(["Reuse recipe", "Open in Spotify"]);
+  });
+
+  it("offers Reuse once on a wide spine, open or closed", async () => {
+    const user = userEvent.setup();
+    renderItem(summary());
+
+    expect(screen.getAllByRole("link", { name: /Reuse recipe for/ })).toHaveLength(1);
+    await openCase(user);
+    expect(screen.getAllByRole("link", { name: /Reuse recipe for/ })).toHaveLength(1);
+  });
+
+  it("closes the case from the same control that opened it", async () => {
+    const user = userEvent.setup();
+    renderItem(summary());
+
+    await openCase(user);
+    const toggle = screen.getByRole("button", { name: /Hide recipe for/ });
+    expect(toggle).toHaveFocus();
+    await user.keyboard("{Enter}");
+
+    expect(screen.queryByRole("region")).toBeNull();
+    expect(toggle).toHaveFocus();
+  });
+
+  it.each([
+    ["artist_mix", "mix"],
+    ["genre_mix", "mix"],
+    ["discover_artist", "discover"],
+    ["discover_track", "discover"],
+  ] as const)("inks the spine of a %s creation as %s", (kind, way) => {
+    renderItem({ ...summary(), kind });
+
+    expect(screen.getByRole("listitem")).toHaveAttribute("data-way", way);
+  });
+
   it("offers view and reuse on every publication state", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-30T12:00:00.000Z"));

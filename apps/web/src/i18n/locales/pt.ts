@@ -458,7 +458,6 @@ export const pt: Record<MessageKey, string> = {
   'library.openSpotify': 'Abrir no Spotify',
   'library.copy': 'Copiar link',
   'library.copied': 'Copiado',
-  'library.more': 'Mais ações',
   'library.removeFromLibrary': 'Remover do Melofuse',
   'library.purgeSpotify': 'Remover do Spotify',
   'library.deleteConfirmActive':
@@ -518,13 +517,10 @@ export const pt: Record<MessageKey, string> = {
   'library.kindGenreMix': 'Mistura de gêneros',
   'library.kindDiscoverArtist': 'Descobrir a partir de um artista',
   'library.kindDiscoverTrack': 'Descobrir a partir de uma música',
-  'library.viewRecipe': 'Ver receita',
-  'library.hideRecipe': 'Ocultar receita',
   'library.viewRecipeNamed': 'Ver a receita de {name}',
   'library.hideRecipeNamed': 'Ocultar a receita de {name}',
   'library.reuseRecipe': 'Reutilizar receita',
   'library.reuseRecipeNamed': 'Reutilizar a receita de {name}',
-  'library.moreNamed': 'Mais ações para {name}',
   'library.recipeLoading': 'Carregando receita…',
   'library.recipeError': 'Não foi possível carregar esta receita.',
   'library.recipeKind': 'Tipo',
@@ -1175,12 +1171,6 @@ export const pt: Record<MessageKey, string> = {
     'Você pode passear por outras seções enquanto isso, só mantenha esta aba aberta. Nada é salvo no Spotify até você escolher Salvar no Spotify.',
   'spotifyPreview.resume.title':
     'Retome sua Fuselist',
-  'spotifyPreview.resume.ageNow':
-    'Criada agora mesmo',
-  'spotifyPreview.resume.ageOne':
-    'Criada há 1 min',
-  'spotifyPreview.resume.age':
-    'Criada há {count} min',
   'spotifyPreview.resume.action':
     'Retomar',
   'spotifyPreview.resume.failed':

@@ -6,6 +6,8 @@
 @import "./styles/melofusing.css";
 @import "./styles/creation.css";
 @import "./styles/notepad.css";
+@import "./styles/library.css";
+@import "./styles/stats.css";
 
 :root {
   --app-header-height: 3.75rem;

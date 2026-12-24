@@ -17,7 +17,7 @@ export function SavedPlaylistCover({
   const [failed, setFailed] = useState(false);
 
   if (!hasCover || failed) {
-    return <PlaylistCoverFallback id={id} className={className} />;
+    return <PlaylistCoverFallback className={className} />;
   }
 
   return (

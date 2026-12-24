@@ -1,20 +1,18 @@
-import type { ReactNode } from 'react'
+import { Handwritten } from '@/components/brand/handwritten'
 import { cn } from '@/lib/utils'
 
 export type RecipeSummaryItem = Readonly<{
   label: string
-  value: ReactNode
+  value: string
 }>
 
 type RecipeSummaryProps = Readonly<{
   items: readonly RecipeSummaryItem[]
-  layout?: 'inline' | 'compact' | 'flow'
+  layout?: 'inline' | 'flow'
   className?: string
 }>
 
 export function RecipeSummary({ items, layout = 'inline', className }: RecipeSummaryProps) {
-  const compact = layout === 'compact'
-
   return (
     <dl
       className={cn(
@@ -30,12 +28,28 @@ export function RecipeSummary({ items, layout = 'inline', className }: RecipeSum
           className={cn(
             'grid min-w-0',
             layout === 'inline' && 'grid-cols-[6.5rem_minmax(0,1fr)] gap-3 type-control',
-            compact && 'gap-px border-t border-row-line pt-2.5 first:border-t-0 first:pt-0',
             layout === 'flow' && 'content-start gap-px @min-[40rem]/stage:max-w-72',
           )}
         >
           <dt className={cn('text-ink-secondary', layout !== 'inline' && 'type-caption')}>{item.label}</dt>
           <dd className="m-0 min-w-0 text-pretty font-medium text-ink">{item.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+export function FactRows({
+  items,
+}: Readonly<{ items: readonly RecipeSummaryItem[] }>) {
+  return (
+    <dl className="fact-rows">
+      {items.map(({ label, value }) => (
+        <div key={label}>
+          <dt className="text-support text-ink-secondary">{label}</dt>
+          <dd className="m-0 text-ink">
+            <Handwritten>{value}</Handwritten>
+          </dd>
         </div>
       ))}
     </dl>

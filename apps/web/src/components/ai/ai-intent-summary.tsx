@@ -5,6 +5,7 @@ import {
 } from '@melofuse/contracts'
 import { Handwritten } from '@/components/brand/handwritten'
 import { REGION_LABEL_KEYS, useGenreLabel } from '@/components/genres/genre-labels'
+import { FactRows } from '@/components/playlist/recipe-summary'
 import { releaseRangeLabel } from '@/components/playlist/release-decades'
 import { useT } from '@/i18n/use-t'
 import {
@@ -143,16 +144,7 @@ export function AiIntentSummary({
         </header>
 
         {items.length > 0 ? (
-          <dl className="answer-facts">
-            {items.map(({ label, value }) => (
-              <div key={label}>
-                <dt className="text-support text-ink-secondary">{label}</dt>
-                <dd className="m-0 text-ink">
-                  <Handwritten>{value}</Handwritten>
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <FactRows items={items} />
         ) : null}
 
         {isDiscoverPlaylistKind(intent.kind) ? (

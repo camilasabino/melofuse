@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Cassette } from '@/components/brand/cassette'
 import { Handwritten } from '@/components/brand/handwritten'
 import type { CreationMethodId } from '@/lib/creation-methods'
+import { cn } from '@/lib/utils'
 
 const RIGHT_REEL_SHARE: Readonly<Record<CreationMethodId, number>> = {
   mix: 0.5,
@@ -11,10 +12,11 @@ const RIGHT_REEL_SHARE: Readonly<Record<CreationMethodId, number>> = {
 
 export function CreationCassette({
   id,
+  className,
   children,
-}: Readonly<{ id: CreationMethodId; children: string }>): ReactNode {
+}: Readonly<{ id: CreationMethodId; className?: string; children: string }>): ReactNode {
   return (
-    <span className="block overflow-hidden rounded-panel max-sm:aspect-[1000/380]">
+    <span className={cn('block overflow-hidden rounded-panel', className)}>
       <Cassette
         label={id}
         rightReelShare={RIGHT_REEL_SHARE[id]}

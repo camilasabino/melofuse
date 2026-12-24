@@ -44,7 +44,7 @@ export function AppHomePage() {
     readPersistToLibraryPreference()
 
   return (
-    <PageContainer className="space-y-10">
+    <PageContainer className="space-y-6 sm:space-y-10">
       <div className="space-y-6">
         <PageHeader
           eyebrow={showWelcome ? t('home.welcome') : undefined}
@@ -59,7 +59,7 @@ export function AppHomePage() {
       <ul
         aria-label={t('home.actionsLabel')}
         className={cn(
-          'grid gap-x-4 gap-y-8 xl:gap-x-7',
+          'grid gap-x-4 gap-y-7 xl:gap-x-7',
           CREATION_METHODS.length > 2
             ? 'sm:grid-cols-3'
             : 'sm:grid-cols-2',

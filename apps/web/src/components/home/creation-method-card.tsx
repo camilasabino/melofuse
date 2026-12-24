@@ -20,13 +20,13 @@ export function CreationMethodCard({ method, interactive }: CreationMethodCardPr
   )
 
   if (!interactive) {
-    return <div className="space-y-3 opacity-50">{content}</div>
+    return <div className="space-y-2.5 opacity-50 sm:space-y-3">{content}</div>
   }
 
   return (
     <Link
       to={method.to}
-      className={cn('group block space-y-3 rounded-panel', focusRing)}
+      className={cn('group block space-y-2.5 rounded-panel sm:space-y-3', focusRing)}
     >
       {content}
     </Link>

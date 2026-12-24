@@ -1,5 +1,8 @@
-import { type ReactNode, useLayoutEffect, useRef } from 'react'
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'react'
 import type { RankedSeedUsage } from '@/lib/api'
+import { ChevronDown } from 'lucide-react'
+import { Handwritten } from '@/components/brand/handwritten'
+import { seedInk } from '@/components/playlist/song-ink'
 import { Button } from '@/components/ui/button'
 import { ErrorState } from '@/components/ui/feedback'
 import { Spinner } from '@/components/ui/spinner'
@@ -23,8 +26,11 @@ type PaginationCopy = Readonly<{
   shownMessage: (shown: number, total: number) => string
 }>
 
+const MAX_METER_BLOCKS = 20
+
 function RankBarRow({
   item,
+  position,
   rank,
   max,
   isFocusable,
@@ -32,6 +38,7 @@ function RankBarRow({
   displayName,
 }: Readonly<{
   item: RankedSeedUsage
+  position: number
   rank: number
   max: number
   isFocusable: boolean
@@ -47,19 +54,20 @@ function RankBarRow({
   return (
     <li
       tabIndex={isFocusable ? -1 : undefined}
+      style={{ '--rank-ink': seedInk(position) } as CSSProperties}
       className={cn(
-        'flex items-center gap-3 py-3 focus-visible:rounded-control',
+        'flex items-center gap-3 py-2.5 focus-visible:rounded-control',
         focusRing,
       )}
     >
-      <span className="type-digits w-7 shrink-0 text-right text-[1.0625rem] text-ink-secondary">
+      <span className="type-digits min-w-5 shrink-0 text-[1.0625rem] text-(--rank-ink)">
         {rank}
       </span>
       {leading(item)}
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex items-baseline justify-between gap-3">
           <span
-            className="min-w-0 line-clamp-2 type-control font-semibold text-ink [overflow-wrap:anywhere] sm:line-clamp-none sm:truncate"
+            className="min-w-0 line-clamp-2 type-control font-semibold text-ink [overflow-wrap:anywhere]"
             title={item.name}
           >
             {displayName(item)}
@@ -68,11 +76,13 @@ function RankBarRow({
             {countLabel}
           </span>
         </div>
-        <div className="h-2.5 overflow-hidden rounded-[2px] bg-track">
-          <div
-            className="h-full rounded-[2px] bg-accent transition-[width] duration-200 ease-[steps(5)] motion-reduce:transition-none"
-            style={{ width: `${barWidthPercent(item.useCount, max)}%` }}
-          />
+        <div
+          aria-hidden
+          className="level-meter"
+          data-blocks={max <= MAX_METER_BLOCKS ? max : undefined}
+          style={{ '--blocks': max } as CSSProperties}
+        >
+          <span style={{ width: `${barWidthPercent(item.useCount, max)}%` }} />
         </div>
       </div>
     </li>
@@ -125,8 +135,10 @@ export function RankingList({
   }, [hasMore, isLoading, items.length])
 
   return (
-    <section className="min-w-0 space-y-3">
-      <h2 className="type-heading text-ink">{title}</h2>
+    <section className="panel-face min-w-0 space-y-2 px-3.5 pb-4 pt-4 sm:px-4.5">
+      <h2 className="type-title text-seed-2">
+        <Handwritten>{title}</Handwritten>
+      </h2>
       {items.length === 0 ? (
         <p className="type-caption text-ink-muted">{empty}</p>
       ) : (
@@ -135,6 +147,7 @@ export function RankingList({
             <RankBarRow
               key={item.seedKey || item.name}
               item={item}
+              position={index}
               rank={ranks[index]}
               max={max}
               isFocusable={pagination !== undefined}
@@ -147,24 +160,31 @@ export function RankingList({
       {pagination?.hasFailed ? (
         <ErrorState message={copy.errorMessage} messageRole="alert" />
       ) : null}
-      {pagination && hasMore ? (
-        <Button
-          size="sm"
-          variant="secondary"
-          aria-label={
-            pagination.hasFailed ? copy.retryLabel : copy.showMoreLabel
-          }
-          aria-disabled={isLoading}
-          className="aria-disabled:opacity-50"
-          onClick={() => {
-            firstNewRow.current = items.length
-            pagination.showMore()
-          }}
-        >
-          {isLoading ? <Spinner size="sm" className="text-current" /> : null}
-          {pagination.hasFailed ? t('common.retry') : t('stats.showMore')}
-        </Button>
-      ) : null}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 empty:hidden">
+        {pagination && hasMore ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={
+              pagination.hasFailed ? copy.retryLabel : copy.showMoreLabel
+            }
+            aria-disabled={isLoading}
+            className="-ml-2 px-2 aria-disabled:opacity-50"
+            onClick={() => {
+              firstNewRow.current = items.length
+              pagination.showMore()
+            }}
+          >
+            {isLoading ? (
+              <Spinner size="sm" className="text-current" />
+            ) : (
+              <ChevronDown aria-hidden className="size-4" />
+            )}
+            {pagination.hasFailed ? t('common.retry') : t('stats.showMore')}
+          </Button>
+        ) : null}
+        {items.length > 0 ? footer : null}
+      </div>
       {pagination ? (
         <p role="status" className="sr-only">
           {pagination.expandedTotal === null
@@ -172,7 +192,6 @@ export function RankingList({
             : copy.shownMessage(items.length, pagination.expandedTotal)}
         </p>
       ) : null}
-      {items.length > 0 ? footer : null}
     </section>
   )
 }

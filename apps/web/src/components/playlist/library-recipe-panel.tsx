@@ -7,7 +7,7 @@ import {
   libraryRecipeSeeds,
 } from '@/components/playlist/library-recipe-items'
 import { LinkedSeedNames, RecipeSeeds } from '@/components/playlist/recipe-panel'
-import { RecipeSummary } from '@/components/playlist/recipe-summary'
+import { FactRows } from '@/components/playlist/recipe-summary'
 import { SeedSongList, type SeedSong } from '@/components/playlist/seed-song-list'
 import type { StackSeed } from '@/components/playlist/seed-stack'
 import { ErrorState } from '@/components/ui/feedback'
@@ -104,11 +104,7 @@ export function LibraryRecipePanel({
           wrapNames={generation.kind === 'discover_artist'}
         />
       )}
-      <RecipeSummary
-        items={buildLibraryRecipeItems(query.data, t)}
-        layout="compact"
-        className="sm:grid-cols-2 sm:gap-x-10 sm:[&>div]:border-t-0 sm:[&>div]:pt-0 [&_dd]:[overflow-wrap:anywhere]"
-      />
+      <FactRows items={buildLibraryRecipeItems(query.data, t)} />
       {generation.kind === 'genre_mix' ? null : <ProviderCredits spotify />}
     </div>
   )
