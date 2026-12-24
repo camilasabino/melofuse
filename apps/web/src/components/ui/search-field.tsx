@@ -32,7 +32,7 @@ export function SearchField({
     <div className={cn('relative min-w-0', className)}>
       <Search
         aria-hidden
-        className="pointer-events-none absolute left-3.5 top-1/2 size-[1.125rem] -translate-y-1/2 text-ink-muted"
+        className="pointer-events-none absolute left-3.5 top-1/2 size-[1.125rem] -translate-y-1/2 text-ink-secondary"
       />
       <Input
         value={value}
@@ -40,7 +40,7 @@ export function SearchField({
         placeholder={placeholder}
         className={cn(
           'pl-10.5',
-          (value || loading) && 'pr-10',
+          (value || loading) && 'pr-12',
           inputClassName,
         )}
         aria-label={ariaLabel ?? placeholder}
@@ -57,7 +57,7 @@ export function SearchField({
           type="button"
           onClick={() => onChange('')}
           className={cn(
-            'absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-hover-strong hover:text-ink',
+            'absolute right-1 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-control text-ink-secondary transition-colors hover:bg-hover-strong hover:text-ink',
             focusRing,
           )}
           aria-label={clearLabel}

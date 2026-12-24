@@ -1,0 +1,64 @@
+/* Die-cut genre sticker: paper edge, one seed ink printed off register, marker line. */
+@layer components {
+  .genre-sticker {
+    display: grid;
+    place-items: center;
+    flex: none;
+
+    svg {
+      width: 88%;
+      height: 88%;
+      overflow: visible;
+      scale: 0.96;
+    }
+
+    .sticker-edge {
+      fill: var(--color-paper);
+      stroke: var(--color-paper);
+      stroke-width: 9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .sticker-fill {
+      fill: var(--sticker-ink);
+    }
+
+    .sticker-pale {
+      fill: var(--color-paper);
+    }
+
+    .sticker-line {
+      fill: none;
+      stroke: var(--color-print);
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .sticker-solid {
+      fill: var(--color-print);
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .genre-sticker {
+    .sticker-edge {
+      display: none;
+    }
+
+    .sticker-fill,
+    .sticker-pale {
+      fill: Canvas;
+    }
+
+    .sticker-line {
+      stroke: CanvasText;
+    }
+
+    .sticker-solid {
+      fill: CanvasText;
+    }
+  }
+}

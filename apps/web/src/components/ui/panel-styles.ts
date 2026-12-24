@@ -1,19 +1,13 @@
 import { cva } from 'class-variance-authority'
 
-export const panelVariants = cva('border', {
+export const panelVariants = cva('', {
   variants: {
     material: {
-      panel: 'rounded-panel bg-panel shadow-panel',
-      card: 'rounded-card bg-card',
-    },
-    tone: {
-      default: 'border-divider',
-      seed: 'border-seed-line',
-      danger: 'border-danger-line',
+      panel: 'panel-face',
+      card: 'rounded-card bg-surface shadow-[0_0_0_1px_var(--color-divider)]',
     },
   },
   defaultVariants: {
     material: 'panel',
-    tone: 'default',
   },
 })

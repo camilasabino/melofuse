@@ -49,11 +49,6 @@ export function useMixPlaylistForm() {
       return
     }
 
-    const seedNames =
-      mode === 'artists'
-        ? artists.map((a) => a.name)
-        : genres.map(genreLabel)
-
     const validationMessage = mixValidationError(
       mode,
       artists.length,
@@ -88,6 +83,14 @@ export function useMixPlaylistForm() {
     window.requestAnimationFrame(() => formRef.current?.focus())
   }
 
+  function cancelGeneration() {
+    if (playlistRun.cancel() === 'restored') {
+      settingsCollapse.resultPanelRef.current?.focus()
+      return
+    }
+    focusSettings()
+  }
+
   function adjustAndRecreate() {
     if (
       activeSelectionFilters(supportedSelectionFilters(mixKind, filters)).length > 0
@@ -112,6 +115,8 @@ export function useMixPlaylistForm() {
   }
 
   const formCopy = generationFormCopy(capabilities.mode, 'mix')
+  const seedNames =
+    mode === 'artists' ? artists.map((a) => a.name) : genres.map(genreLabel)
   const mixKind: 'artist_mix' | 'genre_mix' = mode === 'artists' ? 'artist_mix' : 'genre_mix'
   const { result, failure } = playlistRun
   const waitingToRegenerate = useIsWaiting(
@@ -127,21 +132,19 @@ export function useMixPlaylistForm() {
   )
   const advancedSummary = useAdvancedSummary(mixKind, filters, orderMode)
   const resultGeneration = result ? outcomePlaylist(result)?.generation : null
-  const settingsSummary = result && resultGeneration
-    ? buildRecipeSummary(resultGeneration, outcomeTrackCount(result), t, genreLabel)
-    : buildGenerationSummary(
-        {
-          seedNames:
-            mode === 'artists'
-              ? artists.map((a) => a.name)
-              : genres.map(genreLabel),
-          filters: supportedSelectionFilters(mixKind, filters),
-          popularity,
-          orderMode,
-          trackCount: draft.songs,
-        },
-        t,
-      )
+  const settingsSummary =
+    result && resultGeneration
+      ? buildRecipeSummary(resultGeneration, outcomeTrackCount(result), t, genreLabel)
+      : buildGenerationSummary(
+          {
+            seedNames,
+            filters: supportedSelectionFilters(mixKind, filters),
+            popularity,
+            orderMode,
+            trackCount: draft.songs,
+          },
+          t,
+        )
   const omittedNames =
     resultGeneration &&
     (resultGeneration.kind === 'artist_mix' || resultGeneration.kind === 'genre_mix')
@@ -179,6 +182,7 @@ export function useMixPlaylistForm() {
     mixKind,
     toggleAdvanced: () => draft.setAdvancedExpanded((expanded) => !expanded),
     advancedSummary,
+    seedNames,
     settingsSummary,
     settingsNote: recreateNote(result, playlistRun.spotifySession, t),
     omittedNames,
@@ -188,6 +192,7 @@ export function useMixPlaylistForm() {
     disabledReason,
     submitLabel: t(result ? formCopy.generateNew : formCopy.generate),
     busyLabel: t(formCopy.generating),
+    cancelGeneration,
     adjustAndRecreate,
     createAnother,
     createAnotherFromResult,

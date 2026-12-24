@@ -6,22 +6,19 @@ import { cn, focusRing, toSpotifyUrl } from '@/lib/utils'
 export function SeedArtwork({
   imageUrl,
   title,
-  rounded,
-  className,
-  initialClassName,
+  className = 'w-full',
+  initialClassName = 'text-title',
 }: Readonly<{
   imageUrl?: string | null
   title: string
-  rounded: boolean
-  className: string
-  initialClassName: string
+  className?: string
+  initialClassName?: string
 }>) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
   if (imageUrl && imageUrl !== failedUrl) {
     return (
       <SpotifyArtwork
         src={imageUrl}
-        shape={rounded ? 'circle' : 'square'}
         className={className}
         onError={() => setFailedUrl(imageUrl)}
       />
@@ -30,9 +27,9 @@ export function SeedArtwork({
   return (
     <span
       aria-hidden
+      data-part="initial"
       className={cn(
-        'flex shrink-0 items-center justify-center bg-selected-strong font-display font-semibold text-ink-secondary',
-        rounded ? 'rounded-full' : 'rounded-art',
+        'flex aspect-square shrink-0 items-center justify-center rounded-art bg-pit font-semibold leading-none text-paper',
         className,
         initialClassName,
       )}

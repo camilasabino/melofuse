@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { MelofuseMark } from '@/components/brand/melofuse-mark'
+import { Handwritten } from '@/components/brand/handwritten'
+import { MelofuseLogo } from '@/components/brand/melofuse-mark'
 import { LanguageSwitcher } from '@/components/layout/language-switcher'
 import { Spinner } from '@/components/ui/spinner'
 import { useDocumentTitle } from '@/hooks/use-document-title'
@@ -59,39 +60,39 @@ export function RecoveryScreen({
   }, [showReloading])
 
   return (
-    <div className="bg-atmosphere flex min-h-svh flex-col">
-      <header
-        className={cn(shellGutter, 'flex items-center justify-between gap-4 py-6')}
+    <div className="flex min-h-svh flex-col">
+      <header className={cn(shellGutter, 'flex min-h-17 items-center justify-end')}>
+        {withLanguageSwitcher ? <LanguageSwitcher /> : null}
+      </header>
+      <main
+        className={cn(
+          shellGutter,
+          'flex flex-1 flex-col items-center justify-center gap-9 pb-28 text-center',
+        )}
       >
         <a
           href="/"
           aria-label="Melofuse"
-          className={cn(
-            'inline-flex items-center rounded-control transition-opacity hover:opacity-80',
-            focusRing,
-          )}
+          className={cn('inline-flex rounded-control hover:brightness-110', focusRing)}
         >
-          <MelofuseMark cut="master" decorative />
+          <MelofuseLogo lockup="stacked" decorative className="h-28 sm:h-32" />
         </a>
-        {withLanguageSwitcher ? <LanguageSwitcher /> : null}
-      </header>
-      <main className={cn(shellGutter, 'flex flex-1 items-center pb-24')}>
         {showReloading ? (
-          <output className="mx-auto flex items-center gap-3 text-ink-body">
+          <output className="flex items-center gap-3 text-ink-body">
             <Spinner size="lg" />
             <span>{t('recovery.update.reloading')}</span>
           </output>
         ) : (
-          <section className="mx-auto w-full max-w-prose space-y-6">
+          <section className="flex w-full max-w-3xl flex-col items-center gap-5">
             <h1
               ref={headingRef}
               tabIndex={-1}
-              className="font-display text-3xl font-bold tracking-tight text-ink outline-none sm:text-4xl"
+              className="tape type-headline outline-none"
             >
-              {t(title)}
+              <Handwritten>{t(title)}</Handwritten>
             </h1>
-            <p className="leading-relaxed text-ink-body">{t(body)}</p>
-            <div className="flex flex-wrap gap-3 pt-2">{children}</div>
+            <p className="type-lede max-w-[52ch] text-ink-body">{t(body)}</p>
+            <div className="flex flex-wrap justify-center gap-3 pt-2">{children}</div>
           </section>
         )}
       </main>

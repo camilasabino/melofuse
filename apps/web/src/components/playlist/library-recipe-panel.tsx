@@ -7,9 +7,10 @@ import {
   libraryRecipeSeeds,
 } from '@/components/playlist/library-recipe-items'
 import { LinkedSeedNames, RecipeSeeds } from '@/components/playlist/recipe-panel'
-import { RecipeSummary } from '@/components/playlist/recipe-summary'
+import { FactRows } from '@/components/playlist/recipe-summary'
 import { SeedSongList, type SeedSong } from '@/components/playlist/seed-song-list'
 import type { StackSeed } from '@/components/playlist/seed-stack'
+import { seedInk } from '@/components/playlist/song-ink'
 import { ErrorState } from '@/components/ui/feedback'
 import { LoadingState } from '@/components/ui/spinner'
 import { recipeReuseQueryKey } from '@/hooks/use-recipe-reuse'
@@ -51,18 +52,13 @@ export function LibraryRecipePanel({
   const generation = query.data.generation
   const seeds = libraryRecipeSeeds(generation, t, genreLabel)
   const names = seeds.map((seed) => seed.name).join(', ')
-  const stack: StackSeed[] = seeds.map((seed) => ({
+  const stack: StackSeed[] = seeds.map((seed, index) => ({
     id: seed.id,
     name: seed.name,
     imageUrl: seed.imageUrl,
-    artwork: seed.artwork,
+    artwork: seed.genre ? 'genre' : seed.artwork,
     icon: seed.genre ? (
-      <GenreIcon
-        name={seed.genre.name}
-        id={seed.genre.id}
-        className="size-full bg-transparent"
-        iconClassName="size-5"
-      />
+      <GenreIcon name={seed.genre.name} ink={seedInk(index)} className="size-full" />
     ) : undefined,
   }))
   const stackLabel =
@@ -100,15 +96,11 @@ export function LibraryRecipePanel({
           }
           stackLabel={stackLabel}
           emptyHint={t('recipe.emptySeed')}
-          ringClassName="ring-card"
+          ringClassName="ring-surface"
           wrapNames={generation.kind === 'discover_artist'}
         />
       )}
-      <RecipeSummary
-        items={buildLibraryRecipeItems(query.data, t)}
-        layout="compact"
-        className="sm:grid-cols-2 sm:gap-x-10 sm:[&>div]:border-t-0 sm:[&>div]:pt-0 [&_dd]:[overflow-wrap:anywhere]"
-      />
+      <FactRows items={buildLibraryRecipeItems(query.data, t)} />
       {generation.kind === 'genre_mix' ? null : <ProviderCredits spotify />}
     </div>
   )

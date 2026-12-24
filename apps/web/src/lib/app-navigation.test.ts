@@ -1,8 +1,10 @@
 import {
   appSectionOf,
+  destinationCurrent,
   isCreateHome,
   usesShellWidth,
-  showsSectionLinks,
+  showsLibraryLinks,
+  visibleDestinations,
   visibleSections,
 } from '@/lib/app-navigation'
 
@@ -55,21 +57,60 @@ describe('visibleSections', () => {
   })
 })
 
-describe('showsSectionLinks', () => {
-  it('skips the Create links on the Create home, which already lists them', () => {
-    expect(isCreateHome('/create')).toBe(true)
-    expect(showsSectionLinks('create', '/create', ['create'])).toBe(false)
-    expect(showsSectionLinks('create', '/create/mix', ['create'])).toBe(true)
+describe('visibleDestinations', () => {
+  it('lists the ways to create, then what was kept', () => {
+    expect(visibleDestinations(['create', 'library']).map(({ to }) => to)).toEqual([
+      '/create/mix',
+      '/create/discover',
+      '/create/ai',
+      '/library',
+      '/stats',
+    ])
   })
 
+  it('leaves out the sections the listener cannot reach', () => {
+    expect(visibleDestinations(['create']).map(({ to }) => to)).not.toContain('/library')
+    expect(visibleDestinations([])).toEqual([])
+  })
+
+  it('leaves Stats to the side rack, so four tabs fit on narrow screens', () => {
+    const tabs = visibleDestinations(['create', 'library']).filter(({ rackOnly }) => !rackOnly)
+
+    expect(tabs).toHaveLength(4)
+    expect(tabs.map(({ to }) => to)).not.toContain('/stats')
+  })
+})
+
+describe('destinationCurrent', () => {
+  it.each([
+    ['/library', '/library', 'page'],
+    ['/library', '/library/', 'page'],
+    ['/stats', '/stats', 'page'],
+    ['/library', '/stats', 'true'],
+    ['/stats', '/library', undefined],
+    ['/create/mix', '/create', undefined],
+  ])('marks %s on %s as %s', (to, pathname, expected) => {
+    expect(destinationCurrent(to, pathname)).toBe(expected)
+  })
+})
+
+describe('showsLibraryLinks', () => {
   it('shows the Library links on both of its views', () => {
-    expect(showsSectionLinks('library', '/library', ['create', 'library'])).toBe(true)
-    expect(showsSectionLinks('library', '/stats', ['create', 'library'])).toBe(true)
+    expect(showsLibraryLinks('/library', ['create', 'library'])).toBe(true)
+    expect(showsLibraryLinks('/stats', ['create', 'library'])).toBe(true)
   })
 
-  it('hides links for a section the listener cannot reach', () => {
-    expect(showsSectionLinks('library', '/stats', ['create'])).toBe(false)
-    expect(showsSectionLinks(null, '/terms', ['create'])).toBe(false)
+  it('hides them everywhere else and from whoever cannot reach the Library', () => {
+    expect(showsLibraryLinks('/stats', ['create'])).toBe(false)
+    expect(showsLibraryLinks('/create/mix', ['create', 'library'])).toBe(false)
+    expect(showsLibraryLinks('/terms', ['create', 'library'])).toBe(false)
+  })
+})
+
+describe('isCreateHome', () => {
+  it('matches only the Create home', () => {
+    expect(isCreateHome('/create')).toBe(true)
+    expect(isCreateHome('/create/mix')).toBe(false)
   })
 })
 

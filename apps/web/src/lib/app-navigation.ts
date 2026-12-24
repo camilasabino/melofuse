@@ -1,5 +1,6 @@
 import type { MessageKey } from '@/i18n/messages'
 import { isAiCreationEnabled } from '@/lib/ai-creation'
+import type { CreationMethodId } from '@/lib/creation-methods'
 import {
   AI_PATH,
   APP_HOME_PATH,
@@ -11,39 +12,41 @@ import {
 
 export type AppSection = 'create' | 'library'
 
-export type SectionLink = Readonly<{
+export type DestinationInk = CreationMethodId | 'kept'
+
+export type Destination = Readonly<{
   to: string
   labelKey: MessageKey
+  shortLabelKey?: MessageKey
+  way: DestinationInk
+  rackOnly?: boolean
+  startsGroup?: boolean
 }>
 
-export const SECTION_LABEL_KEY: Record<AppSection, MessageKey> = {
-  create: 'nav.createSection',
-  library: 'nav.library',
-}
+const CREATE_DESTINATIONS: readonly Destination[] = [
+  { to: MIX_PATH, labelKey: 'nav.mix', way: 'mix' },
+  { to: DISCOVER_PATH, labelKey: 'nav.discover', way: 'discover' },
+  ...(isAiCreationEnabled()
+    ? [
+        {
+          to: AI_PATH,
+          labelKey: 'nav.ai',
+          shortLabelKey: 'nav.aiShort',
+          way: 'ai',
+        } satisfies Destination,
+      ]
+    : []),
+]
 
-export const SECTION_HOME_PATH: Record<AppSection, string> = {
-  create: APP_HOME_PATH,
-  library: LIBRARY_PATH,
-}
+const LIBRARY_DESTINATIONS: readonly Destination[] = [
+  { to: LIBRARY_PATH, labelKey: 'nav.library', way: 'kept', startsGroup: true },
+  { to: STATS_PATH, labelKey: 'nav.stats', way: 'kept', rackOnly: true },
+]
 
-export const SECTION_MENU_LABEL_KEY: Record<AppSection, MessageKey> = {
-  create: 'nav.createMenu',
-  library: 'nav.libraryMenu',
-}
-
-export const SECTION_LINKS: Record<AppSection, readonly SectionLink[]> = {
-  create: [
-    { to: MIX_PATH, labelKey: 'nav.mix' },
-    { to: DISCOVER_PATH, labelKey: 'nav.discover' },
-    ...(isAiCreationEnabled()
-      ? [{ to: AI_PATH, labelKey: 'nav.ai' } satisfies SectionLink]
-      : []),
-  ],
-  library: [
-    { to: LIBRARY_PATH, labelKey: 'nav.libraryPlaylists' },
-    { to: STATS_PATH, labelKey: 'nav.stats' },
-  ],
-}
+export const LIBRARY_LINKS = [
+  { to: LIBRARY_PATH, labelKey: 'nav.libraryPlaylists' },
+  { to: STATS_PATH, labelKey: 'nav.stats' },
+] as const satisfies readonly Readonly<{ to: string; labelKey: MessageKey }>[]
 
 const SECTION_BY_PATH: Record<string, AppSection> = {
   [APP_HOME_PATH]: 'create',
@@ -60,10 +63,6 @@ function normalizePath(pathname: string): string {
 
 export function appSectionOf(pathname: string): AppSection | null {
   return SECTION_BY_PATH[normalizePath(pathname)] ?? null
-}
-
-export function isSectionHome(section: AppSection, pathname: string): boolean {
-  return normalizePath(pathname) === SECTION_HOME_PATH[section]
 }
 
 export function isCreateHome(pathname: string): boolean {
@@ -94,13 +93,27 @@ export function visibleSections(input: {
   return input.canUseLibrary ? ['create', 'library'] : ['create']
 }
 
-export function showsSectionLinks(
-  section: AppSection | null,
+export function visibleDestinations(sections: readonly AppSection[]): Destination[] {
+  return [
+    ...(sections.includes('create') ? CREATE_DESTINATIONS : []),
+    ...(sections.includes('library') ? LIBRARY_DESTINATIONS : []),
+  ]
+}
+
+export function destinationCurrent(
+  to: string,
+  pathname: string,
+): 'page' | 'true' | undefined {
+  const path = normalizePath(pathname)
+  if (path === to) {
+    return 'page'
+  }
+  return to === LIBRARY_PATH && path === STATS_PATH ? 'true' : undefined
+}
+
+export function showsLibraryLinks(
   pathname: string,
   sections: readonly AppSection[],
-): section is AppSection {
-  if (!section || !sections.includes(section)) {
-    return false
-  }
-  return section !== 'create' || !isCreateHome(pathname)
+): boolean {
+  return sections.includes('library') && appSectionOf(pathname) === 'library'
 }

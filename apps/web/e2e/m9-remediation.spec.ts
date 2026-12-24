@@ -91,22 +91,11 @@ test.describe('M9 remediation', () => {
     ).toBeVisible()
 
     const layout = await page.evaluate(() => {
-      const workspace = [...document.querySelectorAll('div')].find((element) =>
-        element.className.includes('lg:items-start'),
-      )
-      const stageGrid = [...document.querySelectorAll('div')].find((element) =>
-        element.className.includes('@min-[52rem]:grid-cols'),
-      )
+      const stageGrid = document.querySelector('.fuselist')
       const songs = document.querySelector(
         '[aria-label="Songs in this playlist"]',
       )
       return {
-        workspaceCols: workspace
-          ? getComputedStyle(workspace).gridTemplateColumns
-          : null,
-        workspaceWidth: workspace
-          ? Math.round(workspace.getBoundingClientRect().width)
-          : null,
         stageCols: stageGrid
           ? getComputedStyle(stageGrid).gridTemplateColumns
           : null,
@@ -117,7 +106,11 @@ test.describe('M9 remediation', () => {
       }
     })
 
-    expect(layout.workspaceCols?.split(' ').length ?? 0).toBe(1)
+    await expect(page.getByRole('button', { name: /Settings used/ })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    await expect(page.locator('.creation-strip')).toBeHidden()
     expect(layout.stageWidth ?? 0).toBeGreaterThanOrEqual(832)
     expect(layout.stageCols?.split(' ').length ?? 0).toBe(2)
   })

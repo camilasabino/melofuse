@@ -105,7 +105,7 @@ describe("Library covers", () => {
 
     await vi.waitFor(() => {
       expect(
-        screen.getByRole("button", { name: /More actions/ }),
+        screen.getByRole("button", { name: /View recipe for/ }),
       ).toBeVisible();
     });
     expect(container.querySelector("img")).toBeNull();

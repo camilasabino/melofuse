@@ -97,6 +97,25 @@ describe('SearchCombobox', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
+  it('lets the pointer light a row that can be chosen, and nothing once it leaves', async () => {
+    const user = userEvent.setup()
+    renderCombobox({ selectedIds: new Set(['two']) })
+
+    const input = screen.getByRole('combobox', { name: 'Artists' })
+    await user.type(input, 'ab')
+    const first = await screen.findByRole('option', { name: 'First' })
+
+    await user.hover(first)
+    expect(input).toHaveAttribute('aria-activedescendant', first.id)
+
+    await user.hover(screen.getByRole('option', { name: 'Second' }))
+    expect(input).not.toHaveAttribute('aria-activedescendant')
+
+    await user.hover(first)
+    await user.unhover(screen.getByRole('listbox').parentElement!)
+    expect(input).not.toHaveAttribute('aria-activedescendant')
+  })
+
   it('never submits the surrounding form with Enter', async () => {
     const user = userEvent.setup()
     const onSelect = vi.fn()

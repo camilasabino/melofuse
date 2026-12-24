@@ -20,7 +20,7 @@ export function LastFmArtistLink({ name, url }: LastFmArtistLinkProps) {
       aria-label={`${label} ${t('common.opensNewTab')}`}
       title={label}
       className={cn(
-        'inline-flex size-9 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-hover hover:text-ink',
+        'inline-flex size-11 shrink-0 items-center justify-center rounded-control text-ink-secondary transition-colors hover:bg-hover hover:text-ink',
         focusRing,
       )}
     >

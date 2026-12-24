@@ -31,6 +31,12 @@ function requestPaths(calls: { method: string; url: string }[]) {
 }
 
 describe("Library publication availability feedback", () => {
+  async function openCase(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(
+      await screen.findByRole("button", { name: /View recipe for/ }),
+    );
+  }
+
   it("labels the row after Check availability using the refreshed list", async () => {
     const user = userEvent.setup();
     let state: PlaylistAvailability = "available";
@@ -47,6 +53,7 @@ describe("Library publication availability feedback", () => {
     });
     renderWithProviders(<LibraryList />, { route: "/library" });
 
+    await openCase(user);
     expect(
       await screen.findByRole("link", { name: "Open in Spotify" }),
     ).toBeVisible();
@@ -86,13 +93,13 @@ describe("Library publication availability feedback", () => {
     });
     renderWithProviders(<LibraryList />, { route: "/library" });
 
+    await openCase(user);
     expect(
       await screen.findByRole("link", { name: "Open in Spotify" }),
     ).toBeVisible();
 
-    await user.click(screen.getByRole("button", { name: /More actions/ }));
     await user.click(
-      screen.getByRole("menuitem", { name: "Remove from Spotify" }),
+      screen.getByRole("button", { name: "Remove from Spotify" }),
     );
     await user.click(screen.getByRole("button", { name: "Remove" }));
 
@@ -103,12 +110,11 @@ describe("Library publication availability feedback", () => {
     expect(
       screen.getByRole("heading", { name: activePlaylist.name }),
     ).toBeVisible();
-    await user.click(screen.getByRole("button", { name: /More actions/ }));
     expect(
-      screen.getByRole("menuitem", { name: "Remove from Melofuse" }),
+      screen.getByRole("button", { name: "Remove from Melofuse" }),
     ).toBeVisible();
     expect(
-      screen.queryByRole("menuitem", { name: "Remove from Spotify" }),
+      screen.queryByRole("button", { name: "Remove from Spotify" }),
     ).toBeNull();
     expect(requestPaths(calls)).toEqual([
       "GET /api/playlists",

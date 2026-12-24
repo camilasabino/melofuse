@@ -13,8 +13,14 @@ import {
   mockGenres,
   mockGuestSession,
   mockNoLatestPreview,
+  mockRestrictedSession,
 } from './fixtures/api-mocks'
 import { generationProgress, jazzPreview } from './fixtures/playlists'
+import {
+  mockSavedCreations,
+  mockUnsavedPreview,
+  mockUsageStats,
+} from './fixtures/saved-creations'
 import { expect, test } from './fixtures/test'
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
@@ -45,6 +51,17 @@ test('landing', async ({ page }) => {
   await expectNoViolations(page)
 })
 
+for (const way of ['Discover', 'Create with AI']) {
+  test(`landing with ${way} open`, async ({ page }) => {
+    await mockGuestSession(page)
+    await page.goto('/')
+    await page.getByRole('tab', { name: new RegExp(`^${way}`) }).click()
+    await expect(page.getByRole('tabpanel', { name: way })).toBeVisible()
+
+    await expectNoViolations(page)
+  })
+}
+
 test('create home', async ({ page }) => {
   await mockAuthenticatedSession(page)
   await mockNoLatestPreview(page)
@@ -69,6 +86,20 @@ test('mix with its fuselist', async ({ page }) => {
   await page.getByRole('button', { name: 'Create Fuselist' }).click()
   generation.release()
   await expect(page.getByRole('tab').first()).toBeVisible()
+
+  await expectNoViolations(page)
+})
+
+test('melofusing', async ({ page }) => {
+  await mockAuthenticatedSession(page)
+  await mockNoLatestPreview(page)
+  await mockGenres(page)
+  mockGenerationStream(page, '**/api/previews/mix', [])
+  await page.goto('/create/mix')
+  await page.getByRole('radio', { name: 'Genres' }).check({ force: true })
+  await page.getByRole('button', { name: 'Jazz', exact: true }).click()
+  await page.getByRole('button', { name: 'Create Fuselist' }).click()
+  await expect(page.locator('[data-part="hub"]').first()).toBeVisible()
 
   await expectNoViolations(page)
 })
@@ -108,6 +139,99 @@ test('library', async ({ page }) => {
   await mockAuthenticatedSession(page)
   await mockEmptyLibrary(page)
   await page.goto('/library')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+
+  await expectNoViolations(page)
+})
+
+test('create home with unfinished work and saved creations', async ({ page }) => {
+  await mockAuthenticatedSession(page)
+  await mockUnsavedPreview(page)
+  await mockSavedCreations(page)
+  await page.goto('/create')
+  await expect(page.getByRole('region', { name: 'Resume your Fuselist' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Recently saved' })).toBeVisible()
+
+  await expectNoViolations(page)
+})
+
+test('library with open cases', async ({ page }) => {
+  await mockAuthenticatedSession(page)
+  await mockSavedCreations(page)
+  await page.goto('/library')
+  await page.getByRole('button', { name: /View recipe for/ }).first().click()
+  await page.getByRole('button', { name: /View recipe for Late night/ }).click()
+  await expect(page.locator('.fact-rows')).toHaveCount(2)
+
+  await expectNoViolations(page)
+})
+
+test('stats', async ({ page }) => {
+  await mockAuthenticatedSession(page)
+  await mockUsageStats(page)
+  await page.goto('/stats')
+  await expect(page.getByRole('heading', { name: 'Top artists' })).toBeVisible()
+
+  await expectNoViolations(page)
+})
+
+test('library while selecting', async ({ page }) => {
+  await mockAuthenticatedSession(page)
+  await mockSavedCreations(page)
+  await page.goto('/library')
+  await page.getByRole('button', { name: 'Select', exact: true }).click()
+  await page.getByRole('button', { name: /^Select Late night/ }).click()
+  await expect(page.getByText('1 selected')).toBeVisible()
+
+  await expectNoViolations(page)
+})
+
+test('artist search results', async ({ page }) => {
+  await mockAuthenticatedSession(page)
+  await mockNoLatestPreview(page)
+  await page.route(/\/api\/artists\/search/, (route) =>
+    route.fulfill({ json: { artists: [{ id: 'sade', name: 'Sade', imageUrl: null }] } }),
+  )
+  await page.goto('/create/discover')
+  await page.getByRole('combobox', { name: 'Artists' }).fill('Sade')
+  await expect(page.getByRole('option', { name: 'Sade' })).toBeVisible()
+
+  await expectNoViolations(page)
+})
+
+for (const path of ['/terms', '/privacy', '/spotify-access']) {
+  test(`document page ${path}`, async ({ page }) => {
+    await mockGuestSession(page)
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+
+    await expectNoViolations(page)
+  })
+}
+
+test('account menu', async ({ page }) => {
+  await mockAuthenticatedSession(page)
+  await mockNoLatestPreview(page)
+  await mockEmptyLibrary(page)
+  await page.goto('/create')
+  await page.getByRole('button', { name: /^Account menu/ }).click()
+  await expect(page.getByRole('menuitemcheckbox', { name: /Save to Library/ })).toBeVisible()
+
+  await expectNoViolations(page)
+})
+
+test('language menu', async ({ page }) => {
+  await mockGuestSession(page)
+  await page.goto('/privacy')
+  await page.getByRole('button', { name: /^Language/ }).click()
+  await expect(page.getByRole('menuitemradio', { name: 'English' })).toBeVisible()
+
+  await expectNoViolations(page)
+})
+
+test('restricted spotify access', async ({ page }) => {
+  await mockRestrictedSession(page)
+  await page.goto('/create/mix')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
   await expectNoViolations(page)

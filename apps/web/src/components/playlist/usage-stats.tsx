@@ -9,7 +9,9 @@ import {
   RankingList,
   type RankingPagination,
 } from '@/components/playlist/ranking-list'
+import { seedInk } from '@/components/playlist/song-ink'
 import { EmptyState } from '@/components/ui/feedback'
+import { TapeCounter } from '@/components/ui/tape-counter'
 import { useT } from '@/i18n/use-t'
 import { MIX_PATH } from '@/lib/app-routes'
 import { resolveSpotifyUrl } from '@/lib/spotify-links'
@@ -21,14 +23,15 @@ function StatFact({
   value,
 }: Readonly<{
   label: string
-  value: number | string
+  value: number
 }>) {
   return (
-    <div className="flex min-w-0 items-baseline gap-2">
-      <dd className="type-control font-semibold tabular-nums text-ink">
-        {value}
+    <div className="stat-fact">
+      <dt>{label}</dt>
+      <dd>
+        <TapeCounter value={value} places={2} />
+        <span className="sr-only">{value}</span>
       </dd>
-      <dt className="type-caption text-ink-secondary">{label}</dt>
     </div>
   )
 }
@@ -36,7 +39,7 @@ function StatFact({
 function ArtistAvatarFallback() {
   return (
     <span
-      className="flex size-10 shrink-0 items-center justify-center rounded-full bg-selected-strong text-ink-secondary ring-1 ring-divider"
+      className="flex size-11 shrink-0 items-center justify-center rounded-art bg-selected-strong text-ink"
       aria-hidden
     >
       <Music2 className="size-4" strokeWidth={1.75} />
@@ -56,9 +59,8 @@ function ArtistAvatar({
   return (
     <SpotifyArtwork
       src={imageUrl}
-      shape="circle"
       loading="lazy"
-      className="size-10"
+      className="size-11 lg:rounded-art"
       onError={() => setFailedUrl(imageUrl)}
     />
   )
@@ -80,7 +82,7 @@ function ArtistName({
       aria-label={label}
       title={label}
       className={cn(
-        'rounded-control underline-offset-4 transition-colors hover:text-link hover:underline',
+        '-my-1 inline-block rounded-control py-1 underline-offset-4 transition-colors hover:text-link hover:underline',
         focusRing,
       )}
     >
@@ -89,15 +91,8 @@ function ArtistName({
   )
 }
 
-function genreRankLeading(item: RankedSeedUsage) {
-  return (
-    <GenreIcon
-      name={item.name}
-      id={item.seedKey}
-      className="size-10 bg-selected-strong text-ink ring-1 ring-divider"
-      iconClassName="size-4"
-    />
-  )
+function genreRankLeading(item: RankedSeedUsage, position: number) {
+  return <GenreIcon name={item.name} ink={seedInk(position)} className="size-11" />
 }
 
 export function UsageStatsView({
@@ -121,6 +116,7 @@ export function UsageStatsView({
   if (isUsageStatsEmpty(stats)) {
     return (
       <EmptyState
+        illustrated
         title={t('stats.emptyTitle')}
         body={t('stats.emptyBody')}
         action={{ to: MIX_PATH, label: t('stats.emptyCta') }}
@@ -129,9 +125,9 @@ export function UsageStatsView({
   }
 
   return (
-    <div className="space-y-10">
+    <div className="@container space-y-5 sm:space-y-6">
       <section aria-label={t('stats.overview')}>
-        <dl className="flex flex-wrap gap-x-8 gap-y-3">
+        <dl className="stat-facts">
           <StatFact
             label={t('stats.uniqueArtists')}
             value={stats.uniqueArtists}
@@ -148,7 +144,7 @@ export function UsageStatsView({
         </dl>
       </section>
 
-      <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
+      <div className="ranking-pair">
         <RankingList
           title={t('stats.topArtists')}
           items={artistRanking?.items ?? stats.topArtists}

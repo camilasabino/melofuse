@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/brand/melofuse-isotype-amber.svg" alt="Melofuse logo" width="120" />
+  <img src="docs/brand/melofuse-app-icon.svg" alt="Melofuse logo" width="120" />
 </p>
 
 <h1 align="center">Melofuse</h1>

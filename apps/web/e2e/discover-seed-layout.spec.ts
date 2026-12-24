@@ -44,12 +44,9 @@ test.describe('Discover selected seed', () => {
       const remove = page.getByRole('button', { name: `Remove ${TITLE}` })
       await expect(remove).toBeVisible()
       const fieldset = page.locator('fieldset').filter({ has: remove })
-      const recipe = page.getByRole('region', { name: 'Your recipe' })
       const texts = [
-        fieldset.getByText(TITLE, { exact: false }),
+        fieldset.locator('p').filter({ has: page.getByRole('link') }),
         fieldset.getByText(CREDIT, { exact: true }),
-        recipe.getByText(TITLE, { exact: false }).first(),
-        recipe.getByText(CREDIT, { exact: true }),
       ]
       for (const text of texts) {
         await expect(text).toBeVisible()

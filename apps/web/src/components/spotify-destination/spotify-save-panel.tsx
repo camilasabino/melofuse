@@ -1,17 +1,21 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
-import { Upload } from 'lucide-react'
+import { SpotifyIcon } from '@/components/brand/spotify-mark'
 import { SpotifyLimitExplanation } from '@/components/brand/spotify-limit-explanation'
+import { CompactActionDock } from '@/components/layout/action-dock'
 import { Button } from '@/components/ui/button'
 import { panelVariants } from '@/components/ui/panel-styles'
 import { useConnectSpotify } from '@/hooks/use-connect-spotify'
 import { useIsWaiting } from '@/hooks/use-retry-wait'
 import { useT } from '@/i18n/use-t'
 import { ApiError, getApiErrorMessage, isSpotifyRateLimited } from '@/lib/api'
+import { cn } from '@/lib/utils'
 
 export const destinationCardClassName = panelVariants({
-  material: 'card',
   className: 'space-y-3 p-4',
 })
+
+export const destinationKeyClassName =
+  'w-full @min-[40rem]/stage:w-auto @min-[56rem]/stage:w-full'
 
 export type SpotifySaveFailure = Readonly<{ error: unknown }>
 
@@ -48,6 +52,7 @@ export function SpotifySavePanel({
   const headingId = useId()
   const hintId = useId()
   const reasonId = useId()
+  const panelRef = useRef<HTMLElement>(null)
   const reconnectRef = useRef<HTMLButtonElement>(null)
   const isWaiting = useIsWaiting(retryAt)
   const error = failure?.error
@@ -65,9 +70,19 @@ export function SpotifySavePanel({
     }
   }, [showsReconnect])
 
+  useEffect(() => {
+    if (showsFailure) {
+      panelRef.current?.scrollIntoView?.({ block: 'nearest' })
+    }
+  }, [showsFailure])
+
   return (
-    <section aria-labelledby={headingId} className={destinationCardClassName}>
-      <h3 id={headingId} className="font-display text-support font-semibold text-ink">
+    <section
+      ref={panelRef}
+      aria-labelledby={headingId}
+      className={destinationCardClassName}
+    >
+      <h3 id={headingId} className="text-body font-semibold text-ink">
         {t('ai.destination.spotifyTitle')}
       </h3>
       <p id={hintId} className="text-support leading-relaxed text-ink-secondary">
@@ -84,28 +99,35 @@ export function SpotifySavePanel({
         </p>
       ) : null}
       {showsFailure && isSpotifyRateLimited(error) ? <SpotifyLimitExplanation /> : null}
-      {showsReconnect ? (
-        <Button ref={reconnectRef} type="button" className="w-full sm:w-auto" onClick={connectSpotify}>
-          {t('nav.connectSpotify')}
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          className="w-full sm:w-auto"
-          loading={isBusy}
-          disabled={Boolean(disabledReason) || blockedBy !== null || isWaiting}
-          aria-describedby={describedBy}
-          onClick={onSave}
-        >
-          {isBusy ? null : <Upload aria-hidden className="size-4" />}
-          {isBusy ? t('ai.destination.saving') : t('ai.destination.save')}
-        </Button>
-      )}
-      {showsReason ? (
-        <p id={reasonId} className="text-support text-ink-muted">
-          {disabledReason}
-        </p>
-      ) : null}
+      <CompactActionDock>
+        {showsReconnect ? (
+          <Button
+            ref={reconnectRef}
+            type="button"
+            className={destinationKeyClassName}
+            onClick={connectSpotify}
+          >
+            {t('nav.connectSpotify')}
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            className={cn('min-h-13', destinationKeyClassName)}
+            loading={isBusy}
+            disabled={Boolean(disabledReason) || blockedBy !== null || isWaiting}
+            aria-describedby={describedBy}
+            onClick={onSave}
+          >
+            {isBusy ? null : <SpotifyIcon surface="light" />}
+            {isBusy ? t('ai.destination.saving') : t('ai.destination.save')}
+          </Button>
+        )}
+        {showsReason ? (
+          <p id={reasonId} className="text-support text-ink-secondary">
+            {disabledReason}
+          </p>
+        ) : null}
+      </CompactActionDock>
     </section>
   )
 }

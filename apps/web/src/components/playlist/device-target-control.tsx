@@ -67,7 +67,7 @@ export function DeviceTargetControl({
 
   if (playback.isLoading) {
     return (
-      <p className="flex items-center gap-2 text-fine text-ink-muted">
+      <p className="flex items-center gap-2 text-fine text-ink-secondary">
         <Spinner size="sm" />
         {t('preview.deviceLoading')}
       </p>
@@ -113,7 +113,7 @@ export function DeviceTargetControl({
               }
             }}
             className={cn(
-              'mt-1 flex h-9 w-full min-w-0 rounded-control border border-control bg-field px-3 text-support text-ink transition-[border-color,box-shadow] duration-150 hover:border-control-hover',
+              'mt-1 pit flex h-11 w-full min-w-0 rounded-control px-3 text-support text-ink',
               fieldFocus,
             )}
           >
@@ -140,7 +140,7 @@ export function DeviceTargetControl({
         <DeviceRefreshButton onRefresh={playback.refresh} />
       </div>
       {resolution.status === 'needs_selection' ? (
-        <p className="text-fine text-ink-muted">{t('preview.deviceSelectNeeded')}</p>
+        <p className="text-fine text-ink-secondary">{t('preview.deviceSelectNeeded')}</p>
       ) : null}
       {onlyRestricted ? (
         <div className="space-y-2">

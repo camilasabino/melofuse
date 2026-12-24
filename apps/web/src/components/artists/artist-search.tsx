@@ -49,12 +49,12 @@ export function ArtistSearch(props: ArtistSearchProps) {
             <img
               src={artist.imageUrl}
               alt=""
-              className="size-8 rounded-full object-cover"
+              className="size-8 rounded-art object-contain"
             />
           ) : (
             <span
               aria-hidden
-              className="flex size-8 items-center justify-center rounded-full bg-selected-strong text-fine text-ink-secondary"
+              className="flex size-8 items-center justify-center rounded-art bg-selected-strong text-fine text-ink-secondary"
             >
               {artist.name.slice(0, 1)}
             </span>
@@ -64,7 +64,7 @@ export function ArtistSearch(props: ArtistSearchProps) {
             <span className="sr-only">, {homonymPosition(artist, results)}</span>
           ) : null}
           {selected ? (
-            <span className="ml-auto shrink-0 type-caption text-ink-muted">
+            <span className="ml-auto shrink-0 type-caption text-ink-secondary">
               {t('search.added')}
             </span>
           ) : null}

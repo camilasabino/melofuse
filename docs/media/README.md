@@ -97,7 +97,7 @@ No credentials, `.env` files or accounts are involved.
   `http://127.0.0.1:5173`, serves artwork from local data, and aborts
   and reports everything else. The run prints the blocked requests, or
   `No non-local requests were attempted.`
-- **Fonts:** Funnel Display and Funnel Sans are bundled with the app
+- **Fonts:** Covered By Your Grace, Anybody and Rubik are bundled with the app
   (`apps/web/src/assets/fonts/`) and load from the local dev server, so the
   run makes no external request.
 - **Output:** WebP at quality 80 under the 100 KB budget (the script fails
@@ -135,14 +135,15 @@ cwebp -q 80 screenshot.png -o docs/media/screenshot.webp
 
 `docs/brand/social-preview.svg` is the vector source and
 `docs/brand/social-preview.png` (1280×640, the size GitHub recommends; PNG,
-under 1 MB) is the exported card. It uses the Melofuse master-cut isotype and
-wordmark, the approved tagline, and the Listening Room charcoal, amber and
-cream palette, with no UI screenshot and no third-party logos. All text is
-outlined, so the SVG renders the same without fonts.
+under 1 MB) is the exported card. It uses the stacked Melofuse logo in color and
+the approved tagline over the night blue background, lit by one blue and one
+pink beam, with no UI screenshot and no third-party logos. All text is outlined,
+so the SVG renders the same without fonts. `apps/web/public/social-preview.png`
+is an identical copy, the one link previews load.
 
 Both files come from the approved Melofuse identity kit, which also owns the
-export; do not redraw or re-export them by hand. The isotype and lockup SVGs
-next to them are copies from the same kit.
+export; do not redraw or re-export them by hand. The symbol, lockup and app icon
+SVGs next to them are copies from the same kit.
 
 GitHub does not read the
 file from the repository: upload it under Settings → General → Social preview.

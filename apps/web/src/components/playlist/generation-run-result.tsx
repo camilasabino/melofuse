@@ -9,6 +9,7 @@ import { RecipeOutcomeNotes } from '@/components/playlist/recipe-reuse-panel'
 import { ResumePreviewOffer } from '@/components/playlist/resume-preview-offer'
 import type { useCopiedLink } from '@/hooks/use-generation-feedback'
 import type { usePlaylistRun } from '@/hooks/use-playlist-run'
+import { useSlowRunHint } from '@/hooks/use-slow-run-hint'
 import type { AppMode } from '@/lib/capabilities'
 import { outcomeFillRequestCount } from '@/lib/playlist-generation'
 
@@ -19,9 +20,11 @@ type GenerationRunResultProps = Readonly<{
   copiedLink: ReturnType<typeof useCopiedLink>
   regionRef: Ref<HTMLDivElement>
   failure: RunFailureView | null
+  seedNames: readonly string[]
   omittedNames: string[]
   durationMinutes: number | null
   onDiscoverSamePage?: (seed: DiscoverResultSeed) => void
+  onCancel: () => void
   onAdjust: () => void
   onCreateAnother: () => void
 }>
@@ -33,14 +36,17 @@ export function GenerationRunResult({
   copiedLink,
   regionRef,
   failure,
+  seedNames,
   omittedNames,
   durationMinutes,
   onDiscoverSamePage,
+  onCancel,
   onAdjust,
   onCreateAnother,
 }: GenerationRunResultProps) {
   const { run, result, curation, spotifySession } = playlistRun
   const copy = generationFormCopy(mode, feature)
+  const slowHintKey = useSlowRunHint(feature, playlistRun.startedAt)
 
   return (
     <div
@@ -67,6 +73,9 @@ export function GenerationRunResult({
           workingTitleKey={copy.workingTitle}
           workingHintKey={copy.workingHint}
           requestStarted={playlistRun.isActive}
+          slowHintKey={slowHintKey}
+          picks={seedNames}
+          onCancel={onCancel}
           preparedTransfer={playlistRun.preparedTransfer}
           onTransferPrepared={playlistRun.attachTransfer}
           editing={

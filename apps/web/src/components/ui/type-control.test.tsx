@@ -5,13 +5,13 @@ import { LanguageSwitcher } from '@/components/layout/language-switcher'
 import { useLocaleStore } from '@/i18n/use-locale'
 import userEvent from '@testing-library/user-event'
 
-describe('type-control role', () => {
+describe('menu row text', () => {
   beforeEach(() => {
     useLocaleStore.getState().setLocale('en')
     localStorage.clear()
   })
 
-  it('keeps language options on semantic text colors, not the control border color class', async () => {
+  it('gives language options the shared menu row, not the control border color class', async () => {
     const user = userEvent.setup()
     render(
       <MemoryRouter>
@@ -25,13 +25,12 @@ describe('type-control role', () => {
     const selected = screen.getByRole('menuitemradio', { name: 'English' })
     const spanish = screen.getByRole('menuitemradio', { name: 'Español' })
 
-    expect(selected.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(['type-control', 'text-accent-fg']),
-    )
-    expect(selected.className.split(/\s+/)).not.toContain('text-control')
-    expect(spanish.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(['type-control', 'text-ink']),
-    )
+    for (const option of [selected, spanish]) {
+      expect(option).toHaveClass('popover-item')
+      expect(option).not.toHaveClass('text-control')
+    }
+    expect(selected.querySelector('.popover-check')).not.toHaveClass('invisible')
+    expect(spanish.querySelector('.popover-check')).toHaveClass('invisible')
   })
 
   it('keeps account preference copy on ink roles instead of text-control color', async () => {
@@ -53,8 +52,8 @@ describe('type-control role', () => {
     const preference = screen.getByRole('menuitemcheckbox', {
       name: /Save to Library/,
     })
-    expect(preference.className.split(/\s+/)).toContain('type-control')
-    expect(preference.className.split(/\s+/)).not.toContain('text-control')
+    expect(preference).toHaveClass('popover-item')
+    expect(preference).not.toHaveClass('text-control')
     expect(preference.querySelector('.text-ink')?.textContent).toMatch(
       /Save to Library/,
     )

@@ -40,8 +40,8 @@ export function ResultFilterFields({
 
   return (
     <div className="space-y-4">
-      <h3 className="type-label text-ink">{t('create.refineResults')}</h3>
-      <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
+      <h4 className="type-label text-ink">{t('create.refineResults')}</h4>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-x-8 gap-y-6">
         {supported.region ? (
           <RegionSelect
             value={filters.region}
@@ -116,7 +116,7 @@ function ExcludeLiveToggle({
     <div className="flex items-start justify-between gap-4 sm:max-w-xs">
       <div className="min-w-0">
         <Label htmlFor={id}>{t('create.excludeLive')}</Label>
-        <p id={hintId} className="mt-1 text-support text-ink-muted">
+        <p id={hintId} className="mt-1 text-support text-ink-secondary">
           {t('create.excludeLiveHint')}
         </p>
       </div>

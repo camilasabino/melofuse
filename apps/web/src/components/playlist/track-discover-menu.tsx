@@ -8,9 +8,6 @@ import { popoverSurfaceClass, usePopover } from '@/hooks/use-popover'
 import { useT } from '@/i18n/use-t'
 import { cn, focusRing, formatCreditedArtists } from '@/lib/utils'
 
-const menuItemClass =
-  'flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left type-control text-ink transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus'
-
 export function TrackDiscoverMenu({
   track,
   discover,
@@ -111,7 +108,7 @@ export function TrackDiscoverMenu({
               onKeyDown={onMenuKeyDown}
               className={cn(
                 popoverSurfaceClass,
-                'fixed z-50 w-max min-w-56 max-w-[min(20rem,calc(100vw-1rem))] rounded-card py-1',
+                'fixed z-50 w-max min-w-56 max-w-[min(20rem,calc(100vw-1rem))] py-1',
               )}
             >
               <li role="none">
@@ -120,10 +117,10 @@ export function TrackDiscoverMenu({
                   role="menuitem"
                   tabIndex={-1}
                   data-popover-item
-                  className={menuItemClass}
+                  className="popover-item"
                   onClick={() => choose(() => discover.selectTrack(track))}
                 >
-                  <Disc3 aria-hidden className="size-3.5 shrink-0" />
+                  <Disc3 aria-hidden className="size-4 shrink-0 text-ink-secondary" />
                   {t('discoverFrom.song')}
                 </button>
               </li>
@@ -134,10 +131,10 @@ export function TrackDiscoverMenu({
                     role="menuitem"
                     tabIndex={-1}
                     data-popover-item
-                    className={menuItemClass}
+                    className="popover-item"
                     onClick={() => choose(() => discover.selectArtist(artist))}
                   >
-                    <UserRound aria-hidden className="size-3.5 shrink-0" />
+                    <UserRound aria-hidden className="size-4 shrink-0 text-ink-secondary" />
                     <span className="min-w-0 break-words">
                       {t('discoverFrom.artist', { artist: artist.name })}
                     </span>

@@ -1,0 +1,387 @@
+@layer base {
+  [data-way='mix'] {
+    --way: var(--color-way-mix);
+  }
+
+  [data-way='discover'] {
+    --way: var(--color-way-discover);
+  }
+
+  [data-way='ai'] {
+    --way: var(--color-way-ai);
+  }
+
+  [data-way='kept'] {
+    --way: var(--color-paper);
+  }
+}
+
+@layer components {
+  /* Molded plastic: flat face, lit top edge, hard dark edge below that the press closes. */
+  .key {
+    --key-top: #ffa471;
+    --key-face: var(--color-accent);
+    --key-foot: #ef5f1f;
+    --key-light: #ffd0b2;
+    --key-edge: var(--color-accent-low);
+    --key-drop: 5px;
+    margin-bottom: calc(var(--key-drop) + 2px);
+    border: 0;
+    border-radius: var(--radius-key);
+    background: linear-gradient(var(--key-top), var(--key-face) 16% 84%, var(--key-foot));
+    box-shadow:
+      inset 0 2px 0 var(--key-light),
+      0 var(--key-drop) 0 var(--key-edge),
+      0 calc(var(--key-drop) + 2px) 0 #05071a;
+    color: var(--color-print);
+    font-family: var(--font-display);
+    font-weight: 750;
+    font-stretch: 108%;
+    line-height: 1.1;
+    text-align: center;
+    text-wrap: balance;
+    transition:
+      transform 90ms steps(2),
+      box-shadow 90ms steps(2);
+  }
+
+  .key:hover {
+    --key-face: #ff8145;
+  }
+
+  .key-blue {
+    --key-top: #3b4aa6;
+    --key-face: var(--color-selected-strong);
+    --key-foot: #232d70;
+    --key-light: var(--color-control);
+    --key-edge: #141a47;
+    color: var(--color-paper);
+  }
+
+  .key-blue:hover {
+    --key-face: #33419c;
+  }
+
+  .key-danger {
+    --key-top: #d23350;
+    --key-face: #b81f3b;
+    --key-foot: #a01631;
+    --key-light: #ff9aab;
+    --key-edge: #5e0a1b;
+    color: #fff;
+  }
+
+  .key-danger:hover {
+    --key-face: #c52742;
+  }
+
+  .key:active:not(:disabled) {
+    transform: translateY(calc(var(--key-drop) - 1px));
+    box-shadow:
+      inset 0 2px 0 var(--key-light),
+      0 1px 0 var(--key-edge),
+      0 3px 0 #05071a;
+  }
+
+  /* Flat colors instead of a filter, which would also recolor the Spotify icon inside. */
+  .key:disabled {
+    --key-top: #8f7467;
+    --key-face: #85604f;
+    --key-foot: #7a5140;
+    --key-light: #a08c82;
+    --key-edge: #4a3328;
+  }
+
+  .key-blue:disabled {
+    --key-top: #3a3f62;
+    --key-face: #2e3352;
+    --key-foot: #272b46;
+    --key-light: #4b5277;
+    --key-edge: #15182c;
+    color: #a9aeca;
+  }
+
+  .key-danger:disabled {
+    --key-top: #7a4a55;
+    --key-face: #6b3b46;
+    --key-foot: #5d313b;
+    --key-light: #916972;
+    --key-edge: #36181f;
+    color: #e4d5d8;
+  }
+
+  /* Whatever slides or is selected. */
+  .metal-cap {
+    background:
+      repeating-linear-gradient(90deg, rgb(0 0 0 / 0.2) 0 2px, transparent 2px 5px) 50%
+        calc(100% - 4px) / 26px 5px no-repeat,
+      linear-gradient(var(--cap-hi), var(--cap-lo));
+    box-shadow: 0 4px 8px rgb(0 0 0 / 0.65);
+    color: var(--color-print);
+  }
+
+  .panel-face {
+    border-radius: var(--radius-panel);
+    background: linear-gradient(#2c3884, var(--color-panel) 72px, #161d4d);
+    box-shadow: var(--shadow-panel);
+  }
+
+  .pit {
+    background: var(--color-pit);
+    box-shadow: var(--shadow-pit);
+  }
+
+  .notice {
+    border-radius: var(--radius-card);
+    background: var(--color-panel);
+    box-shadow:
+      inset 6px 0 0 var(--color-ink-secondary),
+      0 0 0 1px var(--color-divider);
+    color: var(--color-ink);
+  }
+
+  .notice-danger {
+    background: var(--color-danger-soft);
+    box-shadow: inset 6px 0 0 var(--color-danger-line);
+  }
+
+  .tape {
+    display: inline-block;
+    max-width: 100%;
+    padding: 9px 30px 7px 24px;
+    rotate: -1.1deg;
+    background:
+      linear-gradient(90deg, rgb(0 0 0 / 0.1), transparent 3% 97%, rgb(0 0 0 / 0.12)),
+      var(--way, var(--color-seed-2));
+    color: var(--color-print);
+    clip-path: polygon(
+      0 0, 100% 0, 99.2% 12%, 100% 25%, 99.1% 38%, 100% 52%, 99.2% 66%, 100% 80%, 99.3% 100%,
+      0 100%, 0.7% 86%, 0 70%, 0.8% 55%, 0 40%, 0.7% 24%, 0 12%
+    );
+  }
+
+  .paper-strip {
+    background:
+      linear-gradient(90deg, rgb(0 0 0 / 0.12), transparent 5% 95%, rgb(0 0 0 / 0.12)),
+      var(--color-strip);
+    color: var(--color-print);
+    transition: transform 120ms steps(3);
+  }
+
+  .paper-strip:hover:not(:disabled) {
+    transform: translateY(-3px);
+  }
+
+  /* The song that is playing, marked over its title. */
+  .highlight {
+    --color-ink: var(--color-print);
+    --color-explicit: rgb(13 17 48 / 0.18);
+    --color-explicit-ink: var(--color-print);
+    width: fit-content;
+    max-width: 100%;
+    margin-left: -6px;
+    padding-inline: 6px 8px;
+    border-radius: 3px 8px 4px 9px;
+    background: var(--song-ink, var(--color-seed-2));
+    color: var(--color-print);
+  }
+
+  /* Menus, option lists and search results share one blue surface. Hover only lights the row;
+     yellow marks the keyboard focus and the current choice. */
+  .popover-face {
+    border-radius: var(--radius-card);
+    background: linear-gradient(#263179, var(--color-panel) 3.5rem);
+    box-shadow:
+      0 0 0 1px var(--color-control),
+      var(--shadow-popover);
+    color: var(--color-ink);
+  }
+
+  .popover-item {
+    display: flex;
+    width: 100%;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 1rem;
+    color: var(--color-ink);
+    font-size: var(--type-control-size);
+    line-height: var(--type-control-line-height);
+    text-align: left;
+    transition: background-color 120ms;
+  }
+
+  /* A result row lights by its data-active alone: the pointer and the keyboard share it. */
+  .popover-row {
+    transition: background-color 120ms;
+  }
+
+  .popover-item:hover,
+  .popover-row[data-active] {
+    background: var(--color-hover);
+  }
+
+  .popover-item:focus-visible,
+  .popover-row[data-active='keyboard'] {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+
+  .popover-item > .popover-check {
+    margin-left: auto;
+    color: var(--color-link);
+  }
+
+  /* Two stripes of its ink on a blue case. The current one is filled with its ink:
+     pulled out of the side rack, or as a tab on narrow screens. */
+  .nav-bed {
+    border-radius: var(--radius-card);
+  }
+
+  .spine {
+    --stripes-to: 180deg;
+    --stripe: 6px;
+    display: grid;
+    align-items: center;
+    justify-items: center;
+    height: 3.25rem;
+    padding: 0.875rem 0.25rem 0.25rem;
+    border-radius: var(--radius-art) var(--radius-art) 0 0;
+    background:
+      linear-gradient(
+        var(--stripes-to),
+        var(--way) 0 var(--stripe),
+        var(--color-print) var(--stripe) calc(var(--stripe) + 2px),
+        var(--way) calc(var(--stripe) + 2px) calc(var(--stripe) + 5px),
+        transparent calc(var(--stripe) + 5px)
+      ),
+      var(--color-selected-strong);
+    color: var(--color-paper);
+    font-family: var(--font-hand);
+    font-size: clamp(1.3125rem, 5.8vw, 1.5rem);
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 56.3115rem) {
+    .spine[aria-current] {
+      background:
+        linear-gradient(
+          var(--stripes-to),
+          var(--color-print) 0 var(--stripe),
+          transparent var(--stripe) calc(var(--stripe) + 2px),
+          var(--color-print) calc(var(--stripe) + 2px) calc(var(--stripe) + 5px),
+          transparent calc(var(--stripe) + 5px)
+        ),
+        var(--way);
+      color: var(--color-print);
+    }
+  }
+
+  @media (min-width: 56.3125rem) {
+    .nav-bed {
+      padding: 7px 0 7px 7px;
+      background: var(--color-rack);
+      box-shadow: inset 0 3px 12px #000;
+    }
+
+    .spine {
+      --stripes-to: 90deg;
+      --stripe: 13px;
+      --gloss: linear-gradient(rgb(255 255 255 / 0.19), transparent 9% 88%, rgb(0 0 0 / 0.4));
+      justify-items: start;
+      height: 3.625rem;
+      padding: 0 0.5rem 0 2.125rem;
+      border-radius: var(--radius-art);
+      background:
+        var(--gloss),
+        linear-gradient(
+          var(--stripes-to),
+          var(--way) 0 var(--stripe),
+          var(--color-print) var(--stripe) calc(var(--stripe) + 3px),
+          var(--way) calc(var(--stripe) + 3px) calc(var(--stripe) + 8px),
+          transparent calc(var(--stripe) + 8px)
+        ),
+        var(--color-selected-strong);
+      color: var(--color-paper);
+      font-size: 1.5625rem;
+      transition: transform 160ms steps(4);
+    }
+
+    .spine:hover {
+      transform: translateX(7px);
+    }
+
+    .spine[aria-current='page'] {
+      transform: translateX(24px);
+      background:
+        var(--gloss),
+        linear-gradient(
+          var(--stripes-to),
+          var(--color-print) 0 var(--stripe),
+          transparent var(--stripe) calc(var(--stripe) + 3px),
+          var(--color-print) calc(var(--stripe) + 3px) calc(var(--stripe) + 8px),
+          transparent calc(var(--stripe) + 8px)
+        ),
+        var(--way);
+      box-shadow: 0 7px 16px rgb(0 0 0 / 0.65);
+      color: var(--color-print);
+    }
+  }
+
+  @media (min-width: 56.3125rem) and (max-height: 35rem) {
+    .spine {
+      height: 2.75rem;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .key,
+  .metal-cap,
+  .spine,
+  .panel-face,
+  .pit,
+  .notice,
+  .popover-face,
+  .tape,
+  .paper-strip {
+    border: 1px solid;
+  }
+
+  /* The system drops the gradients, so what floats over the page needs a ground of its own. */
+  .panel-face,
+  .popover-face {
+    background-color: Canvas;
+  }
+
+  .metal-cap,
+  .spine[aria-current='page'] {
+    border: 3px solid Highlight;
+  }
+
+  .brand-art {
+    forced-color-adjust: none;
+  }
+
+  .brand-art[data-cut] :is(.fill-paper, .fill-print) {
+    fill: CanvasText !important;
+  }
+
+  /* The black and white files do not follow the system palette, so each brings its own ground. */
+  .spotify-art {
+    forced-color-adjust: none;
+    box-sizing: content-box;
+    padding: 2px;
+    background: #000;
+  }
+
+  .spotify-art[data-surface='light'] {
+    background: #fff;
+  }
+
+  .popover-item:focus-visible,
+  .popover-row[data-active='keyboard'] {
+    outline-color: Highlight;
+  }
+}

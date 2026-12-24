@@ -1,8 +1,10 @@
-import { Pause, Play } from 'lucide-react'
+import { Play } from 'lucide-react'
+import type { CSSProperties } from 'react'
 import type { TrackDto } from '@melofuse/contracts'
 import { TrackTitle } from '@/components/brand/explicit-badge'
 import type { TrackRowAction } from '@/components/playlist/curated-tracks'
-import { TrackSpotifyLink } from '@/components/playlist/generated-track-list'
+import { TrackSpotifyLink } from '@/components/playlist/track-spotify-link'
+import { trackRowClass } from '@/components/playlist/track-sheet'
 import { Spinner } from '@/components/ui/spinner'
 import { useT } from '@/i18n/use-t'
 import type { PlaybackPhase } from '@/lib/embed-playback'
@@ -26,7 +28,7 @@ function PlayingBars() {
         <span
           key={bar}
           className={cn(
-            'w-0.5 origin-bottom animate-equalizer rounded-full bg-current motion-reduce:animate-none',
+            'w-0.5 origin-bottom animate-equalizer bg-current motion-reduce:animate-none',
             bar,
           )}
         />
@@ -35,21 +37,19 @@ function PlayingBars() {
   )
 }
 
-function RowMarker({
-  number,
-  phase,
-}: Readonly<{ number: number; phase: PlaybackPhase | null }>) {
+function RowMarker({ phase }: Readonly<{ phase: PlaybackPhase | null }>) {
   switch (phase) {
     case 'starting':
       return <Spinner size="sm" className="text-current" />
     case 'playing':
       return <PlayingBars />
+    case 'cued':
     case 'paused':
-      return <Pause className="size-3.5 fill-current" />
     case 'blocked':
-      return <Play className="size-3.5 fill-current" />
-    default:
-      return number
+    case 'ended':
+      return <Play aria-hidden className="size-3.5 fill-current" />
+    case null:
+      return null
   }
 }
 
@@ -59,26 +59,32 @@ export function PlayerTrackRow({
   phase,
   onPress,
   rowAction,
+  style,
+  className,
 }: Readonly<{
   track: TrackDto
   number: number
   phase: PlaybackPhase | null
   onPress: () => void
   rowAction?: TrackRowAction
+  style?: CSSProperties
+  className?: string
 }>) {
   const t = useT()
   const selected = phase !== null
+  const started = selected && phase !== 'cued' && phase !== 'ended'
 
   return (
     <li
-      className={cn('flex items-center gap-1', selected && 'bg-accent-soft')}
+      style={style}
+      className={cn(trackRowClass, selected && 'bg-selected', className)}
     >
       <button
         type="button"
         onClick={onPress}
         aria-current={selected ? 'true' : undefined}
         className={cn(
-          'flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left transition-colors',
+          'flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left transition-colors',
           focusRing,
           !selected && 'hover:bg-hover',
         )}
@@ -88,20 +94,23 @@ export function PlayerTrackRow({
         </span>
         <span
           className={cn(
-            'flex w-6 shrink-0 items-center justify-end text-fine tabular-nums',
-            selected ? 'text-accent-fg' : 'text-ink-muted',
+            'type-digits flex w-6 shrink-0 items-center justify-end text-[1.0625rem]',
+            selected
+              ? 'text-(--song-ink,var(--color-seed-2))'
+              : 'text-(--song-ink,var(--color-ink-secondary))',
           )}
         >
-          <RowMarker number={number} phase={phase} />
+          <span className={cn(selected && 'sr-only')}>{number}</span>
+          <RowMarker phase={phase} />
         </span>
         <span className="min-w-0 flex-1">
           <TrackTitle
             name={track.name}
             explicit={track.explicit}
-            className={cn('text-support', selected ? 'text-accent-fg' : 'text-ink')}
+            className={cn('type-control font-medium text-ink', started && 'highlight')}
           />
           <span
-            className="block truncate text-fine text-ink-muted"
+            className="block truncate text-support text-ink-secondary"
             title={formatCreditedArtists(track)}
           >
             {formatCreditedArtists(track)}
@@ -110,7 +119,7 @@ export function PlayerTrackRow({
         </span>
         <span
           className={cn(
-            'shrink-0 text-fine tabular-nums text-ink-muted',
+            'shrink-0 text-support tabular-nums text-ink-secondary',
             rowAction && 'max-sm:hidden',
           )}
         >

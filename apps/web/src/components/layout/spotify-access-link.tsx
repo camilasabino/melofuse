@@ -9,7 +9,7 @@ export function SpotifyAccessLink() {
     <Link
       to={SPOTIFY_ACCESS_PATH}
       className={cn(
-        'whitespace-nowrap rounded-control font-medium text-accent-fg underline decoration-accent-fg/60 underline-offset-4 hover:text-accent-hover',
+        'whitespace-nowrap rounded-control font-medium text-link underline decoration-link/60 underline-offset-4 hover:text-ink',
         focusRing,
       )}
     >

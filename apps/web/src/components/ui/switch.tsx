@@ -10,12 +10,15 @@ export type SwitchProps = Omit<
 }
 
 const trackClass =
-  'relative inline-flex h-7 w-11.5 shrink-0 items-center rounded-full border transition-colors duration-150'
+  'relative inline-flex h-6.5 w-12.5 shrink-0 items-center rounded-label border'
+
+const thumbClass =
+  'pointer-events-none block h-5 w-5 rounded-[3px] bg-[linear-gradient(var(--cap-hi),var(--cap-lo))] transition-[translate] duration-100 ease-[steps(4)] forced-colors:bg-[ButtonText]'
 
 function trackToneClass(checked: boolean) {
   return checked
-    ? 'border-accent bg-accent'
-    : 'border-control bg-track hover:border-control-hover'
+    ? 'border-accent-hover bg-accent forced-colors:bg-[Highlight]'
+    : 'border-control bg-pit hover:border-control-hover'
 }
 
 export function SwitchIndicator({
@@ -28,10 +31,7 @@ export function SwitchIndicator({
       className={cn(trackClass, trackToneClass(checked), className)}
     >
       <span
-        className={cn(
-          'pointer-events-none block size-5.5 rounded-full shadow-segment transition-[translate,background-color] duration-200 ease-standard',
-          checked ? 'translate-x-5 bg-on-accent' : 'translate-x-0.5 bg-ink-secondary',
-        )}
+        className={cn(thumbClass, checked ? 'translate-x-6.5' : 'translate-x-0.5')}
       />
     </span>
   )
@@ -64,10 +64,7 @@ export function Switch({
       {...props}
     >
       <span
-        className={cn(
-          'pointer-events-none block size-5.5 rounded-full shadow-segment transition-[translate,background-color] duration-200 ease-standard',
-          checked ? 'translate-x-5 bg-on-accent' : 'translate-x-0.5 bg-ink-secondary',
-        )}
+        className={cn(thumbClass, checked ? 'translate-x-6.5' : 'translate-x-0.5')}
       />
     </button>
   )

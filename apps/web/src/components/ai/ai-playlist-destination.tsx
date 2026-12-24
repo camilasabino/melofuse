@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import type {
-  AiIntentSummary,
   AiSessionDestinationDto,
   PlaylistTransferDto,
   PublishAiPlaylistRequest,
@@ -13,11 +12,10 @@ import { useT } from '@/i18n/use-t'
 import { AiPublishOutcomeUnknownError } from '@/lib/ai-publish'
 import type { AppMode } from '@/lib/capabilities'
 import { readPersistToLibraryPreference } from '@/lib/persist-to-library-preference'
-import { renderPlaylistCoverBase64, type PlaylistCoverKind } from '@/lib/playlist-cover'
+import { renderPlaylistCoverBase64 } from '@/lib/playlist-cover'
 
 type AiPlaylistDestinationProps = Readonly<{
   mode: AppMode
-  intentKind: AiIntentSummary['kind']
   title: string
   destination: AiSessionDestinationDto | null
   keptPositions: readonly number[]
@@ -47,7 +45,6 @@ function isPreparedFor(
 
 export function AiPlaylistDestination({
   mode,
-  intentKind,
   title,
   destination,
   keptPositions,
@@ -70,7 +67,6 @@ export function AiPlaylistDestination({
   if (mode === 'spotify') {
     return (
       <AiSpotifyPublish
-        intentKind={intentKind}
         title={title}
         isPublishing={isPublishing}
         error={publishError}
@@ -100,12 +96,7 @@ export function AiPlaylistDestination({
   )
 }
 
-function coverKind(kind: AiIntentSummary['kind']): PlaylistCoverKind {
-  return kind === 'artist_mix' || kind === 'genre_mix' ? 'mix' : 'discover'
-}
-
 function AiSpotifyPublish({
-  intentKind,
   title,
   isPublishing,
   error,
@@ -113,7 +104,6 @@ function AiSpotifyPublish({
   onPreparingChange,
   onPublish,
 }: Readonly<{
-  intentKind: AiIntentSummary['kind']
   title: string
   isPublishing: boolean
   error: unknown
@@ -143,7 +133,7 @@ function AiSpotifyPublish({
     onPreparingChange(true)
     let coverImageBase64: string | undefined
     try {
-      coverImageBase64 = await renderPlaylistCoverBase64({ title, kind: coverKind(intentKind) })
+      coverImageBase64 = await renderPlaylistCoverBase64({ title, way: 'ai' })
     } catch {
       coverImageBase64 = undefined
     }

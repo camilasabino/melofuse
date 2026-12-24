@@ -1,7 +1,10 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { CircleCheck, ExternalLink } from 'lucide-react'
 import type { SpotifyDestinationDto } from '@melofuse/contracts'
-import { destinationCardClassName } from '@/components/spotify-destination/spotify-save-panel'
+import {
+  destinationCardClassName,
+  destinationKeyClassName,
+} from '@/components/spotify-destination/spotify-save-panel'
 import { buttonVariants } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/feedback'
 import { useT } from '@/i18n/use-t'
@@ -42,7 +45,7 @@ export function SpotifyDestinationOutcome({
   if (destination.status === 'publishing') {
     return (
       <section aria-labelledby={headingId} className={destinationCardClassName}>
-        <h3 id={headingId} className="font-display text-support font-semibold text-ink">
+        <h3 id={headingId} className="text-body font-semibold text-ink">
           {t('ai.destination.spotifyTitle')}
         </h3>
         <output className="block text-support text-ink-secondary">{t('ai.destination.saving')}</output>
@@ -66,7 +69,7 @@ export function SpotifyDestinationOutcome({
         id={headingId}
         ref={headingRef}
         tabIndex={-1}
-        className="flex items-center gap-1.5 font-display text-support font-semibold text-ink outline-none"
+        className="flex items-center gap-1.5 text-body font-semibold text-ink outline-none"
       >
         {isPublished ? <CircleCheck aria-hidden className="size-4 text-accent-fg" /> : null}
         {isPublished ? t('ai.destination.saved') : t('ai.destination.incompleteTitle')}
@@ -86,7 +89,7 @@ export function SpotifyDestinationOutcome({
             href={spotifyUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className={cn(buttonVariants(), 'w-full sm:w-auto')}
+            className={cn(buttonVariants(), destinationKeyClassName)}
           >
             <ExternalLink aria-hidden className="size-4" />
             {t('create.openSpotify')} <span className="sr-only">{t('common.opensNewTab')}</span>

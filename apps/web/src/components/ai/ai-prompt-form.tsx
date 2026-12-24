@@ -1,20 +1,12 @@
 import { useId, type FormEvent, type KeyboardEvent, type RefObject } from 'react'
 import { AI_PROMPT_MAX_LENGTH } from '@melofuse/contracts'
-import { GenerationProgressBar } from '@/components/playlist/generation-progress-bar'
 import { Button } from '@/components/ui/button'
-import { SelectableChip } from '@/components/ui/chip'
 import { FieldError } from '@/components/ui/feedback'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
+import { useFormDock } from '@/hooks/use-form-dock'
 import { useT } from '@/i18n/use-t'
-import type { MessageKey } from '@/i18n/messages'
-
-const SUGGESTION_KEYS: readonly MessageKey[] = [
-  'ai.suggestion.artists',
-  'ai.suggestion.genres',
-  'ai.suggestion.discoverArtist',
-  'ai.suggestion.discoverTrack',
-]
+import { cn } from '@/lib/utils'
+import { Notepad, NotepadField } from './notepad'
 
 type AiPromptFormProps = Readonly<{
   prompt: string
@@ -22,6 +14,7 @@ type AiPromptFormProps = Readonly<{
   onSubmit: () => void
   isPending: boolean
   isSubmitBlocked?: boolean
+  isAnsweringFirst?: boolean
   validationError: string | null
   textareaRef: RefObject<HTMLTextAreaElement | null>
   onCancel?: () => void
@@ -33,6 +26,7 @@ export function AiPromptForm({
   onSubmit,
   isPending,
   isSubmitBlocked = false,
+  isAnsweringFirst = false,
   validationError,
   textareaRef,
   onCancel,
@@ -41,6 +35,7 @@ export function AiPromptForm({
   const promptId = useId()
   const hintId = useId()
   const errorId = useId()
+  const isDocked = useFormDock(!isAnsweringFirst)
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -54,16 +49,18 @@ export function AiPromptForm({
     }
   }
 
-  function applySuggestion(key: MessageKey) {
-    onPromptChange(t(key))
-    textareaRef.current?.focus()
-  }
-
   return (
-    <form onSubmit={submit} className="space-y-5" aria-busy={isPending}>
-      <div className="space-y-2">
-        <Label htmlFor={promptId}>{t('ai.promptLabel')}</Label>
-        <Textarea
+    <form onSubmit={submit} aria-busy={isPending} className="min-w-0">
+      <Notepad writable busy={isPending}>
+        <div className="notepad-head">
+          <Label htmlFor={promptId}>{t('ai.promptLabel')}</Label>
+          {onCancel && !isPending ? (
+            <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+              {t('ai.cancelEdit')}
+            </Button>
+          ) : null}
+        </div>
+        <NotepadField
           ref={textareaRef}
           id={promptId}
           value={prompt}
@@ -71,53 +68,43 @@ export function AiPromptForm({
           onKeyDown={submitWithShortcut}
           placeholder={t('ai.promptPlaceholder')}
           maxLength={AI_PROMPT_MAX_LENGTH}
-          rows={6}
+          rows={4}
           readOnly={isPending}
           aria-invalid={validationError ? true : undefined}
           aria-describedby={validationError ? `${errorId} ${hintId}` : hintId}
-          className="min-h-40"
         />
-        <p id={hintId} className="type-caption text-ink-muted max-sm:hidden pointer-coarse:hidden">
-          {t('ai.promptHint')}
-        </p>
-        <FieldError>
-          {validationError ? <span id={errorId}>{validationError}</span> : null}
-        </FieldError>
-      </div>
-
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <Button
-          type="submit"
-          size="lg"
-          className="w-full sm:w-auto"
-          loading={isPending}
-          disabled={isSubmitBlocked}
-        >
-          {isPending ? t('ai.submitting') : t('ai.submit')}
-        </Button>
-        {onCancel && !isPending ? (
-          <Button type="button" variant="ghost" className="w-full sm:w-auto" onClick={onCancel}>
-            {t('ai.cancelEdit')}
-          </Button>
-        ) : null}
-      </div>
-
-      {isPending ? (
-        <GenerationProgressBar progress={null} progressLabel={t('ai.interpreting')} />
-      ) : (
-        <div className="space-y-2">
-          <p className="type-caption text-ink-muted">{t('ai.suggestionsLabel')}</p>
-          <ul className="flex flex-wrap gap-2">
-            {SUGGESTION_KEYS.map((key) => (
-              <li key={key}>
-                <SelectableChip onClick={() => applySuggestion(key)}>
-                  {t(key)}
-                </SelectableChip>
-              </li>
-            ))}
-          </ul>
+        <div className="notepad-foot flex flex-wrap items-center justify-between gap-x-5 gap-y-3 empty:hidden">
+          <div className="min-w-0 space-y-1">
+            <FieldError>
+              {validationError ? <span id={errorId}>{validationError}</span> : null}
+            </FieldError>
+            <p
+              id={hintId}
+              className={cn(
+                'type-caption text-ink-secondary max-sm:hidden pointer-coarse:hidden',
+                isPending && 'sr-only',
+              )}
+            >
+              {t('ai.promptHint')}
+            </p>
+          </div>
+          <div
+            data-action-dock={isDocked ? 'compact' : undefined}
+            className={cn(isDocked ? 'form-dock' : 'max-sm:w-full')}
+          >
+            <Button
+              type="submit"
+              size={isDocked ? 'default' : 'lg'}
+              variant={isAnsweringFirst ? 'secondary' : 'default'}
+              className="w-full"
+              loading={isPending}
+              disabled={isSubmitBlocked}
+            >
+              {isPending ? t('ai.submitting') : t('ai.submit')}
+            </Button>
+          </div>
         </div>
-      )}
+      </Notepad>
     </form>
   )
 }

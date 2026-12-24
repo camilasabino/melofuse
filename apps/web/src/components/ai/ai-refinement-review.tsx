@@ -1,6 +1,7 @@
 import { useId, type ReactNode, type RefObject } from 'react'
 import { ArrowUpDown, Check, Pin, Plus, RotateCcw } from 'lucide-react'
 import type { AiRefinementDto, TrackDto } from '@melofuse/contracts'
+import { Handwritten } from '@/components/brand/handwritten'
 import { SpotifyLimitExplanation } from '@/components/brand/spotify-limit-explanation'
 import { GeneratedTrackList } from '@/components/playlist/generated-track-list'
 import {
@@ -12,8 +13,7 @@ import type { AiRefinementActivity } from '@/hooks/use-ai-session'
 import type { MessageKey } from '@/i18n/messages'
 import { useT } from '@/i18n/use-t'
 import { formatSongCount } from '@/lib/song-count'
-import { formatListeningTime } from '@/lib/utils'
-import { CATEGORY_LABEL_KEYS } from './ai-copy'
+import { cn, formatListeningTime } from '@/lib/utils'
 import { generationFailureView } from './ai-generation-copy'
 import { AiMoodNotApplied } from './ai-mood-not-applied'
 import { AiRefinementBadge } from './ai-refinement-badge'
@@ -21,6 +21,7 @@ import { refinementClarificationMessage } from './ai-refinement-copy'
 import { AiRefinementDiff } from './ai-refinement-diff'
 import { changesSongs } from './ai-refinement-effect'
 import { AiUnmetConstraints } from './ai-unmet-constraints'
+import { AiUnusedConstraints } from './ai-unused-constraints'
 
 type AiRefinementReviewProps = Readonly<{
   refinement: AiRefinementDto
@@ -50,36 +51,37 @@ export function AiRefinementReview(props: AiRefinementReviewProps) {
   }
 }
 
+const TONE_CLASS_NAMES = {
+  answer: 'answer-sheet',
+  question: 'question-note',
+  danger: 'notice notice-danger py-4 pl-6 pr-4',
+} as const
+
 function ReviewPanel({
   title,
   headingRef,
-  tone = 'default',
+  tone = 'answer',
   children,
 }: Readonly<{
   title: string
   headingRef: RefObject<HTMLHeadingElement | null>
-  tone?: 'default' | 'proposed' | 'danger'
+  tone?: keyof typeof TONE_CLASS_NAMES
   children: ReactNode
 }>) {
   const headingId = useId()
-  const toneClassName = {
-    default: 'border-divider bg-card',
-    proposed: 'border-seed-line bg-panel',
-    danger: 'border-danger-line bg-card',
-  }[tone]
 
   return (
     <section
       aria-labelledby={headingId}
-      className={`animate-fade-up space-y-4 rounded-card border p-4 sm:p-5 ${toneClassName}`}
+      className={cn('animate-fade-up space-y-4', TONE_CLASS_NAMES[tone])}
     >
       <h3
         id={headingId}
         ref={headingRef}
         tabIndex={-1}
-        className="font-display text-body leading-6 font-semibold text-ink outline-none"
+        className={tone === 'danger' ? 'type-heading outline-none' : 'answer-title'}
       >
-        {title}
+        {tone === 'danger' ? title : <Handwritten>{title}</Handwritten>}
       </h3>
       {children}
     </section>
@@ -172,8 +174,8 @@ function CandidateReview({
   }
 
   return (
-    <ReviewPanel title={t('ai.refine.review.title')} headingRef={headingRef} tone="proposed">
-      <p className="text-support leading-relaxed text-ink-secondary">
+    <ReviewPanel title={t('ai.refine.review.title')} headingRef={headingRef}>
+      <p className="text-pretty text-ink">
         {t(reviewSubtitleKey(refinement, songsChange))}
       </p>
 
@@ -185,45 +187,26 @@ function CandidateReview({
         kind={intent.kind}
       />
 
-      {intent.mood && intent.moodNotAppliedReason ? (
-        <AiMoodNotApplied
-          mood={intent.mood}
-          reason={intent.moodNotAppliedReason}
-          heading="h4"
-          className="rounded-control p-3"
-        />
-      ) : null}
-
-      {refinement.notApplied.length > 0 ? (
-        <div className="space-y-1.5 rounded-control border border-divider p-3">
-          <h4 className="text-support font-medium text-ink">{t('ai.refine.review.notApplied')}</h4>
-          <p className="text-support text-ink-muted">{t('ai.refine.review.notAppliedHint')}</p>
-          <ul className="space-y-1 text-support text-ink-secondary">
-            {refinement.notApplied.map((constraint) => (
-              <li key={`${constraint.category}:${constraint.userText}`} className="break-words">
-                <span className="text-ink-muted">{t(CATEGORY_LABEL_KEYS[constraint.category])}: </span>
-                “{constraint.userText}”
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      <div className="answer-asides empty:hidden">
+        {intent.mood && intent.moodNotAppliedReason ? (
+          <AiMoodNotApplied
+            mood={intent.mood}
+            reason={intent.moodNotAppliedReason}
+            heading="h4"
+          />
+        ) : null}
+        {refinement.notApplied.length > 0 ? (
+          <AiUnusedConstraints
+            title={t('ai.refine.review.notApplied')}
+            hint={t('ai.refine.review.notAppliedHint')}
+            heading="h4"
+            constraints={refinement.notApplied}
+          />
+        ) : null}
+      </div>
 
       {songsChange ? (
-        <div className="space-y-3">
-          <div className="space-y-0.5">
-            <h4 className="font-display text-support font-semibold text-ink">
-              {t('ai.refine.review.proposedPlaylist')}
-            </h4>
-            <p className="text-support text-ink-muted">{meta}</p>
-          </div>
-          <AiUnmetConstraints constraints={candidate.unmetConstraints} />
-          <GeneratedTrackList
-            tracks={tracks}
-            label={t('ai.refine.review.proposedTrackList')}
-            accessory={badgeFor}
-          />
-        </div>
+        <AiUnmetConstraints constraints={candidate.unmetConstraints} />
       ) : null}
 
       {keptRemovals > 0 ? (
@@ -259,6 +242,22 @@ function CandidateReview({
           {activity === 'dismissing' ? t('ai.refine.review.dismissing') : t('ai.refine.review.cancel')}
         </Button>
       </Actions>
+
+      {songsChange ? (
+        <div className="space-y-3 border-t border-divider pt-4">
+          <div className="space-y-0.5">
+            <h4 className="type-heading text-ink">
+              {t('ai.refine.review.proposedPlaylist')}
+            </h4>
+            <p className="text-support text-ink-secondary">{meta}</p>
+          </div>
+          <GeneratedTrackList
+            tracks={tracks}
+            label={t('ai.refine.review.proposedTrackList')}
+            accessory={badgeFor}
+          />
+        </div>
+      ) : null}
     </ReviewPanel>
   )
 }
@@ -315,14 +314,15 @@ function RefinementClarification({
   const t = useT()
 
   return (
-    <ReviewPanel title={t('ai.refine.clarify.title')} headingRef={headingRef}>
-      <p className="text-support leading-relaxed text-ink-secondary">
+    <ReviewPanel title={t('ai.refine.clarify.title')} headingRef={headingRef} tone="question">
+      <p className="text-pretty">
         {refinementClarificationMessage(refinement.clarification, t)}
       </p>
       <ActionError error={error} />
       <Actions>
         <Button
           type="button"
+          variant="secondary"
           className="w-full sm:w-auto"
           disabled={activity !== null || blockedBy !== null}
           aria-describedby={blockedBy ?? undefined}

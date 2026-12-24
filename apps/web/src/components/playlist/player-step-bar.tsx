@@ -27,16 +27,16 @@ function StepButton({
         }
       }}
       className={cn(
-        'inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-control border border-control px-2 text-support text-ink transition-colors sm:px-3',
+        'inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-control px-2 pb-1 text-support font-medium sm:px-3',
         iconSide === 'end' && 'flex-row-reverse',
         disabled
-          ? 'cursor-not-allowed opacity-40'
-          : 'hover:border-control-hover hover:bg-hover',
+          ? 'cursor-not-allowed text-ink-secondary shadow-[inset_0_0_0_1px_var(--color-divider)]'
+          : 'metal-cap hover:brightness-110',
         focusRing,
       )}
     >
       <Icon aria-hidden className="size-4 fill-current" />
-      <span className="max-sm:sr-only">{label}</span>
+      <span className="max-sm:sr-only @max-[56rem]/stage:group-data-docked/deck:sr-only">{label}</span>
     </button>
   )
 }
@@ -59,7 +59,7 @@ export function PlayerStepBar({
   const t = useT()
 
   return (
-    <div className="flex items-center gap-2 border-y border-divider px-2 py-1">
+    <div className="flex items-center gap-2 shadow-[inset_0_-1px_0_var(--color-divider)] px-2 py-1.25 @min-[36rem]/stage:group-data-docked/deck:shadow-none">
       <StepButton
         label={t('preview.previousTrack')}
         disabled={number <= 1}
@@ -67,9 +67,9 @@ export function PlayerStepBar({
         icon={SkipBack}
         iconSide="start"
       />
-      <div className="min-w-0 flex-1 text-center text-fine text-ink-muted">
+      <div className="min-w-0 flex-1 text-center text-fine text-ink-secondary">
         {hint ? null : (
-          <p className="tabular-nums">
+          <p className="type-digits text-support whitespace-nowrap text-ink">
             {t('preview.trackPosition', { number, total })}
           </p>
         )}

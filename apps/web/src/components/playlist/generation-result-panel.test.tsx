@@ -1,7 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Sparkles } from "lucide-react";
 import { MemoryRouter } from "react-router-dom";
 import type {
   GenerationProgress,
@@ -686,7 +685,6 @@ describe("GenerationSubmitBar", () => {
           idleLabel="Create playlist"
           busyLabel="Creating…"
           describedBy="budget"
-          icon={Sparkles}
         />
       </>,
     );
@@ -710,7 +708,6 @@ describe("GenerationSubmitBar", () => {
           error={null}
           idleLabel="Create playlist"
           busyLabel="Creating…"
-          icon={Sparkles}
         />
       </>,
     );
@@ -730,7 +727,6 @@ describe("GenerationSubmitBar", () => {
         error={null}
         idleLabel="Create playlist"
         busyLabel="Creating…"
-        icon={Sparkles}
       />,
     );
 
@@ -749,7 +745,6 @@ describe("GenerationSubmitBar", () => {
         error={null}
         idleLabel="Create playlist"
         busyLabel="Creating…"
-        icon={Sparkles}
       />,
     );
 

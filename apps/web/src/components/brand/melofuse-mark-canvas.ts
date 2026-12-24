@@ -3,28 +3,38 @@ import {
   type MelofuseIsotypeCut,
 } from '@/components/brand/melofuse-isotype'
 
-export function melofuseMarkWidth(cut: MelofuseIsotypeCut, height: number): number {
-  const mark = melofuseIsotypeCuts[cut]
-  return (height * mark.width) / mark.height
-}
+export type MelofuseMarkInks = Readonly<{
+  left: string
+  right: string
+  tape: string
+  reels: string
+}>
 
 export function drawMelofuseMark(
   ctx: CanvasRenderingContext2D,
-  { cut, x, y, height, color }: Readonly<{
+  { cut, centerX, centerY, scale, inks }: Readonly<{
     cut: MelofuseIsotypeCut
-    x: number
-    y: number
-    height: number
-    color: string
+    centerX: number
+    centerY: number
+    scale: number
+    inks: MelofuseMarkInks
   }>,
 ): void {
-  const mark = melofuseIsotypeCuts[cut]
-  const scale = height / mark.height
+  const { leftLoop, rightLoop, crossingTape, reels } = melofuseIsotypeCuts[cut]
+  const strands = [
+    [leftLoop, inks.left],
+    [rightLoop, inks.right],
+    [crossingTape, inks.tape],
+  ] as const
 
   ctx.save()
-  ctx.translate(x, y)
+  ctx.translate(centerX, centerY)
   ctx.scale(scale, scale)
-  ctx.fillStyle = color
-  ctx.fill(new Path2D(mark.path))
+  for (const [path, ink] of strands) {
+    ctx.fillStyle = ink
+    ctx.fill(new Path2D(path))
+  }
+  ctx.fillStyle = inks.reels
+  ctx.fill(new Path2D(reels), 'evenodd')
   ctx.restore()
 }

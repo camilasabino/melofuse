@@ -136,38 +136,16 @@ async function startSadeDiscover(user: ReturnType<typeof userEvent.setup>) {
 
 type User = ReturnType<typeof userEvent.setup>;
 
-async function clickIn(user: User, navigation: string, name: string) {
-  await user.click(
-    within(screen.getByRole("navigation", { name: navigation })).getByRole(
-      "link",
-      { name },
-    ),
-  );
-}
-
 async function goTo(
   user: User,
   name: "Library" | "Stats" | "Mix" | "Discover",
 ) {
-  if (name === "Library") {
-    await clickIn(user, "Main menu", "Library");
-    return;
-  }
-  if (name === "Stats") {
-    if (!screen.queryByRole("navigation", { name: "Library sections" })) {
-      await clickIn(user, "Main menu", "Library");
-    }
-    await clickIn(user, "Library sections", "Stats");
-    return;
-  }
-  if (!screen.queryByRole("navigation", { name: "Create sections" })) {
-    await clickIn(user, "Main menu", "Create");
-    await user.click(
-      await screen.findByRole("link", { name: new RegExp(`^${name}`) }),
-    );
-    return;
-  }
-  await clickIn(user, "Create sections", name);
+  await user.click(
+    within(screen.getByRole("navigation", { name: "Main menu" })).getByRole(
+      "link",
+      { name },
+    ),
+  );
 }
 
 function statusRegion() {
@@ -277,6 +255,30 @@ describe("Spotify Mix generation across navigation", () => {
     expect(
       await screen.findByRole("heading", { name: "Melofuse · Mix · Jazz" }),
     ).toBeVisible();
+  });
+
+  it("cancels from the scene and returns to the same picks without an error", async () => {
+    const user = userEvent.setup();
+    const { calls, streams } = stubSpotifyApi();
+    renderApp("/create/mix");
+
+    await startJazzMix(user);
+    streams[0].push(matchingProgress);
+    await screen.findByText("42%");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByText("Melofusing your songs")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Create Fuselist" }),
+    ).toBeEnabled();
+    expect(usePlaylistRunStore.getState().run).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Create Fuselist" }));
+    expect(generationCalls(calls)).toHaveLength(2);
+    expect(generationCalls(calls)[1].body).toEqual(
+      generationCalls(calls)[0].body,
+    );
   });
 
   it("shows a failure raised after navigating away and retries from the stored request", async () => {

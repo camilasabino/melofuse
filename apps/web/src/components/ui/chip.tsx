@@ -1,4 +1,4 @@
-import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { cn, focusRing } from '@/lib/utils'
 
@@ -17,11 +17,11 @@ export function SelectableChip({
     <button
       type="button"
       className={cn(
-        'min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-support font-medium transition-colors duration-150',
+        'min-h-11 cursor-pointer rounded-control px-3.5 py-1.5 text-support font-medium transition-colors duration-150',
         focusRing,
         selected
-          ? 'border-accent-line bg-accent-soft text-ink'
-          : 'border-divider bg-card text-ink-secondary hover:border-line-strong hover:bg-hover hover:text-ink',
+          ? 'metal-cap font-semibold'
+          : 'pit text-ink-secondary hover:text-ink',
         props.disabled && 'cursor-not-allowed opacity-50',
         className,
       )}
@@ -36,73 +36,17 @@ type RemovableChipProps = Readonly<{
   label: string
   onRemove: () => void
   removeLabel: string
-  imageUrl?: string | null
-  leading?: ReactNode
-  href?: string | null
-  linkLabel?: string
-  highlighted?: boolean
-  className?: string
 }>
 
-export function RemovableChip({
-  label,
-  onRemove,
-  removeLabel,
-  imageUrl,
-  leading,
-  href,
-  linkLabel,
-  highlighted,
-  className,
-}: RemovableChipProps) {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null)
-  const visibleUrl = imageUrl && imageUrl !== failedUrl ? imageUrl : null
+export function RemovableChip({ label, onRemove, removeLabel }: RemovableChipProps) {
   return (
-    <li
-      className={cn(
-        'animate-chip-in inline-flex max-w-full items-center gap-2.5 rounded-full border bg-accent-soft p-1 type-control font-semibold text-ink',
-        highlighted ? 'border-accent-line' : 'border-seed-line',
-        className,
-      )}
-    >
-      {leading}
-      {visibleUrl ? (
-        <img
-          src={visibleUrl}
-          alt=""
-          onError={() => setFailedUrl(visibleUrl)}
-          className="size-8 rounded-full object-cover"
-        />
-      ) : null}
-      {!visibleUrl && !leading ? (
-        <span className="flex size-8 items-center justify-center rounded-full bg-selected-strong font-display text-support text-ink-secondary">
-          {label.slice(0, 1)}
-        </span>
-      ) : null}
-      {href ? (
-        <a
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={linkLabel}
-          title={label}
-          className={cn(
-            'min-w-0 max-w-[min(18rem,calc(100vw-7rem))] truncate rounded-sm py-0.5 underline-offset-4 hover:underline',
-            focusRing,
-          )}
-        >
-          {label}
-        </a>
-      ) : (
-        <span className="min-w-0 max-w-[min(18rem,calc(100vw-7rem))] truncate" title={label}>
-          {label}
-        </span>
-      )}
+    <li className="animate-chip-in inline-flex max-w-full items-center gap-1 rounded-control bg-raised py-1 pr-1 pl-3 type-control font-medium text-ink shadow-[inset_0_1px_0_var(--color-control)]">
+      <span className="min-w-0 break-words">{label}</span>
       <button
         type="button"
         onClick={onRemove}
         className={cn(
-          'flex size-8 shrink-0 items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-hover-strong hover:text-ink disabled:pointer-events-none disabled:opacity-50',
+          'flex size-9 shrink-0 items-center justify-center rounded-control text-ink-secondary transition-colors hover:bg-hover-strong hover:text-ink disabled:pointer-events-none disabled:opacity-50',
           focusRing,
         )}
         aria-label={removeLabel}
@@ -128,11 +72,11 @@ export function SeedChip({
     <button
       type="button"
       className={cn(
-        'inline-flex min-h-7 items-center rounded-full border px-3 py-0.5 text-caption font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex min-h-9 items-center rounded-control px-3 py-0.5 text-caption font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50',
         focusRing,
         active
-          ? 'border-accent-line bg-accent-soft text-accent-fg'
-          : 'border-divider bg-card text-ink-secondary hover:border-line-strong hover:text-ink',
+          ? 'metal-cap font-semibold'
+          : 'pit text-ink-secondary hover:text-ink',
         className,
       )}
       {...props}
@@ -154,7 +98,7 @@ export function ClearAllButton({
       type="button"
       onClick={onClick}
       className={cn(
-        'inline-flex min-h-7 items-center rounded-full px-2 text-caption font-medium text-ink-secondary transition-colors hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex min-h-11 items-center rounded-control px-2.5 type-control font-medium text-ink-secondary transition-colors hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-50',
         focusRing,
       )}
     >

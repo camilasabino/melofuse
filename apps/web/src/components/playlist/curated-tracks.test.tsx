@@ -23,8 +23,8 @@ const tracks = [track(1), track(2)]
 function renderList(editing: TrackEditing | null) {
   return renderWithProviders(
     <CuratedTracks tracks={tracks} editing={editing}>
-      {({ tracks: kept, rowAction }) => (
-        <GeneratedTrackList tracks={kept} rowAction={rowAction} />
+      {({ tracks: kept, rowAction, toolbar }) => (
+        <GeneratedTrackList tracks={kept} header={toolbar} rowAction={rowAction} />
       )}
     </CuratedTracks>,
   )

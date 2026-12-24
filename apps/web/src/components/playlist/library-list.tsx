@@ -14,10 +14,12 @@ import { ConfirmDialog } from "@/components/ui/dialog";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { panelVariants } from "@/components/ui/panel-styles";
 import { SearchField } from "@/components/ui/search-field";
-import { LoadingState } from "@/components/ui/spinner";
 import { useLibraryList } from "@/hooks/use-library-list";
+import { useOpenedFromHome } from "@/hooks/use-opened-from-home";
 import { useT } from "@/i18n/use-t";
 import { MIX_PATH } from "@/lib/app-routes";
+
+const LOADING_SPINES = 5;
 
 function LibraryToolbar({
   search,
@@ -78,7 +80,7 @@ function LibraryToolbar({
           </Button>
         </div>
       </div>
-      <p id={hintId} className="type-caption max-w-[62ch] text-ink-muted">
+      <p id={hintId} className="type-caption text-ink-secondary sm:text-right">
         {t("library.refreshHint")}
       </p>
     </div>
@@ -130,7 +132,7 @@ function LibrarySelectionBar({
             {eligibility}
           </p>
         ) : null}
-        <label className="inline-flex items-center gap-2 text-support text-ink-secondary">
+        <label className="inline-flex min-h-11 items-center gap-2 text-support text-ink-secondary">
           <Checkbox
             checked={allVisibleSelected}
             onChange={() => onToggleAllVisible(!allVisibleSelected)}
@@ -237,25 +239,27 @@ function LibraryPlaylistList({
   onLoadMore: () => void;
 }>) {
   const t = useT();
+  const arrivalId = useOpenedFromHome();
   return (
-    <>
-      <p className="type-caption tabular-nums text-ink-muted">
+    <div className="space-y-2.5">
+      <p className="type-caption tabular-nums text-ink-secondary">
         {t("library.showingCount", { shown: playlists.length, total })}
       </p>
-      <ul className="m-0 flex flex-col gap-2.5 p-0">
+      <ul className="shelf">
         {playlists.map((playlist) => (
           <LibraryItem
             key={playlist.id}
             playlist={playlist}
             selecting={selecting}
             selected={selectedIds.has(playlist.id)}
+            openOnArrival={playlist.id === arrivalId}
             onToggleSelect={onToggleSelect}
             onAskConfirm={onAskConfirm}
           />
         ))}
       </ul>
       {hasNextPage ? (
-        <div className="flex justify-center">
+        <div className="flex justify-center pt-2">
           <Button
             variant="secondary"
             loading={fetchingNextPage}
@@ -265,7 +269,20 @@ function LibraryPlaylistList({
           </Button>
         </div>
       ) : null}
-    </>
+    </div>
+  );
+}
+
+function ShelfLoading({ label }: Readonly<{ label: string }>) {
+  return (
+    <div>
+      <output className="sr-only">{label}</output>
+      <ul aria-hidden className="shelf shelf-loading">
+        {Array.from({ length: LOADING_SPINES }, (_, index) => (
+          <li key={index} />
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -274,7 +291,7 @@ export function LibraryList() {
   const t = list.t;
 
   if (list.libraryQuery.isLoading) {
-    return <LoadingState label={t("library.loading")} />;
+    return <ShelfLoading label={t("library.loading")} />;
   }
   if (list.libraryQuery.isError) {
     return (
@@ -341,6 +358,7 @@ export function LibraryList() {
 
       {list.playlists.length === 0 ? (
         <EmptyState
+          illustrated={!list.debouncedSearch}
           title={t(emptyTitle)}
           body={t(emptyBody)}
           action={

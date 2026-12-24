@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import type { Control, FieldValues, Path } from 'react-hook-form'
 import { Controller } from 'react-hook-form'
-import { ChevronDown, SlidersHorizontal, type LucideIcon } from 'lucide-react'
+import { ChevronDown, SlidersHorizontal } from 'lucide-react'
 import type { PopularityMode, TrackOrderMode } from '@melofuse/contracts'
 import {
   ORDER_OPTIONS,
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/feedback'
 import { panelVariants } from '@/components/ui/panel-styles'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { useFormDock } from '@/hooks/use-form-dock'
 import { useT } from '@/i18n/use-t'
 import { cn, focusRing } from '@/lib/utils'
 
@@ -52,7 +53,7 @@ export function FamiliarityControl<T extends PopularityFields>({
               }))}
             />
             {selected ? (
-              <p className="type-caption mt-2 text-ink-muted">
+              <p className="type-caption mt-2 text-ink-secondary">
                 {t(selected.hintKey)}
               </p>
             ) : null}
@@ -90,7 +91,7 @@ export function OrderControl<T extends OrderFields>({
               }))}
             />
             {selected ? (
-              <p className="type-caption mt-2 text-ink-muted">
+              <p className="type-caption mt-2 text-ink-secondary">
                 {t(selected.hintKey)}
               </p>
             ) : null}
@@ -99,13 +100,6 @@ export function OrderControl<T extends OrderFields>({
       }}
     />
   )
-}
-
-export function CoverErrorNotice({ message }: Readonly<{ message: string | null }>) {
-  if (!message) {
-    return null
-  }
-  return <FieldError>{message}</FieldError>
 }
 
 export function GenerationSubmitBar({
@@ -117,7 +111,8 @@ export function GenerationSubmitBar({
   idleLabel,
   busyLabel,
   describedBy,
-  icon: Icon,
+  docked = false,
+  dockSummary,
 }: Readonly<{
   formId?: string
   isGenerating: boolean
@@ -127,58 +122,61 @@ export function GenerationSubmitBar({
   idleLabel: string
   busyLabel: string
   describedBy?: string
-  icon: LucideIcon
+  docked?: boolean
+  dockSummary?: ReactNode
 }>) {
   const reasonId = useId()
+  const isDocked = useFormDock(docked)
   const showReason = Boolean(disabledReason) && !isGenerating
   const describedByIds = [showReason ? reasonId : null, describedBy]
     .filter(Boolean)
     .join(' ')
 
   return (
-    <div className="space-y-3">
+    <div className={cn('is-wide', isDocked && !error ? 'contents' : 'space-y-3')}>
       <FieldError id={errorId} role="alert">
         {error}
       </FieldError>
-      <Button
-        type="submit"
-        form={formId}
-        size="lg"
-        className={cn('w-full', isGenerating ? 'animate-pulse-glow' : '')}
-        loading={isGenerating}
-        disabled={Boolean(disabledReason)}
-        aria-describedby={describedByIds || undefined}
+      <div
+        data-action-dock={isDocked ? 'compact' : undefined}
+        className={isDocked ? 'form-dock' : 'space-y-2'}
       >
-        {!isGenerating ? <Icon aria-hidden className="size-4" /> : null}
-        {isGenerating ? busyLabel : idleLabel}
-      </Button>
-      {showReason ? (
-        <p id={reasonId} className="type-caption text-ink-muted">
-          {disabledReason}
-        </p>
-      ) : null}
+        <Button
+          type="submit"
+          form={formId}
+          size={isDocked ? 'default' : 'lg'}
+          className="w-full"
+          loading={isGenerating}
+          disabled={Boolean(disabledReason)}
+          aria-describedby={describedByIds || undefined}
+        >
+          {!isGenerating ? <span aria-hidden className="record-mark" /> : null}
+          {isGenerating ? busyLabel : idleLabel}
+        </Button>
+        {showReason ? (
+          <p id={reasonId} className={cn('text-ink-secondary', !isDocked && 'type-caption')}>
+            {disabledReason}
+          </p>
+        ) : null}
+        {isDocked && !showReason ? dockSummary : null}
+      </div>
     </div>
   )
 }
 
 export function GenerationWorkspace({
-  aside,
+  strip,
   children,
 }: Readonly<{
-  aside: ReactNode
+  strip: ReactNode
   children: ReactNode
 }>) {
   return (
-    <div
-      className={cn(
-        'grid gap-6 lg:items-start lg:gap-8',
-        aside ? 'lg:grid-cols-[minmax(0,1fr)_21.5rem]' : null,
-      )}
-    >
-      <div className="min-w-0 space-y-6">{children}</div>
-      {aside ? (
-        <aside className="min-w-0">{aside}</aside>
-      ) : null}
+    <div className="creation-desk">
+      <div className="creation-board panel-face">
+        <div className="creation-board-grid">{children}</div>
+      </div>
+      {strip}
     </div>
   )
 }
@@ -210,7 +208,7 @@ export function GenerationSettingsCollapse({
           aria-controls={regionId}
           onClick={onToggle}
           className={cn(
-            'flex w-full items-center gap-3 rounded-panel border border-divider bg-panel px-4 py-3 text-left transition-colors hover:border-control-hover hover:bg-hover motion-reduce:transition-none',
+            'flex w-full items-center gap-3 panel-face px-4 py-3 text-left hover:brightness-110',
             focusRing,
           )}
         >
@@ -225,7 +223,7 @@ export function GenerationSettingsCollapse({
               </span>
             ) : null}
           </span>
-          <span className="shrink-0 type-caption font-semibold text-accent-fg">
+          <span className="shrink-0 type-caption font-semibold text-link max-sm:sr-only">
             {collapsed ? t('create.showSettings') : t('create.hideSettings')}
           </span>
           <ChevronDown
@@ -240,7 +238,7 @@ export function GenerationSettingsCollapse({
       <div
         id={regionId}
         hidden={collapsed}
-        className={cn(active && !collapsed && 'animate-fade-up space-y-6')}
+        className={cn(active && !collapsed && 'animate-fade-in space-y-6')}
       >
         {active && note ? (
           <p

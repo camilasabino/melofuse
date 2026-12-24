@@ -166,7 +166,6 @@ test.describe('Create with AI refinement', () => {
     await expect(page.getByRole('heading', { name: 'Proposed changes' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Prepare transfer' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Fine-tune' })).toBeVisible()
-    await page.getByRole('button', { name: /Show all/ }).click()
     await expect(page.getByText('Proposed Horizon 1')).toBeVisible()
     expect(settlements).toHaveLength(1)
     expect(settlements[0].postData()).toBeNull()
@@ -208,7 +207,6 @@ test.describe('Create with AI refinement', () => {
       { refinement: 'More popular' },
       { refinement: 'Make it popular' },
     ])
-    await page.getByRole('button', { name: 'Show all 20 songs' }).click()
     await expect(page.getByText('Proposed Horizon 1')).toBeVisible()
   })
 
@@ -237,7 +235,7 @@ test.describe('Create with AI refinement', () => {
       page.getByText('There are no songs by Björk in this Fuselist to keep.'),
     ).toBeVisible()
     await expect(page.getByRole('button', { name: 'Apply changes' })).toHaveCount(0)
-    await expect(page.getByRole('list', { name: 'Songs in this Fuselist' })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Side A' })).toBeVisible()
 
     await page.getByRole('button', { name: 'Describe it differently' }).click()
     const textarea = page.getByRole('textbox', { name: 'What would you like to change?' })
@@ -343,7 +341,7 @@ test.describe('Create with AI refinement', () => {
     await expect(page.getByText('Your Fuselist hasn’t changed.')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Apply changes' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Prepare transfer' })).toHaveCount(0)
-    await expect(page.getByRole('list', { name: 'Songs in this Fuselist' })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Side A' })).toBeVisible()
     await page.getByRole('button', { name: 'Dismiss' }).click()
     await expect(page.getByRole('button', { name: 'Fine-tune' })).toBeFocused()
     await expect(page.getByRole('button', { name: 'Prepare transfer' })).toBeEnabled()
@@ -409,6 +407,36 @@ test.describe('Create with AI refinement', () => {
     expect(server.state.refinement?.id).toBe('e2e-refinement-newer')
     await expect(page.getByRole('heading', { name: 'Proposed changes' })).toBeVisible()
   })
+
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1440, height: 900 },
+  ]) {
+    test(`Spotify Mode shows the proposal clear of the pinned player at ${viewport.width}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport)
+      await mockAuthenticatedSession(page)
+      const server: ServerSession = { state: generatedState() }
+      await restore(page, server)
+      await routeRefinements(page, server, () => candidateRefinement())
+      await page.goto('/create/ai')
+
+      await submitRefinement(page, 'More popular')
+      const heading = page.getByRole('heading', { name: 'Proposed changes' })
+      await expect(heading).toBeFocused()
+
+      const player = await page.locator('[data-player-deck]').boundingBox()
+      const box = await heading.boundingBox()
+      const isUnderPlayer =
+        box!.x < player!.x + player!.width &&
+        box!.x + box!.width > player!.x &&
+        box!.y < player!.y + player!.height
+      expect(isUnderPlayer).toBe(false)
+      expect(box!.y).toBeGreaterThanOrEqual(0)
+      expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height)
+    })
+  }
 
   test('Spotify Mode keeps the edited title through Apply and saves the applied playlist under it', async ({
     page,

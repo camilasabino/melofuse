@@ -53,7 +53,6 @@ export const es: Record<MessageKey, string> = {
   'lang.enName': 'English',
   'lang.esName': 'Español',
   'lang.ptName': 'Português',
-  'preferences.open': 'Preferencias',
   'preferences.title': 'Preferencias',
   'preferences.subtitle': 'Se aplica a todo lo que creas en Melofuse.',
   'preferences.persistToLibrary': 'Guardar en la biblioteca',
@@ -98,20 +97,16 @@ export const es: Record<MessageKey, string> = {
   'create.generateCover': 'Agregar una portada',
   'create.coverFailed': 'No se pudo agregar la portada.',
   'create.artists': 'Artistas',
-  'create.genres': 'Géneros',
   'create.refineResults': 'Filtros',
-  'create.refineResultsNone': 'Opcional · Sin filtros',
   'create.advanced': 'Avanzado',
   'create.noFilters': 'Sin filtros',
   'create.orderSummary': 'Orden: {order}',
   'recipe.title': 'Tu receta',
-  'recipe.emptyArtists': 'Tus artistas se van a juntar aquí.',
   'recipe.emptyGenres': 'Tus géneros se van a juntar aquí.',
   'recipe.emptySeed': 'Tu punto de partida aparecerá aquí.',
   'recipe.stackArtists': 'Artistas de esta receta: {names}',
   'recipe.stackGenres': 'Géneros de esta receta: {names}',
   'recipe.filters': 'Filtros',
-  'recipe.songs': 'Canciones',
   'recipe.budgetValue': '≈ {count}',
   'recipe.budgetCap': 'de {cap} canciones',
   'create.region': 'Región',
@@ -167,14 +162,12 @@ export const es: Record<MessageKey, string> = {
   'create.mix.popular': 'Más conocidas',
   'create.mix.balanced': 'Equilibrada',
   'create.mix.rarities': 'Menos obvias',
-  'create.mixHint': 'Elige qué tan conocidas quieres que sean las canciones.',
   'create.mix.popular.hint': 'Más cerca de los hits.',
   'create.mix.balanced.hint':
     'Los hits, con algunas menos obvias en el medio.',
   'create.mix.rarities.hint':
     'Más cerca de las que se te pueden haber escapado.',
   'create.order': 'Orden de las canciones',
-  'create.orderHint': 'Cómo se acomodan las canciones en la lista.',
   'create.order.artist': 'Artista A–Z',
   'create.order.artist.hint':
     'Ordena por nombre de artista y después por canción.',
@@ -228,11 +221,8 @@ export const es: Record<MessageKey, string> = {
   'preview.modeHere': 'Escuchar aquí',
   'preview.modeDevice': 'Reproducir en un dispositivo',
   'preview.playOnDevice': 'Reproducir todo',
-  'preview.connectList': 'Reproducir en Spotify',
   'preview.connectHint':
     'Requiere Spotify Premium y un dispositivo compatible con Spotify Connect.',
-  'preview.show': 'Vista previa',
-  'preview.hide': 'Ocultar vista previa',
   'preview.playSending': 'Enviando a Spotify…',
   'preview.playSentTo':
     'Enviado a {device}. Controla la reproducción desde Spotify.',
@@ -269,6 +259,9 @@ export const es: Record<MessageKey, string> = {
   'preview.previousTrack': 'Anterior',
   'preview.nextTrack': 'Siguiente',
   'preview.trackPosition': '{number} de {total}',
+  'preview.sides': 'Lado',
+  'preview.sideA': 'Lado A',
+  'preview.sideB': 'Lado B',
   'preview.rowPlay': 'Reproducir',
   'preview.rowPause': 'Pausar',
   'preview.announcePlaying': 'Sonando: {track}',
@@ -402,7 +395,6 @@ export const es: Record<MessageKey, string> = {
   'library.bulkPurgeTitle': '¿Quitar de Spotify?',
   'library.actionFailedTitle': 'No se pudo completar',
   'library.actionPartialTitle': 'Completado en parte',
-  'stats.eyebrow': 'Estadísticas',
   'stats.title': 'Tus estadísticas',
   'stats.subtitle':
     'Los artistas y géneros que más fusionas. Cada Fuselist que creas cuenta, la guardes o no.',
@@ -432,7 +424,6 @@ export const es: Record<MessageKey, string> = {
   'library.selectHint': 'Selecciona las Melofusiones que quieres quitar.',
   'library.selectedCountOne': '1 seleccionada',
   'library.selectedCountMany': '{count} seleccionadas',
-  'library.selectItem': 'Seleccionar {name}',
   'library.editSelection': 'Seleccionar',
   'library.doneSelecting': 'Cancelar',
   'library.working': 'Quitando…',
@@ -461,7 +452,6 @@ export const es: Record<MessageKey, string> = {
   'library.openSpotify': 'Abrir en Spotify',
   'library.copy': 'Copiar enlace',
   'library.copied': 'Copiado',
-  'library.more': 'Más acciones',
   'library.removeFromLibrary': 'Quitar de Melofuse',
   'library.purgeSpotify': 'Quitar de Spotify',
   'library.deleteConfirmActive':
@@ -473,7 +463,6 @@ export const es: Record<MessageKey, string> = {
   'library.purgeSpotifyError': 'No se pudo quitar la playlist de Spotify. Revisa tu conexión y vuelve a intentarlo.',
   'common.cancel': 'Cancelar',
   'common.loading': 'Cargando…',
-  'common.close': 'Cerrar',
   'create.coverHintArtists':
     'Una portada original, hecha a partir del título.',
   'create.coverHintGenres':
@@ -485,8 +474,6 @@ export const es: Record<MessageKey, string> = {
   'discover.summarySeed': 'a partir de {seed}',
   'discover.summaryArtists': 'a partir de tus {count} artistas',
   'discover.summarySongs': 'a partir de tus {count} canciones',
-  'create.estimateSongsOne': '≈ 1 canción',
-  'create.estimateSongs': '≈ {count} canciones',
   'create.artistsEmpty': 'Busca o pega hasta {max} artistas.',
   'create.pasteHint': 'Un artista por línea.',
   'create.suggestions': 'Sugerencias',
@@ -521,23 +508,15 @@ export const es: Record<MessageKey, string> = {
   'library.kindGenreMix': 'Mezcla de géneros',
   'library.kindDiscoverArtist': 'Descubrir desde un artista',
   'library.kindDiscoverTrack': 'Descubrir desde una canción',
-  'library.viewRecipe': 'Ver receta',
-  'library.hideRecipe': 'Ocultar receta',
   'library.viewRecipeNamed': 'Ver la receta de {name}',
   'library.hideRecipeNamed': 'Ocultar la receta de {name}',
   'library.reuseRecipe': 'Reutilizar receta',
   'library.reuseRecipeNamed': 'Reutilizar la receta de {name}',
-  'library.moreNamed': 'Más acciones para {name}',
   'library.recipeLoading': 'Cargando receta…',
   'library.recipeError': 'No se pudo cargar esta receta.',
   'library.recipeKind': 'Tipo',
-  'library.recipeSeeds': 'Punto de partida',
-  'library.recipeFamiliarity': 'Familiaridad',
   'library.recipePerArtist': 'Por artista',
   'library.recipePerGenre': 'Por género',
-  'library.recipeRequested': 'Pedidas',
-  'library.recipeOrder': 'Orden',
-  'library.recipeFilters': 'Filtros',
   'library.recipeExclusions': 'Exclusiones',
   'library.recipeDuration': 'Duración objetivo',
   'library.recipeResult': 'Resultado original',
@@ -637,14 +616,13 @@ export const es: Record<MessageKey, string> = {
     'Privacidad',
   'footer.terms':
     'Términos',
+  'legal.contents': 'En esta página',
   'footer.nonAffiliation':
     'Melofuse es un proyecto independiente. No está afiliado, patrocinado ni respaldado por Spotify.',
   'terms.connectTitle':
     'Antes de conectar Spotify',
   'terms.connectIntro':
     'Para crear tu cuenta de Melofuse tienes que aceptar los Términos de uso (versión {version}). No se crea nada si no los aceptas.',
-  'terms.gateEyebrow':
-    'Términos de uso',
   'terms.gateTitle':
     'Acepta los Términos de uso para continuar',
   'terms.gateIntro':
@@ -676,8 +654,6 @@ export const es: Record<MessageKey, string> = {
   'terms.errorVersion':
     'Los Términos de uso se actualizaron. Recarga la página y revísalos de nuevo.',
   'spotify.openArtist':
-    'Abrir {name} en Spotify',
-  'spotify.openPlaylist':
     'Abrir {name} en Spotify',
   'track.explicit':
     'Contenido explícito',
@@ -741,7 +717,6 @@ export const es: Record<MessageKey, string> = {
   'create.failedTitleGuest': 'No pudimos crear tu Fuselist',
   'nav.ai': 'Crear con IA',
   'nav.aiShort': 'IA',
-  'ai.eyebrow': 'Crear con IA',
   'ai.title': '¿Qué quieres escuchar?',
   'ai.subtitle':
     'Nombra artistas, una canción o géneros, y suma lo que te importe: cantidad, familiaridad, época, región o música a evitar. Verás lo que entendimos antes de que creemos nada.',
@@ -1179,12 +1154,6 @@ export const es: Record<MessageKey, string> = {
     'Puedes recorrer otras secciones mientras tanto; solo mantén esta pestaña abierta. No se guarda nada en Spotify hasta que elijas Guardar en Spotify.',
   'spotifyPreview.resume.title':
     'Recupera tu Fuselist',
-  'spotifyPreview.resume.ageNow':
-    'Creada recién',
-  'spotifyPreview.resume.ageOne':
-    'Creada hace 1 min',
-  'spotifyPreview.resume.age':
-    'Creada hace {count} min',
   'spotifyPreview.resume.action':
     'Recuperar',
   'spotifyPreview.resume.failed':
@@ -1311,11 +1280,31 @@ export const es: Record<MessageKey, string> = {
   'nav.createSection': 'Crear',
   'nav.mix': 'Mezclar',
   'nav.libraryPlaylists': 'Melofusiones',
-  'nav.createMenu': 'Secciones de Crear',
   'nav.libraryMenu': 'Secciones de la biblioteca',
   'account.connectedWithSpotify': 'Conectado con Spotify',
   'landing.waysTitle': 'Formas de empezar',
-  'landing.exampleNote': 'Una Melofusión de ejemplo. Sin afiliación con los artistas nombrados.',
+  'landing.exampleNote': 'Fuselists de ejemplo. Sin afiliación con los artistas nombrados.',
+  'landing.threeWaysTitle': 'Tres formas de empezar',
+  'landing.mix.title':
+    'De tres artistas a una Fuselist',
+  'landing.mix.body':
+    'Eliges por dónde empezar y qué tan conocida debe sonar. La escuchas antes de guardar nada.',
+  'landing.discover.title':
+    'De dos canciones a la música que las rodea',
+  'landing.discover.body':
+    'Elige hasta cinco canciones, o hasta cinco artistas. Buscamos música relacionada y dejamos fuera de la lista lo que elegiste.',
+  'landing.discover.related':
+    'Artistas relacionados',
+  'landing.discover.picks':
+    'Tus puntos de partida',
+  'landing.ai.title':
+    'De una frase a una Fuselist',
+  'landing.ai.body':
+    'Pídelo con tus palabras. Ves lo que entendimos, y puedes cambiarlo, antes de que creemos nada.',
+  'landing.ai.prompt':
+    '[30 canciones] de [Nina Simone y Bill Withers], [menos obvias], [nada en vivo]',
+  'landing.goTo':
+    'Ir a {name}',
   'home.subtitleSpotify': 'Parte de la música que te gusta. Primero verás tu Fuselist, y no se crea ninguna playlist en Spotify hasta que la guardes.',
   'home.recentTitle': 'Guardadas recientemente',
   'home.recentViewAll': 'Ver biblioteca',

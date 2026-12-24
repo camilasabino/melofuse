@@ -1,0 +1,118 @@
+.melofusing-lights,
+.melofusing-reels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  content-visibility: auto;
+}
+
+/* Two still beams. No blur filter nor blend mode: they would be composited again on every turn of the hubs. */
+.melofusing-lights {
+  background:
+    conic-gradient(
+      from 142deg at 22% -12%,
+      transparent,
+      rgb(58 120 255 / 0.42) 13deg,
+      transparent 30deg
+    ),
+    conic-gradient(
+      from 188deg at 78% -12%,
+      transparent,
+      rgb(255 63 151 / 0.38) 17deg,
+      transparent 30deg
+    );
+  mask-image: linear-gradient(#000 30%, transparent 92%);
+}
+
+.melofusing-reels {
+  grid-area: 1 / 1 / 2 / 2;
+  container-type: size;
+}
+
+.melofusing-machine {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--machine-width);
+  aspect-ratio: 1440 / 700;
+  translate: var(--machine-shift, -50%) 0;
+}
+
+.melofusing-tape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+}
+
+.melofusing-pack {
+  fill: #1c0f0d;
+  stroke: #4a2a22;
+  stroke-width: 5;
+  vector-effect: non-scaling-stroke;
+  transition: transform 500ms steps(6);
+}
+
+.melofusing-strand {
+  stroke: #3a2019;
+  stroke-width: 12;
+  transition: d 500ms steps(6);
+}
+
+.melofusing-ring {
+  stroke-width: 5;
+  opacity: 0.55;
+}
+
+.melofusing-hub {
+  position: absolute;
+  top: calc((330 - 104) / 700 * 100%);
+  left: calc((var(--reel-x) - 104) / 1440 * 100%);
+  width: calc(208 / 1440 * 100%);
+  will-change: transform;
+  fill: #3445a3;
+}
+
+/* One reel, the listener's, on a phone. */
+.melofusing-reels {
+  --machine-width: 45rem;
+  --machine-shift: calc(-1100 / 1440 * 100%);
+}
+
+.melofusing-machine {
+  top: 0.75rem;
+}
+
+/* The whole machine above the words on a tablet. */
+@container melofusing (min-width: 36rem) {
+  .melofusing-reels {
+    --machine-width: calc(100cqw - 3rem);
+    --machine-shift: -50%;
+  }
+
+  .melofusing-machine {
+    top: 1.25rem;
+  }
+}
+
+/* Around the words where there is room at both sides. */
+@container melofusing (min-width: 56rem) {
+  .melofusing-reels {
+    --machine-width: max(115cqw, 100cqh * 1440 / 700);
+  }
+
+  .melofusing-machine {
+    top: 50%;
+    translate: -50% -54%;
+  }
+}
+
+@media (forced-colors: active) {
+  .melofusing-lights,
+  .melofusing-reels {
+    display: none;
+  }
+}

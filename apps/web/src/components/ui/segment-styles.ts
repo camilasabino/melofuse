@@ -2,14 +2,12 @@ import { cn } from '@/lib/utils'
 
 export type SegmentSize = 'sm' | 'md'
 
-export const segmentGroupClass = 'max-w-full border border-divider bg-field p-[3px]'
+export const segmentGroupClass = 'pit max-w-full rounded-key p-1'
 
 export function segmentOptionClass(selected: boolean, size: SegmentSize = 'md') {
   return cn(
-    'flex items-center justify-center text-center transition-colors duration-150',
-    size === 'sm' ? 'min-h-8 px-3 text-support' : 'min-h-9.5 px-4 type-control',
-    selected
-      ? 'bg-selected-strong font-semibold text-ink shadow-segment ring-1 ring-inset ring-control'
-      : 'font-medium text-ink-secondary hover:text-ink',
+    'flex min-h-11 items-center justify-center rounded-[0.375rem] pb-1.5 text-center leading-tight',
+    size === 'sm' ? 'px-3 text-support' : 'px-4 type-control',
+    selected ? 'metal-cap font-semibold' : 'font-medium text-ink-secondary hover:text-ink',
   )
 }

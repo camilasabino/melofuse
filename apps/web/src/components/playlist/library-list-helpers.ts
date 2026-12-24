@@ -23,6 +23,10 @@ export function libraryKindKey(
     : "library.kindDiscover";
 }
 
+export function libraryWay(kind: PlaylistKind): "mix" | "discover" {
+  return kind === "artist_mix" || kind === "genre_mix" ? "mix" : "discover";
+}
+
 export function libraryGenerationKindKey(
   kind: PlaylistKind,
 ):

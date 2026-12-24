@@ -23,7 +23,8 @@ describe('cn', () => {
 
   it('resolves design-token radii and shadows against their own groups', () => {
     expect(cn('rounded-control', 'rounded-full')).toBe('rounded-full')
-    expect(cn('shadow-accent', 'shadow-none')).toBe('shadow-none')
+    expect(cn('shadow-pit', 'shadow-panel')).toBe('shadow-panel')
+    expect(cn('rounded-key', 'rounded-panel')).toBe('rounded-panel')
   })
 })
 

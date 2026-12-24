@@ -749,7 +749,9 @@ describe('Create with AI Spotify destination', () => {
     ])('keeps the Fuselist naming %s', async (_, destination) => {
       await renderWithDestination(destination)
 
-      expect(screen.getByText('Your Fuselist')).toBeVisible()
+      expect(
+        screen.getByText(/^(Your Fuselist|This Fuselist isn’t saved to Spotify\.)$/),
+      ).toBeVisible()
       expect(document.body).toHaveTextContent(
         'You asked for 30 songs; this Fuselist has 20.',
       )

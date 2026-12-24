@@ -167,6 +167,45 @@ test.describe('Library experience', () => {
     ).toBeVisible()
   })
 
+  test('never draws or sends a cover while listing, opening and reusing creations', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const drawn = { count: 0 }
+      Object.assign(window, { drawnCovers: drawn })
+      const encode = HTMLCanvasElement.prototype.toDataURL
+      HTMLCanvasElement.prototype.toDataURL = function toDataURL(...args) {
+        drawn.count += 1
+        return encode.apply(this, args)
+      }
+    })
+    const writes: string[] = []
+    page.on('request', (request) => {
+      const { pathname } = new URL(request.url())
+      const body = request.postData() ?? ''
+      if (
+        /\/(cover|save|publish)$/.test(pathname) && request.method() !== 'GET' ||
+        body.includes('coverImageBase64')
+      ) {
+        writes.push(`${request.method()} ${pathname}`)
+      }
+    })
+
+    await page.goto('/library')
+    const row = page.getByRole('listitem').filter({ hasText: 'A song outward' })
+    await row.getByRole('button', { name: 'View recipe for A song outward' }).click()
+    await expect(page.getByText('Blue in Green — Bill Evans')).toBeVisible()
+    await row.getByRole('link', { name: 'Reuse recipe for A song outward' }).click()
+    await expect(page.getByRole('button', { name: 'Create Fuselist' })).toBeVisible()
+
+    expect(writes).toEqual([])
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { drawnCovers: { count: number } }).drawnCovers.count,
+      ),
+    ).toBe(0)
+  })
+
   test('shows the empty library without a redundant eyebrow', async ({ page }) => {
     await page.unroute(/\/api\/playlists(\?.*)?$/)
     await page.route(/\/api\/playlists(\?.*)?$/, (route) =>

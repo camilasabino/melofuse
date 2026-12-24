@@ -20,6 +20,7 @@ import {
 } from '@/components/playlist/recipe-summary'
 import { SeedSongList, type SeedSong } from '@/components/playlist/seed-song-list'
 import type { StackSeed } from '@/components/playlist/seed-stack'
+import { seedInk } from '@/components/playlist/song-ink'
 import { useT } from '@/i18n/use-t'
 import type { MessageKey } from '@/i18n/messages'
 import { formatSongCount } from '@/lib/song-count'
@@ -49,17 +50,11 @@ function stackSeeds(
         imageUrl: seed.imageUrl,
       }))
     case 'genre_mix':
-      return generation.seeds.map((seed) => ({
+      return generation.seeds.map((seed, index) => ({
         id: seed.id,
         name: genreLabel(seed),
-        icon: (
-          <GenreIcon
-            name={seed.name}
-            id={seed.id}
-            className="size-full bg-transparent"
-            iconClassName="size-5"
-          />
-        ),
+        artwork: 'genre',
+        icon: <GenreIcon name={seed.name} ink={seedInk(index)} className="size-full" />,
       }))
     case 'discover_artist':
       return discoverArtistStack(generation, playlistSeeds)
@@ -189,7 +184,7 @@ export function PreviewRecipe({
         : names
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 border-t border-divider pt-4">
       <h3 className="type-heading text-ink">{t('recipe.title')}</h3>
       {songs.length > 1 ? (
         <SeedSongList songs={songs} />
@@ -213,7 +208,7 @@ export function PreviewRecipe({
           wrapNames={generation.kind === 'discover_artist'}
         />
       )}
-      <RecipeSummary items={items} layout="compact" />
+      <RecipeSummary items={items} layout="flow" />
     </div>
   )
 }

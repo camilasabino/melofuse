@@ -1,4 +1,5 @@
 import type { useT } from '@/i18n/use-t'
+import type { RunLampState } from '@/components/playlist/run-lamp'
 import type { MessageKey } from '@/i18n/messages'
 import { outcomePlaylist } from '@/lib/playlist-generation'
 import type {
@@ -19,6 +20,7 @@ export type RunPresentation = {
   detail: string | null
   progress: boolean
   isFailure: boolean
+  lamp: RunLampState
 }
 
 function describeSpotifyRun(
@@ -29,18 +31,60 @@ function describeSpotifyRun(
   const { save } = session
   switch (save.phase) {
     case 'saving':
-      return { title: copy.saving, action: 'runStatus.viewProgress', detail, progress: true, isFailure: false }
+      return {
+        title: copy.saving,
+        action: 'runStatus.viewProgress',
+        detail,
+        progress: true,
+        isFailure: false,
+        lamp: 'saving',
+      }
     case 'reconciling':
-      return { title: copy.confirming, action: 'runStatus.viewProgress', detail, progress: true, isFailure: false }
+      return {
+        title: copy.confirming,
+        action: 'runStatus.viewProgress',
+        detail,
+        progress: true,
+        isFailure: false,
+        lamp: 'saving',
+      }
     case 'settled':
       return save.destination.status === 'published'
-        ? { title: copy.saved, action: 'runStatus.viewPlaylist', detail, progress: false, isFailure: false }
-        : { title: copy.incomplete, action: 'runStatus.viewDetails', detail, progress: false, isFailure: true }
+        ? {
+            title: copy.saved,
+            action: 'runStatus.viewPlaylist',
+            detail,
+            progress: false,
+            isFailure: false,
+            lamp: 'saved',
+          }
+        : {
+            title: copy.incomplete,
+            action: 'runStatus.viewDetails',
+            detail,
+            progress: false,
+            isFailure: true,
+            lamp: 'failed',
+          }
     case 'expired':
-      return { title: copy.expired, action: 'runStatus.viewDetails', detail: null, progress: false, isFailure: true }
+      return {
+        title: copy.expired,
+        action: 'runStatus.viewDetails',
+        detail: null,
+        progress: false,
+        isFailure: true,
+        lamp: 'expired',
+      }
     case 'idle':
     case 'failed':
-      return { title: copy.preview, action: 'runStatus.viewPreview', detail, progress: false, isFailure: false }
+      return {
+        title: copy.preview,
+        action: 'runStatus.viewPreview',
+        detail,
+        progress: false,
+        isFailure: false,
+        lamp: 'ready',
+      }
   }
 }
 
@@ -61,6 +105,7 @@ export function describeRun(
         : t(hint),
       progress: true,
       isFailure: false,
+      lamp: 'recording',
     }
   }
   if (status.phase === 'succeeded') {
@@ -75,6 +120,7 @@ export function describeRun(
       detail,
       progress: false,
       isFailure: false,
+      lamp: 'ready',
     }
   }
   return {
@@ -83,5 +129,6 @@ export function describeRun(
     detail: null,
     progress: false,
     isFailure: true,
+    lamp: 'failed',
   }
 }

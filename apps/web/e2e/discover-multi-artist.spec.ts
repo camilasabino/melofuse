@@ -23,7 +23,6 @@ const locales = [
     code: 'en',
     removePrefix: 'Remove',
     artists: 'Artists',
-    recipe: 'Your recipe',
     hint: 'Discover other artists related to your picks.',
     limit: 'Up to 5 artists. Remove one to add another.',
     create: 'Create Fuselist',
@@ -33,7 +32,6 @@ const locales = [
     code: 'es',
     removePrefix: 'Quitar',
     artists: 'Artistas',
-    recipe: 'Tu receta',
     hint: 'Descubre otros artistas relacionados con tu selección.',
     limit: 'Hasta 5 artistas. Quita uno para agregar otro.',
     create: 'Crear Fuselist',
@@ -43,7 +41,6 @@ const locales = [
     code: 'pt',
     removePrefix: 'Remover',
     artists: 'Artistas',
-    recipe: 'Sua receita',
     hint: 'Descubra outros artistas relacionados com as suas escolhas.',
     limit: 'Até 5 artistas. Remova um para adicionar outro.',
     create: 'Criar Fuselist',
@@ -163,9 +160,8 @@ test.describe('Discover with several artists', () => {
         await expect(page.getByText(copy.hint, { exact: true })).toBeVisible()
         await expect(page.getByText(copy.limit, { exact: true })).toBeVisible()
         await expect(page.getByText('5/5', { exact: true })).toBeVisible()
-        const recipe = page.getByRole('region', { name: copy.recipe })
         for (const name of NAMES) {
-          await expect(recipe.getByRole('link', { name: copy.open(name) })).toBeVisible()
+          await expect(page.getByRole('link', { name: copy.open(name) })).toBeVisible()
         }
         await expectNoOverflow(page)
         await expectChipsInsideForm(page, copy.removePrefix)

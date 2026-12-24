@@ -64,6 +64,7 @@ export type PreviousPreview = {
 export type PlaylistRunStatus =
   | {
       phase: 'active'
+      startedAt: number
       progress: GenerationProgress | null
       previous: PreviousPreview | null
     }
@@ -109,6 +110,7 @@ type PlaylistRunState = {
   reportProgress: (id: number, progress: GenerationProgress) => void
   succeed: (id: number, outcome: GenerationOutcome) => boolean
   fail: (id: number, error: unknown) => boolean
+  cancel: (id: number) => 'restored' | 'cleared' | 'ignored'
   attachTransfer: (
     id: number,
     transfer: PlaylistTransferDto,
@@ -254,6 +256,25 @@ function withSession(run: SpotifyRun, patch: Partial<SpotifySession>, seen = run
   }
 }
 
+function restorePrevious(run: PlaylistRun): SpotifyRun | null {
+  const previous = run.status.phase === 'active' ? run.status.previous : null
+  if (!previous || !isLive(previous.outcome.preview.expiresAt)) {
+    return null
+  }
+  return {
+    id: run.id,
+    spec: previous.spec,
+    seen: false,
+    status: {
+      phase: 'succeeded',
+      outcome: previous.outcome,
+      transfer: null,
+      spotify: previous.spotify,
+      curation: previous.curation,
+    },
+  }
+}
+
 export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
   function updateSession(
     id: number,
@@ -265,7 +286,9 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
     if (!run || !allowed(run.status.spotify.save)) {
       return false
     }
-    set({ run: withSession(run, patch(run.status.spotify), notify ? false : run.seen) })
+    set({
+      run: withSession(run, patch(run.status.spotify), notify ? false : run.seen),
+    })
     return true
   }
 
@@ -307,6 +330,7 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
           spec,
           status: {
             phase: 'active',
+            startedAt: Date.now(),
             progress: null,
             previous: capturePrevious(run, spec),
           },
@@ -323,7 +347,7 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
       set({
         run: {
           ...run,
-          status: { phase: 'active', progress, previous: run.status.previous },
+          status: { ...run.status, progress },
         },
       })
     },
@@ -356,22 +380,11 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
       if (!isActiveRun(run, id) || run.status.phase !== 'active') {
         return false
       }
-      const { previous } = run.status
-      if (previous && isLive(previous.outcome.preview.expiresAt)) {
+      const restored = restorePrevious(run)
+      if (restored) {
         set({
           controller: null,
-          run: {
-            id: run.id,
-            spec: previous.spec,
-            seen: false,
-            status: {
-              phase: 'succeeded',
-              outcome: previous.outcome,
-              transfer: null,
-              spotify: { ...previous.spotify, generationError: error },
-              curation: previous.curation,
-            },
-          },
+          run: withSession(restored, { generationError: error }),
         })
         return true
       }
@@ -380,6 +393,16 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
         run: { ...run, seen: false, status: { phase: 'failed', error } },
       })
       return true
+    },
+    cancel: (id) => {
+      const { run, controller } = get()
+      if (!isActiveRun(run, id)) {
+        return 'ignored'
+      }
+      const restored = restorePrevious(run)
+      set({ controller: null, run: restored && { ...restored, seen: true } })
+      controller?.abort()
+      return restored ? 'restored' : 'cleared'
     },
     attachTransfer: (id, transfer, preparedFor) => {
       const { run } = get()
@@ -418,7 +441,13 @@ export const usePlaylistRunStore = create<PlaylistRunState>((set, get) => {
         run: {
           id,
           spec,
-          status: { phase: 'succeeded', outcome, transfer, spotify: null, curation },
+          status: {
+            phase: 'succeeded',
+            outcome,
+            transfer,
+            spotify: null,
+            curation,
+          },
           seen: true,
         },
       })

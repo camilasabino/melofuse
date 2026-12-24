@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import type { CassetteLabel } from '@/components/brand/cassette'
 import { GenerationProgressBar } from '@/components/playlist/generation-progress-bar'
 import { PLAYLIST_RUN_COPY } from '@/components/playlist/playlist-run-copy'
-import {
-  DismissNoticeButton,
-  resumeCardClass,
-} from '@/components/playlist/resume-card'
 import { ResumePreviewOffer } from '@/components/playlist/resume-preview-offer'
+import { ResumeStrip, resumeKeyClass } from '@/components/playlist/resume-strip'
 import { describeRun } from '@/components/playlist/playlist-run-presentation'
-import { buttonVariants } from '@/components/ui/button'
+import type { RunLampState } from '@/components/playlist/run-lamp'
+import { useMinutesUntil } from '@/hooks/use-minutes-until'
 import { useT } from '@/i18n/use-t'
 import { isAiCreationEnabled } from '@/lib/ai-creation'
 import {
@@ -20,93 +19,72 @@ import {
   type StoredAiSession,
 } from '@/lib/ai-session-storage'
 import { AI_PATH } from '@/lib/app-routes'
-import { cn } from '@/lib/utils'
+import { timeLeftMessage } from '@/lib/time-left'
 import {
   isRunBusy,
   usePlaylistRunStore,
   type PlaylistRun,
 } from '@/stores/playlist-run-store'
 
-function RunResumeCard({ run }: Readonly<{ run: PlaylistRun }>) {
+const CASSETTE_BY_LAMP: Partial<Record<RunLampState, 'way' | 'dead'>> = {
+  saved: 'way',
+  expired: 'dead',
+}
+
+function runCassette(run: PlaylistRun, lamp: RunLampState): CassetteLabel {
+  const label = CASSETTE_BY_LAMP[lamp] ?? 'raw'
+  return label === 'way' ? run.spec.feature : label
+}
+
+function unsavedExpiry(run: PlaylistRun, lamp: RunLampState): string {
+  return lamp === 'ready' &&
+    run.status.phase === 'succeeded' &&
+    run.status.outcome.mode === 'spotify'
+    ? run.status.outcome.preview.expiresAt
+    : ''
+}
+
+function RunResumeStrip({ run }: Readonly<{ run: PlaylistRun }>) {
   const t = useT()
-  const { title, action, detail, progress } = describeRun(run, t)
-  const busy = isRunBusy(run)
+  const { title, action, detail, progress, lamp } = describeRun(run, t)
+  const timeLeft = timeLeftMessage(useMinutesUntil(unsavedExpiry(run, lamp)), t)
   const activeProgress =
     run.status.phase === 'active' ? run.status.progress : null
 
   return (
-    <section aria-label={t('runStatus.label')} className={resumeCardClass}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <h2 className="type-heading text-ink">{t(title)}</h2>
-          {detail ? (
-            <p className="break-words type-control font-normal text-ink-secondary">
-              {detail}
-            </p>
-          ) : null}
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          <Link
-            to={PLAYLIST_RUN_COPY[run.spec.feature].originPath}
-            className={buttonVariants({ variant: 'secondary', size: 'sm' })}
-          >
-            {t(action)}
-          </Link>
-          {busy ? null : (
-            <DismissNoticeButton
-              onDismiss={() => usePlaylistRunStore.getState().markSeen(run.id)}
-            />
-          )}
-        </div>
-      </div>
+    <ResumeStrip
+      label={t('runStatus.label')}
+      title={t(title)}
+      detail={[timeLeft, detail].filter(Boolean).join(' · ') || null}
+      lamp={lamp}
+      cassette={runCassette(run, lamp)}
+      rightReelShare={(activeProgress?.percent ?? 0) / 100}
+      action={
+        <Link
+          to={PLAYLIST_RUN_COPY[run.spec.feature].originPath}
+          className={resumeKeyClass}
+        >
+          {t(action)}
+        </Link>
+      }
+      onDismiss={
+        isRunBusy(run)
+          ? undefined
+          : () => usePlaylistRunStore.getState().markSeen(run.id)
+      }
+    >
       {progress ? (
         <GenerationProgressBar
           progress={activeProgress}
           progressLabel={t(title)}
         />
       ) : null}
-    </section>
-  )
-}
-
-function AiResumeCard({
-  prompt,
-  dismissible,
-  onDismiss,
-}: Readonly<{
-  prompt: string
-  dismissible: boolean
-  onDismiss: () => void
-}>) {
-  const t = useT()
-
-  return (
-    <section aria-label={t('home.resumeAi')} className={resumeCardClass}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <h2 className="type-heading text-ink">{t('home.resumeAi')}</h2>
-          <p className="line-clamp-2 break-words type-control font-normal text-ink-secondary">
-            {prompt}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          <Link
-            to={AI_PATH}
-            className={cn(
-              buttonVariants({ variant: 'secondary', size: 'sm' }),
-              'shrink-0',
-            )}
-          >
-            {t('home.resumeAiAction')}
-          </Link>
-          {dismissible ? <DismissNoticeButton onDismiss={onDismiss} /> : null}
-        </div>
-      </div>
-    </section>
+    </ResumeStrip>
   )
 }
 
 export function ResumeCreation() {
+  const t = useT()
   const run = usePlaylistRunStore((state) => state.run)
   const hasResumeOffer = usePlaylistRunStore((state) => state.resumeOffer !== null)
   const [aiSession, setAiSession] = useState<StoredAiSession | null>(() =>
@@ -125,12 +103,22 @@ export function ResumeCreation() {
   return (
     <div className="space-y-3">
       <ResumePreviewOffer />
-      {resumableRun ? <RunResumeCard run={resumableRun} /> : null}
+      {resumableRun ? <RunResumeStrip run={resumableRun} /> : null}
       {aiPrompt ? (
-        <AiResumeCard
-          prompt={aiPrompt}
-          dismissible={aiDismissible}
-          onDismiss={() => setAiSession(dismissAiHomeNotice())}
+        <ResumeStrip
+          label={t('home.resumeAi')}
+          title={t('home.resumeAi')}
+          detail={aiPrompt}
+          action={
+            <Link to={AI_PATH} className={resumeKeyClass}>
+              {t('home.resumeAiAction')}
+            </Link>
+          }
+          onDismiss={
+            aiDismissible
+              ? () => setAiSession(dismissAiHomeNotice())
+              : undefined
+          }
         />
       ) : null}
     </div>

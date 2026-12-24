@@ -19,8 +19,8 @@ export function AdvancedOptions({
   const summaryId = useId()
 
   return (
-    <div className="border-t border-divider pt-5">
-      <h2 className="type-heading text-ink">
+    <div className="is-wide border-t border-divider pt-3">
+      <h3 className="type-label text-ink">
         <button
           type="button"
           aria-expanded={expanded}
@@ -28,7 +28,7 @@ export function AdvancedOptions({
           aria-describedby={expanded ? undefined : summaryId}
           onClick={onToggle}
           className={cn(
-            'flex w-full cursor-pointer items-center justify-between gap-3 rounded-control text-left',
+            'flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-control text-left',
             focusRing,
           )}
         >
@@ -41,13 +41,13 @@ export function AdvancedOptions({
             )}
           />
         </button>
-      </h2>
+      </h3>
       {expanded ? null : (
-        <p id={summaryId} className="type-caption mt-1 text-ink-secondary">
+        <p id={summaryId} className="type-caption -mt-1 text-ink-secondary">
           {summary}
         </p>
       )}
-      <div id={contentId} hidden={!expanded} className="space-y-6 pt-5">
+      <div id={contentId} hidden={!expanded} className="space-y-6 pt-3">
         {expanded ? children : null}
       </div>
     </div>

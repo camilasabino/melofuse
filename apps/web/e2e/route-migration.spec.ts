@@ -120,6 +120,8 @@ test.describe('App routes', () => {
     generation.release()
     await expect(preview).toBeVisible()
 
+    await goTo(page, 'Library')
+    await expect(page).toHaveURL(/\/library$/)
     await goTo(page, 'Stats')
     await expect(page).toHaveURL(/\/stats$/)
     await page.goBack()

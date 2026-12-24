@@ -257,87 +257,45 @@ export function AiGeneratedView({
       )
     }
     return (
-      <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full px-2 py-1 text-caption font-semibold text-ink-secondary hover:bg-hover">
+      <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-control px-2 py-1 text-caption font-semibold text-ink-secondary hover:bg-hover">
         <Checkbox
           checked={draft.selected.has(position)}
           disabled={isRefining || isExpired}
           onChange={() => draft.toggle(position)}
           aria-label={t('ai.refine.keepTrack', { track: track.name })}
         />
-        <span aria-hidden>{t('ai.refine.keepLabel')}</span>
+        <span
+          aria-hidden
+          className="@max-[26rem]/sheet:hidden @min-[44rem]/sheet:@max-[58rem]/sheet:hidden"
+        >
+          {t('ai.refine.keepLabel')}
+        </span>
       </label>
     )
   }
 
-  return (
-    <AiGeneratedPlaylist
-      intent={flow.intent}
-      result={flow.result}
-      title={playlistTitle}
-      suggestedTitle={suggestedTitle}
-      onTitleChange={onTitleChange}
-      isTitleLocked={!showsExpiry || isExpired}
-      destination={flow.destination}
-      editing={{
-        curation,
-        canEdit: canEditTracks,
-        savedWithAnotherSelection,
-        onChange: onCurationChange,
-      }}
-      mode={mode}
-      headingRef={headingRef}
-      onStartOver={onStartOver}
-      showTracks={flow.refinement?.status !== 'candidate_ready'}
-      trackAccessory={isComposing ? keepAccessory : undefined}
-      offersDiscover={
-        !isComposing && flow.refinement === null && flow.refinementActivity === null
-      }
-      interpretation={interpretation}
-      musicExtra={
-        flow.refinement ? (
-          <AiRefinementReview
-            refinement={flow.refinement}
-            currentTracks={flow.result.playlist.tracks}
-            curation={curation}
-            activity={flow.refinementActivity}
-            error={
-              refinementError
-                ? refinementErrorMessage(
-                    refinementError,
-                    t,
-                    'ai.refine.error.settle',
-                  )
-                : null
-            }
-            blockedBy={blockedBy}
-            headingRef={reviewHeadingRef}
-            onApply={onApply}
-            onDismiss={onDismiss}
-            onTryAgain={tryAgain}
-          />
-        ) : null
-      }
-    >
+  const expiry = showsExpiry ? (
+    <PreviewExpiry
+      expiresAt={flow.expiresAt}
+      id={expiryId}
+      expiredHint={t(expiredHintKey(mode, flow.result.transferAvailable))}
+    />
+  ) : null
+
+  const notes = (
+    <>
       <p role="status" className="sr-only">
         {statusKey ? t(statusKey) : ''}
       </p>
 
-      {showsExpiry ? (
-        <PreviewExpiry
-          expiresAt={flow.expiresAt}
-          id={expiryId}
-          expiredHint={t(expiredHintKey(mode, flow.result.transferAvailable))}
-        />
-      ) : null}
-
       {canRefine && !draft.isOpen ? (
-        <div className="flex flex-col gap-3 rounded-card border border-divider p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 space-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-card bg-panel px-4 py-3 shadow-[0_0_0_1px_var(--color-divider)]">
+          <div className="min-w-0 flex-[1_1_16rem] space-y-1">
             {settlement === 'applied' ? (
-              <p className="flex items-center gap-1.5 text-support text-ink">
+              <p className="flex items-center gap-2 font-medium text-ink">
                 <CircleCheck
                   aria-hidden
-                  className="size-4 shrink-0 text-accent-fg"
+                  className="size-4.5 shrink-0"
                 />
                 {t('ai.refine.applied')}
               </p>
@@ -359,7 +317,7 @@ export function AiGeneratedView({
             ref={refineButtonRef}
             type="button"
             variant="secondary"
-            className="w-full shrink-0 sm:w-auto"
+            className="max-sm:w-full"
             disabled={isExpired}
             aria-describedby={blockedBy ?? undefined}
             onClick={openComposer}
@@ -406,34 +364,95 @@ export function AiGeneratedView({
         </p>
       ) : null}
 
-      {showsPendingNotice ? (
-        <p
-          className={panelVariants({
-            material: 'card',
-            className: 'p-4 text-support leading-relaxed text-ink-secondary',
-          })}
-        >
-          {t('ai.refine.pendingDestination')}
-        </p>
-      ) : null}
-
-      {showsDestination ? (
-        <AiPlaylistDestination
-          mode={mode}
-          intentKind={flow.intent.kind}
-          title={playlistTitle?.trim() || suggestedTitle}
-          destination={flow.destination}
-          keptPositions={keptPositions(flow.result.playlist.tracks, curation)}
-          totalTracks={flow.result.playlist.tracks.length}
-          transferAvailable={flow.result.transferAvailable}
-          isPublishing={flow.isPublishing}
-          publishError={flow.publishError}
+      {flow.refinement ? (
+        <AiRefinementReview
+          refinement={flow.refinement}
+          currentTracks={flow.result.playlist.tracks}
+          curation={curation}
+          activity={flow.refinementActivity}
+          error={
+            refinementError
+              ? refinementErrorMessage(
+                  refinementError,
+                  t,
+                  'ai.refine.error.settle',
+                )
+              : null
+          }
           blockedBy={blockedBy}
-          onPublish={onPublish}
-          onPrepareTransfer={onPrepareTransfer}
-          onPreparingChange={setPreparingPublish}
+          headingRef={reviewHeadingRef}
+          onApply={onApply}
+          onDismiss={onDismiss}
+          onTryAgain={tryAgain}
         />
       ) : null}
-    </AiGeneratedPlaylist>
+    </>
+  )
+
+  const actions =
+    showsPendingNotice || showsDestination ? (
+      <>
+        {showsPendingNotice ? (
+          <p
+            className={panelVariants({
+              material: 'card',
+              className: 'p-4 text-support leading-relaxed text-ink-secondary',
+            })}
+          >
+            {t('ai.refine.pendingDestination')}
+          </p>
+        ) : null}
+
+        {showsDestination ? (
+          <AiPlaylistDestination
+            mode={mode}
+            title={playlistTitle?.trim() || suggestedTitle}
+            destination={flow.destination}
+            keptPositions={keptPositions(flow.result.playlist.tracks, curation)}
+            totalTracks={flow.result.playlist.tracks.length}
+            transferAvailable={flow.result.transferAvailable}
+            isPublishing={flow.isPublishing}
+            publishError={flow.publishError}
+            blockedBy={blockedBy}
+            onPublish={onPublish}
+            onPrepareTransfer={onPrepareTransfer}
+            onPreparingChange={setPreparingPublish}
+          />
+        ) : null}
+      </>
+    ) : null
+
+  return (
+    <AiGeneratedPlaylist
+      intent={flow.intent}
+      result={flow.result}
+      title={playlistTitle}
+      suggestedTitle={suggestedTitle}
+      onTitleChange={onTitleChange}
+      isTitleLocked={!showsExpiry || isExpired}
+      isExpired={isExpired}
+      hasNews={
+        flow.destination !== null || Boolean(flow.publishError) || isExpired
+      }
+      destination={flow.destination}
+      editing={{
+        curation,
+        canEdit: canEditTracks,
+        savedWithAnotherSelection,
+        onChange: onCurationChange,
+      }}
+      mode={mode}
+      headingRef={headingRef}
+      onStartOver={onStartOver}
+      showTracks={flow.refinement?.status !== 'candidate_ready'}
+      trackAccessory={isComposing ? keepAccessory : undefined}
+      offersDiscover={
+        !isComposing && flow.refinement === null && flow.refinementActivity === null
+      }
+      interpretation={interpretation}
+      expiry={expiry}
+      notes={notes}
+      actions={actions}
+    />
   )
 }

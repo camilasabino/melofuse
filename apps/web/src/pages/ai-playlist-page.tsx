@@ -7,6 +7,7 @@ import {
   isAiRateLimited,
 } from '@/components/ai/ai-copy'
 import { AiCurrentRequest } from '@/components/ai/ai-current-request'
+import { AiExamples } from '@/components/ai/ai-examples'
 import { AiGeneratedView } from '@/components/ai/ai-generated-view'
 import { generationRequestErrorMessage } from '@/components/ai/ai-generation-copy'
 import { AiGenerationFailure } from '@/components/ai/ai-generation-failure'
@@ -17,12 +18,13 @@ import {
   AiRateLimitNotice,
   AiRateLimitRetryButton,
 } from '@/components/ai/ai-rate-limit-notice'
+import { AiRequestNotice } from '@/components/ai/ai-request-notice'
 import { AiReviewActions } from '@/components/ai/ai-review-actions'
+import { Notepad } from '@/components/ai/notepad'
 import { Button } from '@/components/ui/button'
 import { ErrorState } from '@/components/ui/feedback'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
-import { panelVariants } from '@/components/ui/panel-styles'
 import { LoadingState } from '@/components/ui/spinner'
 import { useAiRateLimitWait } from '@/hooks/use-ai-rate-limit-wait'
 import {
@@ -33,8 +35,16 @@ import {
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useUnsavedWork } from '@/hooks/use-unsaved-work'
+import type { MessageKey } from '@/i18n/messages'
 import { useT } from '@/i18n/use-t'
 import { refreshAiHomeNotice } from '@/lib/ai-home-notice'
+
+const EXAMPLE_KEYS: readonly MessageKey[] = [
+  'ai.suggestion.artists',
+  'ai.suggestion.genres',
+  'ai.suggestion.discoverArtist',
+  'ai.suggestion.discoverTrack',
+]
 
 type FocusTargets = Readonly<{
   textarea: RefObject<HTMLTextAreaElement | null>
@@ -101,6 +111,7 @@ export function AiPlaylistPage() {
     submit,
     choose,
     generate,
+    cancelGeneration,
     publish,
     prepareTransfer,
     refine,
@@ -224,62 +235,49 @@ export function AiPlaylistPage() {
     setIsEditing(false)
   }
 
-  const isPlaylist = flow.phase === 'generated'
-  const showSummaryBesideResult = isPlaylist
+  function applyExample(text: string) {
+    changePrompt(text)
+    targets.textarea.current?.focus()
+  }
+
+  const currentRequest = reviewed ? (
+    <AiCurrentRequest
+      prompt={submittedPrompt}
+      unusedPhrases={reviewed.intent.unmetConstraints.map(({ userText }) => userText)}
+      onEdit={editRequest}
+      editButtonRef={editButtonRef}
+    />
+  ) : null
 
   return (
-    <PageContainer>
-      <div className="max-w-3xl space-y-8">
-        <PageHeader
-          title={t('ai.title')}
-          description={
-            isCompact || flow.phase === 'restoring'
-              ? undefined
-              : t('ai.subtitle')
-          }
-        />
+    <PageContainer className="max-sm:space-y-5 sm:space-y-6">
+      <PageHeader
+        way="ai"
+        title={t('ai.title')}
+        description={
+          isCompact || flow.phase === 'restoring'
+            ? undefined
+            : t('ai.subtitle')
+        }
+      />
 
-        {flow.phase === 'restoring' ? (
-          <LoadingState label={t('ai.restoring')} />
-        ) : null}
+      <p role="status" className="sr-only">
+        {isInterpreting ? t('ai.interpreting') : ''}
+      </p>
 
-        {isCompact ? (
-          <AiCurrentRequest
-            prompt={submittedPrompt}
-            onEdit={editRequest}
-            editButtonRef={editButtonRef}
-          />
-        ) : null}
-
-        {!isCompact && flow.phase !== 'restoring' ? (
-          <div className={panelVariants({ className: 'p-5 sm:p-6' })}>
-            <AiPromptForm
-              prompt={prompt}
-              onPromptChange={changePrompt}
-              onSubmit={submitPrompt}
-              isPending={isInterpreting}
-              isSubmitBlocked={isRateLimitWaiting}
-              validationError={validationError}
-              textareaRef={targets.textarea}
-              onCancel={isEditing ? cancelEdit : undefined}
-            />
-          </div>
-        ) : null}
-
-        <p role="status" className="sr-only">
-          {isInterpreting ? t('ai.interpreting') : ''}
-        </p>
-
-        {rateLimitError && !isInterpreting ? (
+      {rateLimitError && !isInterpreting ? (
+        <AiRequestNotice>
           <AiRateLimitNotice error={rateLimitError}>
             <AiRateLimitRetryButton
               waitSeconds={rateLimitWaitSeconds}
               onRetry={submitPrompt}
             />
           </AiRateLimitNotice>
-        ) : null}
+        </AiRequestNotice>
+      ) : null}
 
-        {requestError && !rateLimitError && !isInterpreting ? (
+      {requestError && !rateLimitError && !isInterpreting ? (
+        <AiRequestNotice>
           <ErrorState message={requestErrorMessage} messageRole="alert">
             {composing?.restoreFailed ? (
               <Button
@@ -307,39 +305,32 @@ export function AiPlaylistPage() {
               </Button>
             ) : null}
           </ErrorState>
-        ) : null}
+        </AiRequestNotice>
+      ) : null}
 
-        {flow.phase === 'clarifying' ? (
-          <AiClarification
-            clarification={flow.clarification}
-            isPending={flow.isAnswering}
-            onChoose={choose}
-            onEdit={() => targets.textarea.current?.focus()}
-            headingRef={targets.clarification}
-          />
-        ) : null}
+      {isCompact && flow.phase === 'generation_failed' ? (
+        <AiGenerationFailure
+          failure={flow.failure}
+          liveError={flow.liveError}
+          kind={flow.intent.kind}
+          headingRef={targets.failure}
+          onEdit={editRequest}
+          onRetry={generate}
+          onStartOver={startOver}
+        />
+      ) : null}
 
-        {isCompact && flow.phase === 'generating' ? (
-          <AiGenerationProgress
-            progress={flow.progress}
-            isStalled={flow.isStalled}
-            onCheckAgain={checkStatus}
-            headingRef={targets.progress}
-          />
-        ) : null}
-
-        {isCompact && flow.phase === 'generation_failed' ? (
-          <AiGenerationFailure
-            failure={flow.failure}
-            liveError={flow.liveError}
-            kind={flow.intent.kind}
-            headingRef={targets.failure}
-            onEdit={editRequest}
-            onRetry={generate}
-            onStartOver={startOver}
-          />
-        ) : null}
-      </div>
+      {isCompact && flow.phase === 'generating' ? (
+        <AiGenerationProgress
+          intent={flow.intent}
+          progress={flow.progress}
+          isStalled={flow.isStalled}
+          isCancelling={flow.isCancelling}
+          onCheckAgain={checkStatus}
+          onCancel={flow.canCancel ? cancelGeneration : undefined}
+          headingRef={targets.progress}
+        />
+      ) : null}
 
       {isCompact && flow.phase === 'generated' ? (
         <AiGeneratedView
@@ -360,23 +351,32 @@ export function AiPlaylistPage() {
           settlement={refinementSettlement}
           onClearRefinementError={clearRefinementError}
           interpretation={
-            reviewed ? (
+            <div className="ai-desk">
+              {currentRequest}
               <AiIntentSummary
-                intent={reviewed.intent}
+                intent={flow.intent}
                 variant="context"
                 isPublished={flow.destination?.status === 'published'}
                 headingRef={targets.summary}
               />
-            ) : null
+            </div>
           }
         />
       ) : null}
 
-      {reviewed && isCompact && !showSummaryBesideResult ? (
-        <div className={flow.phase === 'reviewed' ? undefined : 'max-w-3xl'}>
+      {flow.phase === 'restoring' ? (
+        <div className="ai-desk">
+          <Notepad>
+            <LoadingState label={t('ai.restoring')} className="notepad-head min-h-32 justify-start" />
+          </Notepad>
+        </div>
+      ) : null}
+
+      {reviewed && isCompact && flow.phase !== 'generated' ? (
+        <div className="ai-desk">
+          {currentRequest}
           <AiIntentSummary
             intent={reviewed.intent}
-            variant="review"
             headingRef={targets.summary}
             footer={
               flow.phase === 'reviewed' ? (
@@ -396,6 +396,39 @@ export function AiPlaylistPage() {
               ) : null
             }
           />
+        </div>
+      ) : null}
+
+      {!isCompact && flow.phase !== 'restoring' ? (
+        <div className="ai-desk">
+          {flow.phase === 'clarifying' ? (
+            <AiClarification
+              clarification={flow.clarification}
+              isPending={flow.isAnswering}
+              onChoose={choose}
+              onEdit={() => targets.textarea.current?.focus()}
+              headingRef={targets.clarification}
+            />
+          ) : null}
+          <AiPromptForm
+            prompt={prompt}
+            onPromptChange={changePrompt}
+            onSubmit={submitPrompt}
+            isPending={isInterpreting}
+            isSubmitBlocked={isRateLimitWaiting}
+            isAnsweringFirst={flow.phase === 'clarifying'}
+            validationError={validationError}
+            textareaRef={targets.textarea}
+            onCancel={isEditing ? cancelEdit : undefined}
+          />
+          {flow.phase === 'clarifying' ? null : (
+            <AiExamples
+              label={t('ai.suggestionsLabel')}
+              examples={EXAMPLE_KEYS}
+              disabled={isInterpreting}
+              onPick={applyExample}
+            />
+          )}
         </div>
       ) : null}
     </PageContainer>

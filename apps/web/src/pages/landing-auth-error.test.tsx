@@ -28,7 +28,7 @@ function renderApp(route: string) {
 
 /** Waits for the landing page itself, past the lazy-route loading state. */
 async function landing(): Promise<void> {
-  await screen.findByRole('link', { name: /Continue without Spotify/i })
+  await screen.findAllByRole('link', { name: /Continue without Spotify/i })
 }
 
 beforeEach(() => {
@@ -54,7 +54,7 @@ describe('Spotify connection failures on the landing page', () => {
       within(notice).getByRole('link', { name: 'More information' }),
     ).toHaveAttribute('href', '/spotify-access')
     expect(
-      screen.getByRole('link', { name: 'Continue without Spotify' }),
+      screen.getAllByRole('link', { name: 'Continue without Spotify' })[0],
     ).toHaveAttribute('href', '/create')
   })
 

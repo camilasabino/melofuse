@@ -18,7 +18,7 @@ export const SOCIAL_IMAGE_URL = `${SITE_ORIGIN}/social-preview.png`
 export const SOCIAL_IMAGE_WIDTH = '1280'
 export const SOCIAL_IMAGE_HEIGHT = '640'
 export const SOCIAL_IMAGE_ALT =
-  'Melofuse logo on a dark background, with the tagline Fuse the music you love into new playlists, plus Mix, Discover, and Create with AI.'
+  'Melofuse logo, two cassette reels joined by a loop of tape, under blue and pink lights, with the tagline Fuse the music you love into new playlists.'
 
 export const DOCUMENT_TITLE: Record<Locale, string> = {
   en: 'Melofuse — Playlist builder for Spotify',

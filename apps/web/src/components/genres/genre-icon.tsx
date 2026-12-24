@@ -1,29 +1,38 @@
-import { resolveGenreIcon } from '@/lib/genre-icon-map'
+import type { CSSProperties } from 'react'
+import { genreArt, type ArtPart } from '@/components/genres/art/genre-art'
+import { resolveGenreFamily } from '@/components/genres/genre-families'
 import { cn } from '@/lib/utils'
 
 type GenreIconProps = Readonly<{
   name: string
-  id?: string
+  ink: string
   className?: string
-  iconClassName?: string
 }>
 
-export function GenreIcon({
-  name,
-  id,
-  className,
-  iconClassName,
-}: GenreIconProps) {
-  const Icon = resolveGenreIcon(name, id)
+const outline = (parts: readonly ArtPart[], detail: boolean) =>
+  parts
+    .filter((part) => part.detail === detail)
+    .map((part) => part.d)
+    .join('')
+
+export function GenreIcon({ name, ink, className }: GenreIconProps) {
+  const family = resolveGenreFamily(name)
+  const parts = genreArt(family)
+
   return (
     <span
-      className={cn(
-        'inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-raised text-accent-fg',
-        className,
-      )}
       aria-hidden
+      data-family={family}
+      className={cn('genre-sticker', className)}
+      style={{ '--sticker-ink': ink } as CSSProperties}
     >
-      <Icon className={cn('size-3.5', iconClassName)} strokeWidth={1.75} />
+      <svg viewBox="0 0 48 48">
+        <path className="sticker-edge" d={outline(parts, false)} />
+        <path className="sticker-edge" d={outline(parts, true)} />
+        {parts.map((part, index) => (
+          <path key={index} className={`sticker-${part.role}`} d={part.d} />
+        ))}
+      </svg>
     </span>
   )
 }

@@ -350,7 +350,7 @@ describe('Create with AI refinement', () => {
     ).toBeDisabled()
     expect(screen.getAllByText('Fine-tuning…').length).toBeGreaterThan(0)
     expect(
-      screen.getByRole('list', { name: 'Songs in this Fuselist' }),
+      screen.getByRole('list', { name: 'Side A' }),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('heading', { name: SUGGESTED_TITLE }),
@@ -415,7 +415,7 @@ describe('Create with AI refinement', () => {
     )
     expect(within(proposedList).getAllByText('Added')).toHaveLength(2)
     expect(
-      screen.queryByRole('list', { name: 'Songs in this Fuselist' }),
+      screen.queryByRole('list', { name: 'Side A' }),
     ).toBeNull()
     expect(
       screen.queryByRole('button', { name: 'Prepare transfer' }),
@@ -440,7 +440,6 @@ describe('Create with AI refinement', () => {
       screen.getAllByText('Done. Your Fuselist is up to date.')
         .length,
     ).toBeGreaterThan(0)
-    await user.click(screen.getByRole('button', { name: 'Show all 20 songs' }))
     expect(screen.getByText('Proposed 1')).toBeInTheDocument()
     const apply = calls.find((call) => call.url.endsWith('/apply'))
     expect(apply).toMatchObject({ method: 'POST', body: undefined })
@@ -493,7 +492,6 @@ describe('Create with AI refinement', () => {
         screen.getByRole('button', { name: 'Fine-tune' }),
       ).toHaveFocus(),
     )
-    await user.click(screen.getByRole('button', { name: 'Show all 20 songs' }))
     expect(screen.getByText('Song 20')).toBeInTheDocument()
     expect(screen.queryByText('Proposed 1')).toBeNull()
     expect(
@@ -502,6 +500,30 @@ describe('Create with AI refinement', () => {
     expect(calls.filter((call) => call.url.endsWith('/dismiss'))).toHaveLength(
       1,
     )
+  })
+
+  it('keeps the same player element while refining, reviewing and applying', async () => {
+    const user = userEvent.setup()
+    setAuthState(testUser)
+    await renderPage({
+      [REFINE_ROUTE]: () => refinementResult(candidateReadyRefinement()),
+      [DISMISS_ROUTE]: () => jsonResponse(generatedAiSessionState()),
+    })
+    const host = () => document.querySelector('[data-spotify-embed-host]')
+    const player = host()
+    expect(player).not.toBeNull()
+
+    const textarea = await openComposer(user)
+    expect(host()).toBe(player)
+
+    await user.type(textarea, 'Make it more popular')
+    await user.click(screen.getByRole('button', { name: 'Preview changes' }))
+    await screen.findByRole('heading', { name: 'Proposed changes' })
+    expect(host()).toBe(player)
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    await screen.findByRole('button', { name: 'Fine-tune' })
+    expect(host()).toBe(player)
   })
 
   it('restores a pending candidate without submitting, applying or dismissing anything', async () => {
@@ -657,7 +679,7 @@ describe('Create with AI refinement', () => {
       expect(screen.getByText(message)).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Apply changes' })).toBeNull()
       expect(
-        screen.getByRole('list', { name: 'Songs in this Fuselist' }),
+        screen.getByRole('list', { name: 'Side A' }),
       ).toBeInTheDocument()
 
       await user.click(

@@ -75,6 +75,8 @@ export type AiFlowState =
       progress: GenerationProgress | null;
       isStreaming: boolean;
       isStalled: boolean;
+      canCancel: boolean;
+      isCancelling: boolean;
     }
   | {
       phase: "generated";
@@ -180,6 +182,8 @@ function sessionFlowState(
     progress: GenerationProgress | null;
     isStreaming: boolean;
     statusChecks: number;
+    canCancel: boolean;
+    isCancelling: boolean;
     generationError: unknown;
     isPublishing: boolean;
     publishError: unknown;
@@ -220,6 +224,8 @@ function sessionFlowState(
         isStreaming: context.isStreaming,
         isStalled:
           !context.isStreaming && context.statusChecks >= MAX_STATUS_CHECKS,
+        canCancel: context.canCancel,
+        isCancelling: context.isCancelling,
       };
     case "generated":
       return {
@@ -406,6 +412,14 @@ export function useAiSession() {
         queryKey: aiSessionQueryKey(run.access.sessionId),
       });
     },
+  });
+
+  const cancellation = useMutation({
+    mutationFn: (target: StoredAiSession) => cancelAiAttempt(target),
+    onSettled: (_data, _error, target) =>
+      queryClient.invalidateQueries({
+        queryKey: aiSessionQueryKey(target.sessionId),
+      }),
   });
 
   const publication = useMutation({
@@ -612,6 +626,8 @@ export function useAiSession() {
       progress,
       isStreaming,
       statusChecks,
+      canCancel: Boolean(stored?.attemptId),
+      isCancelling: cancellation.isPending,
       generationError,
       isPublishing: publication.isPending,
       publishError: publication.isPending ? null : publication.error,
@@ -674,6 +690,16 @@ export function useAiSession() {
     const attemptId = crypto.randomUUID();
     remember({ ...stored, attemptId });
     generation.mutate({ access, epoch, signal, attemptId });
+  }
+
+  function cancelGeneration() {
+    if (cancellation.isPending || !stored?.attemptId) {
+      return;
+    }
+    if (generation.isPending) {
+      cancelStream();
+    }
+    cancellation.mutate(stored);
   }
 
   function checkStatus() {
@@ -804,6 +830,7 @@ export function useAiSession() {
     submit,
     choose,
     generate,
+    cancelGeneration,
     publish,
     prepareTransfer,
     refine,

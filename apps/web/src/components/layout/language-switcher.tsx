@@ -75,7 +75,7 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
         onClick={popover.toggle}
         onKeyDown={onTriggerKeyDown}
         className={cn(
-          'inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full px-2.5 type-control text-ink-secondary transition-colors hover:bg-hover hover:text-ink',
+          'inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-control px-2.5 type-control text-ink-secondary transition-colors hover:bg-hover hover:text-ink',
           open && 'bg-hover text-ink',
           focusRing,
         )}
@@ -85,7 +85,7 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
         <ChevronDown
           aria-hidden
           className={cn(
-            'size-3.5 text-ink-muted transition-transform max-sm:hidden motion-reduce:transition-none',
+            'size-3.5 text-ink-secondary transition-transform max-sm:hidden motion-reduce:transition-none',
             open && 'rotate-180',
           )}
         />
@@ -103,7 +103,7 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
           onKeyDown={popover.onPanelKeyDown}
           className={cn(
             popoverSurfaceClass,
-            'w-max min-w-44 rounded-card py-1',
+            'w-max min-w-44 py-1',
           )}
         >
           {LOCALES.map((code) => {
@@ -118,15 +118,14 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
                   lang={LOCALE_TAG[code]}
                   data-popover-item
                   onClick={() => select(code)}
-                  className={cn(
-                    'flex min-h-11 w-full items-center gap-2.5 px-3 py-2 text-left type-control transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
-                    selected ? 'text-accent-fg' : 'text-ink',
-                  )}
+                  className="popover-item"
                 >
-                  <span className="flex-1">{t(LOCALE_NAME_KEY[code])}</span>
+                  <span className={cn(selected && 'font-semibold')}>
+                    {t(LOCALE_NAME_KEY[code])}
+                  </span>
                   <Check
                     aria-hidden
-                    className={cn('size-3.5', !selected && 'invisible')}
+                    className={cn('popover-check size-4 shrink-0', !selected && 'invisible')}
                   />
                 </button>
               </li>

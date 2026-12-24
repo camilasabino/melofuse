@@ -1,15 +1,15 @@
 import { useId, type FormEvent, type KeyboardEvent, type RefObject } from 'react'
+import { Pin } from 'lucide-react'
 import { AI_REFINEMENT_MAX_LENGTH } from '@melofuse/contracts'
 import { Button } from '@/components/ui/button'
-import { SelectableChip } from '@/components/ui/chip'
 import { FieldError } from '@/components/ui/feedback'
 import { Label } from '@/components/ui/label'
-import { panelVariants } from '@/components/ui/panel-styles'
-import { Textarea } from '@/components/ui/textarea'
 import { useT } from '@/i18n/use-t'
 import type { MessageKey } from '@/i18n/messages'
 import { formatWaitLabel, type ApiError } from '@/lib/api-error'
+import { AiExamples } from './ai-examples'
 import { AiRateLimitNotice } from './ai-rate-limit-notice'
+import { Notepad, NotepadField } from './notepad'
 
 const EXAMPLE_KEYS: readonly MessageKey[] = [
   'ai.refine.example.lessMainstream',
@@ -75,26 +75,27 @@ export function AiRefinementComposer({
     return wait ? t('ai.error.paused.retryIn', { wait }) : t('ai.refine.submit')
   }
 
-  function applyExample(key: MessageKey) {
-    onTextChange(t(key))
+  function applyExample(example: string) {
+    onTextChange(example)
     textareaRef.current?.focus()
   }
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className={panelVariants({ material: 'card', className: 'animate-fade-up space-y-4 p-4' })}
-    >
-      <h3 id={headingId} className="font-display text-support font-semibold text-ink">
-        {t('ai.refine.title')}
-      </h3>
-      <form onSubmit={submit} className="space-y-4" aria-busy={isPending}>
-        <div className="space-y-2">
-          <Label htmlFor={fieldId}>{t('ai.refine.label')}</Label>
-          <p id={hintId} className="text-support leading-relaxed text-ink-secondary">
-            {t('ai.refine.hint')}
-          </p>
-          <Textarea
+    <section aria-labelledby={headingId} className="animate-fade-up">
+      <form onSubmit={submit} className="ai-desk" aria-busy={isPending}>
+        <Notepad size="small" writable busy={isPending}>
+          <div className="notepad-head">
+            <h3 id={headingId} className="type-heading text-ink">
+              {t('ai.refine.title')}
+            </h3>
+          </div>
+          <div className="notepad-foot space-y-1 pt-0! pb-2">
+            <Label htmlFor={fieldId}>{t('ai.refine.label')}</Label>
+            <p id={hintId} className="text-support text-ink-secondary">
+              {t('ai.refine.hint')}
+            </p>
+          </div>
+          <NotepadField
             ref={textareaRef}
             id={fieldId}
             value={text}
@@ -102,70 +103,71 @@ export function AiRefinementComposer({
             onKeyDown={submitWithShortcut}
             placeholder={t('ai.refine.placeholder')}
             maxLength={AI_REFINEMENT_MAX_LENGTH}
-            rows={3}
+            rows={2}
             readOnly={isPending}
             aria-invalid={validationError ? true : undefined}
             aria-describedby={validationError ? `${errorId} ${hintId}` : hintId}
           />
-          <FieldError>
-            {validationError ? <span id={errorId}>{validationError}</span> : null}
-          </FieldError>
-        </div>
+          <div className="notepad-foot space-y-3">
+            <FieldError>
+              {validationError ? <span id={errorId}>{validationError}</span> : null}
+            </FieldError>
 
-        <div className="space-y-2">
-          <p className="text-support text-ink-secondary">{t('ai.refine.examplesLabel')}</p>
-          <ul className="flex flex-wrap gap-2">
-            {EXAMPLE_KEYS.map((key) => (
-              <li key={key}>
-                <SelectableChip disabled={isPending} onClick={() => applyExample(key)}>
-                  {t(key)}
-                </SelectableChip>
-              </li>
-            ))}
-          </ul>
-        </div>
+            {requestError && !isPending ? (
+              <p role="alert" className="text-support leading-relaxed text-danger">
+                {requestError}
+              </p>
+            ) : null}
 
-        <div className="space-y-1 text-support text-ink-secondary">
-          <p>{t('ai.refine.keepHint')}</p>
-          {keptCount > 0 ? (
-            <p className="text-ink-muted">
-              {keptCount === 1
-                ? t('ai.refine.keptAlreadyOne')
-                : t('ai.refine.keptAlreadyMany', { count: keptCount })}
+            {rateLimitError && !isPending ? <AiRateLimitNotice error={rateLimitError} /> : null}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="submit"
+                className="max-sm:w-full"
+                loading={isPending}
+                disabled={wait !== null || blockedBy !== null}
+                aria-describedby={blockedBy ?? undefined}
+              >
+                {submitLabel()}
+              </Button>
+              {isPending ? null : (
+                <Button type="button" variant="ghost" className="max-sm:w-full" onClick={onCancel}>
+                  {t('ai.refine.cancel')}
+                </Button>
+              )}
+            </div>
+          </div>
+        </Notepad>
+
+        <div className="min-w-0 space-y-4">
+          <AiExamples
+            row
+            label={t('ai.refine.examplesLabel')}
+            examples={EXAMPLE_KEYS}
+            disabled={isPending}
+            onPick={applyExample}
+          />
+          <div className="space-y-1 text-support text-ink-secondary">
+            <p className="flex items-start gap-2">
+              <Pin aria-hidden className="mt-0.5 size-4 shrink-0" />
+              {t('ai.refine.keepHint')}
             </p>
-          ) : null}
-          {selectedCount > 0 ? (
-            <p className="text-ink-muted">
-              {selectedCount === 1
-                ? t('ai.refine.keepSelectedOne')
-                : t('ai.refine.keepSelectedMany', { count: selectedCount })}
-            </p>
-          ) : null}
-        </div>
-
-        {requestError && !isPending ? (
-          <p role="alert" className="text-support leading-relaxed text-danger">
-            {requestError}
-          </p>
-        ) : null}
-
-        {rateLimitError && !isPending ? <AiRateLimitNotice error={rateLimitError} /> : null}
-
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <Button
-            type="submit"
-            className="w-full sm:w-auto"
-            loading={isPending}
-            disabled={wait !== null || blockedBy !== null}
-            aria-describedby={blockedBy ?? undefined}
-          >
-            {submitLabel()}
-          </Button>
-          {isPending ? null : (
-            <Button type="button" variant="ghost" className="w-full sm:w-auto" onClick={onCancel}>
-              {t('ai.refine.cancel')}
-            </Button>
-          )}
+            {keptCount > 0 ? (
+              <p className="pl-6">
+                {keptCount === 1
+                  ? t('ai.refine.keptAlreadyOne')
+                  : t('ai.refine.keptAlreadyMany', { count: keptCount })}
+              </p>
+            ) : null}
+            {selectedCount > 0 ? (
+              <p className="pl-6 font-medium text-ink">
+                {selectedCount === 1
+                  ? t('ai.refine.keepSelectedOne')
+                  : t('ai.refine.keepSelectedMany', { count: selectedCount })}
+              </p>
+            ) : null}
+          </div>
         </div>
       </form>
     </section>

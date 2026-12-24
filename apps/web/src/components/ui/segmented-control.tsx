@@ -42,10 +42,10 @@ export function SegmentedControl<T extends string>({
       <div
         className={cn(
           segmentGroupClass,
-          layout === 'inline' && 'inline-flex items-center gap-0.5 rounded-full',
-          layout === 'grid' && 'grid grid-cols-2 gap-0.5 rounded-card',
+          layout === 'inline' && 'inline-flex items-center gap-0.5',
+          layout === 'grid' && 'grid grid-cols-2 gap-0.5',
           layout === 'fill' &&
-            'grid w-full auto-cols-fr grid-flow-col gap-0.5 rounded-card',
+            'grid w-full auto-cols-fr grid-flow-col gap-0.5',
         )}
       >
         {options.map((option) => {
@@ -56,8 +56,7 @@ export function SegmentedControl<T extends string>({
               className={cn(
                 'cursor-pointer',
                 segmentOptionClass(selected, size),
-                layout === 'inline' ? 'rounded-full' : 'rounded-[0.6875rem]',
-                layout === 'fill' && 'px-1 text-[0.8125rem] min-[420px]:px-1.5 min-[420px]:text-support sm:px-4 sm:text-body sm:leading-6',
+                layout === 'fill' && 'px-1 text-[0.8125rem] min-[420px]:px-1.5 min-[420px]:text-support',
                 focusWithinRing,
                 'has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50',
               )}

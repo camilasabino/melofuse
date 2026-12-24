@@ -20,7 +20,6 @@ export function SeedSongList({ songs }: Readonly<{ songs: readonly SeedSong[] }>
           <SeedArtwork
             imageUrl={song.imageUrl}
             title={song.title}
-            rounded={false}
             className="size-10"
             initialClassName="text-body leading-6"
           />

@@ -2,8 +2,8 @@ import type { RefObject } from 'react'
 import { Pencil } from 'lucide-react'
 import type { AiClarification as AiClarificationDto } from '@melofuse/contracts'
 import { useGenreLabel } from '@/components/genres/genre-labels'
+import { Handwritten } from '@/components/brand/handwritten'
 import { Button } from '@/components/ui/button'
-import { panelVariants } from '@/components/ui/panel-styles'
 import { useT } from '@/i18n/use-t'
 import { CATEGORY_LABEL_KEYS, clarificationMessage, optionLabel } from './ai-copy'
 
@@ -29,17 +29,17 @@ export function AiClarification({
   return (
     <section
       aria-labelledby="ai-clarification-title"
-      className={panelVariants({ className: 'space-y-4 p-5 sm:p-6' })}
+      className="question-note space-y-4"
     >
       <h2
         id="ai-clarification-title"
         ref={headingRef}
         tabIndex={-1}
-        className="type-heading text-ink outline-none"
+        className="answer-title"
       >
-        {t('ai.clarify.title')}
+        <Handwritten>{t('ai.clarify.title')}</Handwritten>
       </h2>
-      <p className="text-support leading-relaxed text-ink-secondary">
+      <p className="text-pretty">
         {clarificationMessage(clarification, t)}
       </p>
 
@@ -47,7 +47,7 @@ export function AiClarification({
         <ul className="space-y-1 text-support text-ink-secondary">
           {clarification.unsupportedConstraints.map((constraint) => (
             <li key={`${constraint.category}:${constraint.userText}`}>
-              <span className="text-ink-muted">{t(CATEGORY_LABEL_KEYS[constraint.category])}: </span>
+              <span className="text-ink-secondary">{t(CATEGORY_LABEL_KEYS[constraint.category])}: </span>
               “{constraint.userText}”
             </li>
           ))}
@@ -55,15 +55,16 @@ export function AiClarification({
       ) : null}
 
       {hasOptions ? (
-        <fieldset disabled={isPending} className="space-y-2">
-          <legend className="type-label text-ink">
+        <fieldset disabled={isPending}>
+          <legend className="sr-only">
             {t('ai.clarify.optionsLabel')}
           </legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid gap-3 sm:max-[74.5rem]:grid-cols-2">
             {clarification.options.map((option) => (
               <Button
                 key={option.id}
                 variant="secondary"
+                className="w-full"
                 onClick={() => onChoose(option.id)}
               >
                 {optionLabel(option, clarification, t, genreLabel)}
@@ -73,15 +74,14 @@ export function AiClarification({
         </fieldset>
       ) : null}
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-        <p className="text-support text-ink-muted">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <p className="text-support">
           {hasOptions ? t('ai.clarify.orEdit') : t('ai.clarify.edit')}
         </p>
         <Button
           type="button"
           variant={hasOptions ? 'ghost' : 'secondary'}
           size="sm"
-          className="self-start"
           disabled={isPending}
           onClick={onEdit}
         >

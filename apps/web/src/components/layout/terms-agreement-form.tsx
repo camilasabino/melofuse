@@ -10,7 +10,7 @@ import { cn, focusRing } from '@/lib/utils'
 const TERMS_VERSION_MISMATCH = 'TERMS_VERSION_MISMATCH'
 
 const linkClass = cn(
-  'rounded-control text-accent-fg underline underline-offset-4 transition-colors hover:text-accent-hover',
+  'inline-flex min-h-11 items-center rounded-control text-link underline underline-offset-4 transition-colors hover:text-ink',
   focusRing,
 )
 
@@ -69,12 +69,12 @@ export function TermsAgreementForm({
         />
         <label
           htmlFor={checkboxId}
-          className="cursor-pointer text-support leading-relaxed text-ink-strong"
+          className="cursor-pointer text-support leading-relaxed text-ink"
         >
           {t('terms.checkbox')}
         </label>
       </div>
-      <ul className="space-y-1 pl-8 text-support">
+      <ul className="flex flex-wrap gap-x-6 pl-8.5 text-support">
         {(
           [
             ['/terms', 'terms.readTerms'],

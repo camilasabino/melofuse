@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Checkbox } from './checkbox'
+import { Checkbox, CheckboxIndicator } from './checkbox'
 
 function Example({ disabled = false }: Readonly<{ disabled?: boolean }>) {
   const [checked, setChecked] = useState(false)
@@ -54,5 +54,18 @@ describe('Checkbox', () => {
 
     expect(checkbox).toBeDisabled()
     expect(checkbox).not.toBeChecked()
+  })
+})
+
+describe('CheckboxIndicator', () => {
+  it('draws the state without adding a second control', () => {
+    const { container, rerender } = render(<CheckboxIndicator checked={false} />)
+    expect(container.querySelector('svg')).not.toBeInTheDocument()
+
+    rerender(<CheckboxIndicator checked />)
+
+    expect(container.querySelector('svg')).toBeInTheDocument()
+    expect(container.querySelector('input')).not.toBeInTheDocument()
+    expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true')
   })
 })

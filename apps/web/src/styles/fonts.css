@@ -1,0 +1,127 @@
+@font-face {
+  font-family: "Covered By Your Grace";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("../assets/fonts/covered-by-your-grace-latin.woff2") format("woff2");
+  unicode-range: U+0000-0025, U+0027-00FF, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212;
+}
+
+@font-face {
+  font-family: "Covered By Your Grace";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("../assets/fonts/covered-by-your-grace-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-0130, U+0134-0149, U+014C-0151, U+0154-017E, U+0192, U+01FC-01FF, U+0218-0219, U+02C7, U+02DD, U+1E80-1E85, U+1EF2-1EF3, U+2020;
+}
+
+/* The `&` of the handwriting reads like an exclamation mark, so we draw that one glyph, inside the
+   same family so the DOM and the cover canvas both pick it up. */
+@font-face {
+  font-family: "Covered By Your Grace";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("../assets/fonts/melofuse-ampersand.woff2") format("woff2");
+  unicode-range: U+0026;
+}
+
+/* Arial squeezed to the width of the handwriting, so titles do not move when it arrives. */
+@font-face {
+  font-family: "Handwriting Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Roboto");
+  size-adjust: 80.3%;
+  ascent-override: 121%;
+  descent-override: 46.7%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Rubik";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url("../assets/fonts/rubik-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Rubik";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url("../assets/fonts/rubik-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113;
+}
+
+@font-face {
+  font-family: "Rubik";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url("../assets/fonts/rubik-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Rubik";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url("../assets/fonts/rubik-cyrillic-ext.woff2") format("woff2");
+  unicode-range: U+0460-048F, U+0492-04AF, U+04B2-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+/* Two widths of one weight: keys and headings use the wide one, and digits a condensed one with
+   nothing but digits and their signs. */
+@font-face {
+  font-family: "Anybody";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700 800;
+  font-stretch: 108%;
+  src: url("../assets/fonts/anybody-latin-750-wide.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+2215;
+}
+
+@font-face {
+  font-family: "Anybody";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700 800;
+  font-stretch: 108%;
+  src: url("../assets/fonts/anybody-latin-ext-750-wide.woff2") format("woff2");
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+02C7, U+02C9, U+02DD, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0;
+}
+
+@font-face {
+  font-family: "Anybody";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700 800;
+  font-stretch: 85%;
+  src: url("../assets/fonts/anybody-digits-750-condensed.woff2") format("woff2");
+  unicode-range: U+0020, U+0025, U+002B-003A, U+2212;
+}
+
+/* The Melofusing title only. It loads with the first generation, never before. */
+@font-face {
+  font-family: "Anybody Melofusing";
+  font-style: italic;
+  font-display: swap;
+  font-weight: 900;
+  src: url("../assets/fonts/anybody-latin-900-italic.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+2215;
+}
+
+/* Arial stretched to the width of that title, so its lines do not break differently when it arrives. */
+@font-face {
+  font-family: "Melofusing Fallback";
+  src: local("Arial Bold"), local("Arial"), local("Liberation Sans Bold"), local("Roboto");
+  size-adjust: 170%;
+  ascent-override: 46.8%;
+  descent-override: 14.1%;
+  line-gap-override: 0%;
+}

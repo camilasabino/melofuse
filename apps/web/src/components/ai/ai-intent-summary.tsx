@@ -3,17 +3,12 @@ import {
   supportsSelectionFilter,
   type AiIntentSummary as AiIntentSummaryDto,
 } from '@melofuse/contracts'
+import { Handwritten } from '@/components/brand/handwritten'
 import { REGION_LABEL_KEYS, useGenreLabel } from '@/components/genres/genre-labels'
+import { FactRows } from '@/components/playlist/recipe-summary'
 import { releaseRangeLabel } from '@/components/playlist/release-decades'
-import {
-  RecipeSummary,
-  type RecipeSummaryItem,
-} from '@/components/playlist/recipe-summary'
-import { panelVariants } from '@/components/ui/panel-styles'
 import { useT } from '@/i18n/use-t'
-import { cn } from '@/lib/utils'
 import {
-  CATEGORY_LABEL_KEYS,
   MOOD_LABEL_KEYS,
   ORDER_LABEL_KEYS,
   POPULARITY_LABEL_KEYS,
@@ -21,6 +16,9 @@ import {
 import { artistLimitSummaryText } from './ai-artist-limit'
 import { intentSeedTracks, isDiscoverPlaylistKind } from './ai-intent-seeds'
 import { AiMoodNotApplied } from './ai-mood-not-applied'
+import { AiUnusedConstraints } from './ai-unused-constraints'
+
+type IntentFact = Readonly<{ label: string; value: string }>
 
 type AiIntentSummaryProps = Readonly<{
   intent: AiIntentSummaryDto
@@ -34,7 +32,7 @@ function recipeItems(
   intent: AiIntentSummaryDto,
   t: ReturnType<typeof useT>,
   genreLabel: ReturnType<typeof useGenreLabel>,
-): RecipeSummaryItem[] {
+): IntentFact[] {
   const excludedTracks = intent.excludeTracks.map((track) =>
     track.artist
       ? t('ai.summary.trackBy', { title: track.title, artist: track.artist })
@@ -129,42 +127,31 @@ export function AiIntentSummary({
   const items = recipeItems(intent, t, genreLabel)
 
   return (
-    <section
-      aria-labelledby="ai-summary-title"
-      className={cn(
-        '@container',
-        isContext
-          ? 'space-y-4'
-          : panelVariants({ className: 'p-5 sm:p-6' }),
-      )}
-    >
-      <div
-        className={cn(
-          'grid gap-8',
-          footer && '@min-[40rem]:grid-cols-[minmax(0,1fr)_16rem] @min-[40rem]:items-start',
-        )}
-      >
-        <div className="min-w-0 space-y-4">
-          <header className="space-y-1">
-            <h2
-              id="ai-summary-title"
-              ref={headingRef}
-              tabIndex={-1}
-              className="type-heading text-ink outline-none"
-            >
-              {t('ai.summary.title')}
-            </h2>
-            {isContext ? (
-              <p className="text-support text-ink-muted">{t(contextSubtitleKey)}</p>
-            ) : null}
-          </header>
-
-          {items.length > 0 ? <RecipeSummary items={items} layout="compact" /> : null}
-
-          {isDiscoverPlaylistKind(intent.kind) ? (
-            <p className="text-support text-ink-muted">{t('ai.summary.picksNotIncluded')}</p>
+    <section aria-labelledby="ai-summary-title" className="min-w-0 space-y-5">
+      <div className="answer-sheet space-y-4">
+        <header className="space-y-1">
+          <h2
+            id="ai-summary-title"
+            ref={headingRef}
+            tabIndex={-1}
+            className="answer-title"
+          >
+            <Handwritten>{t('ai.summary.title')}</Handwritten>
+          </h2>
+          {isContext ? (
+            <p className="text-support text-ink-secondary">{t(contextSubtitleKey)}</p>
           ) : null}
+        </header>
 
+        {items.length > 0 ? (
+          <FactRows items={items} />
+        ) : null}
+
+        {isDiscoverPlaylistKind(intent.kind) ? (
+          <p className="text-support text-ink-secondary">{t('ai.summary.picksNotIncluded')}</p>
+        ) : null}
+
+        <div className="answer-asides empty:hidden">
           {intent.mood && intent.moodNotAppliedReason ? (
             <AiMoodNotApplied
               mood={intent.mood}
@@ -174,23 +161,14 @@ export function AiIntentSummary({
           ) : null}
 
           {intent.unmetConstraints.length > 0 ? (
-            <div className="space-y-2 border-t border-divider pt-4">
-              <h3 className="type-label text-ink">{t('ai.summary.unmet')}</h3>
-              <ul className="space-y-1 text-support text-ink-secondary">
-                {intent.unmetConstraints.map((constraint) => (
-                  <li key={`${constraint.category}:${constraint.userText}`}>
-                    <span className="text-ink-muted">
-                      {t(CATEGORY_LABEL_KEYS[constraint.category])}:{' '}
-                    </span>
-                    “{constraint.userText}”
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <AiUnusedConstraints
+              title={t('ai.summary.unmet')}
+              constraints={intent.unmetConstraints}
+            />
           ) : null}
         </div>
-        {footer ? <div className="min-w-0">{footer}</div> : null}
       </div>
+      {footer}
     </section>
   )
 }

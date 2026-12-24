@@ -5,32 +5,35 @@ import { useT } from '@/i18n/use-t'
 
 export function DevicePlayFeedback({
   status,
+  revealStatus,
   error,
   openSpotifyHref,
   retrying,
   onRetry,
 }: Readonly<{
   status: string | null
+  revealStatus: boolean
   error: string | null
   openSpotifyHref: string
   retrying: boolean
   onRetry: (() => void) | null
 }>) {
   const t = useT()
-  const errorRef = useRef<HTMLDivElement>(null)
+  const feedbackRef = useRef<HTMLOutputElement>(null)
 
-  // A failed row far down the list would otherwise show nothing on screen.
+  // A failed row far down the list, or a send from above the device, would otherwise
+  // show nothing on screen.
   useEffect(() => {
-    if (error) {
-      errorRef.current?.scrollIntoView?.({ block: 'nearest' })
+    if (error || (revealStatus && status)) {
+      feedbackRef.current?.scrollIntoView?.({ block: 'nearest' })
     }
-  }, [error])
+  }, [error, revealStatus, status])
 
   // The live region stays mounted while empty so screen readers announce changes.
   return (
-    <output className="block">
+    <output ref={feedbackRef} className="block scroll-mt-24 scroll-mb-3">
       {error ? (
-        <div ref={errorRef} className="scroll-mt-24 space-y-2 pt-3">
+        <div className="space-y-2 pt-3">
           <p className="text-support text-warning">{error}</p>
           <div className="flex flex-wrap gap-2">
             <OpenSpotifyLink href={openSpotifyHref} />

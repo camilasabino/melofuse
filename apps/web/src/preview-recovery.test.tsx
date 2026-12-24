@@ -10,6 +10,7 @@ import {
   stubApi,
   testUser,
 } from '@/test/app-harness'
+import { preloadAppRoutes } from '@/test/preload-app-routes'
 import { jazzPreviewPlaylist, PREVIEW_ID } from '@/test/playlist-fixtures'
 import { usePlaylistRunStore } from '@/stores/playlist-run-store'
 
@@ -73,6 +74,16 @@ function callsTo(api: ReturnType<typeof stubApi>, url: string) {
 
 const offerName = { name: 'Resume your Fuselist' }
 
+beforeAll(async () => {
+  setAuthState(testUser)
+  stubApi({
+    'GET /api/auth/me': () =>
+      jsonResponse({ user: testUser, spotifyAccess: true, terms: ACCEPTED_TERMS }),
+  })
+  await preloadAppRoutes(['/create', '/create/mix', '/create/discover'])
+  vi.unstubAllGlobals()
+})
+
 describe('resuming the latest preview in a tab without a result', () => {
   afterEach(() => {
     usePlaylistRunStore.getState().discard()
@@ -84,7 +95,7 @@ describe('resuming the latest preview in a tab without a result', () => {
     const user = userEvent.setup()
     const api = renderApp('/app')
 
-    expect(await screen.findByRole('region', offerName)).toHaveTextContent('5 min ago')
+    expect(await screen.findByRole('region', offerName)).toHaveTextContent('Expires in 25 min')
     expect(callsTo(api, `/api/previews/${PREVIEW_ID}`)).toHaveLength(0)
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
 

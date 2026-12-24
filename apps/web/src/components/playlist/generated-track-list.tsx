@@ -1,112 +1,83 @@
-import { useId, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { TrackDto } from '@melofuse/contracts'
 import { TrackTitle } from '@/components/brand/explicit-badge'
-import { SpotifyLink } from '@/components/brand/spotify-link'
 import type { TrackRowAction } from '@/components/playlist/curated-tracks'
-import { TrackListToggle } from '@/components/playlist/track-list-disclosure'
-import { occurrenceKeys } from '@/components/playlist/track-curation'
-import { panelVariants } from '@/components/ui/panel-styles'
-import { useTrackListDisclosure } from '@/hooks/use-track-list-disclosure'
+import { PLAIN_INK, type SongInk } from '@/components/playlist/song-ink'
+import { TrackSheet, trackRowClass } from '@/components/playlist/track-sheet'
+import { useTrackSheet } from '@/hooks/use-track-sheet'
 import { useT } from '@/i18n/use-t'
 import { trackSpotifyUrl } from '@/lib/spotify-links'
-import {
-  cn,
-  formatCreditedArtists,
-  formatDuration,
-  toSpotifyUrl,
-} from '@/lib/utils'
-
-export function TrackSpotifyLink({ track }: Readonly<{ track: TrackDto }>) {
-  const t = useT()
-  const href = toSpotifyUrl(trackSpotifyUrl(track))
-  if (!href) {
-    return <span aria-hidden className="size-9 shrink-0" />
-  }
-
-  return (
-    <SpotifyLink
-      href={href}
-      label={t('guestResult.openTrackInSpotify', {
-        track: track.name,
-        artists: formatCreditedArtists(track),
-      })}
-      title={t('preview.openInSpotify')}
-      className="me-2 size-9"
-    />
-  )
-}
+import { cn, formatCreditedArtists, formatDuration } from '@/lib/utils'
 
 export function GeneratedTrackList({
   tracks,
+  sideB = null,
   label,
+  header,
+  songInk = PLAIN_INK,
   accessory,
   rowAction,
 }: Readonly<{
   tracks: TrackDto[]
+  sideB?: TrackDto | null
   label?: string
+  header?: ReactNode
+  songInk?: SongInk
   accessory?: (track: TrackDto, position: number) => ReactNode
   rowAction?: TrackRowAction
 }>) {
   const t = useT()
-  const listId = useId()
-  const disclosure = useTrackListDisclosure(tracks)
-  const keys = occurrenceKeys(tracks)
+  const sheet = useTrackSheet(tracks, sideB)
 
   if (tracks.length === 0) {
     return null
   }
 
   return (
-    <div className={panelVariants({ material: 'card', className: 'overflow-hidden' })}>
-      <ol id={listId} aria-label={label ?? t('guestResult.trackList')}>
-        {disclosure.visible.map((track, trackIndex) => (
-          <li
-            key={keys[trackIndex]}
-            className="flex min-h-15 items-center gap-3 border-b border-row-line px-3 py-2 transition-colors duration-150 last:border-b-0 hover:bg-hover sm:gap-3.5"
-          >
-            <span className="w-6 shrink-0 text-right text-support tabular-nums text-ink-muted">
-              {trackIndex + 1}
-            </span>
-            <div className="min-w-0 flex-1">
-              <TrackTitle
-                name={track.name}
-                explicit={track.explicit}
-                href={trackSpotifyUrl(track)}
-                linkLabel={t('guestResult.openTrackInSpotify', {
-                  track: track.name,
-                  artists: formatCreditedArtists(track),
-                })}
-                className="type-control font-semibold text-ink"
-              />
-              <p
-                className="truncate text-support text-ink-secondary"
-                title={formatCreditedArtists(track)}
-              >
-                {formatCreditedArtists(track)}
-                {track.albumName ? ` · ${track.albumName}` : ''}
-              </p>
-            </div>
-            {accessory ? accessory(track, trackIndex + 1) : null}
-            <span
-              className={cn(
-                'shrink-0 text-support tabular-nums text-ink-secondary',
-                (accessory || rowAction) && 'max-sm:hidden',
-              )}
+    <TrackSheet
+      sheet={sheet}
+      header={header}
+      label={label ?? t('guestResult.trackList')}
+      renderRow={({ key, track, number, className }) => (
+        <li
+          key={key}
+          style={songInk(track)}
+          className={cn(trackRowClass, 'gap-3 px-3 py-2 hover:bg-hover', className)}
+        >
+          <span className="type-digits w-6 shrink-0 text-right text-[1.0625rem] text-(--song-ink,var(--color-ink-secondary))">
+            {number}
+          </span>
+          <div className="min-w-0 flex-1">
+            <TrackTitle
+              name={track.name}
+              explicit={track.explicit}
+              href={trackSpotifyUrl(track)}
+              linkLabel={t('guestResult.openTrackInSpotify', {
+                track: track.name,
+                artists: formatCreditedArtists(track),
+              })}
+              className="type-control font-medium text-ink"
+            />
+            <p
+              className="truncate text-support text-ink-secondary"
+              title={formatCreditedArtists(track)}
             >
-              {formatDuration(track.durationMs)}
-            </span>
-            {rowAction?.(track)}
-          </li>
-        ))}
-      </ol>
-      {disclosure.collapsible ? (
-        <TrackListToggle
-          expanded={disclosure.expanded}
-          total={tracks.length}
-          controls={listId}
-          onToggle={disclosure.toggle}
-        />
-      ) : null}
-    </div>
+              {formatCreditedArtists(track)}
+              {track.albumName ? ` · ${track.albumName}` : ''}
+            </p>
+          </div>
+          {accessory ? accessory(track, number) : null}
+          <span
+            className={cn(
+              'shrink-0 text-support tabular-nums text-ink-secondary',
+              (accessory || rowAction) && 'max-sm:hidden',
+            )}
+          >
+            {formatDuration(track.durationMs)}
+          </span>
+          {rowAction?.(track)}
+        </li>
+      )}
+    />
   )
 }

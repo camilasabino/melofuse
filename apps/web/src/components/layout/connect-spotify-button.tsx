@@ -24,10 +24,13 @@ export function ConnectSpotifyButton({
       size={size}
       variant={variant}
       onClick={connectSpotify}
-      className={cn('gap-[11px]', className)}
+      className={cn('gap-[11px]', compact && 'rack:px-2', className)}
     >
-      <SpotifyIcon className={cn(compact && 'min-[360px]:hidden')} />
-      <span className={cn(compact && 'sr-only min-[360px]:not-sr-only')}>
+      <SpotifyIcon
+        surface={variant === 'default' ? 'light' : 'dark'}
+        className={cn(compact && 'min-[420px]:max-rack:hidden')}
+      />
+      <span className={cn(compact && 'sr-only min-[420px]:not-sr-only')}>
         {t('nav.connectSpotify')}
       </span>
     </Button>

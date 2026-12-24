@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 
-export const RECENT_PLAYLIST_COUNT = 3
+export const RECENT_PLAYLIST_COUNT = 6
 
 export function useRecentPlaylists(enabled = true) {
   return useQuery({

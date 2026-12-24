@@ -4,6 +4,7 @@ import { X } from 'lucide-react'
 import { GenerationProgressBar } from '@/components/playlist/generation-progress-bar'
 import { describeRun } from '@/components/playlist/playlist-run-presentation'
 import { PLAYLIST_RUN_COPY } from '@/components/playlist/playlist-run-copy'
+import { RunLamp } from '@/components/playlist/run-lamp'
 import { buttonVariants } from '@/components/ui/button'
 import { useT } from '@/i18n/use-t'
 import { isCreateHome } from '@/lib/app-navigation'
@@ -17,18 +18,24 @@ import {
 function RunStatusCard({ run }: Readonly<{ run: PlaylistRun }>) {
   const t = useT()
   const titleId = useId()
-  const { title, action, detail, progress } = describeRun(run, t)
+  const { title, action, detail, progress, lamp } = describeRun(run, t)
   const isBusy = isRunBusy(run)
   const activeProgress = run.status.phase === 'active' ? run.status.progress : null
 
   return (
     <section
       aria-label={t('runStatus.label')}
-      className="animate-fade-up fixed inset-x-4 bottom-4 z-40 space-y-3 rounded-panel border border-accent-line/50 bg-panel p-4 shadow-[0_24px_60px_-24px_rgb(0_0_0_/_0.95)] sm:inset-x-auto sm:right-6 sm:w-96"
+      className="animate-fade-up fixed inset-x-3 bottom-[calc(var(--dock-height)+0.75rem)] z-40 space-y-3 panel-face p-4 sm:inset-x-auto sm:right-6 sm:w-96"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <p id={titleId} className="text-support font-medium text-ink">
+          <p
+            id={titleId}
+            className="flex items-start gap-2.5 text-support font-medium text-ink"
+          >
+            <span className="flex h-5 items-center">
+              <RunLamp state={lamp} />
+            </span>
             {t(title)}
           </p>
           {detail ? (

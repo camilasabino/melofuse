@@ -1,5 +1,5 @@
 import { Navigate, Outlet } from 'react-router-dom'
-import { RouteSpinner } from '@/components/layout/route-spinner'
+import { RouteLoading } from '@/components/layout/route-loading'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { APP_HOME_PATH } from '@/lib/app-routes'
 import type { SpotifyOnlyCapability } from '@/lib/capabilities'
@@ -18,7 +18,7 @@ export function SpotifyOnlyRoute({
   const capabilities = useCapabilities()
 
   if (!capabilities.isResolved) {
-    return <RouteSpinner />
+    return <RouteLoading />
   }
 
   if (!capabilities[capability]) {

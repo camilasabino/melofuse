@@ -6,7 +6,7 @@ export type StackSeed = Readonly<{
   id: string
   name: string
   imageUrl?: string | null
-  artwork?: 'album'
+  artwork?: 'album' | 'genre'
   icon?: ReactNode
 }>
 
@@ -35,8 +35,9 @@ export function SeedStack({
   )
   const tile =
     'relative flex shrink-0 items-center justify-center overflow-hidden rounded-[4px]'
+  const isGenreStack = seeds.every((seed) => seed.artwork === 'genre')
   const discStyle = (index: number): CSSProperties => {
-    const overlaps = index > 0 && visible[index]?.artwork !== 'album'
+    const overlaps = index > 0 && !isGenreStack && visible[index]?.artwork !== 'album'
     return {
       width: size,
       height: size,
@@ -45,12 +46,16 @@ export function SeedStack({
   }
 
   return (
-    <div role="img" aria-label={label} className={cn('inline-flex items-center', className)}>
+    <div
+      role="img"
+      aria-label={label}
+      className={cn('inline-flex shrink-0 items-center', isGenreStack && 'gap-1', className)}
+    >
       {visible.map((seed, index) => (
         <SeedDisc
           key={seed.id}
           seed={seed}
-          className={cn(seed.artwork === 'album' ? tile : disc, 'bg-selected-strong')}
+          className={seedClassName(seed, disc, tile)}
           style={discStyle(index)}
           initialSize={size * 0.4}
         />
@@ -58,7 +63,11 @@ export function SeedStack({
       {overflow > 0 ? (
         <span
           aria-hidden
-          className={cn(disc, 'bg-raised font-semibold tabular-nums text-ink-secondary')}
+          className={
+            isGenreStack
+              ? cn(tile, 'type-digits bg-selected-strong text-ink')
+              : cn(disc, 'bg-raised font-semibold tabular-nums text-ink-secondary')
+          }
           style={{ ...discStyle(visible.length), fontSize: size * 0.32 }}
         >
           +{overflow}
@@ -66,6 +75,14 @@ export function SeedStack({
       ) : null}
     </div>
   )
+}
+
+// A die-cut sticker is its own shape: any box, ring or clipping would cut its paper edge.
+function seedClassName(seed: StackSeed, disc: string, tile: string): string {
+  if (seed.artwork === 'genre') {
+    return 'flex shrink-0'
+  }
+  return cn(seed.artwork === 'album' ? tile : disc, 'bg-selected-strong')
 }
 
 function SeedDisc({
@@ -131,7 +148,7 @@ function SeedVisual({
   }
   return (
     <span
-      className="font-display font-semibold text-ink-secondary"
+      className="font-semibold text-ink"
       style={{ fontSize: initialSize }}
     >
       {seed.name.trim().slice(0, 1).toUpperCase()}

@@ -131,7 +131,7 @@ afterEach(() => {
 })
 
 describe('DiscoverPlaylistForm with several songs', () => {
-  it('sends every song in the chosen order and lists them in Your recipe', async () => {
+  it('sends every song in the chosen order and credits each preset', async () => {
     const { calls } = stubSearch()
     const user = setupUser()
     await renderSongForm(user)
@@ -144,10 +144,8 @@ describe('DiscoverPlaylistForm with several songs', () => {
     expect(screen.getByText('3/5')).toBeVisible()
     expect(within(recipe()).getByText('based on your 3 songs')).toBeVisible()
     for (const title of TITLES.slice(0, 3)) {
-      expect(within(recipe()).getByRole('link', { name: openSong(title) })).toHaveTextContent(
-        title,
-      )
-      expect(within(recipe()).getByText(artist(title))).toBeVisible()
+      expect(screen.getByRole('link', { name: openSong(title) })).toHaveTextContent(title)
+      expect(screen.getByText(artist(title))).toBeVisible()
     }
     expect(await submittedBody(user, calls)).toMatchObject({
       kind: 'discover_track',

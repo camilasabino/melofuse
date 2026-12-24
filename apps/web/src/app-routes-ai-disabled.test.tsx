@@ -35,7 +35,7 @@ describe('Create with AI disabled', () => {
     const { calls } = await renderAppWithAiCreationDisabled('/create/ai')
 
     expect(
-      await screen.findByRole('link', { name: 'Continue without Spotify' }),
+      (await screen.findAllByRole('link', { name: 'Continue without Spotify' }))[0],
     ).toBeVisible()
     expect(
       screen.getByText(
@@ -45,6 +45,8 @@ describe('Create with AI disabled', () => {
     expect(
       screen.queryByText(/tell us what you want to hear/i),
     ).not.toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Ways to start' })).toBeVisible()
+    expect(screen.getAllByRole('tab').map((tab) => tab.dataset.way)).toEqual(['mix', 'discover'])
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/)
     expect(calls.filter((call) => call.url.startsWith('/api/ai/'))).toEqual([])
   })
@@ -53,7 +55,7 @@ describe('Create with AI disabled', () => {
     await renderAppWithAiCreationDisabled('/create/mix')
 
     await screen.findByRole('heading', { name: 'What goes into your mix?' })
-    const nav = screen.getByRole('navigation', { name: 'Create sections' })
+    const nav = screen.getByRole('navigation', { name: 'Main menu' })
     expect(
       within(nav)
         .getAllByRole('link')

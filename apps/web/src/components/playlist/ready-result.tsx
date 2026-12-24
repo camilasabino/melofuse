@@ -1,5 +1,3 @@
-import { Clock } from 'lucide-react'
-
 import type {
   GeneratedPlaylistDto,
   PlaylistTransferDto,
@@ -20,7 +18,9 @@ import {
 } from '@/components/playlist/track-curation'
 import { PreviewRecipe } from '@/components/playlist/preview-recipe'
 import { PreviewStage } from '@/components/playlist/preview-stage'
-import { StatusBadge } from '@/components/ui/feedback'
+import { CassetteTitle, FuselistCassette } from '@/components/playlist/fuselist-cassette'
+import { FuselistStatus } from '@/components/playlist/fuselist-status'
+import { songInkFor } from '@/components/playlist/song-ink'
 import { guestArtwork, resultMeta } from '@/components/playlist/generation-result-helpers'
 import {
   FillStatusMessages,
@@ -77,38 +77,28 @@ function GuestReadyResult({
 
   return (
     <PreviewStage
+      hasNews
       identity={
-        <div className="space-y-5">
-          <div className="flex items-start gap-4">
-            <GuestCover artwork={artwork} fallbackId={playlist.name} />
-            <div className="min-w-0 space-y-2">
-              <StatusBadge tone="neutral" icon={Clock}>
-                {readyLabel}
-              </StatusBadge>
-              <h2 id={titleId} className="type-title break-words text-ink">
-                {playlist.name}
-              </h2>
+        <div className="space-y-3">
+          <FuselistCassette label="raw" tracks={keptTracks}>
+            <h2 id={titleId}>
+              <CassetteTitle>{playlist.name}</CassetteTitle>
+            </h2>
+          </FuselistCassette>
+          <div className="flex items-start gap-3">
+            <GuestCover artwork={artwork} />
+            <div className="min-w-0 space-y-1">
+              <FuselistStatus>{readyLabel}</FuselistStatus>
+              <p className="text-support text-ink-secondary">
+                {resultMeta(keptTracks, t)}
+              </p>
               {playlist.description ? (
                 <p className="break-words text-support text-ink-secondary">
                   {playlist.description}
                 </p>
               ) : null}
-              <p className="text-support text-ink-secondary">
-                {resultMeta(keptTracks, t)}
-              </p>
-              <FillStatusMessages
-                kind={playlist.generation.kind}
-                trackCount={trackCount}
-                requestedTrackCount={requestedTrackCount}
-                isNearCompleteFill={isNearCompleteFill}
-                isShortFill={isShortFill}
-              />
             </div>
           </div>
-          <PreviewRecipe
-            generation={playlist.generation}
-            playlistSeeds={playlist.seeds}
-          />
         </div>
       }
       actions={
@@ -128,19 +118,43 @@ function GuestReadyResult({
               onRegenerate={onRegenerate}
             />
           ) : null}
-          <ResultFlowActions
-            onCreateAnother={onCreateAnother}
-            onAdjust={onAdjust}
-          />
         </>
       }
+      notes={
+        isNearCompleteFill || isShortFill ? (
+          <FillStatusMessages
+            kind={playlist.generation.kind}
+            trackCount={trackCount}
+            requestedTrackCount={requestedTrackCount}
+            isNearCompleteFill={isNearCompleteFill}
+            isShortFill={isShortFill}
+          />
+        ) : null
+      }
       music={
+        <CuratedTracks tracks={playlist.tracks} editing={editing}>
+          {({ tracks, sideB, rowAction, toolbar }) => (
+            <div className="fuselist-songs">
+              <GeneratedTrackList
+                tracks={tracks}
+                sideB={sideB}
+                header={toolbar}
+                songInk={songInkFor(playlist.seeds)}
+                rowAction={rowAction}
+              />
+            </div>
+          )}
+        </CuratedTracks>
+      }
+      recipe={
+        <PreviewRecipe
+          generation={playlist.generation}
+          playlistSeeds={playlist.seeds}
+        />
+      }
+      after={
         <>
-          <CuratedTracks tracks={playlist.tracks} editing={editing}>
-            {({ tracks, rowAction }) => (
-              <GeneratedTrackList tracks={tracks} rowAction={rowAction} />
-            )}
-          </CuratedTracks>
+          <ResultFlowActions onCreateAnother={onCreateAnother} onAdjust={onAdjust} />
           <ProviderCredits spotify lastFmHref={LASTFM_URL} />
         </>
       }

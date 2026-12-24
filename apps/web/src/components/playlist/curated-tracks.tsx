@@ -20,11 +20,12 @@ import {
   canRemoveTrack,
   curatedTracks,
   lastRemovedTrack,
-  occurrenceKeys,
   removeTrack,
+  resultKeyOf,
   undoRemoval,
   type TrackCuration,
 } from './track-curation'
+import { firstOfSideB } from './track-sides'
 
 export type TrackEditing = Readonly<{
   curation: TrackCuration
@@ -37,7 +38,9 @@ export type TrackRowAction = (track: TrackDto) => ReactNode
 
 export type CuratedTrackView = Readonly<{
   tracks: TrackDto[]
+  sideB: TrackDto | null
   rowAction?: TrackRowAction
+  toolbar: ReactNode
   resultKey: string
 }>
 
@@ -85,6 +88,14 @@ function TrackRemoveButton({
   )
 }
 
+// The next song can be on the side that is not showing, where nothing takes focus.
+function focusNearest(buttons: readonly HTMLButtonElement[]): boolean {
+  return buttons.toReversed().some((button) => {
+    button.focus()
+    return document.activeElement === button
+  })
+}
+
 export function CuratedTracks({
   tracks,
   editing,
@@ -114,7 +125,7 @@ export function CuratedTracks({
   const isLastTrack = !canRemoveTrack(tracks, curation)
   const removedCount = curation.removed.length
   const lastRemoved = lastRemovedTrack(tracks, curation)
-  const resultKey = useMemo(() => occurrenceKeys(tracks).join('|'), [tracks])
+  const resultKey = useMemo(() => resultKeyOf(tracks), [tracks])
 
   useEffect(() => {
     const target = pendingFocus.current
@@ -132,10 +143,7 @@ export function CuratedTracks({
     }
     const buttons =
       containerRef.current?.querySelectorAll<HTMLButtonElement>(REMOVE_BUTTON_SELECTOR) ?? []
-    const next = buttons[Math.min(target, buttons.length - 1)]
-    if (next) {
-      next.focus()
-    } else {
+    if (!focusNearest(Array.from(buttons).slice(0, target + 1))) {
       undoRef.current?.focus()
     }
   }, [curation, isEditMode])
@@ -192,72 +200,84 @@ export function CuratedTracks({
     rowAction = (track) => <TrackDiscoverMenu track={track} discover={discover} />
   }
 
-  return (
-    <div ref={containerRef} className="space-y-3">
-      {canEdit ? (
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <p className="min-h-5 text-support text-ink-secondary">
-            {removedCount > 0
-              ? t(removedCount === 1 ? 'curation.removedOne' : 'curation.removedMany', {
-                  count: removedCount,
-                })
-              : null}
-          </p>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {removedCount > 0 && lastRemoved ? (
-              <>
-                <Button
-                  ref={undoRef}
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  aria-label={t('curation.undoLabel', { track: lastRemoved.name })}
-                  onClick={undo}
-                >
-                  <Undo2 aria-hidden className="size-3.5" />
-                  {t('curation.undo')}
-                </Button>
-                <Button type="button" size="sm" variant="ghost" onClick={restoreAll}>
-                  <RotateCcw aria-hidden className="size-3.5" />
-                  {t('curation.restoreAll')}
-                </Button>
-              </>
+  const removedLabel =
+    removedCount > 0
+      ? t(removedCount === 1 ? 'curation.removedOne' : 'curation.removedMany', {
+          count: removedCount,
+        })
+      : null
+  const savedWithAnotherSelection = editing?.savedWithAnotherSelection ?? false
+
+  const toolbar =
+    canEdit || savedWithAnotherSelection ? (
+      <div className="space-y-1">
+        {canEdit ? (
+          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+            {removedLabel ? (
+              <p className="me-auto text-support text-ink-secondary">{removedLabel}</p>
             ) : null}
-            <Button
-              ref={editToggleRef}
-              type="button"
-              size="sm"
-              variant={isEditMode ? 'secondary' : 'outline'}
-              aria-pressed={isEditMode}
-              onClick={() => setIsEditing((value) => !value)}
-            >
-              {isEditMode ? (
-                <Check aria-hidden className="size-3.5" />
-              ) : (
-                <ListX aria-hidden className="size-3.5" />
-              )}
-              {isEditMode ? t('curation.done') : t('curation.edit')}
-            </Button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {lastRemoved ? (
+                <>
+                  <Button
+                    ref={undoRef}
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    aria-label={t('curation.undoLabel', { track: lastRemoved.name })}
+                    onClick={undo}
+                  >
+                    <Undo2 aria-hidden className="size-3.5" />
+                    {t('curation.undo')}
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={restoreAll}>
+                    <RotateCcw aria-hidden className="size-3.5" />
+                    {t('curation.restoreAll')}
+                  </Button>
+                </>
+              ) : null}
+              <Button
+                ref={editToggleRef}
+                type="button"
+                size="sm"
+                variant={isEditMode ? 'secondary' : 'ghost'}
+                aria-pressed={isEditMode}
+                onClick={() => setIsEditing((value) => !value)}
+              >
+                {isEditMode ? (
+                  <Check aria-hidden className="size-3.5" />
+                ) : (
+                  <ListX aria-hidden className="size-3.5" />
+                )}
+                {isEditMode ? t('curation.done') : t('curation.edit')}
+              </Button>
+            </div>
           </div>
-        </div>
-      ) : null}
-      {editing?.savedWithAnotherSelection ? (
-        <p role="alert" className="text-support leading-relaxed text-ink-secondary">
-          {t('curation.savedWithAnotherSelection')}
-        </p>
-      ) : null}
-      {isEditMode && isLastTrack ? (
-        <p id={lastTrackHintId} className="text-fine text-ink-muted">
-          {t('curation.lastTrack')}
-        </p>
-      ) : null}
+        ) : null}
+        {savedWithAnotherSelection ? (
+          <p role="alert" className="py-1.5 text-support leading-relaxed text-ink-secondary">
+            {t('curation.savedWithAnotherSelection')}
+          </p>
+        ) : null}
+        {isEditMode && isLastTrack ? (
+          <p id={lastTrackHintId} className="pb-1.5 text-fine text-ink-secondary">
+            {t('curation.lastTrack')}
+          </p>
+        ) : null}
+      </div>
+    ) : null
+
+  return (
+    <div ref={containerRef} className="contents">
       <p role="status" className="sr-only">
         {announcement}
       </p>
       <Fragment key={resultKey}>
         {children({
           tracks: curated.map(({ track }) => track),
+          sideB: firstOfSideB(tracks.length, curated),
           rowAction,
+          toolbar,
           resultKey,
         })}
       </Fragment>

@@ -1,0 +1,268 @@
+/* One grid for the whole Fuselist, so the player can stay pinned over the full list
+   and keep its place in the document in every state. */
+@layer components {
+  .fuselist {
+    --fuselist-gap: 0.875rem;
+    --deck-pad: 0.75rem;
+    --player-top: var(--app-header-height);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: [head] auto [modes] auto [player] auto [news] auto [notes] auto [list] auto [keep] auto [recipe] auto [after] auto;
+  }
+
+  .fuselist-head,
+  .fuselist-modes,
+  .fuselist-well,
+  .fuselist-device,
+  .fuselist-player,
+  .fuselist-keep,
+  .fuselist-notes,
+  .fuselist-songs,
+  .fuselist-recipe,
+  .fuselist-after {
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  .fuselist-head {
+    grid-row: head;
+  }
+
+  .fuselist-deck {
+    grid-row: modes / span 2;
+    grid-column: 1 / -1;
+    margin-top: var(--fuselist-gap);
+  }
+
+  .fuselist-modes {
+    grid-row: modes;
+    margin: calc(var(--fuselist-gap) + 0.625rem) 0.75rem 0;
+  }
+
+  .fuselist-well,
+  .fuselist-device {
+    grid-row: player;
+    margin: 0.5rem var(--deck-pad) 0.75rem;
+  }
+
+  .fuselist-device {
+    margin-inline: 0.75rem;
+  }
+
+  .fuselist-well {
+    height: var(--player-height);
+    border-radius: var(--radius-card);
+  }
+
+  .fuselist-player {
+    z-index: 10;
+    grid-row: player / keep;
+    align-self: start;
+    margin: 0.5rem var(--deck-pad) 0;
+    border-radius: var(--radius-card);
+    background: var(--color-pit);
+    box-shadow: 0 0 0 1px var(--color-control);
+  }
+
+  .fuselist-deck-end {
+    grid-row: player;
+    grid-column: 1;
+    align-self: end;
+    height: 1px;
+    pointer-events: none;
+  }
+
+  /* Hides the songs around the pinned player. */
+  .fuselist-shelf {
+    z-index: 5;
+    grid-row: player / keep;
+    grid-column: 1 / -1;
+    align-self: start;
+    visibility: hidden;
+    height: calc(var(--player-height) + var(--player-top) - var(--app-header-height) + 0.75rem);
+    margin-inline: -0.5rem;
+    background: var(--color-canvas);
+    box-shadow: 0 1px 0 var(--color-divider);
+  }
+
+  .fuselist-shelf[data-pinned] {
+    visibility: visible;
+  }
+
+  .fuselist-head,
+  .fuselist-deck,
+  .fuselist-modes,
+  .fuselist-well,
+  .fuselist-device,
+  .fuselist-keep {
+    position: relative;
+    z-index: 6;
+  }
+
+  .fuselist-keep {
+    grid-row: keep;
+    margin-top: var(--fuselist-gap);
+  }
+
+  .fuselist[data-news] > .fuselist-keep {
+    grid-row: news;
+  }
+
+  .fuselist-notes {
+    grid-row: notes;
+    margin-top: var(--fuselist-gap);
+  }
+
+  .fuselist-songs {
+    grid-row: list;
+    margin-top: var(--fuselist-gap);
+  }
+
+  .fuselist-recipe {
+    grid-row: recipe;
+    margin-top: calc(var(--fuselist-gap) * 1.5);
+  }
+
+  .fuselist-after {
+    grid-row: after;
+    margin-top: calc(var(--fuselist-gap) * 1.5);
+  }
+
+  .track-sheet {
+    border-radius: var(--radius-art);
+    background: var(--color-surface);
+    box-shadow: 0 0 0 1px var(--color-divider);
+  }
+
+  /* Spotify asks for at least 280 px, so the deck gives up its padding first. */
+  @container stage (max-width: 21.5rem) {
+    .fuselist {
+      --deck-pad: 0px;
+    }
+  }
+
+  @container stage (min-width: 40rem) {
+    .fuselist {
+      --fuselist-gap: 1.125rem;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: [head modes] auto [player] minmax(min-content, 1fr) [news] auto [notes] auto [list] auto [keep] auto [recipe] auto [after] auto;
+      column-gap: var(--fuselist-gap);
+    }
+
+    .fuselist-head {
+      grid-row: modes / span 2;
+    }
+
+    .fuselist-deck {
+      grid-column: 2;
+      margin-top: 0;
+    }
+
+    .fuselist-modes {
+      grid-column: 2;
+      margin-top: 0.75rem;
+    }
+
+    .fuselist-well,
+    .fuselist-device,
+    .fuselist-player {
+      grid-column: 2;
+    }
+
+    .fuselist-keep,
+    .fuselist-notes,
+    .fuselist-recipe,
+    .fuselist-songs,
+    .fuselist-after {
+      grid-column: 1 / -1;
+    }
+
+    .fuselist:not([data-player]) > .fuselist-keep {
+      grid-row: modes / span 2;
+      grid-column: 2;
+      margin-top: 0;
+    }
+  }
+
+  @container stage (min-width: 56rem) {
+    .fuselist:not([data-player]) {
+      grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+    }
+
+    .fuselist[data-player] {
+      --save-panel-beside: 1;
+      grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.2fr) 16.5rem;
+    }
+
+    .fuselist[data-player] > .fuselist-keep,
+    .fuselist[data-player][data-news] > .fuselist-keep {
+      grid-row: modes / span 2;
+      grid-column: 3;
+      margin-top: 0;
+    }
+  }
+
+  /* Past the deck, the player lies down as a bar. Only CSS resizes the embed: that keeps
+     the music playing, while a new height for its controller would start it over. */
+  @container stage (min-width: 36rem) {
+    .fuselist-player[data-docked] {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: minmax(0, 1fr) var(--steps-width, 12rem);
+      align-items: center;
+      margin-inline: 0;
+    }
+
+    .fuselist-player[data-docked]:has([role='status']:not(.sr-only)) {
+      --steps-width: 23rem;
+    }
+
+    .fuselist-player[data-docked] [data-spotify-embed-host] {
+      min-height: 5rem !important;
+    }
+
+    .fuselist-player[data-docked] iframe {
+      height: 5rem;
+    }
+
+    .fuselist-shelf[data-docked] {
+      z-index: 9;
+      height: calc(5rem + var(--player-top) - var(--app-header-height) + 0.75rem);
+    }
+  }
+
+  @container stage (min-width: 56rem) {
+    .fuselist-player[data-docked] {
+      grid-template-columns: minmax(0, 1fr) var(--steps-width, 20rem);
+    }
+
+    .fuselist-player[data-docked]:has([role='status']:not(.sr-only)) {
+      --steps-width: 32rem;
+    }
+  }
+
+  @media (min-width: 40rem) {
+    .fuselist {
+      --player-top: calc(var(--app-header-height) + 0.625rem);
+    }
+  }
+
+  @media (min-height: 31.3125rem) {
+    .fuselist-player {
+      position: sticky;
+      top: var(--player-top);
+    }
+
+    .fuselist-shelf {
+      position: sticky;
+      top: var(--app-header-height);
+    }
+
+    .fuselist[data-player] > :is(.fuselist-head, .fuselist-keep, .fuselist-notes),
+    .fuselist [data-under-player] {
+      & :is(a, button, input, textarea, [tabindex]) {
+        scroll-margin-top: calc(var(--player-top) + var(--player-height, 12.75rem) + 0.75rem);
+      }
+    }
+  }
+}

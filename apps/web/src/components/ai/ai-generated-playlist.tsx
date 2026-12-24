@@ -1,10 +1,10 @@
 import { useId, useMemo, type ReactNode, type RefObject } from 'react'
-import { Clock } from 'lucide-react'
 import type {
   AiIntentSummary,
   AiSessionDestinationDto,
   TrackDto,
 } from '@melofuse/contracts'
+import type { CassetteLabel } from '@/components/brand/cassette'
 import { ProviderCredits } from '@/components/brand/provider-credits'
 import {
   CuratedTracks,
@@ -14,15 +14,17 @@ import { DiscoverFromResultProvider } from '@/components/playlist/discover-from-
 import { aiResultSource } from '@/components/playlist/discover-result-source'
 import { GeneratedTrackList } from '@/components/playlist/generated-track-list'
 import { guestArtwork } from '@/components/playlist/generation-result-helpers'
+import { FuselistStatus } from '@/components/playlist/fuselist-status'
 import { GuestCover } from '@/components/playlist/guest-cover'
 import { CreateAnotherButton } from '@/components/playlist/generation-result-parts'
 import { PlaylistPreview } from '@/components/playlist/playlist-preview'
 import { PreviewStage } from '@/components/playlist/preview-stage'
+import { songInkFor } from '@/components/playlist/song-ink'
 import {
   curatedTracks,
+  resultKeyOf,
   totalDurationMs,
 } from '@/components/playlist/track-curation'
-import { StatusBadge } from '@/components/ui/feedback'
 import type { AiGeneratedExecution } from '@/hooks/use-ai-session'
 import { useT } from '@/i18n/use-t'
 import type { AppMode } from '@/lib/capabilities'
@@ -40,6 +42,8 @@ type AiGeneratedPlaylistProps = Readonly<{
   suggestedTitle: string
   onTitleChange: (title: string | null) => void
   isTitleLocked: boolean
+  isExpired: boolean
+  hasNews: boolean
   destination: AiSessionDestinationDto | null
   editing: TrackEditing
   mode: AppMode
@@ -49,8 +53,9 @@ type AiGeneratedPlaylistProps = Readonly<{
   trackAccessory?: (track: TrackDto, position: number) => ReactNode
   offersDiscover?: boolean
   interpretation?: ReactNode
-  musicExtra?: ReactNode
-  children: ReactNode
+  expiry: ReactNode
+  notes: ReactNode
+  actions: ReactNode
 }>
 
 export function AiGeneratedPlaylist({
@@ -60,6 +65,8 @@ export function AiGeneratedPlaylist({
   suggestedTitle,
   onTitleChange,
   isTitleLocked,
+  isExpired,
+  hasNews,
   destination,
   editing,
   mode,
@@ -69,8 +76,9 @@ export function AiGeneratedPlaylist({
   trackAccessory,
   offersDiscover = false,
   interpretation,
-  musicExtra,
-  children,
+  expiry,
+  notes,
+  actions,
 }: AiGeneratedPlaylistProps) {
   const t = useT()
   const { playlist } = result
@@ -102,6 +110,13 @@ export function AiGeneratedPlaylist({
       : null
   const published = destination?.status === 'published' ? destination : null
   const canPlayPreview = mode === 'spotify'
+  const keptTracks = useMemo(() => kept.map(({ track }) => track), [kept])
+  const hasUnmet = showTracks && result.unmetConstraints.length > 0
+  const songInk = songInkFor(playlist.seeds)
+  let label: CassetteLabel = isExpired ? 'dead' : 'raw'
+  if (published) {
+    label = 'ai'
+  }
 
   const originalPositions = new Map(
     kept.map(({ track, occurrence }) => [track, occurrence.position]),
@@ -116,11 +131,14 @@ export function AiGeneratedPlaylist({
 
   const trackList: ReactNode = showTracks || canPlayPreview ? (
     <CuratedTracks tracks={playlist.tracks} editing={editing}>
-      {({ tracks, rowAction, resultKey }) =>
+      {({ tracks, sideB, rowAction, toolbar, resultKey }) =>
         canPlayPreview ? (
           <PlaylistPreview
             mode="full"
             tracks={tracks}
+            sideB={sideB}
+            toolbar={toolbar}
+            songInk={songInk}
             spotifyId={published?.spotifyId}
             spotifyUrl={published?.spotifyUrl}
             rowAction={playerAccessory ?? rowAction}
@@ -128,11 +146,16 @@ export function AiGeneratedPlaylist({
             showList={showTracks}
           />
         ) : (
-          <GeneratedTrackList
-            tracks={tracks}
-            accessory={accessory}
-            rowAction={rowAction}
-          />
+          <div className="fuselist-songs">
+            <GeneratedTrackList
+              tracks={tracks}
+              sideB={sideB}
+              header={toolbar}
+              songInk={songInk}
+              accessory={accessory}
+              rowAction={rowAction}
+            />
+          </div>
         )
       }
     </CuratedTracks>
@@ -141,67 +164,66 @@ export function AiGeneratedPlaylist({
   return (
     <section aria-labelledby={titleId} className="animate-fade-up">
       <PreviewStage
+        hasPlayer={canPlayPreview}
+        hasNews={hasNews}
         identity={
-          <div className="space-y-5">
-            <div className="flex items-start gap-4">
-              <GuestCover artwork={artwork} fallbackId={playlist.name} />
-              <div className="min-w-0 flex-1 space-y-2">
-                {published ? null : (
-                  <StatusBadge tone="accent" icon={Clock}>
-                    {t('ai.result.eyebrow')}
-                  </StatusBadge>
-                )}
-                <PlaylistTitleField
-                  titleId={titleId}
-                  title={title}
-                  suggestedTitle={suggestedTitle}
-                  onTitleChange={onTitleChange}
-                  isLocked={isTitleLocked}
-                  headingRef={headingRef}
-                >
-                  <p className="text-support text-ink-secondary">
-                    {meta}
-                    {requestedDuration ? (
-                      <span className="text-ink-muted">
-                        {' '}
-                        · {requestedDuration}
-                      </span>
-                    ) : null}
-                  </p>
-                </PlaylistTitleField>
+          <PlaylistTitleField
+            label={label}
+            tracks={keptTracks}
+            resultKey={resultKeyOf(playlist.tracks)}
+            titleId={titleId}
+            title={title}
+            suggestedTitle={suggestedTitle}
+            onTitleChange={onTitleChange}
+            isLocked={isTitleLocked}
+            headingRef={headingRef}
+            status={
+              published ? null : (
+                <FuselistStatus>
+                  {t(
+                    isSpotifyDestination(destination)
+                      ? 'ai.result.eyebrow'
+                      : 'ai.result.previewNote',
+                  )}
+                </FuselistStatus>
+              )
+            }
+          >
+            <div className="flex items-start gap-3">
+              <GuestCover artwork={artwork} />
+              <div className="min-w-0 space-y-1">
+                <p className="text-support text-ink-secondary">
+                  {meta}
+                  {requestedDuration ? <span> · {requestedDuration}</span> : null}
+                </p>
+                {expiry}
               </div>
             </div>
-            {interpretation}
-            {showTracks ? (
+          </PlaylistTitleField>
+        }
+        actions={actions}
+        notes={
+          <>
+            {hasUnmet ? (
               <AiUnmetConstraints
                 constraints={result.unmetConstraints}
                 isPublished={published !== null}
               />
             ) : null}
-            {isSpotifyDestination(destination) ? null : (
-              <p className="text-support text-ink-secondary">
-                {t('ai.result.previewNote')}
-              </p>
-            )}
-          </div>
-        }
-        actions={
-          <>
-            {children}
-            <div className="space-y-3 border-t border-divider pt-4">
-              <CreateAnotherButton onClick={onStartOver} />
-            </div>
+            {notes}
           </>
         }
         music={
+          <DiscoverFromResultProvider
+            source={offersDiscover ? aiResultSource(intent) : null}
+          >
+            {trackList}
+          </DiscoverFromResultProvider>
+        }
+        recipe={interpretation}
+        after={
           <>
-            {showTracks ? musicExtra : null}
-            <DiscoverFromResultProvider
-              source={offersDiscover ? aiResultSource(intent) : null}
-            >
-              {trackList}
-            </DiscoverFromResultProvider>
-            {showTracks ? null : musicExtra}
+            <CreateAnotherButton onClick={onStartOver} />
             <ProviderCredits spotify lastFmHref={LASTFM_URL} />
           </>
         }

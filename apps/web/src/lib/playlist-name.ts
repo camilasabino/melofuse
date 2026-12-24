@@ -24,6 +24,13 @@ type NameTranslate = (
 
 export const GENERATED_NAME_PREFIX = 'Melofuse · '
 
+const GENERATED_NAME_START =
+  /^Melofuse · (?:(?:Mix|Mezcla|Mistura|Discover|Descubrir|Descobrir) · )?(?=\S)/
+
+export function withoutGeneratedPrefix(name: string): string {
+  return name.trim().replace(GENERATED_NAME_START, '')
+}
+
 const PLAYLIST_DESCRIPTION_MAX_LENGTH = 300
 
 export function buildDefaultPlaylistName(input: {

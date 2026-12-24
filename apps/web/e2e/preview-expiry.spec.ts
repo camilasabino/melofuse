@@ -100,6 +100,7 @@ test.describe('Spotify Mode preview expiry', () => {
 
   test('switches to the existing expired state at expiresAt', async ({ page }) => {
     await generatePreview(page)
+    await expect(page.locator('iframe[title="Spotify embed stub"]')).toHaveCount(1)
 
     await page.clock.fastForward('30:00')
 

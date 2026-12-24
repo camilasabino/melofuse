@@ -1,4 +1,5 @@
 import spotifyFullLogoUrl from '@/assets/spotify/Full_Logo_White_RGB.svg'
+import spotifyIconOnLightUrl from '@/assets/spotify/Primary_Logo_Black_RGB.svg'
 import spotifyIconUrl from '@/assets/spotify/Primary_Logo_White_RGB.svg'
 import { cn } from '@/lib/utils'
 
@@ -10,14 +11,19 @@ type SpotifyBrandProps = Readonly<{
   alt?: string
 }>
 
-export function SpotifyIcon({ className, alt = '' }: SpotifyBrandProps) {
+export function SpotifyIcon({
+  className,
+  alt = '',
+  surface = 'dark',
+}: SpotifyBrandProps & Readonly<{ surface?: 'dark' | 'light' }>) {
   return (
     <img
-      src={spotifyIconUrl}
+      src={surface === 'light' ? spotifyIconOnLightUrl : spotifyIconUrl}
       alt={alt}
       width={SPOTIFY_ICON_SIZE_PX}
       height={SPOTIFY_ICON_SIZE_PX}
-      className={cn('size-[21px] shrink-0 object-contain', className)}
+      data-surface={surface}
+      className={cn('spotify-art size-[21px] shrink-0 object-contain', className)}
     />
   )
 }
@@ -28,7 +34,8 @@ export function SpotifyLogo({ className, alt = 'Spotify' }: SpotifyBrandProps) {
       src={spotifyFullLogoUrl}
       alt={alt}
       width={SPOTIFY_FULL_LOGO_WIDTH_PX}
-      className={cn('h-auto w-[72px] shrink-0', className)}
+      data-surface="dark"
+      className={cn('spotify-art h-auto w-[72px] shrink-0', className)}
     />
   )
 }

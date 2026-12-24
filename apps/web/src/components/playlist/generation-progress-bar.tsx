@@ -13,7 +13,7 @@ export function GenerationProgressBar({
   return (
     <progress
       className={cn(
-        'generation-progress h-1.5 w-full overflow-hidden rounded-full',
+        'generation-progress h-2.5 w-full overflow-hidden rounded-[3px]',
         !progress && 'generation-progress--indeterminate',
       )}
       max={100}

@@ -2,19 +2,10 @@ import { panelVariants } from '@/components/ui/panel-styles'
 import { Timer } from 'lucide-react'
 import { useMinutesUntil } from '@/hooks/use-minutes-until'
 import { useT } from '@/i18n/use-t'
+import { timeLeftMessage } from '@/lib/time-left'
 import { cn } from '@/lib/utils'
 
 const EXPIRING_SOON_MINUTES = 5
-
-function expiryMessage(minutes: number, t: ReturnType<typeof useT>): string {
-  if (minutes === 0) {
-    return t('previewExpiry.expired')
-  }
-  if (minutes === 1) {
-    return t('previewExpiry.underOneMinute')
-  }
-  return t('previewExpiry.minutes', { minutes })
-}
 
 export function PreviewExpiry({
   expiresAt,
@@ -26,7 +17,7 @@ export function PreviewExpiry({
   if (minutes === null) {
     return null
   }
-  const message = expiryMessage(minutes, t)
+  const message = timeLeftMessage(minutes, t) ?? t('previewExpiry.expired')
   const isExpiringSoon = minutes <= EXPIRING_SOON_MINUTES
   const hint = minutes === 0 ? expiredHint : undefined
 
@@ -51,7 +42,7 @@ export function PreviewExpiry({
           data-expiring-soon={isExpiringSoon || undefined}
           className={cn(
             'type-caption flex items-center gap-1.5 tabular-nums',
-            isExpiringSoon ? 'font-semibold text-warning' : 'text-ink-muted',
+            isExpiringSoon ? 'font-semibold text-warning' : 'text-ink-secondary',
           )}
         >
           <Timer aria-hidden className="size-3.5 shrink-0" />

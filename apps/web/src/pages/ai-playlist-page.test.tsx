@@ -354,6 +354,36 @@ describe('Create with AI page', () => {
     })
   })
 
+  it('asks the clarification before the request field', async () => {
+    const user = userEvent.setup()
+    stubApi({
+      'POST /api/ai/sessions': () => jsonResponse(createdSession(CLARIFICATION_SESSION), 201),
+    })
+    renderPage()
+
+    await user.type(promptField(), 'Music like Radiohead and Interpol')
+    await user.click(screen.getByRole('button', { name: 'Review request' }))
+
+    const question = await screen.findByRole('heading', { name: 'One thing to confirm' })
+    expect(
+      question.compareDocumentPosition(promptField()) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
+  it('strikes the part of the request that was not used and keeps the quote whole', async () => {
+    const user = userEvent.setup()
+    stubApi({
+      'POST /api/ai/sessions': () => jsonResponse(createdSession(READY_SESSION), 201),
+    })
+    renderPage()
+
+    await user.type(promptField(), 'Radiohead deep cuts for a rainy afternoon')
+    await user.click(screen.getByRole('button', { name: 'Review request' }))
+
+    const struck = await screen.findByText('rainy afternoon', { selector: 's' })
+    expect(struck.parentElement).toHaveTextContent('“Radiohead deep cuts for a rainy afternoon”')
+  })
+
   it('shows the submitted request, not an unsent draft, after a clarification resolves', async () => {
     const user = userEvent.setup()
     const submitted = 'Music like Radiohead and Interpol'

@@ -1,14 +1,11 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
-import { MelofuseMark } from '@/components/brand/melofuse-mark'
-import { Footer } from '@/components/layout/footer'
-import { LanguageSwitcher } from '@/components/layout/language-switcher'
+import { DocumentPage } from '@/components/layout/document-page'
 import { buttonVariants } from '@/components/ui/button'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useT } from '@/i18n/use-t'
 import { APP_HOME_PATH } from '@/lib/app-routes'
-import { cn, focusRing, shellGutter } from '@/lib/utils'
 
 export function SpotifyAccessPage() {
   const t = useT()
@@ -17,75 +14,36 @@ export function SpotifyAccessPage() {
   useDocumentTitle(t('spotifyAccess.title'))
 
   return (
-    <div className="flex min-h-svh flex-col">
-      <header
-        className={cn(shellGutter, 'flex items-center justify-between gap-4 py-6')}
-      >
-        <Link
-          to="/"
-          className={cn(
-            'inline-flex items-center rounded-control transition-opacity hover:opacity-80',
-            focusRing,
-          )}
-        >
-          <MelofuseMark cut="master" />
-        </Link>
-        <LanguageSwitcher />
-      </header>
-      <main tabIndex={-1} className={cn(shellGutter, 'flex-1 pb-16 outline-none')}>
-        <article className="mx-auto w-full max-w-prose space-y-10">
-          <header className="space-y-3">
-            <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-              {t('spotifyAccess.title')}
-            </h1>
-            <p className="leading-relaxed text-ink-body">{t(
-                isOpen ? 'spotifyAccess.intro' : 'restricted.accessIntro',
-              )}</p>
-          </header>
-          <section className="space-y-3">
-            <h2 className="font-display text-xl font-semibold text-ink">
-              {t('spotifyAccess.whyTitle')}
-            </h2>
-            <p className="leading-relaxed text-ink-body">{t('spotifyAccess.whyBody')}</p>
-            <p className="leading-relaxed text-ink-body">{t('spotifyAccess.retry')}</p>
-          </section>
-          <section className="space-y-3">
-            <h2 className="font-display text-xl font-semibold text-ink">
-              {t('spotifyAccess.optionsTitle')}
-            </h2>
-            <h3 className="pt-1 font-display text-body leading-6 font-semibold text-ink">
-              {t('spotifyAccess.withoutTitle')}
-            </h3>
-            <p className="leading-relaxed text-ink-body">
-              {t(
-                isOpen ? 'spotifyAccess.withoutBody' : 'restricted.accessWithoutBody',
-              )}
-            </p>
-            <h3 className="pt-3 font-display text-body leading-6 font-semibold text-ink">
-              {t('spotifyAccess.withTitle')}
-            </h3>
-            <p className="leading-relaxed text-ink-body">{t(
-                isOpen ? 'spotifyAccess.withBody' : 'restricted.accessWithBody',
-              )}</p>
-            <p className="leading-relaxed text-ink-body">
-              {t('spotifyAccess.privatePlaylists')}
-            </p>
-            <p className="leading-relaxed text-ink-body">
-              {t('spotifyAccess.otherAccount')}
-            </p>
-          </section>
+    <DocumentPage
+      title={t('spotifyAccess.title')}
+      intro={t(isOpen ? 'spotifyAccess.intro' : 'restricted.accessIntro')}
+    >
+      <article className="document-sheet document-sheet-split max-w-5xl">
+        <section className="document-section">
+          <h2 className="type-panel-title text-ink">{t('spotifyAccess.whyTitle')}</h2>
+          <p>{t('spotifyAccess.whyBody')}</p>
+          <p>{t('spotifyAccess.retry')}</p>
+        </section>
+        <section className="document-section">
+          <h2 className="type-panel-title text-ink">
+            {t('spotifyAccess.optionsTitle')}
+          </h2>
+          <h3 className="pt-1 type-heading text-ink">
+            {t('spotifyAccess.withoutTitle')}
+          </h3>
           <p>
-            <Link
-              to={APP_HOME_PATH}
-              className={cn(buttonVariants({ size: 'lg' }))}
-            >
-              {t('spotifyAccess.continue')}
-              <ArrowRight aria-hidden className="size-4" />
-            </Link>
+            {t(isOpen ? 'spotifyAccess.withoutBody' : 'restricted.accessWithoutBody')}
           </p>
-        </article>
-      </main>
-      <Footer />
-    </div>
+          <h3 className="pt-3 type-heading text-ink">{t('spotifyAccess.withTitle')}</h3>
+          <p>{t(isOpen ? 'spotifyAccess.withBody' : 'restricted.accessWithBody')}</p>
+          <p>{t('spotifyAccess.privatePlaylists')}</p>
+          <p>{t('spotifyAccess.otherAccount')}</p>
+        </section>
+      </article>
+      <Link to={APP_HOME_PATH} className={buttonVariants({ size: 'lg' })}>
+        {t('spotifyAccess.continue')}
+        <ArrowRight aria-hidden className="size-4" />
+      </Link>
+    </DocumentPage>
   )
 }

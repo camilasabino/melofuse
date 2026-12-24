@@ -52,7 +52,6 @@ export const en = {
   'lang.enName': 'English',
   'lang.esName': 'Español',
   'lang.ptName': 'Português',
-  'preferences.open': 'Preferences',
   'preferences.title': 'Preferences',
   'preferences.subtitle': 'Applies to everything you create in Melofuse.',
   'preferences.persistToLibrary': 'Save to Library',
@@ -97,20 +96,16 @@ export const en = {
   'create.generateCover': 'Add a cover image',
   'create.coverFailed': 'Couldn’t add the cover.',
   'create.artists': 'Artists',
-  'create.genres': 'Genres',
   'create.refineResults': 'Filters',
-  'create.refineResultsNone': 'Optional · No filters',
   'create.advanced': 'Advanced',
   'create.noFilters': 'No filters',
   'create.orderSummary': 'Order: {order}',
   'recipe.title': 'Your recipe',
-  'recipe.emptyArtists': 'Your artists will come together here.',
   'recipe.emptyGenres': 'Your genres will come together here.',
   'recipe.emptySeed': 'Your starting point will appear here.',
   'recipe.stackArtists': 'Artists in this recipe: {names}',
   'recipe.stackGenres': 'Genres in this recipe: {names}',
   'recipe.filters': 'Filters',
-  'recipe.songs': 'Songs',
   'recipe.budgetValue': '≈ {count}',
   'recipe.budgetCap': 'of {cap} songs',
   'create.region': 'Region',
@@ -165,13 +160,11 @@ export const en = {
   'create.mix.popular': 'Popular',
   'create.mix.balanced': 'Balanced',
   'create.mix.rarities': 'Deep cuts',
-  'create.mixHint': 'Choose how familiar the songs should feel.',
   'create.mix.popular.hint': 'Lean toward the songs everyone knows.',
   'create.mix.balanced.hint':
     'The hits, with some deep cuts in between.',
   'create.mix.rarities.hint': 'Lean toward the songs you might have missed.',
   'create.order': 'Song order',
-  'create.orderHint': 'How songs are arranged in the playlist.',
   'create.order.artist': 'Artist A–Z',
   'create.order.artist.hint': 'Sort by artist name, then song title.',
   'create.order.title': 'Song title A–Z',
@@ -224,10 +217,7 @@ export const en = {
   'preview.modeHere': 'Listen here',
   'preview.modeDevice': 'Play on a device',
   'preview.playOnDevice': 'Play all',
-  'preview.connectList': 'Play in Spotify',
   'preview.connectHint': 'Requires Spotify Premium and a Spotify Connect device.',
-  'preview.show': 'Preview',
-  'preview.hide': 'Hide preview',
   'preview.playSending': 'Sending to Spotify…',
   'preview.playSentTo':
     'Sent to {device}. Control playback from Spotify.',
@@ -262,6 +252,9 @@ export const en = {
   'preview.previousTrack': 'Previous',
   'preview.nextTrack': 'Next',
   'preview.trackPosition': '{number} of {total}',
+  'preview.sides': 'Side',
+  'preview.sideA': 'Side A',
+  'preview.sideB': 'Side B',
   'preview.rowPlay': 'Play',
   'preview.rowPause': 'Pause',
   'preview.announcePlaying': 'Playing {track}',
@@ -393,7 +386,6 @@ export const en = {
   'library.bulkPurgeTitle': 'Remove from Spotify?',
   'library.actionFailedTitle': 'That didn’t go through',
   'library.actionPartialTitle': 'Partially done',
-  'stats.eyebrow': 'Stats',
   'stats.title': 'Your stats',
   'stats.subtitle':
     'The artists and genres you fuse most. Every Fuselist you create counts, saved or not.',
@@ -422,7 +414,6 @@ export const en = {
   'library.selectHint': 'Select the Melofusions you want to remove.',
   'library.selectedCountOne': '1 selected',
   'library.selectedCountMany': '{count} selected',
-  'library.selectItem': 'Select {name}',
   'library.editSelection': 'Select',
   'library.doneSelecting': 'Cancel',
   'library.working': 'Removing…',
@@ -450,7 +441,6 @@ export const en = {
   'library.openSpotify': 'Open in Spotify',
   'library.copy': 'Copy link',
   'library.copied': 'Copied',
-  'library.more': 'More actions',
   'library.removeFromLibrary': 'Remove from Melofuse',
   'library.purgeSpotify': 'Remove from Spotify',
   'library.deleteConfirmActive':
@@ -463,7 +453,6 @@ export const en = {
     'Couldn’t remove the playlist from Spotify. Check your connection and try again.',
   'common.cancel': 'Cancel',
   'common.loading': 'Loading…',
-  'common.close': 'Close',
   'create.coverHintArtists':
     'An original cover, made from the title.',
   'create.coverHintGenres': 'An original cover, made from the title.',
@@ -474,8 +463,6 @@ export const en = {
   'discover.summarySeed': 'based on {seed}',
   'discover.summaryArtists': 'based on your {count} artists',
   'discover.summarySongs': 'based on your {count} songs',
-  'create.estimateSongsOne': '≈ 1 song',
-  'create.estimateSongs': '≈ {count} songs',
   'create.artistsEmpty': 'Search or paste up to {max} artists.',
   'create.pasteHint': 'One artist per line.',
   'create.suggestions': 'Suggestions',
@@ -510,23 +497,15 @@ export const en = {
   'library.kindGenreMix': 'Genre Mix',
   'library.kindDiscoverArtist': 'Discover from an artist',
   'library.kindDiscoverTrack': 'Discover from a song',
-  'library.viewRecipe': 'View recipe',
-  'library.hideRecipe': 'Hide recipe',
   'library.viewRecipeNamed': 'View recipe for {name}',
   'library.hideRecipeNamed': 'Hide recipe for {name}',
   'library.reuseRecipe': 'Reuse recipe',
   'library.reuseRecipeNamed': 'Reuse recipe for {name}',
-  'library.moreNamed': 'More actions for {name}',
   'library.recipeLoading': 'Loading recipe…',
   'library.recipeError': 'Couldn’t load this recipe.',
   'library.recipeKind': 'Kind',
-  'library.recipeSeeds': 'Seeds',
-  'library.recipeFamiliarity': 'Familiarity',
   'library.recipePerArtist': 'Per artist',
   'library.recipePerGenre': 'Per genre',
-  'library.recipeRequested': 'Requested',
-  'library.recipeOrder': 'Order',
-  'library.recipeFilters': 'Filters',
   'library.recipeExclusions': 'Exclusions',
   'library.recipeDuration': 'Target length',
   'library.recipeResult': 'Original result',
@@ -626,14 +605,13 @@ export const en = {
     'Privacy',
   'footer.terms':
     'Terms',
+  'legal.contents': 'On this page',
   'footer.nonAffiliation':
     'Melofuse is an independent project. It is not affiliated with, sponsored by or endorsed by Spotify.',
   'terms.connectTitle':
     'Before you connect Spotify',
   'terms.connectIntro':
     'To create your Melofuse account you need to accept the Terms of Use (version {version}). Nothing is created unless you accept.',
-  'terms.gateEyebrow':
-    'Terms of Use',
   'terms.gateTitle':
     'Accept the Terms of Use to continue',
   'terms.gateIntro':
@@ -665,8 +643,6 @@ export const en = {
   'terms.errorVersion':
     'The Terms of Use were updated. Reload the page and review them again.',
   'spotify.openArtist':
-    'Open {name} in Spotify',
-  'spotify.openPlaylist':
     'Open {name} in Spotify',
   'track.explicit':
     'Explicit content',
@@ -729,7 +705,6 @@ export const en = {
   'create.failedTitleGuest': 'We couldn’t create your Fuselist',
   'nav.ai': 'Create with AI',
   'nav.aiShort': 'AI',
-  'ai.eyebrow': 'Create with AI',
   'ai.title': 'What do you want to hear?',
   'ai.subtitle':
     'Name artists, a song or genres, and add whatever matters: size, familiarity, era, region or music to avoid. You’ll see what we understood before we create anything.',
@@ -1166,12 +1141,6 @@ export const en = {
     'You can explore other sections in the meantime, just keep this tab open. Nothing is saved to Spotify until you choose Save to Spotify.',
   'spotifyPreview.resume.title':
     'Resume your Fuselist',
-  'spotifyPreview.resume.ageNow':
-    'Created just now',
-  'spotifyPreview.resume.ageOne':
-    'Created 1 min ago',
-  'spotifyPreview.resume.age':
-    'Created {count} min ago',
   'spotifyPreview.resume.action':
     'Resume',
   'spotifyPreview.resume.failed':
@@ -1298,11 +1267,31 @@ export const en = {
   'nav.createSection': 'Create',
   'nav.mix': 'Mix',
   'nav.libraryPlaylists': 'Melofusions',
-  'nav.createMenu': 'Create sections',
   'nav.libraryMenu': 'Library sections',
   'account.connectedWithSpotify': 'Connected with Spotify',
   'landing.waysTitle': 'Ways to start',
-  'landing.exampleNote': 'An example Melofusion. Not affiliated with the artists named.',
+  'landing.exampleNote': 'Example Fuselists. Not affiliated with the artists named.',
+  'landing.threeWaysTitle': 'Three ways to start',
+  'landing.mix.title':
+    'From three artists to one Fuselist',
+  'landing.mix.body':
+    'You choose where it starts and how familiar it should feel. You hear it before anything is saved.',
+  'landing.discover.title':
+    'From two songs to the music around them',
+  'landing.discover.body':
+    'Choose up to five songs, or up to five artists. We find music related to them and leave your picks out of the list.',
+  'landing.discover.related':
+    'Related artists',
+  'landing.discover.picks':
+    'Your starting points',
+  'landing.ai.title':
+    'From one sentence to one Fuselist',
+  'landing.ai.body':
+    'Ask in your own words. You see what we understood, and can change it, before we create anything.',
+  'landing.ai.prompt':
+    '[30 songs] from [Nina Simone and Bill Withers], [deep cuts], [nothing live]',
+  'landing.goTo':
+    'Go to {name}',
   'home.subtitleSpotify': 'Start from music you love. You’ll see your Fuselist first, and nothing becomes a playlist on Spotify until you save it.',
   'home.recentTitle': 'Recently saved',
   'home.recentViewAll': 'View Library',

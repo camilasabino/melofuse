@@ -13,9 +13,7 @@ import {
 } from '@/components/playlist/discover-form-model'
 import {
   appliedMaxArtists,
-  effectiveMaxArtists,
 } from '@/components/playlist/discover-max-artists'
-import type { DiscoverRecipeSeed } from '@/components/playlist/discover-recipe-panel'
 import type { DiscoverSeedMode } from '@/components/playlist/discover-seed-field'
 import {
   resultSeedName,
@@ -52,33 +50,7 @@ import {
   recipeConstraintPayload,
   type DiscoverTrackSeed,
 } from '@/lib/recipe-reuse'
-import { trackSpotifyUrl } from '@/lib/spotify-links'
 import { dismissResultOffer } from '@/lib/spotify-preview-offer'
-import { formatCreditedArtists } from '@/lib/utils'
-
-function discoverRecipeSeeds(
-  seedMode: DiscoverSeedMode,
-  artists: readonly Artist[],
-  tracks: readonly DiscoverTrackSeed[],
-): DiscoverRecipeSeed[] {
-  if (seedMode === 'artist') {
-    return artists.map((artist) => ({
-      id: artist.id,
-      kind: 'artist',
-      name: artist.name,
-      imageUrl: artist.imageUrl,
-    }))
-  }
-  return tracks.map((track) => ({
-    id: track.id,
-    kind: 'track',
-    name: track.name,
-    imageUrl: track.albumImageUrl,
-    credit: formatCreditedArtists(track),
-    explicit: track.explicit,
-    href: trackSpotifyUrl(track),
-  }))
-}
 
 export function useDiscoverPlaylistForm() {
   const t = useT()
@@ -91,7 +63,7 @@ export function useDiscoverPlaylistForm() {
   const seedPresentation = useSeedPresentation(formRef)
   const seedSearchId = useId()
   const draft = useDiscoverDraft()
-  const { form, seedMode, artists, tracks, shownArtists, shownTracks, filters } = draft
+  const { form, seedMode, artists, tracks, filters } = draft
   const { popularity, orderMode, targetTrackCount, maxArtists } = draft
 
   function changeSeedMode(next: DiscoverSeedMode) {
@@ -128,7 +100,10 @@ export function useDiscoverPlaylistForm() {
     }
 
     draft.setSubmittedSeeds(
-      (seedMode === 'track' ? tracks : artists).map(({ id, name }) => ({ id, name })),
+      (seedMode === 'track' ? tracks : artists).map(({ id, name }) => ({
+        id,
+        name,
+      })),
     )
     const request = buildDiscoverRequest({
       seedMode,
@@ -144,7 +119,11 @@ export function useDiscoverPlaylistForm() {
       return
     }
 
-    playlistRun.start({ feature: 'discover', mode: capabilities.mode, request })
+    playlistRun.start({
+      feature: 'discover',
+      mode: capabilities.mode,
+      request,
+    })
   }
 
   const submit = form.handleSubmit(onSubmit)
@@ -157,6 +136,14 @@ export function useDiscoverPlaylistForm() {
 
   function focusSettings() {
     window.requestAnimationFrame(() => formRef.current?.focus())
+  }
+
+  function cancelGeneration() {
+    if (playlistRun.cancel() === 'restored') {
+      settingsCollapse.resultPanelRef.current?.focus()
+      return
+    }
+    focusSettings()
   }
 
   function adjustAndRecreate() {
@@ -213,7 +200,6 @@ export function useDiscoverPlaylistForm() {
         },
         t,
       )
-  const recipeSeeds = discoverRecipeSeeds(seedMode, shownArtists, shownTracks)
 
   function selectFromResult(seed: DiscoverResultSeed) {
     draft.placeSeed(seed)
@@ -292,11 +278,9 @@ export function useDiscoverPlaylistForm() {
     isGenerating,
     submittedMode,
     discoverKind,
-    recipeSeeds,
-    recipeMaxArtists:
-      seedMode === 'artist' ? effectiveMaxArtists(maxArtists, targetTrackCount) : null,
     toggleAdvanced: () => draft.setAdvancedExpanded((expanded) => !expanded),
     advancedSummary,
+    seedNames,
     settingsSummary,
     settingsNote: recreateNote(result, playlistRun.spotifySession, t),
     omittedNames,
@@ -306,6 +290,7 @@ export function useDiscoverPlaylistForm() {
     disabledReason,
     submitLabel: t(result ? formCopy.generateNew : formCopy.generate),
     busyLabel: t(formCopy.generating),
+    cancelGeneration,
     adjustAndRecreate,
     createAnother,
     createAnotherFromResult,

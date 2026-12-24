@@ -174,7 +174,7 @@ async function buildSaveInput(
     try {
       coverImageBase64 = await renderPlaylistCoverBase64({
         title,
-        kind: spec.feature === 'mix' ? 'mix' : 'discover',
+        way: spec.feature,
       })
     } catch {
       usePlaylistRunStore.getState().markCoverRenderFailed(id)

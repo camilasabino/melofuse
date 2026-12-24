@@ -8,7 +8,7 @@ import { useCapabilities } from '@/hooks/use-capabilities'
 import { LanguageSwitcher } from '@/components/layout/language-switcher'
 import { MelofuseLogo } from '@/components/brand/melofuse-mark'
 import { PrimaryNav } from '@/components/layout/primary-nav'
-import { SectionNav } from '@/components/layout/section-nav'
+import { LibrarySectionNav } from '@/components/layout/library-section-nav'
 import { AccountMenu } from '@/components/layout/account-menu'
 import { ConnectSpotifyButton } from '@/components/layout/connect-spotify-button'
 import { readSpotifyRequiredState } from '@/lib/spotify-required'
@@ -25,8 +25,7 @@ import {
 } from '@/lib/spotify-preview-storage'
 import { consumeAppReturnTarget } from '@/lib/app-return-target'
 import {
-  appSectionOf,
-  showsSectionLinks,
+  showsLibraryLinks,
   usesShellWidth,
   visibleSections,
 } from '@/lib/app-navigation'
@@ -72,7 +71,6 @@ export function AppShell() {
     canUseLibrary: capabilities.canUseLibrary,
     termsAccepted,
   })
-  const section = appSectionOf(location.pathname)
   const spotifyRequired =
     capabilities.mode === 'guest'
       ? readSpotifyRequiredState(location.state)
@@ -168,79 +166,74 @@ export function AppShell() {
   }
 
   return (
-    <div className="bg-atmosphere relative flex min-h-svh flex-col overflow-x-clip">
+    <div className="relative min-h-svh overflow-x-clip rack:grid rack:grid-cols-[14.75rem_minmax(0,1fr)]">
       <a
         href="#main-content"
         className={cn(
-          'sr-only rounded-control bg-accent px-4 py-2 text-support font-medium text-on-accent focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50',
+          'sr-only rounded-control bg-accent px-4 py-2 text-support font-medium text-print focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50',
           focusRing,
         )}
       >
         {t('nav.skipToContent')}
       </a>
-      <header className="sticky top-0 z-30 border-b border-divider bg-canvas/85 backdrop-blur-md">
-        <div
+      <header className="app-rack">
+        <Link
+          to={APP_HOME_PATH}
+          aria-label={t('nav.appHome')}
           className={cn(
-            shellGutter,
-            'flex h-14 items-center gap-2 sm:gap-4 lg:h-17 lg:gap-6',
+            'inline-flex min-h-11 shrink-0 items-center rounded-control hover:brightness-110',
+            focusRing,
           )}
         >
-          <Link
-            to={APP_HOME_PATH}
-            aria-label={t('nav.appHome')}
-            className={cn(
-              'inline-flex shrink-0 items-center rounded-control transition-opacity hover:opacity-80',
-              focusRing,
-            )}
-          >
-            <MelofuseLogo decorative wordmarkClassName="max-[419px]:sr-only" />
-          </Link>
+          <MelofuseLogo decorative />
+        </Link>
 
-          <PrimaryNav sections={sections} />
+        <PrimaryNav sections={sections} className="app-rack-nav" />
 
-          <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
-            <LanguageSwitcher />
-            {capabilities.mode === 'spotify' ? (
-              <AccountMenu
-                displayName={user?.displayName}
-                imageUrl={user?.imageUrl}
-                showPreferences={capabilities.canGenerate}
-                onLogOut={() => void logOut()}
-                onDeleteAccount={openDeleteAccount}
-              />
-            ) : null}
-            {capabilities.isResolved && capabilities.mode === 'guest' ? (
-              <ConnectSpotifyButton compact />
-            ) : null}
-          </div>
+        <div className="app-rack-tools">
+          {capabilities.isResolved && capabilities.mode === 'guest' ? (
+            <ConnectSpotifyButton compact variant="secondary" className="rack:w-full" />
+          ) : null}
+          {capabilities.mode === 'spotify' ? (
+            <AccountMenu
+              displayName={user?.displayName}
+              imageUrl={user?.imageUrl}
+              showPreferences={capabilities.canGenerate}
+              onLogOut={() => void logOut()}
+              onDeleteAccount={openDeleteAccount}
+            />
+          ) : null}
+          <LanguageSwitcher className="max-rack:order-first" />
         </div>
       </header>
 
-      <main
-        id="main-content"
-        data-app-content=""
-        tabIndex={-1}
-        className={cn(
-          usesShellWidth(location.pathname) ? shellGutter : pageGutter,
-          'relative z-10 flex-1 py-8 outline-none sm:py-10',
-        )}
-      >
-        {capabilities.mode === 'spotify' && reconnectRequired ? (
-          <ReconnectNotice />
-        ) : null}
-        {spotifyRequired ? (
-          <SpotifyRequiredNotice
-            feature={spotifyRequired}
-            onDismiss={dismissSpotifyRequired}
-          />
-        ) : null}
-        {showsSectionLinks(section, location.pathname, sections) ? (
-          <SectionNav section={section} />
-        ) : null}
-        <Outlet />
-      </main>
+      <div className="flex min-w-0 flex-col max-rack:min-h-[calc(100svh-7rem)] pb-(--dock-height)">
+        <main
+          id="main-content"
+          data-app-content=""
+          tabIndex={-1}
+          className={cn(
+            usesShellWidth(location.pathname) ? shellGutter : pageGutter,
+            'relative z-10 flex-1 py-5 outline-none sm:py-7',
+          )}
+        >
+          {capabilities.mode === 'spotify' && reconnectRequired ? (
+            <ReconnectNotice />
+          ) : null}
+          {spotifyRequired ? (
+            <SpotifyRequiredNotice
+              feature={spotifyRequired}
+              onDismiss={dismissSpotifyRequired}
+            />
+          ) : null}
+          {showsLibraryLinks(location.pathname, sections) ? (
+            <LibrarySectionNav />
+          ) : null}
+          <Outlet />
+        </main>
 
-      <Footer />
+        <Footer />
+      </div>
 
       <PlaylistRunStatus />
 

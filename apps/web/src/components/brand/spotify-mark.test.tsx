@@ -11,6 +11,14 @@ describe('Spotify brand assets', () => {
     expect(icon).toHaveAttribute('height', '21')
   })
 
+  it('switches to the official black icon on light surfaces', () => {
+    render(<SpotifyIcon alt="Spotify" surface="light" />)
+
+    expect(screen.getByRole('img', { name: 'Spotify' }).getAttribute('src')).toMatch(
+      /Primary_Logo_Black_RGB\.svg$/,
+    )
+  })
+
   it('renders the official white full logo at least 70 px wide', () => {
     render(<SpotifyLogo />)
 

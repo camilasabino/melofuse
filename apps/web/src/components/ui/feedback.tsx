@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
-import type { LucideIcon } from 'lucide-react'
+import { CircleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { Cassette } from '@/components/brand/cassette'
+import { Handwritten } from '@/components/brand/handwritten'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -8,24 +10,43 @@ type EmptyStateProps = Readonly<{
   title: string
   body: string
   action?: { to: string; label: string }
+  illustrated?: boolean
   className?: string
 }>
 
-export function EmptyState({ title, body, action, className }: EmptyStateProps) {
+export function EmptyState({
+  title,
+  body,
+  action,
+  illustrated = false,
+  className,
+}: EmptyStateProps) {
   return (
     <div
       className={cn(
-        'grid justify-items-center gap-3 rounded-panel border border-dashed border-line-strong px-6 py-16 text-center',
+        'grid items-center gap-x-12 gap-y-6',
+        illustrated
+          ? 'py-2 sm:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] sm:py-6'
+          : 'shelf px-6 py-10',
         className,
       )}
     >
-      <h2 className="font-display text-xl font-semibold text-ink">{title}</h2>
-      <p className="max-w-[46ch] text-pretty text-ink-secondary">{body}</p>
-      {action ? (
-        <Link to={action.to} className={cn(buttonVariants({ className: 'mt-3' }))}>
-          {action.label}
-        </Link>
+      {illustrated ? (
+        <div aria-hidden className="w-full max-w-72 max-sm:mx-auto sm:max-w-none">
+          <Cassette label="raw" rightReelShare={0} />
+        </div>
       ) : null}
+      <div className="grid justify-items-start gap-3">
+        <h2 className="type-title text-ink">
+          <Handwritten>{title}</Handwritten>
+        </h2>
+        <p className="max-w-[46ch] text-pretty text-ink-secondary">{body}</p>
+        {action ? (
+          <Link to={action.to} className={cn(buttonVariants({ className: 'mt-2' }))}>
+            {action.label}
+          </Link>
+        ) : null}
+      </div>
     </div>
   )
 }
@@ -50,17 +71,20 @@ export function ErrorState({
   return (
     <div
       className={cn(
-        'space-y-3 rounded-card border border-danger-line bg-danger-soft p-4',
+        'notice notice-danger grid max-w-3xl grid-cols-[auto_minmax(0,1fr)] gap-x-3 py-3.5 pl-5.5 pr-4',
         className,
       )}
     >
-      <p role={messageRole} className="text-support text-danger">{message}</p>
-      {children}
-      {onRetry && retryLabel ? (
-        <Button size="sm" variant="secondary" onClick={onRetry}>
-          {retryLabel}
-        </Button>
-      ) : null}
+      <CircleAlert aria-hidden className="mt-0.5 size-5 text-danger" />
+      <div className="min-w-0 space-y-3">
+        <p role={messageRole} className="text-ink">{message}</p>
+        {children}
+        {onRetry && retryLabel ? (
+          <Button size="sm" variant="secondary" onClick={onRetry}>
+            {retryLabel}
+          </Button>
+        ) : null}
+      </div>
     </div>
   )
 }
@@ -85,41 +109,3 @@ export function FieldError({
     </p>
   )
 }
-
-const statusTones = {
-  neutral: 'border-divider bg-card text-ink-secondary',
-  accent: 'border-accent-line bg-accent-soft text-accent-fg',
-  success: 'border-success-line bg-success-soft text-success',
-  warning: 'border-warning-line bg-warning-soft text-warning',
-  danger: 'border-danger-line bg-danger-soft text-danger',
-} as const
-
-export type StatusTone = keyof typeof statusTones
-
-export function StatusBadge({
-  tone = 'neutral',
-  icon: Icon,
-  children,
-  className,
-}: Readonly<{
-  tone?: StatusTone
-  icon?: LucideIcon
-  children: ReactNode
-  className?: string
-}>) {
-  return (
-    <span
-      className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-caption font-semibold leading-tight',
-        statusTones[tone],
-        className,
-      )}
-    >
-      {Icon ? <Icon aria-hidden className="size-3.5" /> : null}
-      {children}
-    </span>
-  )
-}
-
-export { LoadingState } from '@/components/ui/spinner'
-

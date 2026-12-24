@@ -76,17 +76,17 @@ export function FilterSelect<T>({
           onClick={popover.toggle}
           onKeyDown={onTriggerKeyDown}
           className={cn(
-            'flex h-11 w-full items-center gap-2 rounded-control border border-control bg-field px-3 text-left text-support transition-colors duration-200 hover:border-control-hover',
+            'flex h-11 w-full items-center gap-2 rounded-control border border-control bg-pit px-3 text-left text-support transition-colors duration-200 hover:border-control-hover',
             isActive ? 'border-accent-line text-ink' : 'text-ink-secondary',
             focusRing,
           )}
         >
-          <Icon aria-hidden className="size-4 shrink-0 text-ink-muted" />
+          <Icon aria-hidden className="size-4 shrink-0 text-ink-secondary" />
           <span className="flex-1 truncate">{selected?.label}</span>
           <ChevronDown
             aria-hidden
             className={cn(
-              'size-4 shrink-0 text-ink-muted transition-transform motion-reduce:transition-none',
+              'size-4 shrink-0 text-ink-secondary transition-transform motion-reduce:transition-none',
               open && 'rotate-180',
             )}
           />
@@ -105,7 +105,7 @@ export function FilterSelect<T>({
             onKeyDown={popover.onPanelKeyDown}
             className={cn(
               popoverSurfaceClass,
-              'w-max min-w-full rounded-card py-1',
+              'w-max min-w-full py-1',
             )}
           >
             {options.map((option) => {
@@ -119,15 +119,14 @@ export function FilterSelect<T>({
                   tabIndex={-1}
                   data-popover-item
                   onClick={() => select(option.id)}
-                  className={cn(
-                    'flex w-full items-center gap-2.5 px-3 py-2 text-left text-support transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
-                    isSelected ? 'text-accent-fg' : 'text-ink',
-                  )}
+                  className="popover-item"
                 >
-                  <span className="flex-1">{option.label}</span>
+                  <span className={cn('min-w-0', isSelected && 'font-semibold')}>
+                    {option.label}
+                  </span>
                   <Check
                     aria-hidden
-                    className={cn('size-3.5', !isSelected && 'invisible')}
+                    className={cn('popover-check size-4 shrink-0', !isSelected && 'invisible')}
                   />
                 </button>
               )
@@ -136,7 +135,7 @@ export function FilterSelect<T>({
         ) : null}
       </div>
       {hint ? (
-        <p id={hintId} className="type-caption text-ink-muted">
+        <p id={hintId} className="type-caption text-ink-secondary">
           {hint}
         </p>
       ) : null}

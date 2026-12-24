@@ -1,16 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Plus, RefreshCw } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { api, type Genre } from '@/lib/api'
-import { GenreIcon } from '@/components/genres/genre-icon'
+import { Handwritten } from '@/components/brand/handwritten'
 import { useGenreLabel } from '@/components/genres/genre-labels'
-import {
-  RemovableChip,
-  SeedChip,
-  SelectableChip,
-} from '@/components/ui/chip'
+import { SeedChip, SelectableChip } from '@/components/ui/chip'
 import { FieldError } from '@/components/ui/feedback'
 import { SearchField } from '@/components/ui/search-field'
+import { SuggestMoreButton } from '@/components/ui/suggest-more-button'
 import { Spinner } from '@/components/ui/spinner'
 import { useSuggestionSeed } from '@/hooks/use-suggestion-seed'
 import { useT } from '@/i18n/use-t'
@@ -22,41 +19,9 @@ type GenrePickerProps = Readonly<{
   selected: Genre[]
   max: number
   onToggle: (genre: Genre) => void
-  onRemove: (id: string) => void
   errorId?: string
-  className?: string
+  children: ReactNode
 }>
-
-function SelectedGenres({
-  selected,
-  seedId,
-  onRemove,
-}: Readonly<{
-  selected: Genre[]
-  seedId: string | undefined
-  onRemove: (id: string) => void
-}>) {
-  const t = useT()
-  const label = useGenreLabel()
-  if (selected.length === 0) {
-    return null
-  }
-
-  return (
-      <ul className="flex flex-wrap gap-2">
-        {selected.map((genre) => (
-          <RemovableChip
-            key={genre.id}
-            label={label(genre)}
-            highlighted={seedId === genre.id}
-            leading={<GenreIcon name={genre.name} id={genre.id} />}
-            onRemove={() => onRemove(genre.id)}
-            removeLabel={t('genre.remove', { name: label(genre) })}
-          />
-        ))}
-      </ul>
-  )
-}
 
 function GenreCatalogResults({
   searching,
@@ -97,7 +62,7 @@ function GenreCatalogResults({
           )
         })}
         {searching && !searchFetching && searchEmpty ? (
-          <p className="text-ink-muted">{t('genre.empty')}</p>
+          <p className="text-ink-secondary">{t('genre.empty')}</p>
         ) : null}
       </div>
     </div>
@@ -131,50 +96,48 @@ function GenreExploreSection({
 }>) {
   const t = useT()
   const label = useGenreLabel()
-  const showLoadMore = exploreHasMore || explore.length > 0
   const emptyLabel =
     explorePage > 0 ? t('genre.exploreExhausted') : t('genre.exploreEmpty')
 
   return (
-    <div className="space-y-3">
-      <div className="space-y-1">
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
         <p className="type-label text-ink">
           {selected.length > 1
             ? t('create.suggestions')
             : t('create.suggestionsFor', { name: label(seed) })}
         </p>
+        {selected.length > 1 ? (
+          <div className="strip-row">
+            <span className="type-caption text-ink-secondary">
+              {t('genre.exploreSeedHint')}
+            </span>
+            {selected.map((genre) => (
+              <SeedChip
+                key={genre.id}
+                active={genre.id === seed.id}
+                onClick={() => onSetSeedId(genre.id)}
+              >
+                {label(genre)}
+              </SeedChip>
+            ))}
+          </div>
+        ) : null}
       </div>
 
-      {selected.length > 1 ? (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="type-caption text-ink-muted">
-            {t('genre.exploreSeedHint')}
-          </span>
-          {selected.map((genre) => (
-            <SeedChip
-              key={genre.id}
-              active={genre.id === seed.id}
-              onClick={() => onSetSeedId(genre.id)}
-            >
-              {label(genre)}
-            </SeedChip>
-          ))}
-        </div>
-      ) : null}
-
       {exploreLoading ? (
-        <div className="flex items-center gap-2 py-2 text-ink-muted">
+        <div className="flex items-center gap-2 py-2 text-ink-secondary">
           <Spinner size="sm" />
           {t('common.loading')}
         </div>
       ) : null}
 
       {!exploreLoading && explore.length === 0 ? (
-        <p className="text-ink-muted">{emptyLabel}</p>
+        <p className="text-ink-secondary">{emptyLabel}</p>
       ) : null}
 
       {explore.length > 0 ? (
-        <ul className="flex flex-wrap gap-2">
+        <ul className="strip-row">
           {explore.map((genre) => (
             <li key={genre.id}>
               <button
@@ -183,41 +146,35 @@ function GenreExploreSection({
                 onClick={() => onSelect(genre)}
                 aria-label={t('create.addSuggestion', { name: label(genre) })}
                 className={cn(
-                  'group inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border border-divider bg-field px-3.5 py-1.5 text-left text-support text-ink transition-colors',
-                  'hover:border-control-hover hover:bg-hover',
+                  'paper-strip inline-flex min-h-11 max-w-full items-center gap-2.5 px-4 pb-1 pt-1.5 text-left text-[1.375rem] leading-none',
                   'disabled:cursor-not-allowed disabled:opacity-40',
                   focusRing,
                 )}
               >
-                <span className="truncate tracking-tight">
-                  {label(genre)}
-                </span>
-                <Plus aria-hidden className="size-3.5 shrink-0 text-accent-fg" />
+                <Handwritten className="truncate">{label(genre)}</Handwritten>
+                <Plus aria-hidden className="size-4 shrink-0" />
               </button>
             </li>
           ))}
+          <li>
+            <SuggestMoreButton
+              hasMore={exploreHasMore}
+              fetching={exploreFetching}
+              moreLabel={t('genre.suggestMore')}
+              doneLabel={t('genre.exploreExhausted')}
+              onLoadMore={onLoadMore}
+            />
+          </li>
         </ul>
       ) : null}
-
-      {showLoadMore ? (
-        <button
-          type="button"
-          disabled={exploreFetching || !exploreHasMore}
-          onClick={onLoadMore}
-          className={cn(
-            'inline-flex min-h-8 items-center gap-2 rounded-control text-support font-medium text-accent-fg transition-colors hover:text-accent-hover disabled:opacity-50',
-            focusRing,
-          )}
-        >
-          {exploreFetching ? (
-            <Spinner size="sm" />
-          ) : (
-            <RefreshCw aria-hidden className="size-3.5" />
-          )}
-          {exploreHasMore
-            ? t('genre.suggestMore')
-            : t('genre.exploreExhausted')}
-        </button>
+      {explore.length === 0 && exploreHasMore ? (
+        <SuggestMoreButton
+          hasMore={exploreHasMore}
+          fetching={exploreFetching}
+          moreLabel={t('genre.suggestMore')}
+          doneLabel={t('genre.exploreExhausted')}
+          onLoadMore={onLoadMore}
+        />
       ) : null}
     </div>
   )
@@ -241,9 +198,8 @@ export function GenrePicker({
   selected,
   max,
   onToggle,
-  onRemove,
   errorId,
-  className,
+  children,
 }: GenrePickerProps) {
   const t = useT()
   const [query, setQuery] = useState('')
@@ -332,8 +288,9 @@ export function GenrePicker({
   }
 
   return (
-    <div className={cn('space-y-4', className)}>
+    <>
       <SearchField
+        className="board-search"
         value={query}
         aria-invalid={errorId ? true : undefined}
         aria-describedby={errorId}
@@ -346,12 +303,6 @@ export function GenrePicker({
         placeholder={t('genre.searchPlaceholder')}
         clearLabel={t('search.clear')}
         loading={catalogQuery.isFetching || (searching && searchQuery.isFetching)}
-      />
-
-      <SelectedGenres
-        selected={selected}
-        seedId={seed?.id}
-        onRemove={onRemove}
       />
 
       {catalogQuery.isError ? (
@@ -368,6 +319,8 @@ export function GenrePicker({
         />
       )}
 
+      {children}
+
       {showExplore && seed ? (
         <GenreExploreSection
           seed={seed}
@@ -383,6 +336,6 @@ export function GenrePicker({
           onLoadMore={() => setExplorePage((p) => p + 1)}
         />
       ) : null}
-    </div>
+    </>
   )
 }

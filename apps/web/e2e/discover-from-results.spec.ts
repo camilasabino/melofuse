@@ -176,26 +176,25 @@ test.describe('Discover from a result', () => {
       await expect(chip).toBeInViewport()
       expect((await boxOf(result)).width).toBe(collapsedWidth)
 
-      const form = page.locator('form').filter({ has: chip })
+      const board = page.locator('.creation-board').filter({ has: chip })
       const recipe = page.getByRole('region', { name: 'Your recipe' })
       const submit = page.getByRole('button', { name: 'Fuse again' })
-      const formBox = await boxOf(form)
+      const boardBox = await boxOf(board)
       const recipeBox = await boxOf(recipe)
       const submitBox = await boxOf(submit)
-      expect(formBox.y).toBeGreaterThanOrEqual(
+      expect(boardBox.y).toBeGreaterThanOrEqual(
         (await boxOf(result)).y + (await boxOf(result)).height,
       )
       if (viewport.width >= 1024) {
-        expect(recipeBox.x).toBeGreaterThan(formBox.x + formBox.width)
-        expect(submitBox.x).toBeGreaterThan(formBox.x + formBox.width)
-        expect(submitBox.y).toBeGreaterThan(recipeBox.y + recipeBox.height)
-        expect(Math.abs(recipeBox.y - formBox.y)).toBeLessThan(40)
+        expect(recipeBox.x).toBeGreaterThan(boardBox.x + boardBox.width)
+        expect(Math.abs(recipeBox.y - boardBox.y)).toBeLessThan(40)
       } else {
-        const gap = submitBox.y - (formBox.y + formBox.height)
+        const gap = recipeBox.y - (boardBox.y + boardBox.height)
         expect(gap).toBeGreaterThanOrEqual(0)
-        expect(gap).toBeLessThanOrEqual(32)
-        expect(recipeBox.y).toBeGreaterThan(submitBox.y + submitBox.height)
+        expect(gap).toBeLessThanOrEqual(48)
       }
+      expect(submitBox.x).toBeGreaterThanOrEqual(recipeBox.x)
+      expect(submitBox.y + submitBox.height).toBeLessThanOrEqual(recipeBox.y + recipeBox.height)
       expect(await fitsViewport(page)).toBe(true)
 
       const toggle = page.getByRole('button', { name: /Hide settings/ })
@@ -204,7 +203,15 @@ test.describe('Discover from a result', () => {
 
       const reopened = page.locator('form')
       await expect(reopened).toBeFocused()
-      await expect.poll(async () => Math.round((await boxOf(reopened)).y)).toBeLessThanOrEqual(100)
+      await expect
+        .poll(async () => {
+          const isAtPageEnd = await page.evaluate(
+            () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1,
+          )
+          return isAtPageEnd || (await boxOf(reopened)).y <= 100
+        })
+        .toBe(true)
+      await expect(page.locator('.creation-board .board-search')).toBeInViewport({ ratio: 1 })
       expect((await boxOf(reopened)).y).toBeGreaterThanOrEqual(0)
     })
   }

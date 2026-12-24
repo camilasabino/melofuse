@@ -2,8 +2,14 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { api, type Artist } from '@/lib/api'
-import { ArtistChipList } from './artist-chip-list'
+import { artistBoardSeeds } from '@/components/artists/artist-board-seeds'
+import { SeedPresets } from '@/components/playlist/seed-presets'
+import { useT } from '@/i18n/use-t'
 import { ArtistSearch } from './artist-search'
+
+function Presets({ artists }: Readonly<{ artists: Artist[] }>) {
+  return <SeedPresets seeds={artistBoardSeeds(artists, vi.fn(), useT())} capacity={5} />
+}
 
 const sade: Artist = {
   id: 'artist-1',
@@ -47,6 +53,7 @@ describe('Spotify artist link-back', () => {
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
     expect(option).not.toContainElement(link)
+    expect(within(screen.getByRole('listbox')).queryByRole('link')).toBeNull()
     expect(screen.getAllByRole('link')).toHaveLength(1)
 
     await user.click(link)
@@ -81,9 +88,9 @@ describe('Spotify artist link-back', () => {
     expect(screen.queryByRole('listbox')).toBeNull()
   })
 
-  it('links selected artist chips to Spotify', () => {
+  it('links selected artists to Spotify only when the link is trusted', () => {
     render(
-      <ArtistChipList
+      <Presets
         artists={[
           sade,
           { id: 'artist-2', name: 'Sadie', imageUrl: null },
@@ -94,7 +101,6 @@ describe('Spotify artist link-back', () => {
             externalUrl: 'https://example.com/artist-3',
           },
         ]}
-        onRemove={vi.fn()}
       />,
     )
 
@@ -141,7 +147,7 @@ describe('Spotify artist results presentation', () => {
     )
   })
 
-  it('keeps artist photos circular and cropped only by the mask', async () => {
+  it('shows artist photos whole and square, like the songs', async () => {
     vi.spyOn(api, 'searchArtists').mockResolvedValue({ artists: [sade] })
     const user = userEvent.setup()
     renderSearch()
@@ -149,6 +155,6 @@ describe('Spotify artist results presentation', () => {
     await user.type(screen.getByRole('combobox', { name: 'Artists' }), 'sad')
     await screen.findByRole('option', { name: 'Sade' })
 
-    expect(document.querySelector(`img[src="${sade.imageUrl}"]`)).toHaveClass('rounded-full')
+    expect(document.querySelector(`img[src="${sade.imageUrl}"]`)).toHaveClass('rounded-art', 'object-contain')
   })
 })

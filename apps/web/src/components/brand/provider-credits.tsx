@@ -51,7 +51,7 @@ function LastFmCreditLink({
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        'inline-flex min-h-6 items-center rounded-control text-fine text-ink-muted underline-offset-4 transition-colors hover:text-accent-fg hover:underline',
+        'inline-flex min-h-6 items-center rounded-control text-fine text-ink-secondary underline-offset-4 transition-colors hover:text-ink hover:underline',
         focusRing,
       )}
     >
