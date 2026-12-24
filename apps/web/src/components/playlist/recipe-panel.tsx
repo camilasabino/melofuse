@@ -59,8 +59,11 @@ export function RecipeSeeds({
     return <p className="text-ink-secondary">{emptyHint}</p>
   }
 
+  // Separate stickers are wider than overlapping discs, so the names drop below them.
+  const wraps = wrapNames || seeds.every((seed) => seed.artwork === 'genre')
+
   return (
-    <div className={cn('flex min-w-0 items-center gap-3', wrapNames && 'flex-wrap')}>
+    <div className={cn('flex min-w-0 items-center gap-3', wraps && 'flex-wrap')}>
       <SeedStack
         seeds={seeds}
         label={stackLabel}
@@ -72,13 +75,19 @@ export function RecipeSeeds({
         <p
           className={cn(
             'min-w-0 break-words font-semibold text-ink',
-            wrapNames && 'grow basis-40',
+            wraps && 'grow basis-40',
           )}
         >
           {namesContent}
         </p>
       ) : (
-        <p className="min-w-0 line-clamp-2 font-semibold text-ink" title={names}>
+        <p
+          className={cn(
+            'min-w-0 line-clamp-2 font-semibold text-ink',
+            wraps && 'grow basis-40',
+          )}
+          title={names}
+        >
           {names}
         </p>
       )}

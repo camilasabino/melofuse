@@ -9,6 +9,7 @@ import {
   RankingList,
   type RankingPagination,
 } from '@/components/playlist/ranking-list'
+import { seedInk } from '@/components/playlist/song-ink'
 import { EmptyState } from '@/components/ui/feedback'
 import { TapeCounter } from '@/components/ui/tape-counter'
 import { useT } from '@/i18n/use-t'
@@ -90,15 +91,8 @@ function ArtistName({
   )
 }
 
-function genreRankLeading(item: RankedSeedUsage) {
-  return (
-    <GenreIcon
-      name={item.name}
-      id={item.seedKey}
-      className="size-11 bg-selected-strong text-ink"
-      iconClassName="size-5"
-    />
-  )
+function genreRankLeading(item: RankedSeedUsage, position: number) {
+  return <GenreIcon name={item.name} ink={seedInk(position)} className="size-11" />
 }
 
 export function UsageStatsView({

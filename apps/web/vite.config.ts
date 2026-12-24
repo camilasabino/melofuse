@@ -45,8 +45,10 @@ export default defineConfig(({ command, mode }) => {
             // Mix/Discover and playback with AI/results. Group wider overlaps
             // to avoid a request per small shared control on direct visits.
             groups: [
-              { name: 'core', test: /[\\/]index\.html$/, priority: 1 },
+              { name: 'core', test: /[\\/]index\.html$/, priority: 2 },
               { name: 'controls', minShareCount: 3 },
+              // Landing loads 'controls'; only screens that show a genre should pay for the drawings.
+              { name: 'genre-art', test: /[\\/]genres[\\/](art[\\/]|genre-families|genre-icon\.)/, priority: 1 },
             ],
           },
         },

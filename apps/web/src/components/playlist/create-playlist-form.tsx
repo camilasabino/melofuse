@@ -29,6 +29,7 @@ import {
 import { DockSummary, RecipeStrip } from '@/components/playlist/recipe-strip'
 import { ReplacePreviewDialog } from '@/components/playlist/replace-preview-dialog'
 import { ResultFilterFields } from '@/components/playlist/result-filter-fields'
+import { seedInk } from '@/components/playlist/song-ink'
 import { useMixPlaylistForm } from '@/components/playlist/use-mix-playlist-form'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
@@ -243,7 +244,7 @@ function ArtistMixer({ mix }: Readonly<{ mix: MixForm }>) {
 function GenreMixer({ mix }: Readonly<{ mix: MixForm }>) {
   const t = useT()
   const genreLabel = useGenreLabel()
-  const seeds = mix.genres.map((genre) => {
+  const seeds = mix.genres.map((genre, index) => {
     const name = genreLabel(genre)
     return {
       id: genre.id,
@@ -251,9 +252,8 @@ function GenreMixer({ mix }: Readonly<{ mix: MixForm }>) {
       visual: (
         <GenreIcon
           name={genre.name}
-          id={genre.id}
-          className="aspect-square size-auto w-full bg-pit"
-          iconClassName="size-6"
+          ink={seedInk(index)}
+          className="aspect-square w-full"
         />
       ),
       removeLabel: t('genre.remove', { name }),

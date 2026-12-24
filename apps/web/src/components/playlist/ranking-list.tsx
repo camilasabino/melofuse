@@ -42,7 +42,7 @@ function RankBarRow({
   rank: number
   max: number
   isFocusable: boolean
-  leading: (item: RankedSeedUsage) => ReactNode
+  leading: (item: RankedSeedUsage, position: number) => ReactNode
   displayName: (item: RankedSeedUsage) => ReactNode
 }>) {
   const t = useT()
@@ -63,7 +63,7 @@ function RankBarRow({
       <span className="type-digits min-w-5 shrink-0 text-[1.0625rem] text-(--rank-ink)">
         {rank}
       </span>
-      {leading(item)}
+      {leading(item, position)}
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex items-baseline justify-between gap-3">
           <span
@@ -102,7 +102,7 @@ export function RankingList({
   title: string
   items: RankedSeedUsage[]
   empty: string
-  leading: (item: RankedSeedUsage) => ReactNode
+  leading: (item: RankedSeedUsage, position: number) => ReactNode
   displayName: (item: RankedSeedUsage) => ReactNode
   footer?: ReactNode
   pagination?: RankingPagination

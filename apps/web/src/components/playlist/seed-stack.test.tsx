@@ -89,4 +89,28 @@ describe('SeedStack', () => {
     expect(images[1].parentElement).toHaveClass('rounded-full', 'ring-3')
     expect(images[1].parentElement).toHaveStyle({ marginLeft: '-12px' })
   })
+
+  it('shows genre stickers apart, without box, and counts the rest on a square', () => {
+    const genres = ['Pop', 'Rock', 'Jazz', 'Folk', 'Blues', 'Soul'].map((name) => ({
+      id: name,
+      name,
+      artwork: 'genre' as const,
+      icon: <svg />,
+    }))
+    render(<SeedStack seeds={genres} label="Genres" max={4} />)
+    const stack = screen.getByRole('img', { name: 'Genres' })
+    const tiles = Array.from(stack.children) as HTMLElement[]
+    const counter = tiles.pop()!
+
+    expect(stack).toHaveClass('gap-1')
+    expect(tiles).toHaveLength(4)
+    for (const tile of tiles) {
+      expect(tile).not.toHaveClass('rounded-full', 'ring-3', 'overflow-hidden', 'bg-selected-strong')
+      expect(tile).toHaveStyle({ marginLeft: '0px' })
+    }
+    expect(counter).toHaveTextContent('+2')
+    expect(counter).toHaveClass('rounded-[4px]')
+    expect(counter).not.toHaveClass('rounded-full', 'ring-3')
+    expect(counter).toHaveStyle({ marginLeft: '0px' })
+  })
 })
