@@ -81,7 +81,7 @@ describe('Landing entry', () => {
     renderApp('/')
 
     await user.click(
-      await screen.findByRole('link', { name: 'Continue without Spotify' }),
+      (await screen.findAllByRole('link', { name: 'Continue without Spotify' }))[0],
     )
 
     expect(await appHome()).toBeVisible()
@@ -110,7 +110,7 @@ describe('Landing entry', () => {
       name: 'Spotify access requirements',
     })
     expect(details).toHaveAttribute('href', '/spotify-access')
-    screen.getByRole('link', { name: 'Continue without Spotify' }).focus()
+    screen.getAllByRole('link', { name: 'Continue without Spotify' })[0].focus()
     await user.tab()
     await user.tab()
     expect(details).toHaveFocus()
@@ -202,7 +202,7 @@ describe('OAuth feedback on the landing page', () => {
     ).toHaveAttribute('href', '/spotify-access')
     await waitFor(() => expect(location()).toHaveTextContent(/^\/$/))
     expect(
-      screen.getByRole('link', { name: 'Go to Melofuse' }),
+      screen.getAllByRole('link', { name: 'Go to Melofuse' })[0],
     ).toHaveAttribute('href', '/create')
     expect(
       screen.queryByRole('link', { name: 'Spotify access requirements' }),

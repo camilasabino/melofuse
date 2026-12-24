@@ -13,6 +13,7 @@ test.describe('Guest bootstrap and shell', () => {
 
     await page
       .getByRole('link', { name: 'Continue without Spotify' })
+      .first()
       .click()
 
     await expect(page).toHaveURL(/\/create$/)
@@ -158,7 +159,7 @@ test.describe('Spotify connection failure feedback', () => {
       notice.getByRole('link', { name: 'More information' }),
     ).toBeVisible()
     await expect(
-      page.getByRole('link', { name: 'Continue without Spotify' }),
+      page.getByRole('link', { name: 'Continue without Spotify' }).first(),
     ).toHaveAttribute('href', '/create')
     await expect(page).toHaveURL(/\/$/)
 

@@ -22,6 +22,7 @@ import {
   generatedAiSessionState,
   pendingAiSessionState,
 } from '@/test/ai-session-fixtures'
+import { renderPlaylistCoverBase64 } from '@/lib/playlist-cover'
 import { AiPlaylistPage } from './ai-playlist-page'
 
 vi.mock('@/lib/playlist-cover', () => ({
@@ -129,6 +130,11 @@ describe('Create with AI preview curation', () => {
         { position: 3, trackId: 'track-3' },
         { position: 4, trackId: 'track-4' },
       ],
+      coverImageBase64: 'cover-data',
+    })
+    expect(renderPlaylistCoverBase64).toHaveBeenCalledExactlyOnceWith({
+      title: expect.any(String),
+      way: 'ai',
     })
     expect(screen.queryByText('Song 2')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Edit songs' })).toBeNull()

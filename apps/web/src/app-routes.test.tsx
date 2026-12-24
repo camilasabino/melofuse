@@ -69,7 +69,7 @@ describe('Landing', () => {
     renderApp('/')
 
     expect(
-      await screen.findByRole('link', { name: 'Continue without Spotify' }),
+      (await screen.findAllByRole('link', { name: 'Continue without Spotify' }))[0],
     ).toHaveAttribute('href', '/create')
     expect(screen.queryByText(/Try Melofuse/i)).toBeNull()
     expect(
@@ -80,7 +80,7 @@ describe('Landing', () => {
   it('keeps the Melofuse logo pointing at the landing page itself', async () => {
     renderApp('/')
 
-    await screen.findByRole('link', { name: 'Continue without Spotify' })
+    await screen.findAllByRole('link', { name: 'Continue without Spotify' })
     expect(screen.getByRole('link', { name: 'Melofuse' })).toHaveAttribute(
       'href',
       '/',

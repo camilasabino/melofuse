@@ -745,7 +745,7 @@ describe('MixPlaylistForm generation modes', () => {
     })
     expect(renderPlaylistCoverBase64).toHaveBeenCalledWith({
       title: 'Late night jazz',
-      kind: 'mix',
+      way: 'mix',
     })
     expect(
       screen.getByRole('link', { name: /Open in Spotify/ }),

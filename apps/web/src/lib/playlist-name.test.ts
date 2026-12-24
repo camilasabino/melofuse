@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { messages } from '@/i18n/all-messages'
+import { LOCALES } from '@/i18n/messages'
 import {
   buildDefaultPlaylistDescription,
   buildDefaultPlaylistName,
   buildDiscoverArtistDescription,
   buildDiscoverPlaylistName,
+  withoutGeneratedPrefix,
 } from './playlist-name'
 
 describe('buildDefaultPlaylistName', () => {
@@ -161,4 +164,25 @@ describe('buildDiscoverArtistDescription', () => {
 
     expect(buildDiscoverArtistDescription(names, 'en', translate)).toHaveLength(300)
   })
+})
+
+describe('withoutGeneratedPrefix', () => {
+  it.each(LOCALES)('keeps only the seeds of a generated name in %s', (locale) => {
+    const mix = messages[locale]['playlist.name.mix'].replace('{seeds}', 'Sade + Maxwell')
+    const discover = messages[locale]['playlist.name.discover'].replace('{seed}', 'Sade')
+
+    expect(withoutGeneratedPrefix(mix)).toBe('Sade + Maxwell')
+    expect(withoutGeneratedPrefix(discover)).toBe('Sade')
+  })
+
+  it('leaves a name with nothing after the way readable', () => {
+    expect(withoutGeneratedPrefix('Melofuse · Mix')).toBe('Mix')
+  })
+
+  it.each(['Late night jazz', 'My Melofuse · Mix · Sade', 'Melofuse', 'Mix · Sade'])(
+    'does not touch "%s"',
+    (name) => {
+      expect(withoutGeneratedPrefix(name)).toBe(name)
+    },
+  )
 })

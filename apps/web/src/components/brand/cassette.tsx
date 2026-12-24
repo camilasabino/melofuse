@@ -4,12 +4,13 @@ import { tapePackRadius } from '@/components/brand/tape-pack'
 import type { CreationMethodId } from '@/lib/creation-methods'
 import { cn } from '@/lib/utils'
 
-export type CassetteLabel = CreationMethodId | 'raw' | 'dead'
+export type CassetteLabel = CreationMethodId | 'foam' | 'raw' | 'dead'
 
 const LABEL_CLASS: Readonly<Record<CassetteLabel, string>> = {
   mix: 'fill-way-mix',
   discover: 'fill-way-discover',
   ai: 'fill-way-ai',
+  foam: 'fill-accent',
   raw: 'fill-label-raw',
   dead: 'fill-label-dead',
 }
@@ -41,6 +42,7 @@ export function Cassette({
   const windowId = `${id}-window`
   const packs = [tapePackRadius(1 - rightReelShare, PACK), tapePackRadius(rightReelShare, PACK)]
   const hasInk = label !== 'raw' && label !== 'dead'
+  const lastStripeClass = label === 'foam' ? 'fill-paper' : 'fill-accent'
 
   return (
     <div className={cn('relative @container aspect-[1000/638]', className)}>
@@ -87,7 +89,7 @@ export function Cassette({
         <rect x="52" y="44" width="896" height="448" rx="18" className={LABEL_CLASS[label]} />
         <rect x="52" y="398" width="896" height="22" className={hasInk ? 'fill-print' : 'fill-print/35'} />
         <rect x="52" y="428" width="896" height="16" className={hasInk ? 'fill-seed-2' : 'fill-print/35'} />
-        <rect x="52" y="452" width="896" height="10" className={hasInk ? 'fill-accent' : 'fill-print/35'} />
+        <rect x="52" y="452" width="896" height="10" className={hasInk ? lastStripeClass : 'fill-print/35'} />
         <rect x="212" y="244" width="576" height="158" rx="79" className="fill-print" />
         <g clipPath={`url(#${windowId})`}>
           <rect x="352" y="268" width="296" height="110" fill="#243082" />
@@ -116,7 +118,7 @@ export function Cassette({
         ))}
       </svg>
       {children ? (
-        <div className="absolute inset-x-[8%] top-[8%] grid h-[29%] content-center overflow-hidden text-print">
+        <div data-part="writing" className="absolute inset-x-[8%] top-[8%] grid h-[29%] content-center overflow-hidden text-print">
           {children}
         </div>
       ) : null}

@@ -84,7 +84,7 @@ describe("DiscoverPlaylistForm Spotify preview", () => {
 
     expect(renderPlaylistCoverBase64).toHaveBeenCalledTimes(1);
     const [input] = vi.mocked(renderPlaylistCoverBase64).mock.calls[0];
-    expect(input).toEqual({ title: expect.any(String), kind: "discover" });
+    expect(input).toEqual({ title: expect.any(String), way: "discover" });
     expect(JSON.stringify(input)).not.toContain("i.scdn.co");
     const saves = calls.filter((call) => call.url.endsWith("/save"));
     expect(saves).toHaveLength(1);

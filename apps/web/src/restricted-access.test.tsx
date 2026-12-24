@@ -117,8 +117,11 @@ describe('restricted Spotify access', () => {
     ).toBeNull()
     expect(screen.queryByRole('link', { name: 'Go to Melofuse' })).toBeNull()
     expect(
-      screen.getAllByRole('button', { name: 'Connect Spotify' }),
-    ).toHaveLength(1)
+      within(screen.getByRole('main')).getAllByRole('button', { name: 'Connect Spotify' }),
+    ).toHaveLength(2)
+    expect(
+      within(screen.getByRole('banner')).queryByRole('button', { name: 'Connect Spotify' }),
+    ).toBeNull()
   })
 
   it('describes the restriction on the access page', async () => {

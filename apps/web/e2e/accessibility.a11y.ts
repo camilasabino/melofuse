@@ -50,6 +50,17 @@ test('landing', async ({ page }) => {
   await expectNoViolations(page)
 })
 
+for (const way of ['Discover', 'Create with AI']) {
+  test(`landing with ${way} open`, async ({ page }) => {
+    await mockGuestSession(page)
+    await page.goto('/')
+    await page.getByRole('tab', { name: new RegExp(`^${way}`) }).click()
+    await expect(page.getByRole('tabpanel', { name: way })).toBeVisible()
+
+    await expectNoViolations(page)
+  })
+}
+
 test('create home', async ({ page }) => {
   await mockAuthenticatedSession(page)
   await mockNoLatestPreview(page)

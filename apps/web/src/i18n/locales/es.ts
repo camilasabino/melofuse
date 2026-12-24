@@ -1304,7 +1304,28 @@ export const es: Record<MessageKey, string> = {
   'nav.libraryMenu': 'Secciones de la biblioteca',
   'account.connectedWithSpotify': 'Conectado con Spotify',
   'landing.waysTitle': 'Formas de empezar',
-  'landing.exampleNote': 'Una Melofusión de ejemplo. Sin afiliación con los artistas nombrados.',
+  'landing.exampleNote': 'Fuselists de ejemplo. Sin afiliación con los artistas nombrados.',
+  'landing.threeWaysTitle': 'Tres formas de empezar',
+  'landing.mix.title':
+    'De tres artistas a una Fuselist',
+  'landing.mix.body':
+    'Eliges por dónde empezar y qué tan conocida debe sonar. La escuchas antes de guardar nada.',
+  'landing.discover.title':
+    'De dos canciones a la música que las rodea',
+  'landing.discover.body':
+    'Elige hasta cinco canciones, o hasta cinco artistas. Buscamos música relacionada y dejamos fuera de la lista lo que elegiste.',
+  'landing.discover.related':
+    'Artistas relacionados',
+  'landing.discover.picks':
+    'Tus puntos de partida',
+  'landing.ai.title':
+    'De una frase a una Fuselist',
+  'landing.ai.body':
+    'Pídelo con tus palabras. Ves lo que entendimos, y puedes cambiarlo, antes de que creemos nada.',
+  'landing.ai.prompt':
+    '[30 canciones] de [Nina Simone y Bill Withers], [menos obvias], [nada en vivo]',
+  'landing.goTo':
+    'Ir a {name}',
   'home.subtitleSpotify': 'Parte de la música que te gusta. Primero verás tu Fuselist, y no se crea ninguna playlist en Spotify hasta que la guardes.',
   'home.recentTitle': 'Guardadas recientemente',
   'home.recentViewAll': 'Ver biblioteca',

@@ -135,10 +135,11 @@ cwebp -q 80 screenshot.png -o docs/media/screenshot.webp
 
 `docs/brand/social-preview.svg` is the vector source and
 `docs/brand/social-preview.png` (1280×640, the size GitHub recommends; PNG,
-under 1 MB) is the exported card. It uses the Melofuse master-cut isotype and
-wordmark, the approved tagline, and the Listening Room charcoal, amber and
-cream palette, with no UI screenshot and no third-party logos. All text is
-outlined, so the SVG renders the same without fonts.
+under 1 MB) is the exported card. It uses the stacked Melofuse logo in color and
+the approved tagline over the night blue background, lit by one blue and one
+pink beam, with no UI screenshot and no third-party logos. All text is outlined,
+so the SVG renders the same without fonts. `apps/web/public/social-preview.png`
+is an identical copy, the one link previews load.
 
 Both files come from the approved Melofuse identity kit, which also owns the
 export; do not redraw or re-export them by hand. The isotype and lockup SVGs

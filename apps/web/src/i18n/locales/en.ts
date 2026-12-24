@@ -1291,7 +1291,28 @@ export const en = {
   'nav.libraryMenu': 'Library sections',
   'account.connectedWithSpotify': 'Connected with Spotify',
   'landing.waysTitle': 'Ways to start',
-  'landing.exampleNote': 'An example Melofusion. Not affiliated with the artists named.',
+  'landing.exampleNote': 'Example Fuselists. Not affiliated with the artists named.',
+  'landing.threeWaysTitle': 'Three ways to start',
+  'landing.mix.title':
+    'From three artists to one Fuselist',
+  'landing.mix.body':
+    'You choose where it starts and how familiar it should feel. You hear it before anything is saved.',
+  'landing.discover.title':
+    'From two songs to the music around them',
+  'landing.discover.body':
+    'Choose up to five songs, or up to five artists. We find music related to them and leave your picks out of the list.',
+  'landing.discover.related':
+    'Related artists',
+  'landing.discover.picks':
+    'Your starting points',
+  'landing.ai.title':
+    'From one sentence to one Fuselist',
+  'landing.ai.body':
+    'Ask in your own words. You see what we understood, and can change it, before we create anything.',
+  'landing.ai.prompt':
+    '[30 songs] from [Nina Simone and Bill Withers], [deep cuts], [nothing live]',
+  'landing.goTo':
+    'Go to {name}',
   'home.subtitleSpotify': 'Start from music you love. You’ll see your Fuselist first, and nothing becomes a playlist on Spotify until you save it.',
   'home.recentTitle': 'Recently saved',
   'home.recentViewAll': 'View Library',

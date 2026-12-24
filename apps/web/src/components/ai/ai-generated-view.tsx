@@ -406,7 +406,6 @@ export function AiGeneratedView({
         {showsDestination ? (
           <AiPlaylistDestination
             mode={mode}
-            intentKind={flow.intent.kind}
             title={playlistTitle?.trim() || suggestedTitle}
             destination={flow.destination}
             keptPositions={keptPositions(flow.result.playlist.tracks, curation)}

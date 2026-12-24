@@ -3,33 +3,38 @@ import {
   type MelofuseIsotypeCut,
 } from '@/components/brand/melofuse-isotype'
 
-export function melofuseMarkWidth(cut: MelofuseIsotypeCut, height: number): number {
-  const [, , width, boxHeight] = melofuseIsotypeCuts[cut].box
-  return (height * width) / boxHeight
-}
+export type MelofuseMarkInks = Readonly<{
+  left: string
+  right: string
+  tape: string
+  reels: string
+}>
 
 export function drawMelofuseMark(
   ctx: CanvasRenderingContext2D,
-  { cut, x, y, height, color }: Readonly<{
+  { cut, centerX, centerY, scale, inks }: Readonly<{
     cut: MelofuseIsotypeCut
-    x: number
-    y: number
-    height: number
-    color: string
+    centerX: number
+    centerY: number
+    scale: number
+    inks: MelofuseMarkInks
   }>,
 ): void {
-  const { box, leftLoop, rightLoop, crossingTape, reels } = melofuseIsotypeCuts[cut]
-  const [boxX, boxY, , boxHeight] = box
-  const scale = height / boxHeight
+  const { leftLoop, rightLoop, crossingTape, reels } = melofuseIsotypeCuts[cut]
+  const strands = [
+    [leftLoop, inks.left],
+    [rightLoop, inks.right],
+    [crossingTape, inks.tape],
+  ] as const
 
   ctx.save()
-  ctx.translate(x, y)
+  ctx.translate(centerX, centerY)
   ctx.scale(scale, scale)
-  ctx.translate(-boxX, -boxY)
-  ctx.fillStyle = color
-  for (const part of [leftLoop, rightLoop, crossingTape]) {
-    ctx.fill(new Path2D(part))
+  for (const [path, ink] of strands) {
+    ctx.fillStyle = ink
+    ctx.fill(new Path2D(path))
   }
+  ctx.fillStyle = inks.reels
   ctx.fill(new Path2D(reels), 'evenodd')
   ctx.restore()
 }

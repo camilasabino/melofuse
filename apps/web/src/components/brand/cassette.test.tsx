@@ -15,6 +15,13 @@ describe('Cassette', () => {
     expect(screen.getByText('Mix')).toBeVisible()
   })
 
+  it('keeps the last stripe of a foam label apart from the label itself', () => {
+    const { container } = render(<Cassette label="foam" />)
+
+    expect(container.querySelectorAll('.fill-accent').length).toBeGreaterThan(0)
+    expect(container.querySelector('.fill-paper')).not.toBeNull()
+  })
+
   it('moves tape from the left reel to the right one', () => {
     const start = packRadii(render(<Cassette label="raw" rightReelShare={0} />).container)
     const end = packRadii(render(<Cassette label="raw" rightReelShare={1} />).container)
