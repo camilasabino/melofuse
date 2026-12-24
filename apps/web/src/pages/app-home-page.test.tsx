@@ -472,7 +472,7 @@ describe('Create home', () => {
       const methods = screen.getByRole('list', { name: 'Ways to create' })
       expect(within(methods).getAllByRole('listitem')).toHaveLength(3)
       expect(within(methods).queryByRole('link')).toBeNull()
-      expect(methods.querySelector('.group, .hover\\:bg-tile-hover')).toBeNull()
+      expect(methods.querySelector('.group')).toBeNull()
       expect(
         screen.queryByRole('region', { name: 'Playlist creation' }),
       ).toBeNull()

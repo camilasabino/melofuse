@@ -142,8 +142,8 @@ so the SVG renders the same without fonts. `apps/web/public/social-preview.png`
 is an identical copy, the one link previews load.
 
 Both files come from the approved Melofuse identity kit, which also owns the
-export; do not redraw or re-export them by hand. The isotype and lockup SVGs
-next to them are copies from the same kit.
+export; do not redraw or re-export them by hand. The symbol, lockup and app icon
+SVGs next to them are copies from the same kit.
 
 GitHub does not read the
 file from the repository: upload it under Settings → General → Social preview.

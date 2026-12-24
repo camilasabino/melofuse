@@ -110,7 +110,6 @@
   /* One channel per pick and one fader for all of them. Sideways by default;
      upright when every name fits its channel without breaking a word. */
   .mixer {
-    --cap-gradient-angle: 90deg;
     --level: calc(var(--songs) / var(--songs-max));
     --lamp: calc(100% / var(--songs-max));
     --lamp-gap: min(3px, calc(var(--lamp) * 0.3));
