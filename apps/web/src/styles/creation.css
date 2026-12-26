@@ -233,7 +233,7 @@
     height: 2.875rem;
     margin: 0;
     border-radius: var(--radius-control);
-    background: linear-gradient(#000, #000) 50% / 100% 8px no-repeat;
+    background: linear-gradient(var(--color-control), var(--color-control)) 50% / 100% 8px no-repeat;
   }
 
   .mixer-fader:disabled {
@@ -390,7 +390,7 @@
         width: 3.875rem;
         height: calc(var(--rise) * (1 - 1 / var(--songs-max)) + 34px);
         margin-top: calc(var(--rise) * 0.5 / var(--songs-max) - 17px);
-        background: linear-gradient(#000, #000) 50% / 8px calc(100% - 18px) no-repeat;
+        background-size: 8px calc(100% - 18px);
       }
 
       .mixer-fader::-webkit-slider-runnable-track {
