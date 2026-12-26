@@ -24,6 +24,7 @@ import {
   previewState,
   publishedDestination,
 } from '@/test/playlist-fixtures'
+import { preloadAppRoutes } from '@/test/preload-app-routes'
 
 vi.mock('@/lib/playlist-cover', () => ({
   renderPlaylistCoverBase64: vi.fn().mockResolvedValue('cover-data'),
@@ -104,6 +105,13 @@ function removeButton(name: string) {
 function callsTo(calls: FetchCall[], url: string) {
   return calls.filter((call) => call.method === 'POST' && call.url === url)
 }
+
+beforeAll(async () => {
+  setAuthState(testUser)
+  stubSpotifyApi()
+  await preloadAppRoutes(['/create/mix'])
+  vi.unstubAllGlobals()
+})
 
 afterEach(() => {
   vi.unstubAllGlobals()

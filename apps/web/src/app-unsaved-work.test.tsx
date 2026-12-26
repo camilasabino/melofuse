@@ -12,6 +12,7 @@ import {
   stubApi,
   testUser,
 } from '@/test/app-harness'
+import { preloadAppRoutes } from '@/test/preload-app-routes'
 
 const chunks = vi.hoisted(() => ({ libraryAvailable: false }))
 
@@ -33,6 +34,13 @@ async function dirtyTheDiscoverForm(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('radio', { name: /Deep cuts/ }))
   await waitFor(() => expect(hasUnsavedWork()).toBe(true))
 }
+
+beforeAll(async () => {
+  setAuthState(testUser, true, true)
+  stubApi({})
+  await preloadAppRoutes(['/create/discover', '/create/mix'])
+  vi.unstubAllGlobals()
+})
 
 beforeEach(() => {
   sessionStorage.clear()

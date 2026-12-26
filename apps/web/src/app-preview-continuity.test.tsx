@@ -10,6 +10,7 @@ import {
   testUser,
 } from '@/test/app-harness'
 import { PREVIEW_ID } from '@/test/playlist-fixtures'
+import { preloadAppRoutes } from '@/test/preload-app-routes'
 
 const STORAGE_KEY = 'melofuse.spotifyPreview'
 
@@ -59,6 +60,13 @@ async function openAccountMenuWithPendingRestore(
   )
   return user
 }
+
+beforeAll(async () => {
+  setAuthState(testUser)
+  stubApi({})
+  await preloadAppRoutes(['/create/mix'])
+  vi.unstubAllGlobals()
+})
 
 describe('preview reference when the session is ended on purpose', () => {
   const announced = vi.fn()

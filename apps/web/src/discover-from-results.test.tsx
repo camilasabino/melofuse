@@ -14,6 +14,7 @@ import {
   type FetchCall,
   type PendingNdjsonStream,
 } from '@/test/app-harness'
+import { clickThroughNavigation } from '@/test/click-through-navigation'
 import { preloadAppRoutes } from '@/test/preload-app-routes'
 import {
   AI_ACCESS_KEY,
@@ -125,10 +126,7 @@ async function generateSadeDiscover(
 
 async function discoverFrom(user: User, song: string, item: string) {
   await user.click(screen.getByRole('button', { name: new RegExp(`More actions for ${song}`) }))
-  const menuItem = screen.getByRole('menuitem', { name: item })
-  await act(async () => {
-    fireEvent.click(menuItem)
-  })
+  await clickThroughNavigation(user, screen.getByRole('menuitem', { name: item }))
 }
 
 function seedChip(name: string) {
