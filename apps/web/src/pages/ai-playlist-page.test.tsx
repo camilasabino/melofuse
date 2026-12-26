@@ -37,6 +37,9 @@ const READY_SESSION: AiSessionDto = {
   clarification: null,
 }
 
+const CLARIFICATION_PROMPT =
+  'Discover music like Radiohead, Interpol, Portishead, Blur, Pixies, The Cure and Björk'
+
 const CLARIFICATION_SESSION: AiSessionDto = {
   sessionId: 'session-id',
   expiresAt: EXPIRES_AT,
@@ -45,14 +48,10 @@ const CLARIFICATION_SESSION: AiSessionDto = {
   clarification: {
     reason: 'too_many_seeds',
     seedType: 'artist',
-    limit: 1,
-    names: ['Radiohead', 'Interpol'],
+    limit: 5,
+    names: ['Radiohead', 'Interpol', 'Portishead', 'Blur', 'Pixies', 'The Cure', 'Björk'],
     unsupportedConstraints: [],
-    options: [
-      { id: 'keep_seed:artist:0', type: 'keep_seed', seedType: 'artist', label: 'Radiohead' },
-      { id: 'keep_seed:artist:1', type: 'keep_seed', seedType: 'artist', label: 'Interpol' },
-      { id: 'set_kind:artist_mix', type: 'set_kind', kind: 'artist_mix' },
-    ],
+    options: [{ id: 'set_kind:artist_mix', type: 'set_kind', kind: 'artist_mix' }],
   },
 }
 
@@ -333,24 +332,28 @@ describe('Create with AI page', () => {
     })
     renderPage()
 
-    await user.type(promptField(), 'Music like Radiohead and Interpol')
+    await user.type(promptField(), CLARIFICATION_PROMPT)
     await user.click(screen.getByRole('button', { name: 'Review request' }))
 
     const heading = await screen.findByRole('heading', { name: 'One thing to confirm' })
     await waitFor(() => expect(heading).toHaveFocus())
     expect(
-      screen.getByText('Discover starts from one artist. Choose one, or mix them instead.'),
+      screen.getByText(
+        'You can use up to 5 artists, and your request names 7. Edit it to keep the ones you want.',
+      ),
     ).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Mix these artists instead' })).toBeVisible()
+    const options = screen.getByRole('group', { name: 'Choose an option' })
+    expect(within(options).getAllByRole('button')).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'Edit request' })).toBeNull()
     expectNoGenerationAction()
 
-    await user.click(screen.getByRole('button', { name: 'Start from Interpol' }))
+    await user.click(screen.getByRole('button', { name: 'Mix these artists instead' }))
 
     await screen.findByRole('heading', { name: 'Here’s what we heard' })
     expect(sessionCalls(calls).at(-1)).toEqual({
       url: '/api/ai/sessions/session-id/clarification',
       method: 'POST',
-      body: { optionId: 'keep_seed:artist:1' },
+      body: { optionId: 'set_kind:artist_mix' },
     })
   })
 
@@ -361,7 +364,7 @@ describe('Create with AI page', () => {
     })
     renderPage()
 
-    await user.type(promptField(), 'Music like Radiohead and Interpol')
+    await user.type(promptField(), CLARIFICATION_PROMPT)
     await user.click(screen.getByRole('button', { name: 'Review request' }))
 
     const question = await screen.findByRole('heading', { name: 'One thing to confirm' })
@@ -386,7 +389,7 @@ describe('Create with AI page', () => {
 
   it('shows the submitted request, not an unsent draft, after a clarification resolves', async () => {
     const user = userEvent.setup()
-    const submitted = 'Music like Radiohead and Interpol'
+    const submitted = CLARIFICATION_PROMPT
     stubApi({
       'POST /api/ai/sessions': () => jsonResponse(createdSession(CLARIFICATION_SESSION), 201),
       'POST /api/ai/sessions/session-id/clarification': () => jsonResponse(READY_SESSION),
@@ -398,7 +401,7 @@ describe('Create with AI page', () => {
     await screen.findByRole('heading', { name: 'One thing to confirm' })
 
     await user.type(promptField(), ', drop the mellow tracks')
-    await user.click(screen.getByRole('button', { name: 'Start from Interpol' }))
+    await user.click(screen.getByRole('button', { name: 'Mix these artists instead' }))
 
     await screen.findByRole('heading', { name: 'Here’s what we heard' })
     const requestCard = screen
@@ -580,7 +583,11 @@ describe('Create with AI page', () => {
     expect(promptField()).toHaveFocus()
   })
 
-  it('moves back to the prompt from a clarification without options', async () => {
+  it.each([
+    ['en', 'Review request', 'One thing to confirm'],
+    ['es', 'Revisar pedido', 'Una cosa para confirmar'],
+    ['pt', 'Revisar pedido', 'Uma coisa para confirmar'],
+  ] as const)('leaves editing to the request field in a clarification without options (%s)', async (locale, submit, title) => {
     const user = userEvent.setup()
     stubApi({
       'POST /api/ai/sessions': () =>
@@ -600,17 +607,18 @@ describe('Create with AI page', () => {
         ),
     })
     renderPage()
+    act(() => {
+      useLocaleStore.getState().setLocale(locale)
+    })
 
-    await user.type(promptField(), 'Glitter punk')
-    await user.click(screen.getByRole('button', { name: 'Review request' }))
-    await screen.findByRole('heading', { name: 'One thing to confirm' })
+    await user.type(screen.getByRole('textbox'), 'Glitter punk')
+    await user.click(screen.getByRole('button', { name: submit }))
+    const heading = await screen.findByRole('heading', { name: title })
 
-    expect(screen.queryByRole('group', { name: 'Choose an option' })).toBeNull()
-    expect(screen.getByText('Edit your request and submit it again.')).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Edit request' }))
-
-    expect(promptField()).toHaveFocus()
-    expect(promptField()).toHaveValue('Glitter punk')
+    await waitFor(() => expect(heading).toHaveFocus())
+    expect(within(heading.closest('section') as HTMLElement).queryByRole('button')).toBeNull()
+    expect(screen.getByRole('textbox')).toHaveValue('Glitter punk')
+    expect(screen.getByRole('textbox')).not.toHaveAttribute('readonly')
   })
 
   it('reloads the session when a clarification choice is no longer available', async () => {
@@ -633,10 +641,10 @@ describe('Create with AI page', () => {
     })
     renderPage()
 
-    await user.type(promptField(), 'Music like Radiohead and Interpol')
+    await user.type(promptField(), CLARIFICATION_PROMPT)
     await user.click(screen.getByRole('button', { name: 'Review request' }))
     await screen.findByRole('heading', { name: 'One thing to confirm' })
-    await user.click(screen.getByRole('button', { name: 'Start from Interpol' }))
+    await user.click(screen.getByRole('button', { name: 'Mix these artists instead' }))
 
     await screen.findByRole('heading', { name: 'Here’s what we heard' })
     expect(calls.some((call) => call.method === 'GET' && call.url === '/api/ai/sessions/session-id')).toBe(

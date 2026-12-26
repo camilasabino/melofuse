@@ -37,11 +37,16 @@ const discoverIntent: AiIntentSummary = {
   requestedMaxArtists: 20,
 }
 
-async function restore(page: Page, locale: string, state: AiSessionStateDto) {
+async function restore(
+  page: Page,
+  locale: string,
+  state: AiSessionStateDto,
+  prompt = AI_REVIEW_PROMPT,
+) {
   const stored = JSON.stringify({
     sessionId: AI_REVIEW_SESSION_ID,
     accessKey: AI_REVIEW_ACCESS_KEY,
-    prompt: AI_REVIEW_PROMPT,
+    prompt,
     playlistTitle: null,
     removedPositions: [],
     curatedResult: null,
@@ -86,7 +91,7 @@ test.describe('Create with AI artist limit at 320 px', () => {
     })
 
     test(`asks for at least two artists (${copy.code})`, async ({ page }) => {
-      await restore(page, copy.code, {
+      const sessionState: AiSessionStateDto = {
         ...clarificationState(),
         clarification: {
           reason: 'artist_limit_under_minimum',
@@ -96,7 +101,8 @@ test.describe('Create with AI artist limit at 320 px', () => {
           unsupportedConstraints: [],
           options: [{ id: 'set_max_artists:2', type: 'set_max_artists', maxArtists: 2 }],
         },
-      })
+      }
+      await restore(page, copy.code, sessionState, 'Discover music like Radiohead, only one artist')
 
       await expect(page.getByText(copy.clarification)).toBeVisible()
       await expect(page.getByRole('button', { name: copy.option })).toBeVisible()

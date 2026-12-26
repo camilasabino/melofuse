@@ -56,17 +56,16 @@ export const unsupportedIntent: AiIntentSummary = {
   ],
 }
 
+export const AI_CLARIFICATION_PROMPT =
+  'Discover music like Radiohead, Interpol, Portishead, Blur, Pixies, The Cure and Björk'
+
 export const clarification: AiClarification = {
   reason: 'too_many_seeds',
   seedType: 'artist',
-  limit: 1,
-  names: ['Radiohead', 'Interpol'],
+  limit: 5,
+  names: ['Radiohead', 'Interpol', 'Portishead', 'Blur', 'Pixies', 'The Cure', 'Björk'],
   unsupportedConstraints: [],
-  options: [
-    { id: 'keep_seed:artist:0', type: 'keep_seed', seedType: 'artist', label: 'Radiohead' },
-    { id: 'keep_seed:artist:1', type: 'keep_seed', seedType: 'artist', label: 'Interpol' },
-    { id: 'set_kind:artist_mix', type: 'set_kind', kind: 'artist_mix' },
-  ],
+  options: [{ id: 'set_kind:artist_mix', type: 'set_kind', kind: 'artist_mix' }],
 }
 
 function syntheticTrack(index: number): TrackDto {

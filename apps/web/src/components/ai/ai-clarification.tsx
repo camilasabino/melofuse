@@ -1,5 +1,4 @@
 import type { RefObject } from 'react'
-import { Pencil } from 'lucide-react'
 import type { AiClarification as AiClarificationDto } from '@melofuse/contracts'
 import { useGenreLabel } from '@/components/genres/genre-labels'
 import { Handwritten } from '@/components/brand/handwritten'
@@ -11,7 +10,6 @@ type AiClarificationProps = Readonly<{
   clarification: AiClarificationDto
   isPending: boolean
   onChoose: (optionId: string) => void
-  onEdit: () => void
   headingRef: RefObject<HTMLHeadingElement | null>
 }>
 
@@ -19,7 +17,6 @@ export function AiClarification({
   clarification,
   isPending,
   onChoose,
-  onEdit,
   headingRef,
 }: AiClarificationProps) {
   const t = useT()
@@ -74,21 +71,6 @@ export function AiClarification({
         </fieldset>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <p className="text-support">
-          {hasOptions ? t('ai.clarify.orEdit') : t('ai.clarify.edit')}
-        </p>
-        <Button
-          type="button"
-          variant={hasOptions ? 'ghost' : 'secondary'}
-          size="sm"
-          disabled={isPending}
-          onClick={onEdit}
-        >
-          <Pencil aria-hidden className="size-3.5" />
-          {t('ai.editRequest')}
-        </Button>
-      </div>
     </section>
   )
 }

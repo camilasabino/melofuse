@@ -406,7 +406,6 @@ export function AiPlaylistPage() {
               clarification={flow.clarification}
               isPending={flow.isAnswering}
               onChoose={choose}
-              onEdit={() => targets.textarea.current?.focus()}
               headingRef={targets.clarification}
             />
           ) : null}

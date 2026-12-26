@@ -786,8 +786,6 @@ export const en = {
   'ai.clarify.invalidDuration':
     'That duration doesn’t work. Ask for a length of at least one minute.',
   'ai.clarify.optionsLabel': 'Choose an option',
-  'ai.clarify.orEdit': 'Or edit your request and submit it again.',
-  'ai.clarify.edit': 'Edit your request and submit it again.',
   'ai.option.useArtists': 'Use only the artists',
   'ai.option.useGenres': 'Use only the genres',
   'ai.option.useSong': 'Use only the song',
