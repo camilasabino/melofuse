@@ -11,6 +11,7 @@ import {
   AiGenerationSchema,
   AiGenerationStreamEventSchema,
   AiRefinementResultSchema,
+  AI_RECOGNIZED_CRITERIA_HEADER,
   AiSessionCreatedSchema,
   AiSessionSchema,
   AiSessionStateSchema,
@@ -1026,6 +1027,110 @@ describe('Create with AI sessions over HTTP', () => {
       },
     });
     expectNoProviderCalls(world);
+  });
+
+  describe('a request without a starting point', () => {
+    const PERIOD_ONLY_PROMPT = 'Música de los 80s para bailar';
+
+    beforeEach(() => {
+      world.interpreter.interpretIntent.mockResolvedValue(
+        interpreted({
+          kind: 'genre_mix',
+          artists: [],
+          genres: [],
+          filters: {
+            region: null,
+            femaleVocals: false,
+            releaseRange: { fromYear: 1980, toYear: 1989 },
+            excludeLive: false,
+          },
+          targetTrackCount: null,
+          popularity: null,
+          excludeArtists: [],
+          unsupportedConstraints: [
+            { category: 'activity', userText: 'para bailar' },
+          ],
+        }),
+      );
+    });
+
+    function readState(sessionKey: string) {
+      return request(server())
+        .get(sessionRoute(sessionKey))
+        .set(AI_SESSION_KEY_HEADER, sessionKey);
+    }
+
+    it('returns the recognized criteria to a client that reads them', async () => {
+      const response = await createSession({ prompt: PERIOD_ONLY_PROMPT })
+        .set(AI_RECOGNIZED_CRITERIA_HEADER, '1')
+        .expect(201);
+      const created = AiSessionCreatedSchema.parse(response.body);
+
+      expect(created).toMatchObject({
+        status: 'needs_clarification',
+        intent: null,
+        clarification: {
+          reason: 'unsupported_constraint',
+          unsupportedConstraints: [
+            { category: 'activity', userText: 'para bailar' },
+          ],
+          options: [],
+        },
+      });
+      expect(created.clarification?.recognizedCriteria).toEqual({
+        releaseRange: { fromYear: 1980, toYear: 1989 },
+      });
+
+      const state = await readState(created.accessKey)
+        .set(AI_RECOGNIZED_CRITERIA_HEADER, '1')
+        .expect(200);
+
+      expect(
+        AiSessionStateSchema.parse(state.body).clarification
+          ?.recognizedCriteria,
+      ).toEqual({ releaseRange: { fromYear: 1980, toYear: 1989 } });
+      expectNoProviderCalls(world);
+    });
+
+    it('keeps the previous response for a client that does not', async () => {
+      const response = await createSession({
+        prompt: PERIOD_ONLY_PROMPT,
+      }).expect(201);
+      const created = AiSessionCreatedSchema.parse(response.body);
+      const state = await readState(created.accessKey).expect(200);
+
+      for (const body of [response.body, state.body] as unknown[]) {
+        expect(body).toHaveProperty('clarification.reason');
+        expect(body).not.toHaveProperty('clarification.recognizedCriteria');
+      }
+    });
+
+    it.each([
+      ['POST', SESSIONS_PATH, `content-type,${AI_RECOGNIZED_CRITERIA_HEADER}`],
+      [
+        'GET',
+        `${SESSIONS_PATH}/any`,
+        `${AI_SESSION_KEY_HEADER},${AI_RECOGNIZED_CRITERIA_HEADER}`,
+      ],
+    ])(
+      'allows the opt-in header in the %s CORS preflight',
+      async (method, path, requestedHeaders) => {
+        const preflight = await request(server())
+          .options(path)
+          .set('Origin', FRONTEND)
+          .set('Access-Control-Request-Method', method)
+          .set('Access-Control-Request-Headers', requestedHeaders)
+          .expect(204);
+
+        expect(preflight.headers['access-control-allow-origin']).toBe(FRONTEND);
+        expect(preflight.headers['access-control-allow-credentials']).toBe(
+          'true',
+        );
+        expect(preflight.headers['access-control-allow-headers']).toBe(
+          requestedHeaders,
+        );
+      },
+    );
   });
 
   it('asks the user to fix a zero duration', async () => {

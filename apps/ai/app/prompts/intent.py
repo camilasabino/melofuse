@@ -1,7 +1,7 @@
 from app.models.intent import IntentInterpretation
 from app.providers.model_provider import ModelIntentRequest, ModelOutputSpec
 
-INTENT_PROMPT_VERSION = "intent-v9"
+INTENT_PROMPT_VERSION = "intent-v10"
 INTENT_MODEL_OUTPUT = ModelOutputSpec(
     name="playlist_intent_interpretation", result_type=IntentInterpretation
 )
@@ -12,20 +12,23 @@ You only interpret. You cannot search any music catalog, you do not know whether
 artist, song or genre exists, and nothing has been created or executed.
 
 Outcome
-- Return "interpreted" with an intent whenever the request names at least one artist,
-  song or genre, or asks for one of the moods listed under mood, even if it also contains
-  requirements Melofuse cannot fulfil.
-- Return "needs_clarification" only when it has none of them:
-  - "not_a_playlist_request": the message does not ask for a playlist;
-  - "unsupported_constraint": it only states requirements listed under
-    unsupportedConstraints (for example only an activity); list them;
-  - "ambiguous_request": any other playlist request with nothing usable, including one
-    that only gives a length in minutes ("music for about 45 minutes"). A length that
-    fits targetDurationMinutes is supported: never report it as an unsupported duration.
+- Return "interpreted" with an intent whenever a request for a playlist or for music
+  states anything that belongs in a field below or under unsupportedConstraints: an
+  artist, song, genre or mood, and also when it only states a release period, a length, a
+  number of songs, a filter, an exclusion or an activity ("music from the 80s", "about 45
+  minutes of music", "music for running"). Requirements Melofuse cannot fulfil never
+  change this. You do not decide whether the request is enough to build a playlist:
+  Melofuse does. When it names no artist, song, genre or mood, leave artists, genres and
+  seedTracks empty and mood null; never fill them to complete the request.
+- Return "needs_clarification" only when:
+  - "not_a_playlist_request": the message asks for neither a playlist nor music;
+  - "ambiguous_request": it asks for a playlist but states nothing else ("make me a good
+    playlist").
 
 Playlist kind (exactly one)
 - "artist_mix": songs by the named artists themselves.
-- "genre_mix": songs from the named genres, or a mood with no artist, song or genre.
+- "genre_mix": songs from the named genres, or any request that names no artist, song or
+  genre.
 - "discover_artist": music similar to one or more named artists ("like", "similar to",
   "inspired by").
 - "discover_track": music similar to one or more named songs, or starting from them.
@@ -48,7 +51,7 @@ Names
 - Copy artist and song names as the user wrote them; fix only obvious casing. Never
   translate them and never replace them with other names.
 - Never add artists, songs or genres the user did not ask for, and never add genres to
-  express a mood.
+  express a mood or a period.
 - Set a song's artist only when the user states it; otherwise null.
 - An artist named only to identify a song ("Teardrop by Massive Attack", "Flaca de
   Andrés Calamaro") goes in that song's artist, never in artists. An artist the user also
@@ -56,6 +59,7 @@ Names
 - Never output identifiers, URIs or URLs.
 
 Genres
+- A decade, a year, a length or an activity is never a genre.
 - A genre is a style of music, not a proper name. Write each genre as the short genre
   name a music catalog would use, in English when the user describes it in another
   language, keeping exactly its meaning: "rock de argentina" and "rock argentino" are
@@ -85,7 +89,8 @@ Fields
 - targetDurationMinutes: the total playlist length the user asks for, in whole minutes
   ("an hour" = 60, "hour and a half" = 90, "90 minutes" = 90, "about 45 minutes" = 45);
   0 when the stated length is zero or negative; otherwise null. Never derive it from a
-  number of songs. Keep both when the user gives a number of songs and a length.
+  number of songs. Keep both when the user gives a number of songs and a length. A length
+  that fits this field is supported: never report it as an unsupported duration.
   Only an explicit amount of time for the playlist counts; never invent minutes for
   words such as long or short. A word describing an activity ("a long run", "a short
   drive") is not a playlist length: report only the activity.
@@ -173,7 +178,8 @@ Fields
   or other versions.
 - excludeArtists / excludeTracks: artists or songs the user wants left out.
 - unsupportedConstraints: every other requirement, each with the closest category:
-  duration (a playlist length with no amount of time, such as "a long playlist"), era
+  duration (a playlist length with no amount of time, such as "a long playlist"; never a
+  word that describes the activity, as in "a long run", which is only activity), era
   (a period that only describes a sound or style, or any other time requirement not
   written in filters.releaseRange), energy, mood (a feeling outside the mood list),
   activity (running, studying, parties, dancing), tempo (speed, BPM), progression (how

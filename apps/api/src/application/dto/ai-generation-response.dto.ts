@@ -22,6 +22,7 @@ import {
   toAiSessionResponse,
   toGeneratedPreview,
   toIntentSummary,
+  type AiSessionResponseOptions,
 } from './ai-session-response.dto';
 import { aiSessionId } from '@/application/services/ai-session-credential';
 
@@ -53,12 +54,12 @@ export function toAiGenerationResponse(
 export function toAiSessionStateResponse(
   token: string,
   session: AiSession,
-  options: AiDestinationOptions,
+  options: AiDestinationOptions & AiSessionResponseOptions,
 ): AiSessionStateDto {
   const destination = currentDestination(session, new Date());
 
   return {
-    ...toAiSessionResponse(token, session),
+    ...toAiSessionResponse(token, session, options),
     execution: session.execution
       ? toExecution(session.execution, options)
       : null,

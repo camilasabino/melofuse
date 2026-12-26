@@ -40,6 +40,32 @@ HISTORICAL_V7_DATASET_PATH = DATASET_PATH.parent / "intent-eval-v7.json"
 HISTORICAL_V7_DATASET_SHA256 = "e6bb6bd0978cc4df9330276c71a2f7018d6510a95452f82beaca2892475357ea"
 HISTORICAL_V8_DATASET_PATH = DATASET_PATH.parent / "intent-eval-v8.json"
 HISTORICAL_V8_DATASET_SHA256 = "ab6ccee57960d57430dd1a893acb018e1cb6dc826d6e8a89a49a486703090d58"
+HISTORICAL_V9_DATASET_PATH = DATASET_PATH.parent / "intent-eval-v9.json"
+HISTORICAL_V9_DATASET_SHA256 = "68cf96991a4acc2718e9ca5f78f220a50afa75603778d0ced0be1d7420064453"
+NO_STARTING_POINT: dict[str, Any] = {
+    "outcome": "interpreted",
+    "artists": [],
+    "genres": [],
+    "seedTrackTitles": [],
+    "mood": None,
+}
+STARTING_POINT_SUPERSEDED_EXPECTATIONS: dict[str, dict[str, Any]] = {
+    "en-activity-only": {
+        **NO_STARTING_POINT,
+        "targetDurationMinutes": None,
+        "unsupportedCategories": ["activity"],
+    },
+    "en-activity-is-not-a-mood": {
+        **NO_STARTING_POINT,
+        "unsupportedCategoriesWithin": ["activity"],
+    },
+    "en-duration-without-basis": {
+        **NO_STARTING_POINT,
+        "targetDurationMinutes": 45,
+        "unsupportedCategories": [],
+    },
+}
+MELOFUSE_DECIDED_REASONS = {"unsupported_constraint"}
 RELEASE_RANGE_SUPERSEDED_EXPECTATIONS: dict[str, dict[str, Any]] = {
     "es-era-random-order": {
         "outcome": "interpreted",
@@ -76,6 +102,7 @@ ALL_DATASET_CASES = [
         HISTORICAL_V6_DATASET_PATH,
         HISTORICAL_V7_DATASET_PATH,
         HISTORICAL_V8_DATASET_PATH,
+        HISTORICAL_V9_DATASET_PATH,
         DATASET_PATH,
     )
     for case in load_dataset(path)[1]
@@ -90,8 +117,21 @@ PROVIDER_CONTENT_PATTERN = re.compile(r"spotify:|open\.spotify|https?://|\b[0-9A
 def test_dataset_is_versioned_with_unique_case_ids() -> None:
     ids = [case.id for case in CASES]
 
-    assert DATASET_VERSION == "intent-eval-v9"
+    assert DATASET_VERSION == "intent-eval-v10"
     assert len(ids) == len(set(ids))
+
+
+def test_historical_v9_dataset_stays_frozen_and_inside_the_current_dataset() -> None:
+    digest = hashlib.sha256(HISTORICAL_V9_DATASET_PATH.read_bytes()).hexdigest()
+    version, cases = load_dataset(HISTORICAL_V9_DATASET_PATH)
+
+    assert digest == HISTORICAL_V9_DATASET_SHA256
+    assert version == "intent-eval-v9"
+    assert CASES[: len(cases)] == [with_starting_point_decision(case) for case in cases]
+
+
+def with_starting_point_decision(case: EvalCase) -> EvalCase:
+    return replace(case, expect=STARTING_POINT_SUPERSEDED_EXPECTATIONS.get(case.id, case.expect))
 
 
 def test_historical_v8_dataset_stays_frozen_and_inside_the_current_dataset() -> None:
@@ -100,7 +140,7 @@ def test_historical_v8_dataset_stays_frozen_and_inside_the_current_dataset() -> 
 
     assert digest == HISTORICAL_V8_DATASET_SHA256
     assert version == "intent-eval-v8"
-    assert CASES[: len(cases)] == cases
+    assert CASES[: len(cases)] == [with_starting_point_decision(case) for case in cases]
 
 
 @pytest.mark.parametrize("language", ["en", "es", "pt"])
@@ -127,7 +167,7 @@ def test_historical_v7_dataset_stays_frozen_and_inside_the_current_dataset() -> 
 
     assert digest == HISTORICAL_V7_DATASET_SHA256
     assert version == "intent-eval-v7"
-    assert CASES[: len(cases)] == cases
+    assert CASES[: len(cases)] == [with_starting_point_decision(case) for case in cases]
 
 
 def test_historical_v6_dataset_stays_frozen_and_inside_the_current_dataset() -> None:
@@ -136,7 +176,9 @@ def test_historical_v6_dataset_stays_frozen_and_inside_the_current_dataset() -> 
 
     assert digest == HISTORICAL_V6_DATASET_SHA256
     assert version == "intent-eval-v6"
-    assert CASES[: len(cases)] == [with_song_artist_check(case) for case in cases]
+    assert CASES[: len(cases)] == [
+        with_starting_point_decision(with_song_artist_check(case)) for case in cases
+    ]
 
 
 def test_historical_v1_dataset_is_preserved_for_baseline_comparison() -> None:
@@ -189,7 +231,7 @@ def assert_carried_over(case: EvalCase) -> None:
     current = {item.id: item for item in CASES}[case.id]
     superseded = RELEASE_RANGE_SUPERSEDED_EXPECTATIONS.get(case.id)
     if superseded is None:
-        assert current == with_song_artist_check(case)
+        assert current == with_starting_point_decision(with_song_artist_check(case))
         return
     assert "era" in case.expect["unsupportedCategories"]
     assert (current.language, current.prompt) == (case.language, case.prompt)
@@ -548,7 +590,7 @@ def test_dataset_never_reports_a_supported_duration_as_unsupported() -> None:
     duration_only = next(case for case in CASES if case.id == "en-duration-without-basis")
 
     assert duration_only.prompt == "Music for about 45 minutes"
-    assert duration_only.expect["clarificationReason"] == "ambiguous_request"
+    assert duration_only.expect["targetDurationMinutes"] == 45
     assert duration_only.expect["unsupportedCategories"] == []
 
 
@@ -577,7 +619,23 @@ def test_dataset_covers_every_kind_language_and_outcome() -> None:
 
     assert kinds >= KINDS
     assert languages == {"en", "es", "pt"}
-    assert reasons >= REASONS
+    assert reasons >= REASONS - MELOFUSE_DECIDED_REASONS
+    assert not reasons & MELOFUSE_DECIDED_REASONS
+
+
+@pytest.mark.parametrize("language", ["en", "es", "pt"])
+def test_dataset_never_invents_a_starting_point_for_a_period(language: str) -> None:
+    seedless = [
+        case
+        for case in CASES
+        if case.language == language and case.id.startswith(f"{language}-seedless-")
+    ]
+
+    assert any(case.expect.get("releaseRange") for case in seedless)
+    for case in seedless:
+        assert case.expect["artists"] == case.expect["genres"] == []
+        assert case.expect["seedTrackTitles"] == []
+        assert case.expect["mood"] is None
 
 
 @pytest.mark.parametrize("case", ALL_DATASET_CASES, ids=lambda case: case.id)

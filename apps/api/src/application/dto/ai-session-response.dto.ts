@@ -17,14 +17,20 @@ import {
   statedArtistLimit,
 } from '@/domain/ai/ai-artist-limit';
 import { resolveAiGenreSeeds } from '@/domain/ai/ai-genre-seeds';
+import { recognizedCriteria } from '@/domain/ai/ai-recognized-criteria';
 import { aiSelectionFilters } from '@/domain/ai/ai-selection-filters';
 import { moodNotAppliedReason } from '@/domain/ai/ai-mood-execution';
 import type { AiGenerationResult, AiSession } from '@/domain/ai/ai-session';
 import { aiSessionId } from '@/application/services/ai-session-credential';
 
+export interface AiSessionResponseOptions {
+  includeRecognizedCriteria?: boolean;
+}
+
 export function toAiSessionResponse(
   token: string,
   session: AiSession,
+  options: AiSessionResponseOptions = {},
 ): AiSessionDto {
   const intent = session.aiSafe.intent;
   const isReady = intent !== null && session.clarification === null;
@@ -35,7 +41,10 @@ export function toAiSessionResponse(
     status: isReady ? 'ready' : 'needs_clarification',
     intent: isReady ? toIntentSummary(intent) : null,
     clarification: session.clarification
-      ? toClarification(session.clarification)
+      ? toClarification(
+          session.clarification,
+          options.includeRecognizedCriteria ? intent : null,
+        )
       : null,
   };
 }
@@ -43,8 +52,12 @@ export function toAiSessionResponse(
 export function toAiSessionCreatedResponse(
   token: string,
   session: AiSession,
+  options: AiSessionResponseOptions = {},
 ): AiSessionCreatedDto {
-  return { ...toAiSessionResponse(token, session), accessKey: token };
+  return {
+    ...toAiSessionResponse(token, session, options),
+    accessKey: token,
+  };
 }
 
 export function toIntentSummary(intent: AiIntent): AiIntentSummary {
@@ -107,7 +120,10 @@ export function toGeneratedPreview(
 
 function toClarification(
   clarification: AiIntentClarification,
+  intent: AiIntent | null,
 ): AiClarification {
+  const recognized = intent ? recognizedCriteria(intent) : null;
+
   return {
     reason: clarification.reason,
     seedType: clarification.seedType,
@@ -115,6 +131,7 @@ function toClarification(
     names: clarification.names,
     unsupportedConstraints: clarification.unsupportedConstraints,
     options: clarification.options.map(toOption),
+    ...(recognized ? { recognizedCriteria: recognized } : {}),
   };
 }
 
