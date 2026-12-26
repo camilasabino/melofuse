@@ -116,6 +116,12 @@ export const pt: Record<MessageKey, string> = {
   'discover.maxArtists.label': 'Quantidade máxima de artistas',
   'discover.maxArtists.hint':
     'Escolha menos artistas para explorar mais músicas de cada um.',
+  'discover.maxArtists.capped':
+    'Máximo {count} pela quantidade de músicas.',
+  'discover.maxArtists.decrease':
+    'Diminuir a quantidade máxima de artistas',
+  'discover.maxArtists.increase':
+    'Aumentar a quantidade máxima de artistas',
   'discover.maxArtists.value': 'Até {count} artistas',
   'discover.maxArtists.valueOne': 'Até 1 artista',
   'discover.maxArtists.clamped':

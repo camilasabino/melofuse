@@ -14,9 +14,10 @@ const locales = [
     artist: 'Artist',
     create: 'Create Fuselist',
     hint: 'Choose fewer artists to explore more songs from each one.',
-    slider: 'Maximum number of artists',
+    counter: 'Maximum number of artists',
     songs: 'How many songs',
     value: 'Up to 12 artists',
+    capped: 'Maximum 2, set by the song count.',
     two: 'Up to 2 artists',
     clamped: 'Artist limit lowered to 4 to fit the song count.',
   },
@@ -25,9 +26,10 @@ const locales = [
     artist: 'Artista',
     create: 'Crear Fuselist',
     hint: 'Elige menos artistas para explorar más canciones de cada uno.',
-    slider: 'Cantidad máxima de artistas',
+    counter: 'Cantidad máxima de artistas',
     songs: 'Cuántas canciones',
     value: 'Hasta 12 artistas',
+    capped: 'Máximo 2 por la cantidad de canciones.',
     two: 'Hasta 2 artistas',
     clamped: 'Bajamos el límite a 4 artistas para ajustarlo a la cantidad de canciones.',
   },
@@ -36,9 +38,10 @@ const locales = [
     artist: 'Artista',
     create: 'Criar Fuselist',
     hint: 'Escolha menos artistas para explorar mais músicas de cada um.',
-    slider: 'Quantidade máxima de artistas',
+    counter: 'Quantidade máxima de artistas',
     songs: 'Quantas músicas',
     value: 'Até 12 artistas',
+    capped: 'Máximo 2 pela quantidade de músicas.',
     two: 'Até 2 artistas',
     clamped: 'Reduzimos o limite para 4 artistas para ajustá-lo à quantidade de músicas.',
   },
@@ -56,12 +59,8 @@ async function setup(page: Page, locale: string) {
   }, locale)
 }
 
-function artistLimitControl(page: Page, label: string, hint: string): Locator {
-  return page
-    .locator('div')
-    .filter({ has: page.getByText(label, { exact: true }) })
-    .filter({ has: page.getByText(hint, { exact: true }) })
-    .last()
+function limitKeys(page: Page): Locator {
+  return page.locator('.stepper button')
 }
 
 async function expectUnclipped(node: Locator) {
@@ -108,19 +107,13 @@ test.describe('Discover artist limit', () => {
     await page.goto('/create/discover')
     await page.getByRole('combobox').fill('Sade')
     await page.getByRole('option').first().click()
-    const slider = page.getByRole('slider', { name: 'Maximum number of artists' })
-    await expect(slider).toHaveValue('10')
-    await slider.focus()
-    await page.keyboard.press('ArrowLeft')
-    await page.keyboard.press('ArrowLeft')
-    await expect(slider).toHaveAttribute('aria-valuetext', 'Up to 8 artists')
-    await expect(
-      artistLimitControl(
-        page,
-        locales[0].slider,
-        locales[0].hint,
-      ).getByText('Up to 8 artists', { exact: true }),
-    ).toBeVisible()
+    const counter = page.getByRole('spinbutton', { name: 'Maximum number of artists' })
+    await expect(counter).toHaveValue('10')
+    await counter.focus()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await expect(counter).toHaveValue('8')
+    await expect(counter).toHaveAttribute('aria-valuetext', 'Up to 8 artists')
 
     await page.getByRole('button', { name: 'Create Fuselist' }).click()
     await expect.poll(() => posts.length).toBe(1)
@@ -139,30 +132,60 @@ test.describe('Discover artist limit', () => {
         await page.setViewportSize({ width, height: 900 })
         await page.goto('/create/discover')
 
-        const slider = page.getByRole('slider', { name: copy.slider })
-        await page.getByRole('slider', { name: copy.songs }).fill('50')
-        await expect(slider).toHaveValue('12')
+        const counter = page.getByRole('spinbutton', { name: copy.counter })
+        const songs = page.getByRole('slider', { name: copy.songs })
+        const control = page.locator('.stepper')
+        await songs.fill('50')
+        await expect(counter).toHaveValue('12')
 
-        const control = artistLimitControl(page, copy.slider, copy.hint)
         for (const node of [
-          control.getByText(copy.slider, { exact: true }),
+          control.getByText(copy.counter, { exact: true }),
           control.getByText(copy.hint, { exact: true }),
-          control.getByText(copy.value, { exact: true }),
         ]) {
           await expectUnclipped(node)
         }
+        for (const target of await limitKeys(page).all()) {
+          const box = (await target.boundingBox())!
+          expect(box.width).toBeGreaterThanOrEqual(44)
+          expect(box.height).toBeGreaterThanOrEqual(44)
+        }
         expect(await fitsViewport(page)).toBe(true)
 
-        await slider.fill('11')
-        await slider.fill('12')
-        await page.getByRole('slider', { name: copy.songs }).fill('4')
+        await counter.fill('11')
+        await counter.press('Enter')
+        await songs.fill('4')
         await expectVisibleNotice(page, copy.clamped)
 
-        await page.getByRole('slider', { name: copy.songs }).fill('2')
-        await expect(slider).toHaveCount(0)
-        await expect(control.getByText(copy.two, { exact: true })).toBeVisible()
+        await songs.fill('2')
+        await expect(counter).toBeDisabled()
+        await expect(counter).toHaveValue('2')
+        for (const target of await limitKeys(page).all()) {
+          await expect(target).toBeDisabled()
+        }
+        await expect(control.getByText(copy.capped, { exact: true })).toBeVisible()
         expect(await fitsViewport(page)).toBe(true)
       })
     }
   }
+})
+
+test.describe('Discover artist limit by touch', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } })
+
+  test('steps once per tap and repeats while held', async ({ page }) => {
+    await setup(page, 'en')
+    await page.goto('/create/discover')
+    const counter = page.getByRole('spinbutton', { name: 'Maximum number of artists' })
+    const less = page.getByRole('button', { name: 'Decrease the maximum number of artists' })
+    await less.scrollIntoViewIfNeeded()
+
+    await less.tap()
+    await expect(counter).toHaveValue('9')
+
+    await less.hover()
+    await page.mouse.down()
+    await expect(less).toBeDisabled()
+    await page.mouse.up()
+    await expect(counter).toHaveValue('2')
+  })
 })

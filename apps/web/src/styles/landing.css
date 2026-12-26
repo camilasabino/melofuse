@@ -353,23 +353,11 @@
     rotate: -0.8deg;
   }
 
-  .demo-tuner {
-    gap: 0.375rem;
-    padding: 0.875rem 1.125rem 0.25rem;
+  .demo-board {
+    gap: 0.5rem;
   }
 
-  .demo-tuner .dial-scale {
-    --at: 0.83;
-    --intervals: 24;
-    height: 3rem;
-    background-position-y: 0.5rem;
-  }
-
-  .demo-tuner .dial-needle {
-    top: 0;
-  }
-
-  .demo-stations {
+  .demo-related {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.5rem;
@@ -378,7 +366,7 @@
     text-align: center;
   }
 
-  .demo-stations > li {
+  .demo-related > li {
     align-self: end;
   }
 
@@ -534,8 +522,8 @@
       animation: hub-turn 2.6s steps(48) 1;
     }
 
-    .way-pane[data-open] .dial-needle {
-      animation: demo-tune 1s steps(14) 150ms both;
+    .way-pane[data-open] .fader-slot {
+      animation: demo-slide 600ms steps(9) 150ms both;
     }
 
     .way-pane[data-open] .demo-understood {
@@ -601,17 +589,16 @@
   }
 }
 
-@keyframes demo-tune {
-  0% {
-    left: 4%;
-  }
-  35%,
-  50% {
-    left: 17%;
-  }
-  70%,
-  80% {
-    left: 50%;
+/* Typed, so the fader cap and its lamps can move together. */
+@property --fader-at {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@keyframes demo-slide {
+  from {
+    --fader-at: 0;
   }
 }
 

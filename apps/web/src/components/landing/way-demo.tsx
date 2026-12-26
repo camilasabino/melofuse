@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { MAX_TRACKS, MIN_DISCOVER_TRACKS } from '@melofuse/contracts'
 import { Notepad } from '@/components/ai/notepad'
 import { Cassette } from '@/components/brand/cassette'
 import { Handwritten } from '@/components/brand/handwritten'
@@ -9,8 +10,10 @@ import {
 } from '@/components/landing/landing-examples'
 import { FactRows } from '@/components/playlist/recipe-summary'
 import { seedInk } from '@/components/playlist/song-ink'
+import { FaderPreview } from '@/components/ui/fader'
 import { useT } from '@/i18n/use-t'
 import type { CreationMethodId } from '@/lib/creation-methods'
+import { formatSongCount } from '@/lib/song-count'
 
 const MARKED_PARTS = /\[(.+?)\]/
 const NO_BREAK_SPACE = '\u00a0'
@@ -75,23 +78,27 @@ function MixDemo() {
 
 function DiscoverDemo() {
   const t = useT()
-  const { picks, relatedArtists, songs } = DISCOVER_EXAMPLE
+  const { picks, relatedArtists, songCount, songs } = DISCOVER_EXAMPLE
 
   return (
     <>
       <div className="demo-object space-y-3">
-        <div className="tuner demo-tuner">
+        <div className="size-board demo-board">
           <p className="text-support font-medium">{t('landing.discover.related')}</p>
-          <ul className="demo-stations">
+          <ul className="demo-related">
             {relatedArtists.map((artist) => (
               <li key={artist}>
                 <Handwritten>{artist}</Handwritten>
               </li>
             ))}
           </ul>
-          <div aria-hidden className="dial-scale">
-            <span className="dial-needle" />
-          </div>
+          <FaderPreview
+            label={t('discover.stepDetails')}
+            min={MIN_DISCOVER_TRACKS}
+            max={MAX_TRACKS}
+            value={songCount}
+            valueText={formatSongCount(songCount, t)}
+          />
         </div>
         <p className="text-support text-ink-secondary">{t('landing.discover.picks')}</p>
         <ul className="demo-picks">

@@ -165,7 +165,7 @@ describe('DiscoverPlaylistForm with several songs', () => {
     await renderSongForm(user)
     await pick(user, 'Cherish')
 
-    expect(screen.queryByRole('slider', { name: 'Maximum number of artists' })).toBeNull()
+    expect(screen.queryByRole('spinbutton', { name: 'Maximum number of artists' })).toBeNull()
     const body = await submittedBody(user, calls)
 
     expect(body).not.toHaveProperty('additionalTracks')
