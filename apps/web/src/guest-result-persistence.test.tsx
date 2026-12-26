@@ -18,6 +18,7 @@ import {
   type PendingNdjsonStream,
   ACCEPTED_TERMS,
 } from "@/test/app-harness";
+import { preloadAppRoutes } from "@/test/preload-app-routes";
 import { usePlaylistRunStore } from "@/stores/playlist-run-store";
 
 const STORAGE_KEY = "melofuse.guestResult";
@@ -123,6 +124,13 @@ function reload(route: string) {
   usePlaylistRunStore.getState().discard();
   return renderWithProviders(<App />, { route });
 }
+
+beforeAll(async () => {
+  setAuthState(null);
+  stubGuestApi();
+  await preloadAppRoutes(["/create/mix", "/create/discover"]);
+  vi.unstubAllGlobals();
+});
 
 beforeEach(() => {
   setAuthState(null);

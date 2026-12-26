@@ -13,6 +13,7 @@ import {
   stubApi,
   testUser,
 } from '@/test/app-harness'
+import { preloadAppRoutes } from '@/test/preload-app-routes'
 
 const PENDING = { version: TERMS_VERSION, accepted: false }
 
@@ -34,6 +35,13 @@ function acceptRoute() {
       jsonResponse({ version: TERMS_VERSION, accepted: true }, 201),
   }
 }
+
+beforeAll(async () => {
+  setAuthState(testUser)
+  stubApi({})
+  await preloadAppRoutes(['/', '/terms', '/privacy', '/create/mix'])
+  vi.unstubAllGlobals()
+})
 
 afterEach(() => {
   useTermsPromptStore.setState({ open: false })

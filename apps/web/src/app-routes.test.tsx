@@ -11,6 +11,7 @@ import {
   stubApi,
   testUser, ACCEPTED_TERMS } from '@/test/app-harness'
 import { jazzPreview } from '@/test/playlist-fixtures'
+import { preloadAppRoutes } from '@/test/preload-app-routes'
 
 function LocationProbe() {
   const location = useLocation()
@@ -36,6 +37,22 @@ function linkLabels(nav: HTMLElement) {
     .getAllByRole('link')
     .map((link) => link.getAttribute('aria-label') ?? link.textContent)
 }
+
+beforeAll(async () => {
+  setAuthState(testUser)
+  stubApi({})
+  await preloadAppRoutes([
+    '/',
+    '/privacy',
+    '/create',
+    '/create/mix',
+    '/create/discover',
+    '/create/ai',
+    '/library',
+    '/stats',
+  ])
+  vi.unstubAllGlobals()
+})
 
 afterEach(() => {
   vi.unstubAllGlobals()

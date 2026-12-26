@@ -10,6 +10,7 @@ import {
   stubApi,
   testUser,
 } from '@/test/app-harness'
+import { clickThroughNavigation } from '@/test/click-through-navigation'
 import { preloadAppRoutes } from '@/test/preload-app-routes'
 import { jazzPreviewPlaylist, PREVIEW_ID } from '@/test/playlist-fixtures'
 import { usePlaylistRunStore } from '@/stores/playlist-run-store'
@@ -99,7 +100,7 @@ describe('resuming the latest preview in a tab without a result', () => {
     expect(callsTo(api, `/api/previews/${PREVIEW_ID}`)).toHaveLength(0)
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
 
-    await user.click(screen.getByRole('button', { name: 'Resume' }))
+    await clickThroughNavigation(user, screen.getByRole('button', { name: 'Resume' }))
 
     expect(
       await screen.findByRole('heading', { name: jazzPreviewPlaylist.name }),
@@ -165,7 +166,8 @@ describe('resuming the latest preview in a tab without a result', () => {
     await user.click(
       await screen.findByRole('button', { name: /More actions for So What/ }),
     )
-    await user.click(screen.getByRole('menuitem', { name: 'Discover from this song' }))
+    const discover = screen.getByRole('menuitem', { name: 'Discover from this song' })
+    await clickThroughNavigation(user, discover)
     const generate = await screen.findByRole('button', { name: 'Create Fuselist' })
     const resumedRun = usePlaylistRunStore.getState().run?.id
 

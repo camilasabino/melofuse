@@ -36,6 +36,12 @@ export function usePopover<TPanel extends HTMLElement = HTMLDivElement>({
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<TPanel>(null)
   const { pathname } = useLocation()
+  const [lastPathname, setLastPathname] = useState(pathname)
+
+  if (pathname !== lastPathname) {
+    setLastPathname(pathname)
+    setOpen(false)
+  }
 
   const close = useCallback((restoreFocus = true) => {
     setOpen(false)
@@ -45,10 +51,6 @@ export function usePopover<TPanel extends HTMLElement = HTMLDivElement>({
   }, [])
 
   const toggle = useCallback(() => setOpen((value) => !value), [])
-
-  useEffect(() => {
-    setOpen(false)
-  }, [pathname])
 
   useEffect(() => {
     if (!open) {

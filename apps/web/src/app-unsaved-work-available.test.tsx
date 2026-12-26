@@ -10,6 +10,8 @@ import {
   stubApi,
   testUser,
 } from '@/test/app-harness'
+import { clickThroughNavigation } from '@/test/click-through-navigation'
+import { preloadAppRoutes } from '@/test/preload-app-routes'
 
 vi.mock('@/lib/runtime-recovery/reload-page', () => ({ reloadPage: vi.fn() }))
 
@@ -22,6 +24,13 @@ async function dirtyTheDiscoverForm(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('radio', { name: /Deep cuts/ }))
   await waitFor(() => expect(hasUnsavedWork()).toBe(true))
 }
+
+beforeAll(async () => {
+  setAuthState(testUser, true, true)
+  stubApi({ 'GET /api/genres': () => jsonResponse({ genres: [] }) })
+  await preloadAppRoutes(['/create/discover', '/library'])
+  vi.unstubAllGlobals()
+})
 
 beforeEach(() => {
   setAuthState(testUser, true, true)
@@ -38,7 +47,7 @@ describe('leaving a form with unsaved changes on an up-to-date build', () => {
     const { router } = renderWithProviders(<App />, { route: '/create/discover' })
     await dirtyTheDiscoverForm(user)
 
-    await user.click(screen.getByRole('link', { name: 'Library' }))
+    await clickThroughNavigation(user, screen.getByRole('link', { name: 'Library' }))
 
     expect(await screen.findByRole('heading', { name: 'Your Library' })).toBeVisible()
     expect(router.state.location.pathname).toBe('/library')
