@@ -804,8 +804,6 @@ export const es: Record<MessageKey, string> = {
   'ai.clarify.invalidDuration':
     'Esa duración no sirve. Pide una duración de al menos un minuto.',
   'ai.clarify.optionsLabel': 'Elige una opción',
-  'ai.clarify.orEdit': 'O edita tu pedido y envíalo de nuevo.',
-  'ai.clarify.edit': 'Edita tu pedido y envíalo de nuevo.',
   'ai.option.useArtists': 'Usar solo los artistas',
   'ai.option.useGenres': 'Usar solo los géneros',
   'ai.option.useSong': 'Usar solo la canción',

@@ -9,6 +9,7 @@ import {
   candidateRefinement,
   pendingState,
   refinementResult,
+  AI_CLARIFICATION_PROMPT,
   AI_REVIEW_ACCESS_KEY,
   AI_REVIEW_SESSION_ID,
   clarificationState,
@@ -77,13 +78,17 @@ async function openRestored(page: Page, sessionState: AiSessionStateDto | null) 
   await page.goto('/create/ai')
 }
 
-async function openReviewedLive(page: Page, sessionState: AiSessionStateDto) {
+async function openReviewedLive(
+  page: Page,
+  sessionState: AiSessionStateDto,
+  prompt = AI_REVIEW_PROMPT,
+) {
   await mockReviewDefaults(page)
   await page.route('**/api/ai/sessions', (route) =>
     route.fulfill({ status: 201, json: { ...sessionState, accessKey: AI_REVIEW_ACCESS_KEY, execution: undefined, destination: undefined, preservation: undefined, refinement: undefined } }),
   )
   await page.goto('/create/ai')
-  await page.getByRole('textbox', { name: 'Playlist request' }).fill(AI_REVIEW_PROMPT)
+  await page.getByRole('textbox', { name: 'Playlist request' }).fill(prompt)
   await page.getByRole('button', { name: 'Review request' }).click()
 }
 
@@ -110,7 +115,7 @@ test.describe('Create with AI visual review', () => {
   })
 
   test('02 clarification', async ({ page }) => {
-    await openReviewedLive(page, clarificationState())
+    await openReviewedLive(page, clarificationState(), AI_CLARIFICATION_PROMPT)
     await expect(page.getByRole('heading', { name: 'One thing to confirm' })).toBeVisible()
     await capture(page, '02-clarification')
   })
@@ -631,7 +636,7 @@ test.describe('Create with AI visual review', () => {
     })
 
     test('44 clarification without options', async ({ page }) => {
-      await openReviewedLive(page, {
+      const sessionState: AiSessionStateDto = {
         ...clarificationState(),
         clarification: {
           reason: 'unknown_genres',
@@ -641,9 +646,10 @@ test.describe('Create with AI visual review', () => {
           unsupportedConstraints: [],
           options: [],
         },
-      })
+      }
+      await openReviewedLive(page, sessionState, 'A mix of glitter punk and rainy-day sofa rock')
       await expect(page.getByRole('heading', { name: 'One thing to confirm' })).toBeFocused()
-      await expect(page.getByRole('button', { name: 'Edit request' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Edit request' })).toHaveCount(0)
       await capture(page, '44-clarification-without-options')
     })
 

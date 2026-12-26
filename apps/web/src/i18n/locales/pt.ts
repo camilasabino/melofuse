@@ -800,8 +800,6 @@ export const pt: Record<MessageKey, string> = {
   'ai.clarify.invalidDuration':
     'Essa duração não funciona. Peça uma duração de pelo menos um minuto.',
   'ai.clarify.optionsLabel': 'Escolha uma opção',
-  'ai.clarify.orEdit': 'Ou edite seu pedido e envie de novo.',
-  'ai.clarify.edit': 'Edite seu pedido e envie de novo.',
   'ai.option.useArtists': 'Usar só os artistas',
   'ai.option.useGenres': 'Usar só os gêneros',
   'ai.option.useSong': 'Usar só a música',
