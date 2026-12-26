@@ -12,8 +12,6 @@ import type {
 
 export const AI_REVIEW_SESSION_ID = 'visual-review-session'
 export const AI_REVIEW_ACCESS_KEY = 'visual-review-key'
-export const AI_REVIEW_PROMPT =
-  'About an hour of happy deep cuts from Radiohead and Interpol, 30 songs, no Coldplay, for a long run'
 export const AI_REVIEW_COVER_URL = 'https://artwork.melofuse.test/cover.svg'
 
 const EXPIRES_AT = '2099-01-01T00:00:00.000Z'
@@ -29,7 +27,8 @@ const TRACK_TITLES = [
   'Copper Weather',
   'Hollow Parade',
 ]
-const SYNTHETIC_ARTISTS = ['The Lantern Cartel', 'Mira Vale', 'Northern Arcade']
+const SEED_ARTISTS = ['Radiohead', 'Interpol']
+const REVIEW_TRACK_COUNT = 20
 
 export const reviewIntent: AiIntentSummary = {
   kind: 'artist_mix',
@@ -37,8 +36,8 @@ export const reviewIntent: AiIntentSummary = {
   genres: [],
   filters: { region: null, femaleVocals: false, releaseRange: null, excludeLive: false },
   seedTrack: null,
-  targetTrackCount: 30,
-  targetDurationMinutes: 60,
+  targetTrackCount: REVIEW_TRACK_COUNT,
+  targetDurationMinutes: null,
   mood: 'happy',
   moodNotAppliedReason: 'seed_not_mood_based',
   popularity: 'rarities',
@@ -52,9 +51,23 @@ export const unsupportedIntent: AiIntentSummary = {
   ...reviewIntent,
   unmetConstraints: [
     { category: 'activity', userText: 'for a long run' },
-    { category: 'era', userText: 'from the early 2000s' },
+    { category: 'era', userText: 'with an early 2000s sound' },
   ],
 }
+
+export function reviewPrompt(intent: AiIntentSummary): string {
+  const length = intent.targetDurationMinutes === 60 ? 'About an hour of ' : ''
+  const details = [
+    `${length}happy deep cuts from ${intent.artists.join(' and ')}`,
+    ...(intent.targetTrackCount === null ? [] : [`${intent.targetTrackCount} songs`]),
+    ...intent.excludeArtists.map((artist) => `no ${artist}`),
+    ...intent.unmetConstraints.map((constraint) => constraint.userText),
+  ]
+  const request = details.join(', ')
+  return request.charAt(0).toUpperCase() + request.slice(1)
+}
+
+export const AI_REVIEW_PROMPT = reviewPrompt(unsupportedIntent)
 
 export const AI_CLARIFICATION_PROMPT =
   'Discover music like Radiohead, Interpol, Portishead, Blur, Pixies, The Cure and Björk'
@@ -69,12 +82,12 @@ export const clarification: AiClarification = {
 }
 
 function syntheticTrack(index: number): TrackDto {
-  const artist = SYNTHETIC_ARTISTS[index % SYNTHETIC_ARTISTS.length]
+  const artist = SEED_ARTISTS[index % SEED_ARTISTS.length]
   const title = TRACK_TITLES[index % TRACK_TITLES.length]
   return {
     id: `visual-track-${index}`,
     name: index < TRACK_TITLES.length ? title : `${title} (Reprise ${index})`,
-    artistId: `visual-artist-${index % SYNTHETIC_ARTISTS.length}`,
+    artistId: `visual-artist-${index % SEED_ARTISTS.length}`,
     artistName: artist,
     artists: [{ name: artist }],
     albumName: 'Synthetic Sessions',
@@ -119,12 +132,12 @@ export function clarificationState(): AiSessionStateDto {
   }
 }
 
-export function reviewedState(intent: AiIntentSummary = reviewIntent): AiSessionStateDto {
+export function reviewedState(intent: AiIntentSummary = unsupportedIntent): AiSessionStateDto {
   return state(intent, null)
 }
 
 export function generatingState(): AiSessionStateDto {
-  return state(reviewIntent, { status: 'generating' })
+  return state(unsupportedIntent, { status: 'generating' })
 }
 
 export function generatedState(
@@ -138,12 +151,14 @@ export function generatedState(
     destination?: AiSessionDestinationDto | null
   } = {},
 ): AiSessionStateDto {
-  const tracks = Array.from({ length: options.trackCount ?? 20 }, (_, index) =>
-    syntheticTrack(index),
+  const tracks = Array.from(
+    { length: options.trackCount ?? REVIEW_TRACK_COUNT },
+    (_, index) => syntheticTrack(index),
   )
+  const defaultTrackCount = options.requestedMinutes ? null : tracks.length
   const intent: AiIntentSummary = {
     ...unsupportedIntent,
-    targetTrackCount: options.requestedTrackCount ?? null,
+    targetTrackCount: options.requestedTrackCount ?? defaultTrackCount,
     targetDurationMinutes: options.requestedMinutes ?? null,
   }
   return state(intent, {
@@ -173,10 +188,13 @@ export function generatedState(
 }
 
 export function failedState(error: AiGenerationFailureDto): AiSessionStateDto {
-  return state(reviewIntent, { status: 'generation_failed', error })
+  return state(unsupportedIntent, { status: 'generation_failed', error })
 }
 
 export const AI_REFINEMENT_ID = 'e2e-refinement-1'
+export const AI_REFINEMENT_PROMPT =
+  'Make it 22 songs, without Glass Harbour or Copper Weather, keep song 5, good for studying'
+export const AI_SETTINGS_ONLY_PROMPT = 'Excluir a Muse'
 
 function proposedTrack(index: number): TrackDto {
   return {
@@ -203,17 +221,27 @@ export function candidateRefinement(
   id = AI_REFINEMENT_ID,
 ): Extract<AiRefinementDto, { status: 'candidate_ready' }> {
   const current = generatedExecution(base)
-  const kept = current.playlist.tracks.slice(0, current.playlist.tracks.length - 3)
-  const moved = kept.length > 4 ? [kept[3], kept[2], ...kept.slice(0, 2), ...kept.slice(4)] : kept
-  const tracks = [...moved, proposedTrack(1), proposedTrack(2), proposedTrack(3)]
-  const removed = current.playlist.tracks.slice(-3)
+  const intent = base.intent ?? unsupportedIntent
+  const currentTracks = current.playlist.tracks
+  const excludedTitles = ['Glass Harbour', 'Copper Weather']
+  const excludeTracks = excludedTitles.map((title) => ({ title, artist: null }))
+  const removed = currentTracks.filter((track) => excludedTitles.includes(track.name))
+  const retained = currentTracks.filter((track) => !removed.includes(track))
+  const pinned = currentTracks[4]
+  const added = [1, 2, 3, 4].map(proposedTrack)
+  const tracks = [...retained.filter((track) => track !== pinned), ...added]
+  tracks.splice(4, 0, pinned)
   const durationMs = tracks.reduce((total, track) => total + track.durationMs, 0)
   return {
     id,
     status: 'candidate_ready',
-    intent: { ...(base.intent ?? reviewIntent), popularity: 'popular', genres: ['Argentine Rock'] },
+    intent: {
+      ...intent,
+      targetTrackCount: tracks.length,
+      excludeTracks: [...intent.excludeTracks, ...excludeTracks],
+    },
     preservation: { firstTracks: null, positions: [5], artists: [] },
-    notApplied: [{ category: 'energy', userText: 'with more energy' }],
+    notApplied: [{ category: 'activity', userText: 'good for studying' }],
     candidate: {
       playlist: { ...current.playlist, tracks },
       trackCount: tracks.length,
@@ -222,24 +250,23 @@ export function candidateRefinement(
     },
     diff: {
       tracks: {
-        added: [1, 2, 3].map((offset) => ({
-          trackId: `visual-proposed-${offset}`,
-          position: kept.length + offset,
-        })),
-        removed: removed.map((track, index) => ({
+        added: added.map((track) => ({
           trackId: track.id,
-          position: kept.length + index + 1,
+          position: tracks.indexOf(track) + 1,
         })),
-        moved: kept.length > 4 ? [{ trackId: kept[3].id, from: 4, to: 1 }] : [],
-        retainedCount: kept.length,
-        replacedCount: 3,
+        removed: removed.map((track) => ({
+          trackId: track.id,
+          position: currentTracks.indexOf(track) + 1,
+        })),
+        moved: [{ trackId: currentTracks[5].id, from: 6, to: 4 }],
+        retainedCount: retained.length,
+        replacedCount: removed.length,
         before: { trackCount: current.trackCount, durationMs: current.durationMs },
         after: { trackCount: tracks.length, durationMs },
       },
       intent: [
-        { field: 'genres', added: ['Argentine Rock'], removed: [] },
-        { field: 'popularity', from: 'rarities', to: 'popular' },
-        { field: 'excludeArtists', added: ['Soda Stereo'], removed: [] },
+        { field: 'targetTrackCount', from: intent.targetTrackCount, to: tracks.length },
+        { field: 'excludeTracks', added: excludeTracks, removed: [] },
       ],
       preservedPositions: [5],
     },
@@ -251,10 +278,11 @@ export function settingsOnlyRefinement(
   id = AI_REFINEMENT_ID,
 ): Extract<AiRefinementDto, { status: 'candidate_ready' }> {
   const current = generatedExecution(base)
+  const intent = base.intent ?? unsupportedIntent
   return {
     id,
     status: 'candidate_ready',
-    intent: { ...(base.intent ?? reviewIntent), excludeArtists: ['Coldplay'] },
+    intent: { ...intent, excludeArtists: [...intent.excludeArtists, 'Muse'] },
     preservation: { firstTracks: null, positions: [], artists: [] },
     notApplied: [],
     candidate: {
@@ -273,7 +301,7 @@ export function settingsOnlyRefinement(
         before: { trackCount: current.trackCount, durationMs: current.durationMs },
         after: { trackCount: current.trackCount, durationMs: current.durationMs },
       },
-      intent: [{ field: 'excludeArtists', added: ['Coldplay'], removed: [] }],
+      intent: [{ field: 'excludeArtists', added: ['Muse'], removed: [] }],
       preservedPositions: [],
     },
   }

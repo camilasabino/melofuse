@@ -4,11 +4,13 @@ import { expect, test } from './fixtures/test'
 import { mockAuthenticatedSession, mockGuestSession } from './fixtures/api-mocks'
 import {
   AI_REFINEMENT_ID,
+  AI_REFINEMENT_PROMPT,
   AI_REVIEW_PROMPT,
   appliedState,
   candidateRefinement,
   pendingState,
   refinementResult,
+  reviewPrompt,
   AI_CLARIFICATION_PROMPT,
   AI_REVIEW_ACCESS_KEY,
   AI_REVIEW_SESSION_ID,
@@ -40,7 +42,7 @@ async function restoreSession(page: Page, sessionState: AiSessionStateDto | null
   const stored = JSON.stringify({
     sessionId: AI_REVIEW_SESSION_ID,
     accessKey: AI_REVIEW_ACCESS_KEY,
-    prompt: AI_REVIEW_PROMPT,
+    prompt: sessionState?.intent ? reviewPrompt(sessionState.intent) : AI_REVIEW_PROMPT,
     playlistTitle: null,
     removedPositions: [],
     curatedResult: null,
@@ -121,7 +123,7 @@ test.describe('Create with AI visual review', () => {
   })
 
   test('03 reviewed', async ({ page }) => {
-    await openReviewedLive(page, reviewedState(reviewIntent))
+    await openReviewedLive(page, reviewedState(reviewIntent), reviewPrompt(reviewIntent))
     await expect(page.getByRole('button', { name: 'Create Fuselist' })).toBeVisible()
     await capture(page, '03-reviewed')
   })
@@ -154,11 +156,11 @@ test.describe('Create with AI visual review', () => {
   })
 
   test('07 generated, duration unmet', async ({ page }) => {
-    const base = generatedState({ trackCount: 18 })
+    const base = generatedState({ trackCount: 16 })
     await openRestored(
       page,
       generatedState({
-        trackCount: 18,
+        trackCount: 16,
         requestedMinutes: 60,
         unmetConstraints: [
           { type: 'duration', requestedMinutes: 60, actualDurationMs: tracksDurationMs(base) },
@@ -447,7 +449,7 @@ test.describe('Create with AI visual review', () => {
 
     test('29 refinement composer', async ({ page }) => {
       const textarea = await openComposer(page)
-      await textarea.fill('Make it less mainstream, add some Argentine rock and remove Coldplay')
+      await textarea.fill(AI_REFINEMENT_PROMPT)
       await capture(page, '29-refinement-composer')
     })
 
@@ -547,7 +549,7 @@ test.describe('Create with AI visual review', () => {
             status: 'candidate_failed',
             intent: proposal.intent,
             preservation: proposal.preservation,
-            notApplied: [],
+            notApplied: proposal.notApplied,
             error: {
               code: 'SPOTIFY_RATE_LIMITED',
               category: 'provider_rate_limited',

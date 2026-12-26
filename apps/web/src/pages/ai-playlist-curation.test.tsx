@@ -312,7 +312,7 @@ describe('Create with AI preview curation', () => {
   })
 
   it('tells the listener which removed songs a proposal brings back and keeps them removed after applying', async () => {
-    storeSession([5, 20], resultFingerprint(aiTracks(20)))
+    storeSession([2, 20], resultFingerprint(aiTracks(20)))
     const user = userEvent.setup()
     await renderGenerated({
       [SESSION_ROUTE]: () =>
@@ -328,10 +328,10 @@ describe('Create with AI preview curation', () => {
     await user.click(screen.getByRole('button', { name: 'Apply changes' }))
 
     await screen.findByText('19 songs · 57 min')
-    expect(screen.queryByText('Song 5')).toBeNull()
+    expect(screen.queryByText('Song 2')).toBeNull()
     const applied = candidateReadyRefinement().candidate.playlist.tracks
     expect(JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? '{}')).toMatchObject({
-      removedPositions: [5],
+      removedPositions: [2],
       curatedResult: resultFingerprint(applied),
     })
   })
