@@ -152,6 +152,8 @@ export function storeAiSession(prompt = AI_PROMPT, playlistTitle: string | null 
 }
 
 export const AI_REFINEMENT_ID = 'refinement-1'
+export const AI_REFINEMENT_PROMPT =
+  'Make it more popular, keep the first two songs, good for studying'
 
 export function proposedTrack(index: number): TrackDto {
   return { ...aiTrack(index), id: `proposed-${index}`, name: `Proposed ${index}` }
@@ -160,13 +162,17 @@ export function proposedTrack(index: number): TrackDto {
 export function candidateReadyRefinement(
   id = AI_REFINEMENT_ID,
 ): Extract<AiRefinementDto, { status: 'candidate_ready' }> {
-  const tracks = [...aiTracks(18), proposedTrack(1), proposedTrack(2)]
+  const current = aiTracks(20)
+  const kept = current.slice(0, 2)
+  const removed = current.slice(2)
+  const added = removed.map((_, index) => proposedTrack(index + 1))
+  const tracks = [...kept, ...added]
   return {
     id,
     status: 'candidate_ready',
-    intent: { ...aiIntent, popularity: 'popular' },
+    intent: { ...aiIntent, popularity: 'balanced' },
     preservation: { firstTracks: 2, positions: [], artists: [] },
-    notApplied: [{ category: 'energy', userText: 'more energetic' }],
+    notApplied: [{ category: 'activity', userText: 'good for studying' }],
     candidate: {
       playlist: { ...aiGeneration().playlist, tracks },
       trackCount: tracks.length,
@@ -175,22 +181,49 @@ export function candidateReadyRefinement(
     },
     diff: {
       tracks: {
-        added: [
-          { trackId: 'proposed-1', position: 19 },
-          { trackId: 'proposed-2', position: 20 },
-        ],
-        removed: [
-          { trackId: 'track-19', position: 19 },
-          { trackId: 'track-20', position: 20 },
-        ],
+        added: added.map((track, index) => ({ trackId: track.id, position: index + 3 })),
+        removed: removed.map((track, index) => ({ trackId: track.id, position: index + 3 })),
         moved: [],
-        retainedCount: 18,
-        replacedCount: 2,
+        retainedCount: kept.length,
+        replacedCount: removed.length,
         before: { trackCount: 20, durationMs: 3_600_000 },
         after: { trackCount: 20, durationMs: 3_600_000 },
       },
-      intent: [{ field: 'popularity', from: 'rarities', to: 'popular' }],
+      intent: [{ field: 'popularity', from: 'rarities', to: 'balanced' }],
       preservedPositions: [1, 2],
+    },
+  }
+}
+
+export function longerRefinement(
+  id = AI_REFINEMENT_ID,
+): Extract<AiRefinementDto, { status: 'candidate_ready' }> {
+  const added = [proposedTrack(1), proposedTrack(2)]
+  const tracks = [...aiTracks(20), ...added]
+  return {
+    id,
+    status: 'candidate_ready',
+    intent: { ...aiIntent, targetTrackCount: 22 },
+    preservation: { firstTracks: null, positions: [], artists: [] },
+    notApplied: [],
+    candidate: {
+      playlist: { ...aiGeneration().playlist, tracks },
+      trackCount: tracks.length,
+      durationMs: tracks.length * 180_000,
+      unmetConstraints: [],
+    },
+    diff: {
+      tracks: {
+        added: added.map((track, index) => ({ trackId: track.id, position: index + 21 })),
+        removed: [],
+        moved: [],
+        retainedCount: 20,
+        replacedCount: 0,
+        before: { trackCount: 20, durationMs: 3_600_000 },
+        after: { trackCount: 22, durationMs: 3_960_000 },
+      },
+      intent: [{ field: 'targetTrackCount', from: 20, to: 22 }],
+      preservedPositions: [],
     },
   }
 }
@@ -227,17 +260,22 @@ export function settingsOnlyRefinement(
   }
 }
 
-export function appliedCandidateState(): AiSessionStateDto {
-  const candidate = candidateReadyRefinement()
+export function appliedRefinementState(
+  refinement: Extract<AiRefinementDto, { status: 'candidate_ready' }>,
+): AiSessionStateDto {
   return {
     ...generatedAiSessionState(
-      aiGeneration({ intent: candidate.intent, tracks: candidate.candidate.playlist.tracks }),
+      aiGeneration({ intent: refinement.intent, tracks: refinement.candidate.playlist.tracks }),
     ),
     preservation: {
-      ...candidate.preservation,
-      preservedPositions: candidate.diff.preservedPositions,
+      ...refinement.preservation,
+      preservedPositions: refinement.diff.preservedPositions,
     },
   }
+}
+
+export function appliedCandidateState(): AiSessionStateDto {
+  return appliedRefinementState(candidateReadyRefinement())
 }
 
 export function pendingAiSessionState(refinement: AiRefinementDto): AiSessionStateDto {

@@ -12,10 +12,15 @@ import {
 import {
   AI_ACCESS_KEY,
   AI_REFINEMENT_ID,
+  AI_REFINEMENT_PROMPT,
   AI_SESSION_ID,
+  aiGeneration,
+  aiIntent,
   appliedCandidateState,
+  appliedRefinementState,
   candidateReadyRefinement,
   generatedAiSessionState,
+  longerRefinement,
   pendingAiSessionState,
   settingsOnlyRefinement,
   storeAiSession,
@@ -136,7 +141,7 @@ describe('Create with AI refinement', () => {
     await user.click((await screen.findAllByRole('button', { name: /^Play.*Song 1/ }))[0])
     player.clearCommands()
 
-    await user.type(await openComposer(user), 'More popular')
+    await user.type(await openComposer(user), AI_REFINEMENT_PROMPT)
     await user.click(screen.getByRole('button', { name: 'Preview changes' }))
     await screen.findByRole('heading', { name: 'Proposed changes' })
 
@@ -212,7 +217,7 @@ describe('Create with AI refinement', () => {
     })
     const textarea = await openComposer(user)
 
-    await user.type(textarea, 'Make it more popular')
+    await user.type(textarea, AI_REFINEMENT_PROMPT)
     await user.click(screen.getByRole('button', { name: 'Preview changes' }))
 
     expect(
@@ -340,7 +345,7 @@ describe('Create with AI refinement', () => {
     ).toBeInTheDocument()
     expect(refinementCalls(calls)).toHaveLength(0)
 
-    await user.type(textarea, 'Make it more popular')
+    await user.type(textarea, AI_REFINEMENT_PROMPT)
     const submit = screen.getByRole('button', { name: 'Preview changes' })
     await user.click(submit)
     await user.click(submit)
@@ -367,7 +372,7 @@ describe('Create with AI refinement', () => {
       expect.objectContaining({
         method: 'POST',
         url: expect.stringMatching(/\/refinements\?attemptId=[0-9a-f-]{36}$/),
-        body: { refinement: 'Make it more popular' },
+        body: { refinement: AI_REFINEMENT_PROMPT },
       }),
     ])
 
@@ -377,6 +382,23 @@ describe('Create with AI refinement', () => {
         screen.getByRole('heading', { name: 'Proposed changes' }),
       ).toHaveFocus(),
     )
+  })
+
+  it('badges only the added songs when a longer Fuselist retains the current ones', async () => {
+    const user = userEvent.setup()
+    await renderPage(
+      {},
+      { state: pendingAiSessionState(longerRefinement()) },
+    )
+
+    const proposedList = await screen.findByRole('list', {
+      name: 'Songs in the proposed Fuselist',
+    })
+    await user.click(screen.getByRole('button', { name: 'Show all 22 songs' }))
+
+    expect(within(proposedList).getAllByText('Added')).toHaveLength(2)
+    const retained = within(proposedList).getByText('Song 1').closest('li')
+    expect(retained).not.toHaveTextContent(/Added|Kept|Moved/)
   })
 
   it('shows the proposed changes and applies them without changing the edited title', async () => {
@@ -389,7 +411,7 @@ describe('Create with AI refinement', () => {
       { title: 'Night run' },
     )
     const textarea = await openComposer(user)
-    await user.type(textarea, 'Make it more popular')
+    await user.type(textarea, AI_REFINEMENT_PROMPT)
     await user.click(screen.getByRole('button', { name: 'Preview changes' }))
 
     const review = (
@@ -403,9 +425,9 @@ describe('Create with AI refinement', () => {
     expect(within(review).queryByText(/current one/i)).toBeNull()
     expect(within(review).getByText('Familiarity')).toBeInTheDocument()
     expect(within(review).getByText('Deep cuts')).toBeInTheDocument()
-    expect(within(review).getByText('Popular')).toBeInTheDocument()
+    expect(within(review).getByText('Balanced')).toBeInTheDocument()
     expect(within(review).getByText('Replacements')).toBeInTheDocument()
-    expect(within(review).getByText('“more energetic”')).toBeInTheDocument()
+    expect(within(review).getByText('“good for studying”')).toBeInTheDocument()
     const proposedList = within(review).getByRole('list', {
       name: 'Songs in the proposed Fuselist',
     })
@@ -413,7 +435,7 @@ describe('Create with AI refinement', () => {
     await user.click(
       within(review).getByRole('button', { name: 'Show all 20 songs' }),
     )
-    expect(within(proposedList).getAllByText('Added')).toHaveLength(2)
+    expect(within(proposedList).getAllByText('Added')).toHaveLength(18)
     expect(
       screen.queryByRole('list', { name: 'Side A' }),
     ).toBeNull()
@@ -475,7 +497,7 @@ describe('Create with AI refinement', () => {
       { length: sessionStorage.length },
       (_, index) => sessionStorage.getItem(sessionStorage.key(index) ?? ''),
     )
-    expect(storedValues.join('\n')).not.toContain('Make it more popular')
+    expect(storedValues.join('\n')).not.toContain(AI_REFINEMENT_PROMPT)
   })
 
   it('discards the proposal on Cancel and keeps the current playlist', async () => {
@@ -516,7 +538,7 @@ describe('Create with AI refinement', () => {
     const textarea = await openComposer(user)
     expect(host()).toBe(player)
 
-    await user.type(textarea, 'Make it more popular')
+    await user.type(textarea, AI_REFINEMENT_PROMPT)
     await user.click(screen.getByRole('button', { name: 'Preview changes' }))
     await screen.findByRole('heading', { name: 'Proposed changes' })
     expect(host()).toBe(player)
@@ -628,7 +650,42 @@ describe('Create with AI refinement', () => {
 
   it.each([
     [
+      'a genre added to an artist mix',
+      'Add Argentine rock',
+      {
+        id: AI_REFINEMENT_ID,
+        status: 'needs_clarification',
+        clarification: {
+          reason: 'mixed_seed_types',
+          seedType: null,
+          limit: null,
+          names: [],
+          unsupportedConstraints: [],
+        },
+      } satisfies AiRefinementDto,
+      'We can start from artists, songs or genres, but only one of those at a time. Try a change that uses just one.',
+    ],
+    [
+      'an energy request that also changes the popularity',
+      'More popular and more energetic',
+      {
+        id: AI_REFINEMENT_ID,
+        status: 'needs_clarification',
+        clarification: {
+          reason: 'unsupported_constraint',
+          seedType: null,
+          limit: null,
+          names: [],
+          unsupportedConstraints: [
+            { category: 'energy', userText: 'more energetic' },
+          ],
+        },
+      } satisfies AiRefinementDto,
+      'We can’t make these changes yet: “more energetic”. Try something else.',
+    ],
+    [
       'a preserved artist missing from the playlist',
+      'Keep the Björk songs',
       {
         id: AI_REFINEMENT_ID,
         status: 'needs_clarification',
@@ -644,6 +701,7 @@ describe('Create with AI refinement', () => {
     ],
     [
       'conflicting changes',
+      'Allow Coldplay again and avoid Coldplay',
       {
         id: AI_REFINEMENT_ID,
         status: 'needs_clarification',
@@ -659,14 +717,14 @@ describe('Create with AI refinement', () => {
     ],
   ])(
     'explains %s and lets the user try a different refinement',
-    async (_label, refinement, message) => {
+    async (_label, prompt, refinement, message) => {
       const user = userEvent.setup()
       const { calls } = await renderPage({
         [REFINE_ROUTE]: () => refinementResult(refinement),
         [DISMISS_ROUTE]: () => jsonResponse(generatedAiSessionState()),
       })
       const textarea = await openComposer(user)
-      await user.type(textarea, 'Keep the Björk songs')
+      await user.type(textarea, prompt)
       await user.click(screen.getByRole('button', { name: 'Preview changes' }))
 
       await waitFor(() =>
@@ -690,7 +748,7 @@ describe('Create with AI refinement', () => {
         name: 'What would you like to change?',
       })
       await waitFor(() => expect(reopened).toHaveFocus())
-      expect(reopened).toHaveValue('Keep the Björk songs')
+      expect(reopened).toHaveValue(prompt)
       expect(
         calls.filter((call) => call.url.endsWith('/dismiss')),
       ).toHaveLength(1)
@@ -730,12 +788,16 @@ describe('Create with AI refinement', () => {
 
   it('offers Apply for a settings-only proposal and says that no song changes', async () => {
     const user = userEvent.setup()
+    const settingsOnly = settingsOnlyRefinement()
+    expect(aiIntent.excludeArtists).toEqual(['Coldplay'])
     const { calls } = await renderPage(
       {
-        [APPLY_ROUTE]: () => jsonResponse(generatedAiSessionState()),
+        [APPLY_ROUTE]: () => jsonResponse(appliedRefinementState(settingsOnly)),
       },
-      { state: pendingAiSessionState(settingsOnlyRefinement()) },
+      { state: pendingAiSessionState(settingsOnly) },
     )
+    expect(screen.getByText('Coldplay')).toBeInTheDocument()
+    expect(screen.queryByText('Coldplay · Muse')).toBeNull()
 
     const review = screen
       .getByRole('heading', { name: 'Proposed changes' })
@@ -766,6 +828,8 @@ describe('Create with AI refinement', () => {
     )
 
     await screen.findByRole('button', { name: 'Prepare transfer' })
+    expect(screen.getByText('Coldplay · Muse')).toBeInTheDocument()
+    expect(screen.getByText('Song 20')).toBeInTheDocument()
     expect(calls.filter((call) => call.url.endsWith('/apply'))).toHaveLength(1)
   })
 
@@ -780,8 +844,16 @@ describe('Create with AI refinement', () => {
       excludeArtists: [],
       unmetConstraints: [],
     }
+    const generation = aiGeneration({ intent: genreIntent })
+    const playlist = {
+      ...generation.playlist,
+      name: 'Melofuse · Mix · Rock',
+      description: 'Made with Melofuse from Rock.',
+      seeds: [{ type: 'genre' as const, id: 'rock', name: 'Rock' }],
+    }
     const moodRefinement = {
       ...settingsOnly,
+      candidate: { ...settingsOnly.candidate, playlist },
       intent: {
         ...genreIntent,
         mood: 'energetic' as const,
@@ -794,7 +866,16 @@ describe('Create with AI refinement', () => {
         ],
       },
     }
-    await renderPage({}, { state: pendingAiSessionState(moodRefinement) })
+    await renderPage(
+      {},
+      {
+        title: 'Rock night',
+        state: {
+          ...generatedAiSessionState({ ...generation, playlist }),
+          refinement: moodRefinement,
+        },
+      },
+    )
 
     const review = screen
       .getByRole('heading', { name: 'Proposed changes' })
@@ -864,7 +945,7 @@ describe('Create with AI refinement', () => {
           status: 'candidate_failed',
           intent: candidate.intent,
           preservation: candidate.preservation,
-          notApplied: [],
+          notApplied: candidate.notApplied,
           error: {
             code: 'SPOTIFY_RATE_LIMITED',
             category: 'provider_rate_limited',

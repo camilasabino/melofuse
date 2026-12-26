@@ -4,9 +4,11 @@ import { expect, test } from './fixtures/test'
 import { mockAuthenticatedSession, mockGuestSession } from './fixtures/api-mocks'
 import {
   AI_REFINEMENT_ID,
+  AI_REFINEMENT_PROMPT,
   AI_REVIEW_PROMPT,
   AI_REVIEW_ACCESS_KEY,
   AI_REVIEW_SESSION_ID,
+  AI_SETTINGS_ONLY_PROMPT,
   appliedState,
   candidateRefinement,
   generatedState,
@@ -85,6 +87,10 @@ async function routeSettlement(page: Page, server: ServerSession) {
   })
 }
 
+function generatedTracks(state: AiSessionStateDto) {
+  return state.execution?.status === 'generated' ? state.execution.playlist.tracks : null
+}
+
 async function submitRefinement(page: Page, text: string) {
   await page.getByRole('button', { name: 'Fine-tune' }).click()
   const textarea = page.getByRole('textbox', { name: 'What would you like to change?' })
@@ -148,17 +154,18 @@ test.describe('Create with AI refinement', () => {
     await page.goto('/create/ai')
     await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
 
-    await submitRefinement(page, 'More popular, add Argentine rock')
+    await submitRefinement(page, AI_REFINEMENT_PROMPT)
 
     await expect(page.getByRole('heading', { name: 'Proposed changes' })).toBeFocused()
-    await expect(page.getByText('Argentine Rock', { exact: false }).first()).toBeVisible()
+    await expect(page.getByText('Added: Glass Harbour, Copper Weather')).toBeVisible()
+    await expect(page.getByText('“good for studying”')).toBeVisible()
     await expect(page.getByRole('list', { name: 'Songs in the proposed Fuselist' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Prepare transfer' })).toHaveCount(0)
     await expect(
       page.getByText('Apply or dismiss the proposed changes before saving.'),
     ).toBeVisible()
     expect(refinements).toHaveLength(1)
-    expect(refinements[0].postDataJSON()).toEqual({ refinement: 'More popular, add Argentine rock' })
+    expect(refinements[0].postDataJSON()).toEqual({ refinement: AI_REFINEMENT_PROMPT })
 
     await page.getByRole('button', { name: 'Apply changes' }).click()
 
@@ -167,6 +174,7 @@ test.describe('Create with AI refinement', () => {
     await expect(page.getByRole('button', { name: 'Prepare transfer' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Fine-tune' })).toBeVisible()
     await expect(page.getByText('Proposed Horizon 1')).toBeVisible()
+    await expect(page.getByText('Glass Harbour', { exact: true })).toHaveCount(0)
     expect(settlements).toHaveLength(1)
     expect(settlements[0].postData()).toBeNull()
     expect(new URL(settlements[0].url()).pathname).toContain(`/${AI_REFINEMENT_ID}/apply`)
@@ -197,15 +205,15 @@ test.describe('Create with AI refinement', () => {
     const refinements = trackRequests(page, /\/refinements$/)
     await page.goto('/create/ai')
 
-    await submitRefinement(page, 'More popular')
+    await submitRefinement(page, AI_REFINEMENT_PROMPT)
     await page.getByRole('button', { name: 'Apply changes' }).click()
     await expect(page.getByRole('button', { name: 'Fine-tune' })).toBeVisible()
-    await submitRefinement(page, 'Make it popular')
+    await submitRefinement(page, 'Make it 22 songs')
 
     await expect(page.getByRole('heading', { name: 'No changes needed' })).toBeFocused()
     expect(refinements.map((request) => request.postDataJSON())).toEqual([
-      { refinement: 'More popular' },
-      { refinement: 'Make it popular' },
+      { refinement: AI_REFINEMENT_PROMPT },
+      { refinement: 'Make it 22 songs' },
     ])
     await expect(page.getByText('Proposed Horizon 1')).toBeVisible()
   })
@@ -243,6 +251,37 @@ test.describe('Create with AI refinement', () => {
     await expect(textarea).toHaveValue('Keep the Björk songs')
   })
 
+  test('adding a genre to an artist mix asks for a change with one starting point instead of a proposal', async ({
+    page,
+  }) => {
+    await mockGuestSession(page)
+    const server: ServerSession = { state: generatedState() }
+    await restore(page, server)
+    await routeRefinements(page, server, () => ({
+      id: AI_REFINEMENT_ID,
+      status: 'needs_clarification',
+      clarification: {
+        reason: 'mixed_seed_types',
+        seedType: null,
+        limit: null,
+        names: [],
+        unsupportedConstraints: [],
+      },
+    }))
+    await routeSettlement(page, server)
+    await page.goto('/create/ai')
+
+    await submitRefinement(page, 'More popular, add Argentine rock')
+
+    await expect(page.getByRole('heading', { name: 'Let’s try that another way' })).toBeFocused()
+    await expect(
+      page.getByText(/We can start from artists, songs or genres, but only one of those at a time/),
+    ).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Proposed changes' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Apply changes' })).toHaveCount(0)
+    await expect(page.getByRole('list', { name: 'Side A' })).toBeVisible()
+  })
+
   test('an unchanged refinement says so and continues with the current playlist', async ({
     page,
   }) => {
@@ -266,13 +305,17 @@ test.describe('Create with AI refinement', () => {
   }) => {
     await mockGuestSession(page)
     const server: ServerSession = { state: generatedState() }
+    const tracksBefore = generatedTracks(server.state)
     await restore(page, server)
     await routeRefinements(page, server, () => settingsOnlyRefinement())
     await routeSettlement(page, server)
     const settlements = trackRequests(page, /\/(apply|dismiss)$/)
     await page.goto('/create/ai')
+    await expect(page.getByText('Coldplay', { exact: true })).toBeVisible()
+    await expect(page.getByText('Muse')).toHaveCount(0)
+    expect(server.state.intent?.excludeArtists).toEqual(['Coldplay'])
 
-    await submitRefinement(page, 'Excluir a Coldplay')
+    await submitRefinement(page, AI_SETTINGS_ONLY_PROMPT)
 
     await expect(page.getByRole('heading', { name: 'Proposed changes' })).toBeFocused()
     await expect(
@@ -287,7 +330,9 @@ test.describe('Create with AI refinement', () => {
 
     await expect(page.getByRole('button', { name: 'Prepare transfer' })).toBeVisible()
     expect(settlements).toHaveLength(1)
-    expect(server.state.intent?.excludeArtists).toContain('Coldplay')
+    await expect(page.getByText('Coldplay · Muse', { exact: true })).toBeVisible()
+    expect(server.state.intent?.excludeArtists).toEqual(['Coldplay', 'Muse'])
+    expect(generatedTracks(server.state)).toEqual(tracksBefore)
   })
 
   test('a genre exclusion is explained as unsupported and offers no Apply', async ({ page }) => {
@@ -324,7 +369,7 @@ test.describe('Create with AI refinement', () => {
         status: 'candidate_failed',
         intent: candidate.intent,
         preservation: candidate.preservation,
-        notApplied: [],
+        notApplied: candidate.notApplied,
         error: {
           code: 'CATALOG_UNAVAILABLE',
           category: 'provider_unavailable',
@@ -422,7 +467,7 @@ test.describe('Create with AI refinement', () => {
       await routeRefinements(page, server, () => candidateRefinement())
       await page.goto('/create/ai')
 
-      await submitRefinement(page, 'More popular')
+      await submitRefinement(page, AI_REFINEMENT_PROMPT)
       const heading = page.getByRole('heading', { name: 'Proposed changes' })
       await expect(heading).toBeFocused()
 
@@ -466,7 +511,7 @@ test.describe('Create with AI refinement', () => {
     await page.getByRole('button', { name: 'Edit title' }).click()
     await page.getByRole('textbox', { name: 'Playlist title' }).fill('Night run')
     await page.getByRole('button', { name: 'Done' }).click()
-    await submitRefinement(page, 'More popular')
+    await submitRefinement(page, AI_REFINEMENT_PROMPT)
     await expect(page.getByRole('button', { name: 'Save to Spotify' })).toHaveCount(0)
     await page.getByRole('button', { name: 'Apply changes' }).click()
 

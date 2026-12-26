@@ -13,6 +13,7 @@ import {
   AI_REVIEW_PROMPT,
   AI_REVIEW_SESSION_ID,
   generatedState,
+  reviewPrompt,
 } from './fixtures/ai-sessions'
 import {
   generationProgress,
@@ -240,7 +241,7 @@ test.describe('Preview curation · Create with AI', () => {
         JSON.stringify({
           sessionId: AI_REVIEW_SESSION_ID,
           accessKey: AI_REVIEW_ACCESS_KEY,
-          prompt: AI_REVIEW_PROMPT,
+          prompt: initial.intent ? reviewPrompt(initial.intent) : AI_REVIEW_PROMPT,
           playlistTitle: null,
           removedPositions: [],
           curatedResult: null,
