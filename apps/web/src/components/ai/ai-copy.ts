@@ -125,9 +125,8 @@ export function clarificationMessage(clarification: AiClarificationDetails, t: T
 
   switch (clarification.reason) {
     case 'ambiguous_request':
-      return t('ai.clarify.ambiguous')
     case 'unsupported_constraint':
-      return t('ai.clarify.unsupportedOnly')
+      return t('ai.clarify.startingPoint')
     case 'not_a_playlist_request':
       return t('ai.clarify.notAPlaylist')
     case 'mixed_seed_types':

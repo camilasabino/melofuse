@@ -1,10 +1,14 @@
 import type { RefObject } from 'react'
+import { CircleCheck } from 'lucide-react'
 import type { AiClarification as AiClarificationDto } from '@melofuse/contracts'
 import { useGenreLabel } from '@/components/genres/genre-labels'
 import { Handwritten } from '@/components/brand/handwritten'
+import { FactRows } from '@/components/playlist/recipe-summary'
 import { Button } from '@/components/ui/button'
 import { useT } from '@/i18n/use-t'
 import { CATEGORY_LABEL_KEYS, clarificationMessage, optionLabel } from './ai-copy'
+import { recognizedFacts } from './ai-criteria-facts'
+import { AiUnusedConstraints } from './ai-unused-constraints'
 
 type AiClarificationProps = Readonly<{
   clarification: AiClarificationDto
@@ -22,6 +26,9 @@ export function AiClarification({
   const t = useT()
   const genreLabel = useGenreLabel()
   const hasOptions = clarification.options.length > 0
+  const needsStartingPoint =
+    clarification.reason === 'ambiguous_request' ||
+    clarification.reason === 'unsupported_constraint'
 
   return (
     <section
@@ -40,7 +47,24 @@ export function AiClarification({
         {clarificationMessage(clarification, t)}
       </p>
 
-      {clarification.unsupportedConstraints.length > 0 ? (
+      {clarification.recognizedCriteria ? (
+        <div className="min-w-0 space-y-1.5">
+          <h3 className="flex items-center gap-2 type-label text-ink">
+            <CircleCheck aria-hidden className="size-4 shrink-0 text-ink-secondary" />
+            {t('ai.clarify.recognized')}
+          </h3>
+          <FactRows items={recognizedFacts(clarification.recognizedCriteria, t)} />
+        </div>
+      ) : null}
+
+      {needsStartingPoint && clarification.unsupportedConstraints.length > 0 ? (
+        <AiUnusedConstraints
+          title={t('ai.summary.unmet')}
+          constraints={clarification.unsupportedConstraints}
+        />
+      ) : null}
+
+      {!needsStartingPoint && clarification.unsupportedConstraints.length > 0 ? (
         <ul className="space-y-1 text-support text-ink-secondary">
           {clarification.unsupportedConstraints.map((constraint) => (
             <li key={`${constraint.category}:${constraint.userText}`}>

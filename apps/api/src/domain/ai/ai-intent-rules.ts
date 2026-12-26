@@ -36,6 +36,7 @@ import {
 import {
   isDiscoverKind,
   kindForSeedType,
+  lacksStartingPoint,
   presentSeedTypes,
   seedLabels,
   seedLimitOfKind,
@@ -85,7 +86,7 @@ export function findIntentClarification(
 ): AiIntentClarification | null {
   const seedTypes = presentSeedTypes(intent);
 
-  if (seedTypes.length === 0 && intent.mood === null) {
+  if (lacksStartingPoint(intent)) {
     const hasConstraints = intent.unsupportedConstraints.length > 0;
     return clarify(
       hasConstraints ? 'unsupported_constraint' : 'ambiguous_request',

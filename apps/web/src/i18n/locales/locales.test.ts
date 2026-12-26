@@ -115,13 +115,13 @@ describe('locale contracts', () => {
     ]
 
     expect(en['ai.subtitle']).toBe(
-      'Name artists, a song or genres, and add whatever matters: size, familiarity, era, region or music to avoid. You’ll see what we understood before we create anything.',
+      'Name artists, a song, genres or a mood, and add whatever matters: size, familiarity, era, region or music to avoid. You’ll see what we understood before we create anything.',
     )
     expect(es['ai.subtitle']).toBe(
-      'Nombra artistas, una canción o géneros, y suma lo que te importe: cantidad, familiaridad, época, región o música a evitar. Verás lo que entendimos antes de que creemos nada.',
+      'Nombra artistas, una canción, géneros o un estado de ánimo, y suma lo que te importe: cantidad, familiaridad, época, región o música a evitar. Verás lo que entendimos antes de que creemos nada.',
     )
     expect(pt['ai.subtitle']).toBe(
-      'Cite artistas, uma música ou gêneros e acrescente o que importar: tamanho, familiaridade, época, região ou músicas a evitar. Você vê o que entendemos antes de criarmos qualquer coisa.',
+      'Cite artistas, uma música, gêneros ou um clima e acrescente o que importar: tamanho, familiaridade, época, região ou músicas a evitar. Você vê o que entendemos antes de criarmos qualquer coisa.',
     )
 
     expect(en['ai.promptPlaceholder']).toBe(

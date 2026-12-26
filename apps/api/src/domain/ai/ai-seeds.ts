@@ -62,6 +62,10 @@ export function presentSeedTypes(intent: AiIntent): AiSeedType[] {
   return present;
 }
 
+export function lacksStartingPoint(intent: AiIntent): boolean {
+  return presentSeedTypes(intent).length === 0 && intent.mood === null;
+}
+
 export function seedLabels(intent: AiIntent, seedType: AiSeedType): string[] {
   switch (seedType) {
     case 'artist':
