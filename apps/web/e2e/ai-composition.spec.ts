@@ -3,6 +3,7 @@ import type { AiSessionStateDto } from '@melofuse/contracts'
 import { expect, test } from './fixtures/test'
 import { mockGuestSession } from './fixtures/api-mocks'
 import {
+  AI_CLARIFICATION_PROMPT,
   AI_REVIEW_ACCESS_KEY,
   AI_REVIEW_PROMPT,
   AI_REVIEW_SESSION_ID,
@@ -19,12 +20,16 @@ const locales = [
 async function openAi(
   page: Page,
   viewport: { width: number; height: number },
-  { state, locale = 'en' }: { state?: AiSessionStateDto; locale?: string } = {},
+  {
+    state,
+    locale = 'en',
+    prompt = AI_REVIEW_PROMPT,
+  }: { state?: AiSessionStateDto; locale?: string; prompt?: string } = {},
 ) {
   const stored = JSON.stringify({
     sessionId: AI_REVIEW_SESSION_ID,
     accessKey: AI_REVIEW_ACCESS_KEY,
-    prompt: AI_REVIEW_PROMPT,
+    prompt,
     playlistTitle: null,
     removedPositions: [],
     curatedResult: null,
@@ -76,16 +81,24 @@ test.describe('Create with AI composition', () => {
   }
 
   test('puts the open question first on a phone, without a docked key', async ({ page }) => {
-    await openAi(page, { width: 390, height: 844 }, { state: clarificationState() })
+    await openAi(
+      page,
+      { width: 390, height: 844 },
+      { state: clarificationState(), prompt: AI_CLARIFICATION_PROMPT },
+    )
 
-    await expect(page.getByRole('button', { name: 'Start from Radiohead' })).toBeInViewport({
+    await expect(page.getByRole('button', { name: 'Mix these artists instead' })).toBeInViewport({
       ratio: 1,
     })
     await expect(page.locator('[data-action-dock]')).toHaveCount(0)
   })
 
   test('places the question beside the request on a desktop', async ({ page }) => {
-    await openAi(page, { width: 1440, height: 900 }, { state: clarificationState() })
+    await openAi(
+      page,
+      { width: 1440, height: 900 },
+      { state: clarificationState(), prompt: AI_CLARIFICATION_PROMPT },
+    )
 
     const question = page.getByRole('heading', { name: 'One thing to confirm' })
     await expect(question).toBeVisible()
