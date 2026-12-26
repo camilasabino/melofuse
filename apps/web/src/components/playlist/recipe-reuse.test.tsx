@@ -425,7 +425,7 @@ describe('reusing a Discover recipe with an artist limit', () => {
   }
 
   const limitSlider = () =>
-    screen.getByRole('slider', { name: 'Maximum number of artists' })
+    screen.getByRole('spinbutton', { name: 'Maximum number of artists' })
 
   beforeEach(() => {
     usePlaylistRunStore.getState().discard()

@@ -23,7 +23,7 @@ import { DockSummary, RecipeStrip } from '@/components/playlist/recipe-strip'
 import { ReplacePreviewDialog } from '@/components/playlist/replace-preview-dialog'
 import { ResultFilterFields } from '@/components/playlist/result-filter-fields'
 import { useDiscoverPlaylistForm } from '@/components/playlist/use-discover-playlist-form'
-import { Dial } from '@/components/ui/dial'
+import { Fader } from '@/components/ui/fader'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { SegmentedControl } from '@/components/ui/segmented-control'
@@ -205,12 +205,12 @@ function DiscoverSizeFields({ discover }: Readonly<{ discover: DiscoverForm }>) 
 
   return (
     <div className="space-y-2">
-      <div className="tuner">
+      <div className="size-board">
         <Controller
           control={discover.form.control}
           name="targetTrackCount"
           render={({ field }) => (
-            <Dial
+            <Fader
               id="discoverTargetTrackCount"
               label={t('discover.stepDetails')}
               min={MIN_DISCOVER_TRACKS}

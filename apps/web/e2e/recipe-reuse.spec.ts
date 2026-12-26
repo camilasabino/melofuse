@@ -138,7 +138,7 @@ test.describe('Recipe reuse', () => {
     await page.goto('/create/discover?reuse=playlist-2')
 
     await expect(
-      page.getByRole('slider', { name: 'Maximum number of artists' }),
+      page.getByRole('spinbutton', { name: 'Maximum number of artists' }),
     ).toHaveValue('4')
     await page.getByRole('button', { name: 'Create Fuselist' }).click()
     await expect.poll(() => posts.length).toBe(1)

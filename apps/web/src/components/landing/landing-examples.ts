@@ -27,6 +27,7 @@ export const MIX_EXAMPLE: Readonly<{
 export const DISCOVER_EXAMPLE: Readonly<{
   picks: readonly Readonly<{ title: string; artist: string }>[]
   relatedArtists: readonly string[]
+  songCount: number
   songs: readonly RelatedSong[]
 }> = {
   picks: [
@@ -34,6 +35,7 @@ export const DISCOVER_EXAMPLE: Readonly<{
     { title: 'Fade Into You', artist: 'Mazzy Star' },
   ],
   relatedArtists: RELATED_ARTISTS,
+  songCount: 10,
   songs: [
     related('Alison', 0),
     related('Heaven or Las Vegas', 1),

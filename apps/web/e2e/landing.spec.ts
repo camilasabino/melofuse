@@ -135,6 +135,16 @@ test('changes the demonstration with the keyboard and shows where the focus is',
   await expect(page.getByRole('link', { name: 'Go to Discover' })).toBeFocused()
 })
 
+test('previews the Discover song count without a control', async ({ page }) => {
+  await openLanding(page)
+  await tab(page, 'discover').click()
+
+  const demo = pane(page, 'discover').locator('.demo-object')
+  await expect(demo.getByText('How many songs', { exact: true })).toBeVisible()
+  await expect(demo.getByText('10 songs')).toBeVisible()
+  await expect(demo.locator('input')).toHaveCount(0)
+})
+
 test('shows every demonstration complete at once with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await openLanding(page)

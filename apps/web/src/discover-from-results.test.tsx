@@ -167,6 +167,12 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+function chooseArtistLimit(count: number) {
+  const limit = screen.getByRole('spinbutton', { name: 'Maximum number of artists' })
+  fireEvent.change(limit, { target: { value: String(count) } })
+  fireEvent.keyDown(limit, { key: 'Enter' })
+}
+
 describe('Discover from a Mix result', () => {
   it('prefills the artist without generating and returns to the untouched result', async () => {
     const user = userEvent.setup()
@@ -310,9 +316,7 @@ describe('Discover from a Mix result', () => {
     const { router } = renderWithProviders(<App />, { route: '/create/discover' })
     await user.type(await screen.findByRole('combobox'), 'sade')
     await user.click((await screen.findByRole('option', { name: 'Sade' })).firstElementChild!)
-    fireEvent.change(screen.getByRole('slider', { name: 'Maximum number of artists' }), {
-      target: { value: '8' },
-    })
+    chooseArtistLimit(8)
     fireEvent.change(screen.getByRole('slider', { name: 'How many songs' }), {
       target: { value: '4' },
     })
@@ -323,7 +327,7 @@ describe('Discover from a Mix result', () => {
     await discoverFrom(user, 'So What', 'Discover from Miles Davis')
     await seedChip('Miles Davis')
 
-    expect(screen.getByRole('slider', { name: 'Maximum number of artists' })).toHaveValue('10')
+    expect(screen.getByRole('spinbutton', { name: 'Maximum number of artists' })).toHaveValue('10')
     expect(screen.queryByText(/Artist limit lowered/)).toBeNull()
   })
 
@@ -414,9 +418,7 @@ describe('Discover from a Discover result', () => {
     const { calls, streams } = stubRoutes()
     const { router } = renderWithProviders(<App />, { route: '/create/discover' })
     await screen.findByRole('combobox')
-    fireEvent.change(screen.getByRole('slider', { name: 'Maximum number of artists' }), {
-      target: { value: '5' },
-    })
+    chooseArtistLimit(5)
     await generateSadeDiscover(user, streams, {
       ...jazzPreview(),
       playlist: discoverPreviewPlaylist,
@@ -429,7 +431,7 @@ describe('Discover from a Discover result', () => {
     const chip = await seedChip('So What')
     await waitFor(() => expect(chip).toHaveFocus())
     expect(screen.getByRole('radio', { name: 'Song' })).toBeChecked()
-    expect(screen.queryByRole('slider', { name: 'Maximum number of artists' })).toBeNull()
+    expect(screen.queryByRole('spinbutton', { name: 'Maximum number of artists' })).toBeNull()
     expect(screen.getByText(/Starting point changed to So What/)).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/create/discover')
     expect(router.state.location.search).toBe('')
@@ -448,7 +450,7 @@ describe('Discover from a Discover result', () => {
     expect(calls.slice(before)).toEqual([])
 
     await discoverFrom(user, 'So What', 'Discover from Miles Davis')
-    expect(screen.getByRole('slider', { name: 'Maximum number of artists' })).toHaveValue('5')
+    expect(screen.getByRole('spinbutton', { name: 'Maximum number of artists' })).toHaveValue('5')
   })
 })
 

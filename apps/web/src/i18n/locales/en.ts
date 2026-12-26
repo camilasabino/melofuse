@@ -114,6 +114,12 @@ export const en = {
   'discover.maxArtists.label': 'Maximum number of artists',
   'discover.maxArtists.hint':
     'Choose fewer artists to explore more songs from each one.',
+  'discover.maxArtists.capped':
+    'Maximum {count}, set by the song count.',
+  'discover.maxArtists.decrease':
+    'Decrease the maximum number of artists',
+  'discover.maxArtists.increase':
+    'Increase the maximum number of artists',
   'discover.maxArtists.value': 'Up to {count} artists',
   'discover.maxArtists.valueOne': 'Up to 1 artist',
   'discover.maxArtists.clamped':

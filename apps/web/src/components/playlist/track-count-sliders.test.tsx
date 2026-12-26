@@ -68,6 +68,12 @@ function setSlider(name: string, value: number) {
   })
 }
 
+function shownSize(text: string) {
+  return screen.getByText(
+    (_, element) => element?.className === 'size-value' && element.textContent === text,
+  )
+}
+
 function slider(name: string) {
   return screen.getByRole('slider', { name })
 }
@@ -388,7 +394,7 @@ describe('Discover track-count slider', () => {
 
     setSlider('How many songs', 23)
     expect(slider('How many songs')).toHaveValue('23')
-    expect(screen.getByText('23 songs')).toBeVisible()
+    expect(shownSize('23 songs')).toBeVisible()
     expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0)
 
     await user.type(screen.getByRole('combobox', { name: 'Artists' }), 'sade')
@@ -433,7 +439,7 @@ describe('Discover track-count slider', () => {
       'aria-valuetext',
       '10 canciones',
     )
-    expect(screen.getByText('10 canciones')).toBeVisible()
+    expect(shownSize('10 canciones')).toBeVisible()
   })
 
   it('submits the default of 10 and restores it on create another', async () => {
@@ -476,7 +482,7 @@ describe('Discover track-count slider', () => {
     renderWithProviders(<DiscoverPlaylistForm />, { route: '/create/discover' })
 
     setSlider('How many songs', 1)
-    expect(screen.getByText('1 song')).toBeVisible()
+    expect(shownSize('1 song')).toBeVisible()
     await user.type(screen.getByRole('combobox', { name: 'Artists' }), 'sade')
     await user.click(
       (await screen.findByRole('option', { name: 'Sade' }, { timeout: 3_000 }))
