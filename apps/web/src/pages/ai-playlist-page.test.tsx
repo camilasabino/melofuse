@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { AiSessionDto, PlaylistKind } from '@melofuse/contracts'
+import { AI_RECOGNIZED_CRITERIA_HEADER } from '@melofuse/contracts'
 import { en } from '@/i18n/locales/en'
 import { useLocaleStore } from '@/i18n/use-locale'
 import { jsonResponse, renderWithProviders, stubApi, type FetchCall } from '@/test/app-harness'
@@ -53,6 +54,24 @@ const CLARIFICATION_SESSION: AiSessionDto = {
     unsupportedConstraints: [],
     options: [{ id: 'set_kind:artist_mix', type: 'set_kind', kind: 'artist_mix' }],
   },
+}
+
+function periodOnlySession(activityQuote: string): AiSessionDto {
+  return {
+    sessionId: 'session-id',
+    expiresAt: EXPIRES_AT,
+    status: 'needs_clarification',
+    intent: null,
+    clarification: {
+      reason: 'unsupported_constraint',
+      seedType: null,
+      limit: null,
+      names: [],
+      unsupportedConstraints: [{ category: 'activity', userText: activityQuote }],
+      options: [],
+      recognizedCriteria: { releaseRange: { fromYear: 1980, toYear: 1989 } },
+    },
+  }
 }
 
 function renderPage() {
@@ -619,6 +638,116 @@ describe('Create with AI page', () => {
     expect(within(heading.closest('section') as HTMLElement).queryByRole('button')).toBeNull()
     expect(screen.getByRole('textbox')).toHaveValue('Glitter punk')
     expect(screen.getByRole('textbox')).not.toHaveAttribute('readonly')
+  })
+
+  it.each([
+    {
+      locale: 'en',
+      submit: 'Review request',
+      prompt: 'Music from the 80s to dance to',
+      quote: 'to dance to',
+      message: 'What music should we start from? Add an artist, a song, a genre or a mood.',
+      recognized: 'What we understood',
+      era: 'Era',
+      unused: 'Not used',
+    },
+    {
+      locale: 'es',
+      submit: 'Revisar pedido',
+      prompt: 'Música de los 80s para bailar',
+      quote: 'para bailar',
+      message:
+        '¿Con qué música empezamos? Agrega un artista, una canción, un género o un estado de ánimo.',
+      recognized: 'Lo que entendimos',
+      era: 'Época',
+      unused: 'No se usarán',
+    },
+    {
+      locale: 'pt',
+      submit: 'Revisar pedido',
+      prompt: 'Músicas dos anos 80 para dançar',
+      quote: 'para dançar',
+      message: 'Com que música começamos? Adicione um artista, uma música, um gênero ou um clima.',
+      recognized: 'O que entendemos',
+      era: 'Época',
+      unused: 'Não serão usados',
+    },
+  ] as const)(
+    'separates what was recognized from what will not be used ($locale)',
+    async ({ locale, submit, prompt, quote, message, recognized, era, unused }) => {
+      const user = userEvent.setup()
+      const { fetchMock } = stubApi({
+        'POST /api/ai/sessions': () =>
+          jsonResponse(createdSession(periodOnlySession(quote)), 201),
+      })
+      renderPage()
+      act(() => {
+        useLocaleStore.getState().setLocale(locale)
+      })
+
+      await user.type(screen.getByRole('textbox'), prompt)
+      await user.click(screen.getByRole('button', { name: submit }))
+
+      expect(await screen.findByText(message)).toBeVisible()
+      const understood = screen.getByRole('heading', { name: recognized }).parentElement!
+      expect(understood).toHaveTextContent(`${era}1980–1989`)
+      expect(understood).not.toHaveTextContent(quote)
+      const notUsed = screen.getByRole('heading', { name: unused }).parentElement!
+      expect(notUsed).toHaveTextContent(`“${quote}”`)
+      expect(notUsed).not.toHaveTextContent('1980')
+      expect(screen.getByRole('textbox')).toHaveValue(prompt)
+      expect(fetchMock.mock.calls.at(-1)?.[1]?.headers).toMatchObject({
+        [AI_RECOGNIZED_CRITERIA_HEADER]: '1',
+      })
+    },
+  )
+
+  it('omits the recognized section when the API does not send criteria', async () => {
+    const user = userEvent.setup()
+    const session = periodOnlySession('para bailar')
+    stubApi({
+      'POST /api/ai/sessions': () =>
+        jsonResponse(
+          createdSession({
+            ...session,
+            clarification: { ...session.clarification!, recognizedCriteria: undefined },
+          }),
+          201,
+        ),
+    })
+    renderPage()
+
+    await user.type(promptField(), 'Música de los 80s para bailar')
+    await user.click(screen.getByRole('button', { name: 'Review request' }))
+
+    expect(await screen.findByRole('heading', { name: 'Not used' })).toBeVisible()
+    expect(screen.queryByRole('heading', { name: 'What we understood' })).toBeNull()
+  })
+
+  it('omits the unused section when everything stated was recognized', async () => {
+    const user = userEvent.setup()
+    const session = periodOnlySession('para bailar')
+    stubApi({
+      'POST /api/ai/sessions': () =>
+        jsonResponse(
+          createdSession({
+            ...session,
+            clarification: {
+              ...session.clarification!,
+              reason: 'ambiguous_request',
+              unsupportedConstraints: [],
+            },
+          }),
+          201,
+        ),
+    })
+    renderPage()
+
+    await user.type(promptField(), 'Música de los 80')
+    await user.click(screen.getByRole('button', { name: 'Review request' }))
+
+    expect(await screen.findByRole('heading', { name: 'What we understood' })).toBeVisible()
+    expect(screen.queryByRole('heading', { name: 'Not used' })).toBeNull()
   })
 
   it('reloads the session when a clarification choice is no longer available', async () => {

@@ -4,21 +4,15 @@ import {
   type AiIntentSummary as AiIntentSummaryDto,
 } from '@melofuse/contracts'
 import { Handwritten } from '@/components/brand/handwritten'
-import { REGION_LABEL_KEYS, useGenreLabel } from '@/components/genres/genre-labels'
-import { FactRows } from '@/components/playlist/recipe-summary'
-import { releaseRangeLabel } from '@/components/playlist/release-decades'
+import { useGenreLabel } from '@/components/genres/genre-labels'
+import { FactRows, type RecipeSummaryItem } from '@/components/playlist/recipe-summary'
 import { useT } from '@/i18n/use-t'
-import {
-  MOOD_LABEL_KEYS,
-  ORDER_LABEL_KEYS,
-  POPULARITY_LABEL_KEYS,
-} from './ai-copy'
+import { MOOD_LABEL_KEYS } from './ai-copy'
+import { preferenceFacts, selectionFacts, sizeFacts } from './ai-criteria-facts'
 import { artistLimitSummaryText } from './ai-artist-limit'
 import { intentSeedTracks, isDiscoverPlaylistKind } from './ai-intent-seeds'
 import { AiMoodNotApplied } from './ai-mood-not-applied'
 import { AiUnusedConstraints } from './ai-unused-constraints'
-
-type IntentFact = Readonly<{ label: string; value: string }>
 
 type AiIntentSummaryProps = Readonly<{
   intent: AiIntentSummaryDto
@@ -32,17 +26,15 @@ function recipeItems(
   intent: AiIntentSummaryDto,
   t: ReturnType<typeof useT>,
   genreLabel: ReturnType<typeof useGenreLabel>,
-): IntentFact[] {
-  const excludedTracks = intent.excludeTracks.map((track) =>
-    track.artist
-      ? t('ai.summary.trackBy', { title: track.title, artist: track.artist })
-      : track.title,
-  )
-  const avoiding = [...intent.excludeArtists, ...excludedTracks]
-  const region = supportsSelectionFilter(intent.kind, 'region') ? intent.filters.region : null
-  const femaleVocals =
-    supportsSelectionFilter(intent.kind, 'femaleVocals') && intent.filters.femaleVocals
+): RecipeSummaryItem[] {
   const { releaseRange, excludeLive } = intent.filters
+  const filters = {
+    region: supportsSelectionFilter(intent.kind, 'region') ? intent.filters.region : null,
+    femaleVocals:
+      supportsSelectionFilter(intent.kind, 'femaleVocals') && intent.filters.femaleVocals,
+    releaseRange,
+    excludeLive,
+  }
   const seeds =
     intent.artists.length > 0
       ? intent.artists
@@ -65,32 +57,11 @@ function recipeItems(
           },
         ]
       : []),
-    ...(region
-      ? [{ label: t('ai.summary.region'), value: t(REGION_LABEL_KEYS[region]) }]
-      : []),
-    ...(femaleVocals
-      ? [{ label: t('ai.summary.vocals'), value: t('ai.summary.femaleVocals') }]
-      : []),
-    ...(releaseRange
-      ? [{ label: t('ai.summary.era'), value: releaseRangeLabel(releaseRange, t) }]
-      : []),
-    ...(excludeLive
-      ? [{ label: t('ai.summary.versions'), value: t('create.noLiveVersions') }]
-      : []),
+    ...selectionFacts(filters, t),
     ...(intent.mood && !intent.moodNotAppliedReason
       ? [{ label: t('ai.summary.mood'), value: t(MOOD_LABEL_KEYS[intent.mood]) }]
       : []),
-    ...(intent.targetTrackCount !== null
-      ? [{ label: t('ai.summary.songs'), value: String(intent.targetTrackCount) }]
-      : []),
-    ...(intent.targetDurationMinutes !== null
-      ? [
-          {
-            label: t('ai.summary.duration'),
-            value: t('ai.summary.durationValue', { minutes: intent.targetDurationMinutes }),
-          },
-        ]
-      : []),
+    ...sizeFacts(intent, t),
     ...(intent.maxArtists === undefined
       ? []
       : [
@@ -99,15 +70,7 @@ function recipeItems(
             value: artistLimitSummaryText(intent, intent.maxArtists, t),
           },
         ]),
-    ...(intent.popularity
-      ? [{ label: t('create.reach'), value: t(POPULARITY_LABEL_KEYS[intent.popularity]) }]
-      : []),
-    ...(intent.orderMode
-      ? [{ label: t('create.order'), value: t(ORDER_LABEL_KEYS[intent.orderMode]) }]
-      : []),
-    ...(avoiding.length > 0
-      ? [{ label: t('ai.summary.avoiding'), value: avoiding.join(' · ') }]
-      : []),
+    ...preferenceFacts(intent, t),
   ]
 }
 

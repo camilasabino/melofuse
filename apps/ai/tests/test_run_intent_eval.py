@@ -165,8 +165,8 @@ def test_preflight_states_the_run_bounds_without_secrets_or_prompts() -> None:
     assert f"max model requests:       {plan.request_budget}" in preflight
     assert f"provider:                 {FAKE_PROVIDER}" in preflight
     assert "model:                    test-model" in preflight
-    assert "intent-eval-v9" in preflight
-    assert "intent-v9" in preflight
+    assert "intent-eval-v10" in preflight
+    assert "intent-v10" in preflight
     assert "explicitly enabled" in preflight
     assert API_KEY not in preflight
     assert all(case.prompt not in preflight for case in cases)
@@ -419,7 +419,7 @@ async def test_report_records_reproducibility_metadata_without_secrets() -> None
 
     report = await run_eval(plan, ScriptedModelProvider([interpreted_output()]))
 
-    assert report["promptVersion"] == "intent-v9"
+    assert report["promptVersion"] == "intent-v10"
     assert len(report["promptSha256"]) == 64  # type: ignore[arg-type]
     assert len(report["datasetSha256"]) == 64  # type: ignore[arg-type]
     assert report["caseFilter"] is None

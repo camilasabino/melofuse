@@ -713,7 +713,7 @@ export const en = {
   'nav.aiShort': 'AI',
   'ai.title': 'What do you want to hear?',
   'ai.subtitle':
-    'Name artists, a song or genres, and add whatever matters: size, familiarity, era, region or music to avoid. You’ll see what we understood before we create anything.',
+    'Name artists, a song, genres or a mood, and add whatever matters: size, familiarity, era, region or music to avoid. You’ll see what we understood before we create anything.',
   'ai.requestTitle': 'Your request',
   'ai.promptLabel': 'Playlist request',
   'ai.promptPlaceholder':
@@ -751,10 +751,9 @@ export const en = {
   'ai.error.paused.retryIn': 'Try again in {wait}',
   'ai.error.generic': 'Couldn’t read your request. Try again.',
   'ai.clarify.title': 'One thing to confirm',
-  'ai.clarify.ambiguous':
-    'Where should we start? Name at least one artist, song or genre.',
-  'ai.clarify.unsupportedOnly':
-    'We need a little more to go on. Add an artist, a song or a genre.',
+  'ai.clarify.startingPoint':
+    'What music should we start from? Add an artist, a song, a genre or a mood.',
+  'ai.clarify.recognized': 'What we understood',
   'ai.clarify.notAPlaylist':
     'That doesn’t look like a playlist request. Describe the music you want.',
   'ai.clarify.mixedSeeds':

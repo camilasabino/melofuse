@@ -1081,6 +1081,22 @@ export const AiClarificationOptionSchema = z.discriminatedUnion("type", [
   }),
 ]);
 
+export const AI_RECOGNIZED_CRITERIA_HEADER = "X-Melofuse-Recognized-Criteria";
+
+export const AiRecognizedCriteriaSchema = z.strictObject({
+  releaseRange: ReleaseRangeSchema.optional(),
+  region: MusicRegionSchema.optional(),
+  femaleVocals: z.literal(true).optional(),
+  excludeLive: z.literal(true).optional(),
+  targetTrackCount: z.number().int().min(1).max(MAX_TRACKS).optional(),
+  targetDurationMinutes: z.number().int().positive().optional(),
+  maxArtists: z.number().int().positive().optional(),
+  popularity: PopularityModeSchema.optional(),
+  orderMode: TrackOrderModeSchema.optional(),
+  excludeArtists: z.array(z.string().min(1).max(200)).min(1).optional(),
+  excludeTracks: z.array(AiTrackReferenceSchema).min(1).optional(),
+});
+
 export const AiClarificationSchema = z.strictObject({
   reason: z.enum(AI_CLARIFICATION_REASONS),
   seedType: AiSeedTypeSchema.nullable(),
@@ -1088,6 +1104,7 @@ export const AiClarificationSchema = z.strictObject({
   names: z.array(z.string().min(1).max(200)),
   unsupportedConstraints: z.array(AiUnmetConstraintSchema),
   options: z.array(AiClarificationOptionSchema),
+  recognizedCriteria: AiRecognizedCriteriaSchema.optional(),
 });
 
 export const AiSessionSchema = z.strictObject({
@@ -1573,6 +1590,7 @@ export type AiUnmetConstraint = z.infer<typeof AiUnmetConstraintSchema>;
 export type AiIntentSummary = z.infer<typeof AiIntentSummarySchema>;
 export type AiClarificationOption = z.infer<typeof AiClarificationOptionSchema>;
 export type AiClarificationReason = (typeof AI_CLARIFICATION_REASONS)[number];
+export type AiRecognizedCriteria = z.infer<typeof AiRecognizedCriteriaSchema>;
 export type AiClarification = z.infer<typeof AiClarificationSchema>;
 export type AiSessionDto = z.infer<typeof AiSessionSchema>;
 export type AiSessionCreatedDto = z.infer<typeof AiSessionCreatedSchema>;

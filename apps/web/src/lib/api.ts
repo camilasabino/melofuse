@@ -2,6 +2,7 @@ import {
   AiGenerationSchema,
   AiGenerationStreamEventSchema,
   AiRefinementResultSchema,
+  AI_RECOGNIZED_CRITERIA_HEADER,
   AiSessionCreatedSchema,
   AiSessionSchema,
   AiSessionStateSchema,
@@ -194,8 +195,10 @@ function attemptQuery(attemptId: string | undefined) {
   return attemptId ? `?${new URLSearchParams({ attemptId })}` : "";
 }
 
+const AI_CLIENT_HEADERS = { [AI_RECOGNIZED_CRITERIA_HEADER]: "1" };
+
 function aiSessionHeaders({ accessKey }: AiSessionAccess) {
-  return { [AI_SESSION_KEY_HEADER]: accessKey };
+  return { ...AI_CLIENT_HEADERS, [AI_SESSION_KEY_HEADER]: accessKey };
 }
 
 async function requestAiSession(
@@ -222,6 +225,7 @@ async function requestCreatedAiSession(
   const parsed = AiSessionCreatedSchema.safeParse(
     await request<unknown>("/api/ai/sessions", {
       method: "POST",
+      headers: AI_CLIENT_HEADERS,
       body: { prompt },
     }),
   );

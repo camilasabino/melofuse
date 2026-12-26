@@ -60,6 +60,7 @@ import { TransferAiPlaylistUseCase } from '@/application/use-cases/transfer-ai-p
 import { AiSessionError } from '@/domain/errors/ai-session.error';
 import type { User } from '@/domain/user/user.entity';
 import { AiCreationGate } from '@/presentation/guards/ai-creation.gate';
+import { AcceptsRecognizedCriteria } from '@/presentation/decorators/accepts-recognized-criteria.decorator';
 import { AiSessionKey } from '@/presentation/decorators/ai-session-key.decorator';
 import { CurrentUser } from '@/presentation/decorators/current-user.decorator';
 import { GuestTransferGate } from '@/presentation/guards/guest-transfer.gate';
@@ -99,13 +100,16 @@ export class AiSessionsController {
   async create(
     @Body(new ZodValidationPipe(CreateAiSessionRequestSchema))
     body: CreateAiSessionRequest,
+    @AcceptsRecognizedCriteria() includeRecognizedCriteria: boolean,
     @Req() req: Request,
   ): Promise<AiSessionCreatedDto> {
     const { token, session } = await this.createSession.execute({
       prompt: body.prompt,
       userId: currentUserId(req),
     });
-    return toAiSessionCreatedResponse(token, session);
+    return toAiSessionCreatedResponse(token, session, {
+      includeRecognizedCriteria,
+    });
   }
 
   @Get(':sessionId')
@@ -114,6 +118,7 @@ export class AiSessionsController {
   })
   async find(
     @AiSessionKey() sessionKey: string,
+    @AcceptsRecognizedCriteria() includeRecognizedCriteria: boolean,
     @Req() req: Request,
   ): Promise<AiSessionStateDto> {
     const userId = currentUserId(req);
@@ -121,11 +126,10 @@ export class AiSessionsController {
       token: sessionKey,
       userId,
     });
-    return toAiSessionStateResponse(
-      token,
-      session,
-      this.destinationOptions(userId),
-    );
+    return toAiSessionStateResponse(token, session, {
+      ...this.destinationOptions(userId),
+      includeRecognizedCriteria,
+    });
   }
 
   @Post(':sessionId/clarification')

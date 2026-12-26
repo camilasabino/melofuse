@@ -722,7 +722,7 @@ export const pt: Record<MessageKey, string> = {
   'nav.aiShort': 'IA',
   'ai.title': 'O que você quer ouvir?',
   'ai.subtitle':
-    'Cite artistas, uma música ou gêneros e acrescente o que importar: tamanho, familiaridade, época, região ou músicas a evitar. Você vê o que entendemos antes de criarmos qualquer coisa.',
+    'Cite artistas, uma música, gêneros ou um clima e acrescente o que importar: tamanho, familiaridade, época, região ou músicas a evitar. Você vê o que entendemos antes de criarmos qualquer coisa.',
   'ai.requestTitle': 'Seu pedido',
   'ai.promptLabel': 'Pedido de playlist',
   'ai.promptPlaceholder':
@@ -759,10 +759,9 @@ export const pt: Record<MessageKey, string> = {
   'ai.error.paused.retryIn': 'Tentar de novo em {wait}',
   'ai.error.generic': 'Não foi possível ler seu pedido. Tente de novo.',
   'ai.clarify.title': 'Uma coisa para confirmar',
-  'ai.clarify.ambiguous':
-    'Por onde começamos? Cite pelo menos um artista, uma música ou um gênero.',
-  'ai.clarify.unsupportedOnly':
-    'Falta um ponto de partida. Adicione um artista, uma música ou um gênero.',
+  'ai.clarify.startingPoint':
+    'Com que música começamos? Adicione um artista, uma música, um gênero ou um clima.',
+  'ai.clarify.recognized': 'O que entendemos',
   'ai.clarify.notAPlaylist':
     'Isso não parece um pedido de playlist. Descreva a música que você quer.',
   'ai.clarify.mixedSeeds':
