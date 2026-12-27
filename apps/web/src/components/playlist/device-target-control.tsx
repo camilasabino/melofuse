@@ -26,12 +26,26 @@ export function OpenSpotifyLink({ href }: Readonly<{ href: string }>) {
   )
 }
 
-function DeviceRefreshButton({ onRefresh }: Readonly<{ onRefresh: () => void }>) {
+function DeviceRefreshButton({
+  busy,
+  onRefresh,
+}: Readonly<{ busy: boolean; onRefresh: () => void }>) {
   const t = useT()
   return (
-    <Button type="button" size="sm" variant="outline" onClick={onRefresh}>
-      <RefreshCw className="size-3.5" />
-      {t('preview.deviceRefresh')}
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      // Not `disabled`: that would drop keyboard focus while the read runs.
+      aria-disabled={busy || undefined}
+      className="aria-disabled:cursor-progress aria-disabled:text-ink-secondary"
+      onClick={onRefresh}
+    >
+      <RefreshCw
+        aria-hidden
+        className={cn('size-3.5', busy && 'animate-spin motion-reduce:animate-none')}
+      />
+      {t(busy ? 'preview.deviceRefreshing' : 'preview.deviceRefresh')}
     </Button>
   )
 }
@@ -53,6 +67,45 @@ function deviceOptionLabel(device: PlaybackDeviceDto, t: Translate): string {
     : device.name
 }
 
+function DeviceRefreshStatus({
+  phase,
+  loadError,
+  refreshError,
+}: Readonly<{
+  phase: PlaybackDevices['refreshPhase']
+  loadError: unknown
+  refreshError: unknown
+}>) {
+  const t = useT()
+
+  function content() {
+    if (phase === 'pending') {
+      return <span className="sr-only">{t('preview.deviceRefreshing')}</span>
+    }
+    if (refreshError) {
+      return (
+        <span className="mt-2 block text-support text-warning">
+          {deviceListErrorMessage(refreshError, t)}
+        </span>
+      )
+    }
+    // Already on screen above: repeated here only so a failed retry is announced.
+    if (phase === 'failed' && loadError) {
+      return <span className="sr-only">{deviceListErrorMessage(loadError, t)}</span>
+    }
+    if (phase === 'succeeded') {
+      return (
+        <span className="mt-2 block text-fine text-ink-secondary">
+          {t('preview.deviceRefreshed')}
+        </span>
+      )
+    }
+    return null
+  }
+
+  return <output className="block">{content()}</output>
+}
+
 export function DeviceTargetControl({
   playback,
   selectId,
@@ -63,7 +116,8 @@ export function DeviceTargetControl({
   openSpotifyHref: string
 }>) {
   const t = useT()
-  const { devices, resolution, device, loadError, refreshError } = playback
+  const { devices, resolution, device, loadError, refreshError, isRefreshing } =
+    playback
 
   if (playback.isLoading) {
     return (
@@ -74,87 +128,82 @@ export function DeviceTargetControl({
     )
   }
 
-  if (loadError) {
-    return (
-      <div className="space-y-2">
-        <p className="text-support text-warning">
-          {deviceListErrorMessage(loadError, t)}
-        </p>
-        <DeviceRefreshButton onRefresh={playback.refresh} />
-      </div>
-    )
-  }
+  const isEmpty = !loadError && devices.length === 0
+  const hasDevices = !loadError && devices.length > 0
+  const onlyRestricted = hasDevices && resolution.status === 'none'
 
-  if (devices.length === 0) {
-    return (
-      <div className="space-y-2">
-        <p className="text-support text-warning">{t('preview.deviceEmpty')}</p>
-        <div className="flex flex-wrap gap-2">
-          <OpenSpotifyLink href={openSpotifyHref} />
-          <DeviceRefreshButton onRefresh={playback.refresh} />
-        </div>
-      </div>
-    )
-  }
-
-  const onlyRestricted = resolution.status === 'none'
-
+  // One tree for every state, so the refresh button stays mounted and focused.
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="min-w-[12rem] flex-1 sm:max-w-xs">
-          <Label htmlFor={selectId}>{t('preview.deviceLabel')}</Label>
-          <select
-            id={selectId}
-            value={device?.id ?? ''}
-            onChange={(event) => {
-              if (event.target.value) {
-                playback.prefer(event.target.value)
-              }
-            }}
-            className={cn(
-              'mt-1 pit flex h-11 w-full min-w-0 rounded-control px-3 text-support text-ink',
-              fieldFocus,
-            )}
-          >
-            {device ? null : (
-              <option value="">
-                {t(
-                  onlyRestricted
-                    ? 'preview.deviceUnavailable'
-                    : 'preview.deviceSelectPlaceholder',
-                )}
-              </option>
-            )}
-            {devices.map((option) => (
-              <option
-                key={option.id}
-                value={option.id}
-                disabled={option.isRestricted}
-              >
-                {deviceOptionLabel(option, t)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <DeviceRefreshButton onRefresh={playback.refresh} />
-      </div>
-      {resolution.status === 'needs_selection' ? (
-        <p className="text-fine text-ink-secondary">{t('preview.deviceSelectNeeded')}</p>
-      ) : null}
-      {onlyRestricted ? (
-        <div className="space-y-2">
+    <div>
+      <div className="space-y-2">
+        {loadError ? (
           <p className="text-support text-warning">
-            {t('preview.deviceAllRestricted')}
+            {deviceListErrorMessage(loadError, t)}
           </p>
-          <OpenSpotifyLink href={openSpotifyHref} />
+        ) : null}
+        {isEmpty ? (
+          <p className="text-support text-warning">{t('preview.deviceEmpty')}</p>
+        ) : null}
+        <div className="flex flex-wrap items-end gap-2">
+          {hasDevices ? (
+            <div className="min-w-[12rem] flex-1 sm:max-w-xs">
+              <Label htmlFor={selectId}>{t('preview.deviceLabel')}</Label>
+              <select
+                id={selectId}
+                value={device?.id ?? ''}
+                onChange={(event) => {
+                  if (event.target.value) {
+                    playback.prefer(event.target.value)
+                  }
+                }}
+                className={cn(
+                  'mt-1 pit flex h-11 w-full min-w-0 rounded-control px-3 text-support text-ink',
+                  fieldFocus,
+                )}
+              >
+                {device ? null : (
+                  <option value="">
+                    {t(
+                      onlyRestricted
+                        ? 'preview.deviceUnavailable'
+                        : 'preview.deviceSelectPlaceholder',
+                    )}
+                  </option>
+                )}
+                {devices.map((option) => (
+                  <option
+                    key={option.id}
+                    value={option.id}
+                    disabled={option.isRestricted}
+                  >
+                    {deviceOptionLabel(option, t)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+          {isEmpty ? <OpenSpotifyLink href={openSpotifyHref} /> : null}
+          <DeviceRefreshButton busy={isRefreshing} onRefresh={playback.refresh} />
         </div>
-      ) : null}
-      {refreshError ? (
-        <output className="block text-support text-warning">
-          {deviceListErrorMessage(refreshError, t)}
-        </output>
-      ) : null}
+        {hasDevices && resolution.status === 'needs_selection' ? (
+          <p className="text-fine text-ink-secondary">
+            {t('preview.deviceSelectNeeded')}
+          </p>
+        ) : null}
+        {onlyRestricted ? (
+          <div className="space-y-2">
+            <p className="text-support text-warning">
+              {t('preview.deviceAllRestricted')}
+            </p>
+            <OpenSpotifyLink href={openSpotifyHref} />
+          </div>
+        ) : null}
+      </div>
+      <DeviceRefreshStatus
+        phase={playback.refreshPhase}
+        loadError={loadError}
+        refreshError={refreshError}
+      />
     </div>
   )
 }

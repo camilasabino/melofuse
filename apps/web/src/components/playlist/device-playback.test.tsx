@@ -134,7 +134,8 @@ describe('device playback · feedback placement', () => {
     await openDeviceMode(user)
     await screen.findByLabelText('Device')
 
-    const region = screen.getByRole('status')
+    // The send region follows the one of the device list.
+    const [, region] = screen.getAllByRole('status')
     expect(region).toBeEmptyDOMElement()
 
     await user.click(screen.getByRole('button', { name: 'Play all' }))
@@ -224,6 +225,184 @@ describe('device playback · returning to the tab', () => {
     list.mockResolvedValue({ devices: [mac, phone] })
     returnToTab()
     await waitFor(() => expect(screen.getByLabelText('Device')).toHaveValue('phone'))
+  })
+})
+
+describe('device playback · refreshing the list', () => {
+  function deferredDevices() {
+    let resolve!: (devices: PlaybackDeviceDto[]) => void
+    let reject!: (error: unknown) => void
+    const promise = new Promise<{ devices: PlaybackDeviceDto[] }>((done, fail) => {
+      resolve = (devices) => done({ devices })
+      reject = fail
+    })
+    return { promise, resolve, reject }
+  }
+
+  function refreshButton() {
+    return screen.getByRole('button', { name: /Refresh devices|Updating devices…/ })
+  }
+
+  function listStatus() {
+    return screen.getAllByRole('status')[0]
+  }
+
+  async function openWith(...devices: PlaybackDeviceDto[]) {
+    const list = mockDevices(...devices)
+    const user = userEvent.setup()
+    renderPreview()
+    await openDeviceMode(user)
+    await screen.findByRole('button', { name: 'Refresh devices' })
+    return { list, user }
+  }
+
+  it.each([
+    ['the same devices', [mac], [mac]],
+    ['new devices', [mac], [mac, phone]],
+    ['a first device', [], [mac]],
+    ['still nothing', [], []],
+  ])('is busy until the read ends and says it did with %s', async (_, before, after) => {
+    const { list, user } = await openWith(...before)
+    expect(listStatus()).toBeEmptyDOMElement()
+    const read = deferredDevices()
+    list.mockReturnValueOnce(read.promise)
+
+    const button = refreshButton()
+    button.focus()
+    await user.keyboard('{Enter}')
+
+    expect(button).toHaveAccessibleName('Updating devices…')
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    expect(button).toHaveFocus()
+    expect(listStatus()).toHaveTextContent('Updating devices…')
+
+    await act(async () => read.resolve(after))
+
+    await waitFor(() => expect(listStatus()).toHaveTextContent('Device list updated.'))
+    expect(button).toHaveAccessibleName('Refresh devices')
+    expect(button).not.toHaveAttribute('aria-disabled')
+    expect(button).toHaveFocus()
+  })
+
+  it('asks once however many times it is pressed', async () => {
+    const { list, user } = await openWith(mac)
+    const read = deferredDevices()
+    list.mockReturnValueOnce(read.promise)
+
+    await user.dblClick(refreshButton())
+    await user.keyboard('{Enter} ')
+
+    expect(list).toHaveBeenCalledTimes(2)
+    await act(async () => read.resolve([mac]))
+  })
+
+  it.each([
+    ['devices', [mac]],
+    ['an empty list', []],
+  ])('keeps %s and replaces the confirmation with why the read failed', async (_, before) => {
+    const { list, user } = await openWith(...before)
+    await user.click(refreshButton())
+    await screen.findByText('Device list updated.')
+    const read = deferredDevices()
+    list.mockReturnValueOnce(read.promise)
+
+    await user.click(refreshButton())
+    expect(screen.queryByText('Device list updated.')).not.toBeInTheDocument()
+
+    // Watches every render, so a confirmation that only flashes still counts.
+    const seen: string[] = []
+    const observer = new MutationObserver(() => seen.push(document.body.textContent))
+    observer.observe(document.body, { subtree: true, childList: true, characterData: true })
+    await act(async () => read.reject(apiError(502, 'PLAYBACK_FAILED')))
+    await waitFor(() =>
+      expect(listStatus()).toHaveTextContent('Couldn’t load Spotify devices.'),
+    )
+    observer.disconnect()
+
+    expect(seen.join()).not.toContain('Device list updated.')
+    expect(refreshButton()).toHaveAccessibleName('Refresh devices')
+
+    await user.click(refreshButton())
+    await screen.findByText('Device list updated.')
+    expect(listStatus()).not.toHaveTextContent('Couldn’t load Spotify devices.')
+  })
+
+  it('does not bring the confirmation back after a later read fails', async () => {
+    const { list, user } = await openWith(mac)
+    await user.click(refreshButton())
+    await screen.findByText('Device list updated.')
+    list.mockRejectedValueOnce(apiError(502, 'PLAYBACK_FAILED'))
+
+    returnToTab()
+
+    await waitFor(() =>
+      expect(listStatus()).toHaveTextContent('Couldn’t load Spotify devices.'),
+    )
+    expect(screen.queryByText('Device list updated.')).not.toBeInTheDocument()
+
+    returnToTab()
+
+    await waitFor(() => expect(listStatus()).toBeEmptyDOMElement())
+  })
+
+  it('stays silent when a later read succeeds after a failed refresh', async () => {
+    const { list, user } = await openWith(mac)
+    list.mockRejectedValueOnce(apiError(502, 'PLAYBACK_FAILED'))
+    await user.click(refreshButton())
+    await waitFor(() =>
+      expect(listStatus()).toHaveTextContent('Couldn’t load Spotify devices.'),
+    )
+
+    returnToTab()
+
+    await waitFor(() => expect(listStatus()).toBeEmptyDOMElement())
+  })
+
+  it('retries a failed first read without losing the button or the focus', async () => {
+    const list = vi
+      .spyOn(api, 'listPlaybackDevices')
+      .mockRejectedValue(apiError(502, 'PLAYBACK_FAILED'))
+    const user = userEvent.setup()
+    renderPreview()
+    await openDeviceMode(user)
+    const button = await screen.findByRole('button', { name: 'Refresh devices' })
+
+    const failing = deferredDevices()
+    list.mockReturnValueOnce(failing.promise)
+    await user.click(button)
+
+    expect(button).toHaveAccessibleName('Updating devices…')
+    expect(screen.getByText(/^Couldn’t load Spotify devices\./)).toBeVisible()
+
+    await act(async () => failing.reject(apiError(502, 'PLAYBACK_FAILED')))
+
+    await waitFor(() =>
+      expect(listStatus()).toHaveTextContent('Couldn’t load Spotify devices.'),
+    )
+    expect(button).toHaveFocus()
+
+    list.mockResolvedValueOnce({ devices: [mac] })
+    await user.click(button)
+
+    await waitFor(() => expect(listStatus()).toHaveTextContent('Device list updated.'))
+    expect(screen.getByLabelText('Device')).toHaveValue('mac')
+    expect(button).toHaveFocus()
+  })
+})
+
+describe('device playback · refresh feedback lifetime', () => {
+  it('forgets the last update once the device view is closed', async () => {
+    mockDevices(mac)
+    const user = userEvent.setup()
+    renderPreview()
+    await openDeviceMode(user)
+    await user.click(await screen.findByRole('button', { name: 'Refresh devices' }))
+    await screen.findByText('Device list updated.')
+
+    await user.click(screen.getByRole('tab', { name: 'Listen here' }))
+    await openDeviceMode(user)
+
+    expect(screen.queryByText('Device list updated.')).not.toBeInTheDocument()
   })
 })
 
