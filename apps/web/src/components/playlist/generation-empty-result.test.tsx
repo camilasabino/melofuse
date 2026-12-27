@@ -69,6 +69,7 @@ describe('empty playlist generation', () => {
   it('uses the same Mix recovery for a Genre Mix', async () => {
     setAuthState(null)
     stubApi({
+      'GET /api/genres/moods': () => jsonResponse({ presets: [] }),
       'GET /api/genres': () => jsonResponse({ genres: [{ id: 'jazz', name: 'Jazz' }] }),
       'POST /api/generate/mix': () => ndjsonResponse(emptySelection),
     })
@@ -122,6 +123,7 @@ describe('empty playlist generation', () => {
     setAuthState(null)
     const streams: PendingNdjsonStream[] = []
     stubApi({
+      'GET /api/genres/moods': () => jsonResponse({ presets: [] }),
       'GET /api/genres': () => jsonResponse({ genres: [{ id: 'jazz', name: 'Jazz' }] }),
       'POST /api/generate/mix': (_call, signal) => {
         const pending = pendingNdjsonResponse(signal)

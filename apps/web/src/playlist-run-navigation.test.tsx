@@ -85,6 +85,7 @@ function stubSpotifyApi(overrides: Parameters<typeof stubApi>[0] = {}) {
     return stream.response;
   };
   const api = stubApi({
+    "GET /api/genres/moods": () => jsonResponse({ presets: [] }),
     "GET /api/genres": () =>
       jsonResponse({ genres: [{ id: "jazz", name: "Jazz" }] }),
     "GET /api/artists/search": () =>

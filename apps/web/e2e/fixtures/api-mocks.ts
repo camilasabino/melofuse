@@ -62,6 +62,9 @@ export async function mockGenres(
   genres: GenreDto[] = [{ id: 'jazz', name: 'Jazz' }],
 ): Promise<void> {
   await page.route('**/api/genres', (route) => route.fulfill({ json: { genres } }))
+  await page.route('**/api/genres/moods', (route) =>
+    route.fulfill({ json: { presets: [] } }),
+  )
   await page.route('**/api/genres/explore?*', (route) =>
     route.fulfill({ json: { genres: [], hasMore: false } }),
   )

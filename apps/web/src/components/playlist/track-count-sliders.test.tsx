@@ -180,6 +180,7 @@ describe('Mix track-count slider', () => {
   it('clamps genres, keeps an independent artist count, and does not let the hidden field block submit', async () => {
     setAuthState(null)
     const { calls } = stubApi({
+      'GET /api/genres/moods': () => jsonResponse({ presets: [] }),
       'GET /api/genres': () => jsonResponse({ genres }),
       'GET /api/genres/explore': () => jsonResponse({ genres: [], hasMore: false }),
       'GET /api/artists/similar': () =>
@@ -233,6 +234,7 @@ describe('Mix track-count slider', () => {
     setAuthState(null)
     const streams: PendingNdjsonStream[] = []
     stubApi({
+      'GET /api/genres/moods': () => jsonResponse({ presets: [] }),
       'GET /api/genres': () => jsonResponse({ genres: [genres[0]] }),
       'POST /api/generate/mix': (_call, signal) => {
         const stream = pendingNdjsonResponse(signal)
@@ -268,6 +270,7 @@ describe('Mix track-count slider', () => {
     setAuthState(null)
     const streams: PendingNdjsonStream[] = []
     const { calls } = stubApi({
+      'GET /api/genres/moods': () => jsonResponse({ presets: [] }),
       'GET /api/genres': () => jsonResponse({ genres: [genres[0]] }),
       'POST /api/generate/mix': (_call, signal) => {
         const stream = pendingNdjsonResponse(signal)
@@ -314,6 +317,7 @@ describe('Mix track-count slider', () => {
 
   it('sends the same per-source count in Guest and Spotify mode', async () => {
     const { calls } = stubApi({
+      'GET /api/genres/moods': () => jsonResponse({ presets: [] }),
       'GET /api/genres': () => jsonResponse({ genres: [genres[0]] }),
       'POST /api/generate/mix': () =>
         ndjsonResponse({ type: 'result', playlist: guestJazzPlaylist }),

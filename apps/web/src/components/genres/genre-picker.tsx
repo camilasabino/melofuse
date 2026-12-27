@@ -20,6 +20,7 @@ type GenrePickerProps = Readonly<{
   max: number
   onToggle: (genre: Genre) => void
   errorId?: string
+  shortcut?: ReactNode
   children: ReactNode
 }>
 
@@ -199,6 +200,7 @@ export function GenrePicker({
   max,
   onToggle,
   errorId,
+  shortcut,
   children,
 }: GenrePickerProps) {
   const t = useT()
@@ -304,6 +306,8 @@ export function GenrePicker({
         clearLabel={t('search.clear')}
         loading={catalogQuery.isFetching || (searching && searchQuery.isFetching)}
       />
+
+      {shortcut}
 
       {catalogQuery.isError ? (
         <FieldError>{t('genre.loadError')}</FieldError>

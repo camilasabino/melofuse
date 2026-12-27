@@ -4,6 +4,7 @@ import { MAX_ARTISTS, MAX_GENRES } from '@melofuse/contracts'
 import { ArtistSearch } from '@/components/artists/artist-search'
 import { ArtistSimilarSuggestions } from '@/components/artists/artist-similar'
 import { GenrePicker } from '@/components/genres/genre-picker'
+import { MoodPresetSelect } from '@/components/genres/mood-preset-select'
 import { SelectionBar } from '@/components/playlist/selection-bar'
 import type { useArtistPasteList } from '@/components/playlist/use-artist-paste-list'
 import { Button } from '@/components/ui/button'
@@ -141,16 +142,32 @@ export function MixGenreSource({
   mixer,
   seedErrorId,
   onToggleGenre,
+  isUntouchedPreset,
+  onApplyMood,
   onClearGenres,
 }: Readonly<{
   genres: Genre[]
   mixer: ReactNode
   seedErrorId?: string
   onToggleGenre: (genre: Genre) => void
+  isUntouchedPreset: boolean
+  onApplyMood: (genres: readonly Genre[]) => void
   onClearGenres: () => void
 }>) {
   return (
-    <GenrePicker selected={genres} max={MAX_GENRES} onToggle={onToggleGenre} errorId={seedErrorId}>
+    <GenrePicker
+      selected={genres}
+      max={MAX_GENRES}
+      onToggle={onToggleGenre}
+      errorId={seedErrorId}
+      shortcut={
+        <MoodPresetSelect
+          selected={genres}
+          isUntouchedPreset={isUntouchedPreset}
+          onApply={onApplyMood}
+        />
+      }
+    >
       <div>
         {mixer}
         <SelectionBar count={genres.length} max={MAX_GENRES} onClear={onClearGenres} />

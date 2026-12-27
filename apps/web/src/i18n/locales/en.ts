@@ -333,6 +333,11 @@ export const en = {
     'Couldn’t find “{name}” on Spotify. Try searching for it instead.',
   'errors.trackResolveNamed':
     'Couldn’t find the song “{name}” on Spotify. Try another one.',
+  'mood.label': 'Choose by mood',
+  'mood.replaceTitle': 'Replace your genres?',
+  'mood.replaceBody': 'Your current genres will be replaced with the ones for “{mood}”: {genres}.',
+  'mood.replaceConfirm': 'Replace',
+  'mood.replaceCancel': 'Keep mine',
   'genre.searchPlaceholder': 'Search genres…',
   'genre.loadError': 'Couldn’t load genres. Try again.',
   'genre.empty': 'No matching genres found.',
