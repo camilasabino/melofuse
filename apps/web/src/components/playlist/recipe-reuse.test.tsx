@@ -201,6 +201,7 @@ describe('recipe reuse forms', () => {
   it('marks a genre that left the catalog and does not send it', async () => {
     const user = userEvent.setup()
     const { calls } = stubApi({
+      'GET /api/genres/moods': () => jsonResponse({ presets: [] }),
       'GET /api/genres': () => jsonResponse({ genres: [{ id: 'jazz', name: 'Jazz' }] }),
       'GET /api/playlists/playlist-1': () =>
         jsonResponse(
@@ -333,6 +334,7 @@ describe('recipe reuse forms', () => {
 
   it('keeps the empty-selection error when every saved genre is gone', async () => {
     const { calls } = stubApi({
+      'GET /api/genres/moods': () => jsonResponse({ presets: [] }),
       'GET /api/genres': () => jsonResponse({ genres: [{ id: 'jazz', name: 'Jazz' }] }),
       'GET /api/playlists/playlist-1': () =>
         jsonResponse(
@@ -369,6 +371,7 @@ describe('recipe reuse forms', () => {
   it('sends empty constraints for a new manual mix', async () => {
     setAuthState(null)
     const { calls } = stubApi({
+      'GET /api/genres/moods': () => jsonResponse({ presets: [] }),
       'GET /api/genres': () => jsonResponse({ genres: [{ id: 'jazz', name: 'Jazz' }] }),
       'POST /api/generate/mix': () =>
         ndjsonResponse({ type: 'result', playlist: guestJazzPlaylist }),

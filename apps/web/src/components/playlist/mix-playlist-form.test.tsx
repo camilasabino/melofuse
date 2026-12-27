@@ -36,6 +36,7 @@ const progress = {
 
 function stubGeneration() {
   return stubApi({
+    'GET /api/genres/moods': () => jsonResponse({ presets: [] }),
     'GET /api/genres': () =>
       jsonResponse({ genres: [{ id: 'jazz', name: 'Jazz' }] }),
     'POST /api/generate/mix': () =>
@@ -78,6 +79,7 @@ describe('MixPlaylistForm genre region', () => {
     const es = messages.es
     setAuthState(null)
     const { calls } = stubApi({
+      'GET /api/genres/moods': () => jsonResponse({ presets: [] }),
       'GET /api/genres': () =>
         jsonResponse({
           genres: [
@@ -220,6 +222,7 @@ describe('MixPlaylistForm genre region', () => {
   it('sends every selected genre mix filter canonically', async () => {
     setAuthState(null)
     const { calls } = stubApi({
+      'GET /api/genres/moods': () => jsonResponse({ presets: [] }),
       'GET /api/genres': () =>
         jsonResponse({ genres: [{ id: 'rock', name: 'Rock' }] }),
       'POST /api/generate/mix': () =>
@@ -331,6 +334,7 @@ describe('MixPlaylistForm genre region', () => {
   it('never sends artist-level filters chosen for genres with an artist mix', async () => {
     setAuthState(null)
     const { calls } = stubApi({
+      'GET /api/genres/moods': () => jsonResponse({ presets: [] }),
       'GET /api/genres': () =>
         jsonResponse({ genres: [{ id: 'jazz', name: 'Jazz' }] }),
       'GET /api/artists/search': () =>
@@ -536,6 +540,7 @@ describe('MixPlaylistForm pasted artist list', () => {
   ) {
     setAuthState(null)
     const api = stubApi({
+      'GET /api/genres/moods': () => jsonResponse({ presets: [] }),
       'GET /api/genres': () => jsonResponse({ genres: [] }),
       'GET /api/artists/similar': () =>
         jsonResponse({ artists: [], hasMore: false, source: 'lastfm' }),
@@ -789,6 +794,7 @@ describe('MixPlaylistForm after an interrupted Spotify generation', () => {
       setAuthState(testUser)
       let attempts = 0
       const api = stubApi({
+        'GET /api/genres/moods': () => jsonResponse({ presets: [] }),
         'GET /api/genres': () =>
           jsonResponse({ genres: [{ id: 'jazz', name: 'Jazz' }] }),
         'POST /api/previews/mix': () => {
@@ -831,6 +837,7 @@ describe('MixPlaylistForm after an interrupted Spotify generation', () => {
 describe('MixPlaylistForm recipe and defaults', () => {
   function stubRadiohead() {
     return stubApi({
+      'GET /api/genres/moods': () => jsonResponse({ presets: [] }),
       'GET /api/genres': () =>
         jsonResponse({ genres: [{ id: 'jazz', name: 'Jazz' }] }),
       'GET /api/artists/search': () =>
@@ -978,6 +985,7 @@ describe('MixPlaylistForm pasted artists', () => {
   it('keeps two artists that share a name but not an id', async () => {
     setAuthState(testUser)
     stubApi({
+      'GET /api/genres/moods': () => jsonResponse({ presets: [] }),
       'GET /api/genres': () => jsonResponse({ genres: [] }),
       'POST /api/artists/resolve': () =>
         jsonResponse({

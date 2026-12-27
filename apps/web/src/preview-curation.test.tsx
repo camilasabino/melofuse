@@ -57,6 +57,7 @@ function stubSpotifyApi(overrides: Parameters<typeof stubApi>[0] = {}) {
   return stubApi({
     'GET /api/auth/me': () =>
       jsonResponse({ user: testUser, spotifyAccess: true, terms: ACCEPTED_TERMS }),
+    'GET /api/genres/moods': () => jsonResponse({ presets: [] }),
     'GET /api/genres': () => jsonResponse({ genres: [{ id: 'jazz', name: 'Jazz' }] }),
     'POST /api/previews/mix': () =>
       ndjsonResponse(progress, {
@@ -77,6 +78,7 @@ function stubSpotifyApi(overrides: Parameters<typeof stubApi>[0] = {}) {
 function stubGuestApi(overrides: Parameters<typeof stubApi>[0] = {}) {
   return stubApi({
     'GET /api/auth/me': () => jsonResponse({ terms: ACCEPTED_TERMS, user: null }),
+    'GET /api/genres/moods': () => jsonResponse({ presets: [] }),
     'GET /api/genres': () => jsonResponse({ genres: [{ id: 'jazz', name: 'Jazz' }] }),
     'POST /api/generate/mix': () =>
       ndjsonResponse(progress, { type: 'result', playlist: guestPlaylist }),
