@@ -1,8 +1,16 @@
 import { buildMixPlaylistName } from '@melofuse/contracts';
-import { MAX_ARTISTS, MAX_TRACKS } from '@/domain/constants';
+import {
+  DEFAULT_DISCOVER_ARTISTS,
+  MAX_DISCOVER_ARTIST_SEEDS,
+  MAX_TRACKS,
+} from '@/domain/constants';
 
 /** Similar artists fetched from Last.fm (over-fetch for resolve misses). */
 export const DISCOVER_SIMILAR_FETCH = 40;
+const DISCOVER_EXTENDED_SIMILAR_FETCH_MAX = 100;
+// Never pool more candidates than the most seeds already bring.
+const DISCOVER_EXTENDED_SIMILAR_POOL =
+  DISCOVER_SIMILAR_FETCH * MAX_DISCOVER_ARTIST_SEEDS;
 export const DISCOVER_MIN_SIMILAR = 2;
 export const DISCOVER_MIN_SIMILAR_TRACKS = 4;
 export const DISCOVER_SIMILAR_TRACK_FETCH = 100;
@@ -16,7 +24,23 @@ export const DISCOVER_FALLBACK_TOP_TRACKS_PER_ARTIST = 8;
  * Prefer more artists × fewer tracks so the playlist stays diverse.
  */
 export function discoverSimilarTargetForTracks(trackTarget: number): number {
-  return Math.min(MAX_ARTISTS, Math.max(DISCOVER_MIN_SIMILAR, trackTarget));
+  return Math.min(
+    DEFAULT_DISCOVER_ARTISTS,
+    Math.max(DISCOVER_MIN_SIMILAR, trackTarget),
+  );
+}
+
+export function discoverSimilarFetchPerSeed(
+  artistTarget: number,
+  seedCount: number,
+): number {
+  if (artistTarget <= DEFAULT_DISCOVER_ARTISTS) {
+    return DISCOVER_SIMILAR_FETCH;
+  }
+  return Math.min(
+    DISCOVER_EXTENDED_SIMILAR_FETCH_MAX,
+    Math.floor(DISCOVER_EXTENDED_SIMILAR_POOL / seedCount),
+  );
 }
 
 export function minimumResolvedDiscoverTracks(

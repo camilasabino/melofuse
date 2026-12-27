@@ -14,7 +14,10 @@ import {
   discoverFormSchema,
   type DiscoverFormValues,
 } from '@/components/playlist/discover-form-model'
-import { fitMaxArtists } from '@/components/playlist/discover-max-artists'
+import {
+  fitMaxArtists,
+  type MaxArtistsClamp,
+} from '@/components/playlist/discover-max-artists'
 import type { DiscoverSeedMode } from '@/components/playlist/discover-seed-field'
 import {
   resultSeedId,
@@ -49,7 +52,7 @@ export function useDiscoverDraft() {
   const [exclusions, setExclusions] = useState<RecipeExclusionsDraft>(emptyExclusions)
   const [targetDurationMinutes, setTargetDurationMinutes] = useState<number | null>(null)
   const [constraintNote, setConstraintNote] = useState<string | null>(null)
-  const [maxArtistsClampedTo, setMaxArtistsClampedTo] = useState<number | null>(null)
+  const [maxArtistsClamp, setMaxArtistsClamp] = useState<MaxArtistsClamp | null>(null)
   const [submittedSeeds, setSubmittedSeeds] = useState<{ id: string; name: string }[]>([])
   const [hydratedKey, setHydratedKey] = useState<string | null>(null)
   const clearDraftRef = useRef<() => void>(() => {})
@@ -72,7 +75,7 @@ export function useDiscoverDraft() {
     setExclusions(emptyExclusions())
     setTargetDurationMinutes(null)
     setConstraintNote(null)
-    setMaxArtistsClampedTo(null)
+    setMaxArtistsClamp(null)
     setSubmittedSeeds([])
     setAdvancedExpanded(false)
     form.reset(DISCOVER_DEFAULT_VALUES)
@@ -114,7 +117,7 @@ export function useDiscoverDraft() {
     setConstraintNote(null)
     setSubmittedSeeds([])
     const fitted = fitMaxArtists(draft.maxArtists, draft.targetTrackCount)
-    setMaxArtistsClampedTo(fitted.clampedTo)
+    setMaxArtistsClamp(fitted.clamp)
     setAdvancedExpanded(activeSelectionFilters(draft.filters).length > 0)
     form.reset({
       popularity: draft.popularity,
@@ -200,15 +203,17 @@ export function useDiscoverDraft() {
 
   function changeMaxArtists(next: number) {
     form.setValue('maxArtists', next, { shouldDirty: true })
-    setMaxArtistsClampedTo(null)
+    setMaxArtistsClamp(null)
   }
 
   function fitMaxArtistsToSongs(songs: number) {
     const fitted = fitMaxArtists(form.getValues('maxArtists'), songs)
-    if (fitted.clampedTo !== null) {
+    if (fitted.clamp) {
       form.setValue('maxArtists', fitted.value, { shouldDirty: true })
     }
-    setMaxArtistsClampedTo(fitted.clampedTo)
+    setMaxArtistsClamp(
+      (current) => fitted.clamp ?? (current?.cause === 'control' ? current : null),
+    )
   }
 
   function placeSeed(seed: DiscoverResultSeed) {
@@ -221,7 +226,7 @@ export function useDiscoverDraft() {
     }
     setFilters((current) => supportedSelectionFilters(kind, current))
     setOfferedSeedId(resultSeedId(seed))
-    setMaxArtistsClampedTo(null)
+    setMaxArtistsClamp(null)
     form.clearErrors('root')
   }
 
@@ -278,7 +283,7 @@ export function useDiscoverDraft() {
     targetTrackCount,
     fitMaxArtistsToSongs,
     maxArtists,
-    maxArtistsClampedTo,
+    maxArtistsClamp,
     changeMaxArtists,
     popularity,
     orderMode,

@@ -124,6 +124,8 @@ export const pt: Record<MessageKey, string> = {
   'discover.maxArtists.valueOne': 'Até 1 artista',
   'discover.maxArtists.clamped':
     'Reduzimos o limite para {count} artistas para ajustá-lo à quantidade de músicas.',
+  'discover.maxArtists.clampedByControl':
+    'A receita pede até {requested} artistas. Aqui o máximo é {count}; a receita salva não muda.',
   'create.vocals': 'Vocais',
   'create.vocalsAny': 'Qualquer',
   'create.femaleVocals': 'Vocais femininos',

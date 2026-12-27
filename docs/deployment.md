@@ -927,7 +927,7 @@ PR runs only exercise `ci.yml`, which has no access to either.
 | `SPOTIFY_REDIRECT_URI` | Yes | `https://api.melofuse.app/api/auth/spotify/callback` |
 | `SPOTIFY_SCOPES` | Yes | `playlist-read-private playlist-modify-public playlist-modify-private ugc-image-upload user-read-playback-state user-modify-playback-state` |
 | `SPOTIFY_CATALOG_MARKET` | Yes | ISO 3166-1 alpha-2, for example `AR` |
-| `SPOTIFY_CATALOG_PACING` | No, `preserve()` | Unset (`response-to-start`: 400 ms after each catalog response). `start-to-start` keeps one request in flight and spaces starts by 400 ms. Production stays unset until a separate activation. Set, change, or delete the value in Railway; IaC keeps the live state, including absence. Rollback: unset the variable, or set `response-to-start` |
+| `SPOTIFY_CATALOG_PACING` | No, `preserve()` | Unset (`response-to-start`: 400 ms after each catalog response). `start-to-start` keeps one request in flight and spaces starts by 400 ms. Set, change, or delete the value in Railway; IaC keeps the live state, including absence. Rollback: unset the variable, or set `response-to-start` |
 | `TRUST_PROXY` | Yes | `1` (Express proxy trust; see section 5) |
 | `CLIENT_IP_SOURCE` | Yes | `railway-x-forwarded-for` (anonymous client identity; see section 5) |
 | `RATE_LIMIT_OVERRIDES` | No | Unset (code defaults) |
@@ -1221,6 +1221,10 @@ share URLs, full tracklists, or secrets.
   still arms its cooldown) and fails with `GENERATION_DEADLINE_EXCEEDED` (`504`),
   never with a partial result; `generation.metrics` reports `outcome: failure`.
   Every stop logs one `generation.stop` line with `reason` and `stopToReleaseMs`.
+- A Discover by artist run asking for more than 12 artists stops adding them when
+  the time left for their songs runs short (150 seconds into the deadline,
+  estimated from that run's own search latency). It keeps at least 12, still
+  fills the requested songs and logs one `discover.artist_time_budget` line.
 
   - An artist search is credited when a delivered track credits that artist,
     even if the track came from another source.

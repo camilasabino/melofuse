@@ -27,6 +27,8 @@ import {
   AvailabilityCheckResultSchema,
   MAX_ARTISTS,
   MAX_TRACKS,
+  MAX_DISCOVER_ARTISTS,
+  DEFAULT_DISCOVER_ARTISTS,
   MIN_DISCOVER_ARTISTS,
   MIN_DISCOVER_TRACKS,
   MAX_DISCOVER_ARTIST_SEEDS,
@@ -1107,7 +1109,7 @@ describe("discover max artists", () => {
     [3, { min: 2, max: 3 }],
     [12, { min: 2, max: MAX_ARTISTS }],
     [50, { min: 2, max: MAX_ARTISTS }],
-  ])("bounds %i requested songs", (targetTrackCount, bounds) => {
+  ])("offers limits for %i requested songs", (targetTrackCount, bounds) => {
     expect(discoverMaxArtistsBounds(targetTrackCount)).toEqual(bounds);
   });
 
@@ -1116,6 +1118,8 @@ describe("discover max artists", () => {
     [5, 5],
     [30, MIN_DISCOVER_ARTISTS],
     [30, MAX_ARTISTS],
+    [30, 30],
+    [50, MAX_DISCOVER_ARTISTS],
     [50, 7],
   ])(
     "accepts %i songs from at most %i artists",
@@ -1132,7 +1136,8 @@ describe("discover max artists", () => {
   it.each([
     [30, 1],
     [30, 0],
-    [30, MAX_ARTISTS + 1],
+    [30, 31],
+    [50, MAX_DISCOVER_ARTISTS + 1],
     [30, 2.5],
     [30, "5"],
     [30, null],
@@ -1154,6 +1159,32 @@ describe("discover max artists", () => {
       ]);
     },
   );
+
+  it.each([
+    [DEFAULT_DISCOVER_ARTISTS, true],
+    [MAX_DISCOVER_ARTISTS, true],
+    [MAX_DISCOVER_ARTISTS + 1, false],
+  ])("reads a saved recipe limited to %i artists: %s", (maxArtists, readable) => {
+    const recipe = {
+      version: 2,
+      kind: "discover_artist",
+      targetTrackCount: 50,
+      maxArtists,
+      seed: { id: "sade", name: "Sade" },
+      filters: {
+        region: null,
+        femaleVocals: false,
+        releaseRange: null,
+        excludeLive: false,
+      },
+      popularity: "balanced",
+      orderMode: "random",
+      exclusions: { artists: [], tracks: [] },
+      targetDurationMinutes: null,
+    };
+
+    expect(PlaylistGenerationSchema.safeParse(recipe).success).toBe(readable);
+  });
 
   it("leaves a request without the control untouched", () => {
     expect(GenerateDiscoverRequestSchema.parse(request)).not.toHaveProperty(

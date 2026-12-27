@@ -33,6 +33,7 @@ export async function resolveSimilarArtistQueues({
   limit,
   artistQualifier,
   onResolved,
+  isOutOfTime,
 }: {
   catalog: CatalogProviderPort;
   queues: readonly (readonly SimilarArtistCandidate[])[];
@@ -40,10 +41,13 @@ export async function resolveSimilarArtistQueues({
   limit: number;
   artistQualifier: ArtistFilterQualifier | null;
   onResolved: (resolvedCount: number) => void;
+  isOutOfTime: (resolvedCount: number, msPerSearch: number) => boolean;
 }): Promise<ResolvedSimilarArtist[]> {
   const resolved: ResolvedSimilarArtist[] = [];
   const takenIds = new Set<string>(seedIds);
   const takenNames = new Set<string>();
+  const startedAt = performance.now();
+  let searches = 0;
   // A lone queue has nobody to take over its turns, so dropping it only loses songs.
   const maxConsecutiveMisses =
     queues.filter((candidates) => candidates.length > 0).length > 1
@@ -64,9 +68,12 @@ export async function resolveSimilarArtistQueues({
   const isOpen = (queue: Queue): boolean =>
     queue.next < queue.candidates.length &&
     queue.consecutiveMisses < maxConsecutiveMisses;
+  const outOfTime = (): boolean =>
+    searches > 0 &&
+    isOutOfTime(resolved.length, (performance.now() - startedAt) / searches);
 
   const takeTurn = async (queue: Queue): Promise<void> => {
-    while (isOpen(queue)) {
+    while (isOpen(queue) && !outOfTime()) {
       const index = queue.next;
       queue.next += 1;
       const { name } = queue.candidates[index];
@@ -85,6 +92,7 @@ export async function resolveSimilarArtistQueues({
         continue;
       }
 
+      searches += 1;
       const artist = await findUnambiguousArtist(catalog, name);
       if (!artist || takenIds.has(artist.id.getValue())) {
         queue.consecutiveMisses += 1;
@@ -108,7 +116,7 @@ export async function resolveSimilarArtistQueues({
     next: 0,
     consecutiveMisses: 0,
   }));
-  while (open.length > 0 && resolved.length < limit) {
+  while (open.length > 0 && resolved.length < limit && !outOfTime()) {
     for (const queue of open) {
       if (resolved.length >= limit) {
         break;

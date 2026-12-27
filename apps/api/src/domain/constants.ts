@@ -1,6 +1,13 @@
 import { MAX_TRACKS } from '@melofuse/contracts';
 
-export { MAX_ARTISTS, MAX_GENRES, MAX_TRACKS } from '@melofuse/contracts';
+export {
+  DEFAULT_DISCOVER_ARTISTS,
+  MAX_ARTISTS,
+  MAX_DISCOVER_ARTIST_SEEDS,
+  MAX_DISCOVER_ARTISTS,
+  MAX_GENRES,
+  MAX_TRACKS,
+} from '@melofuse/contracts';
 
 export function maxTracksPerSeedForCount(seedCount: number): number {
   if (seedCount <= 0) {

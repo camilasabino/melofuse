@@ -51,7 +51,11 @@ import { SpotifyQuotaStopError } from '@/domain/errors/spotify-quota-stop.error'
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { DiscoveryProviderError } from '@/domain/errors/discovery-provider.error';
 import { CatalogWorkBudgetExhaustedError } from '@/domain/errors/catalog-work-budget.error';
-import { MAX_TRACKS, maxTracksPerSeedForCount } from '@/domain/constants';
+import {
+  MAX_ARTISTS,
+  MAX_TRACKS,
+  maxTracksPerSeedForCount,
+} from '@/domain/constants';
 import {
   isFatalCatalogError,
   resolveChartIntoPool,
@@ -169,6 +173,12 @@ export class GenerateArtistMixUseCase {
     },
   ): Promise<GeneratedPlaylist> {
     const input = GenerateArtistMixSchema.parse(raw);
+    if (
+      options?.seedBudget !== ARTIST_MIX_SEED_BUDGET.DERIVED_SEEDS &&
+      input.artistIds.length > MAX_ARTISTS
+    ) {
+      throw BusinessRuleError.tooManyArtists(input.artistIds.length);
+    }
     const tracker = new GenerationProgressTracker(options?.onProgress);
 
     this.quota.assertAvailable();

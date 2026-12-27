@@ -37,6 +37,8 @@ export type FakeSpotifyCatalogInput = {
   // The production interceptor has process-wide state and a real 400 ms gap:
   // enabling it requires fake timers and a reset between tests.
   rateLimited?: boolean;
+  // Delays every answer; requires fake timers.
+  latencyMs?: number;
 };
 
 export type SimulatedSpotifyRequest = {
@@ -260,7 +262,7 @@ export function createFakeSpotifyCatalog(input: FakeSpotifyCatalogInput = {}) {
     return `unknown endpoint ${path}`;
   };
 
-  const adapter: AxiosAdapter = (config) => {
+  const answer: AxiosAdapter = (config) => {
     const params = { ...(config.params as Record<string, unknown>) };
     const path = config.url ?? '';
     const request = { path, params, label: requestLabel(path, params) };
@@ -283,6 +285,13 @@ export function createFakeSpotifyCatalog(input: FakeSpotifyCatalogInput = {}) {
       return settle(config, rule.reply);
     }
     return settle(config, route(request));
+  };
+
+  const adapter: AxiosAdapter = async (config) => {
+    if (input.latencyMs) {
+      await new Promise((resolve) => setTimeout(resolve, input.latencyMs));
+    }
+    return answer(config);
   };
 
   const getAccessToken = jest.fn(() => Promise.resolve(currentToken()));

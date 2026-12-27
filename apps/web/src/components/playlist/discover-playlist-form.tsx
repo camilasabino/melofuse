@@ -230,7 +230,7 @@ function DiscoverSizeFields({ discover }: Readonly<{ discover: DiscoverForm }>) 
           <DiscoverMaxArtistsControl
             value={discover.maxArtists}
             songs={discover.targetTrackCount}
-            clampedTo={discover.maxArtistsClampedTo}
+            clamp={discover.maxArtistsClamp}
             onChange={discover.changeMaxArtists}
           />
         ) : null}

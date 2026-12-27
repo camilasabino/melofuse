@@ -17,16 +17,29 @@ export function selectableArtistRange(
   return bounds && bounds.max > bounds.min ? bounds : null
 }
 
+export type MaxArtistsClamp = Readonly<{
+  limit: number
+  requested: number
+  cause: 'songs' | 'control'
+}>
+
 export function fitMaxArtists(
   value: number | null,
   songs: number,
-): { value: number | null; clampedTo: number | null } {
+): { value: number | null; clamp: MaxArtistsClamp | null } {
   const range = selectableArtistRange(songs)
 
   if (value === null || !range || value <= range.max) {
-    return { value, clampedTo: null }
+    return { value, clamp: null }
   }
-  return { value: range.max, clampedTo: range.max }
+  return {
+    value: range.max,
+    clamp: {
+      limit: range.max,
+      requested: value,
+      cause: range.max < songs ? 'control' : 'songs',
+    },
+  }
 }
 
 export function appliedMaxArtists(value: number | null, songs: number): number | null {

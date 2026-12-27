@@ -124,6 +124,7 @@ function lastFmDouble(input: WorldInput) {
 
 type WorldOptions = {
   rateLimited?: boolean;
+  spotifyLatencyMs?: number;
   quota?: ProviderQuotaPort;
 };
 
@@ -133,6 +134,7 @@ export function createWorld(
 ) {
   const spotify = createFakeSpotifyCatalog({
     rateLimited: options.rateLimited,
+    latencyMs: options.spotifyLatencyMs,
   });
   const artistsByName = new Map<string, FakeSpotifyArtist>();
   const tracksByCredit = new Map<string, FakeSpotifyTrack>();

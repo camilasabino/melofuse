@@ -4,6 +4,7 @@ import { GenerationCancelledError } from '@/domain/errors/generation-cancelled.e
 import { GenerationDeadlineExceededError } from '@/domain/errors/generation-deadline-exceeded.error';
 import { GenerationStoppedError } from '@/domain/errors/generation-stopped.error';
 import {
+  generationElapsedMs,
   holdUntilSettled,
   isGenerationCancelled,
   isGenerationStopped,
@@ -44,6 +45,19 @@ describe('withinGenerationDeadline', () => {
   afterEach(() => {
     jest.useRealTimers();
     jest.restoreAllMocks();
+  });
+
+  it('reports the time spent from the outermost deadline', async () => {
+    const elapsed = await withinGenerationDeadline(async () => {
+      jest.advanceTimersByTime(300);
+      return withinGenerationDeadline(() => {
+        jest.advanceTimersByTime(200);
+        return Promise.resolve(generationElapsedMs());
+      }, BUDGET_MS);
+    }, BUDGET_MS);
+
+    expect(elapsed).toBe(500);
+    expect(generationElapsedMs()).toBeUndefined();
   });
 
   it('returns the result and leaves no timer behind when the work ends in time', async () => {
