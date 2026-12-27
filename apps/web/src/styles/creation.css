@@ -64,7 +64,7 @@
 
   /* Beside the board, the key follows the scroll while the whole strip fits. */
   @media (min-width: 74.5625rem) and (min-height: 45rem) {
-    .creation-strip:not(:has([aria-expanded='true'])) {
+    .creation-strip:not(:has([aria-expanded="true"])) {
       position: sticky;
       top: 1.75rem;
     }
@@ -139,7 +139,9 @@
 
   .mixer-channel {
     display: grid;
-    grid-template: 'art name eject' auto 'art level eject' auto / 2.75rem minmax(0, 1fr) 2.75rem;
+    grid-template:
+      "art name eject" auto "art level eject" auto / 2.75rem minmax(0, 1fr)
+      2.75rem;
     align-items: center;
     gap: 0.375rem 0.625rem;
     min-width: 0;
@@ -165,7 +167,12 @@
     padding: 0.25rem 0.5rem 0.0625rem;
     rotate: -0.6deg;
     background:
-      linear-gradient(90deg, rgb(0 0 0 / 0.12), transparent 5% 95%, rgb(0 0 0 / 0.12)),
+      linear-gradient(
+        90deg,
+        rgb(0 0 0 / 0.12),
+        transparent 5% 95%,
+        rgb(0 0 0 / 0.12)
+      ),
       var(--color-paper);
     color: var(--color-print);
     font-size: 1.375rem;
@@ -228,6 +235,14 @@
       #98a0bf 58%,
       #6d7595
     );
+    /* The thumb is larger than the painted cap so touch dragging keeps its target. */
+    --cap-w: 28px;
+    --cap-h: 36px;
+    --grip-w: 36px;
+    --grip-h: 46px;
+    --cap-edge-x: calc((var(--grip-w) - var(--cap-w)) / 2);
+    --cap-edge-y: calc((var(--grip-h) - var(--cap-h)) / 2);
+    --cap-shadow: drop-shadow(0 7px 6px rgb(0 0 0 / 0.8));
   }
 
   .mixer-fader {
@@ -238,7 +253,8 @@
     height: 2.875rem;
     margin: 0;
     border-radius: var(--radius-control);
-    background: linear-gradient(var(--color-control), var(--color-control)) 50% / 100% 8px no-repeat;
+    background: linear-gradient(var(--color-control), var(--color-control))
+      50% / calc(100% - var(--cap-edge-x) * 2) 8px no-repeat;
   }
 
   .mixer-fader:disabled,
@@ -260,21 +276,24 @@
   .mixer-fader::-webkit-slider-thumb,
   .fader-input::-webkit-slider-thumb {
     appearance: none;
-    width: 36px;
-    height: 46px;
-    border-radius: 5px;
-    background: var(--cap);
-    box-shadow: 0 7px 12px rgb(0 0 0 / 0.8);
+    width: var(--grip-w);
+    height: var(--grip-h);
+    border: solid transparent;
+    border-width: var(--cap-edge-y) var(--cap-edge-x);
+    border-radius: calc(5px + var(--cap-edge-x)) / calc(5px + var(--cap-edge-y));
+    background: var(--cap) padding-box;
+    filter: var(--cap-shadow);
   }
 
   .mixer-fader::-moz-range-thumb,
   .fader-input::-moz-range-thumb {
-    width: 36px;
-    height: 46px;
-    border: 0;
-    border-radius: 5px;
-    background: var(--cap);
-    box-shadow: 0 7px 12px rgb(0 0 0 / 0.8);
+    width: var(--grip-w);
+    height: var(--grip-h);
+    border: solid transparent;
+    border-width: var(--cap-edge-y) var(--cap-edge-x);
+    border-radius: calc(5px + var(--cap-edge-x)) / calc(5px + var(--cap-edge-y));
+    background: var(--cap) padding-box;
+    filter: var(--cap-shadow);
   }
 
   @container board (min-width: 34rem) {
@@ -304,7 +323,7 @@
       .mixer-channel {
         grid-row: 1 / -1;
         grid-template: subgrid / minmax(0, 1fr) auto;
-        grid-template-areas: 'art eject' 'level level' 'name name';
+        grid-template-areas: "art eject" "level level" "name name";
         align-items: stretch;
         gap: 0.5rem 0;
       }
@@ -341,11 +360,21 @@
         grid-row: 1 / -1;
         grid-column: 2;
         background:
-          linear-gradient(90deg, transparent calc(50% - 1.5px), #05071a 0 calc(50% + 1.5px), transparent 0)
+          linear-gradient(
+              90deg,
+              transparent calc(50% - 1.5px),
+              #05071a 0 calc(50% + 1.5px),
+              transparent 0
+            )
             0 50% / var(--slot) calc(100% - 1.25rem) repeat-x,
           #10173d;
         border-radius: var(--radius-control);
-        mask: linear-gradient(90deg, transparent 2.5px, #000 0 calc(100% - 2.5px), transparent 0)
+        mask: linear-gradient(
+            90deg,
+            transparent 2.5px,
+            #000 0 calc(100% - 2.5px),
+            transparent 0
+          )
           0 0 / var(--slot) 100%;
       }
 
@@ -369,7 +398,9 @@
         grid-column: 1 / -1;
         align-self: end;
         height: 3px;
-        margin-bottom: calc(var(--rise) * (var(--level) - 0.5 / var(--songs-max)) - 1.5px);
+        margin-bottom: calc(
+          var(--rise) * (var(--level) - 0.5 / var(--songs-max)) - 1.5px
+        );
         background: var(--color-paper);
         box-shadow: 0 0 10px rgb(255 255 255 / 0.5);
         pointer-events: none;
@@ -381,7 +412,7 @@
         font-size: 0;
       }
 
-      /* The cap is 34px tall and its travel is shortened so its center always meets the top lit lamp. */
+      /* The grip is 34px tall and its travel is shortened so its center always meets the top lit lamp. */
       .mixer-fader {
         --cap: linear-gradient(
           var(--cap-hi),
@@ -390,6 +421,10 @@
           #98a0bf 58%,
           #6d7595
         );
+        --cap-w: 48px;
+        --cap-h: 26px;
+        --grip-w: 62px;
+        --grip-h: 34px;
         z-index: 2;
         grid-row: 2;
         grid-column: 3;
@@ -406,16 +441,6 @@
       .mixer-fader::-webkit-slider-runnable-track {
         width: 100%;
         height: 100%;
-      }
-
-      .mixer-fader::-webkit-slider-thumb {
-        width: 62px;
-        height: 34px;
-      }
-
-      .mixer-fader::-moz-range-thumb {
-        width: 62px;
-        height: 34px;
       }
     }
   }
@@ -444,15 +469,14 @@
     --color-hover-strong: rgb(13 17 48 / 0.14);
     grid-column: 1 / -1;
     display: grid;
-    grid-template: 'art name eject' auto / 3.25rem minmax(0, 1fr) 2.75rem;
+    grid-template: "art name eject" auto / 3.25rem minmax(0, 1fr) 2.75rem;
     align-items: center;
     gap: 0.625rem;
     min-width: 0;
     padding: 0.4375rem;
     border-radius: 7px 7px 9px 9px;
     background:
-      linear-gradient(rgb(255 255 255 / 0.25), transparent 6px),
-      var(--seed);
+      linear-gradient(rgb(255 255 255 / 0.25), transparent 6px), var(--seed);
     box-shadow: 0 4px 0 #000;
     color: var(--color-print);
   }
@@ -486,7 +510,8 @@
     place-items: center;
     min-height: 2.25rem;
     border-radius: 7px 7px 9px 9px;
-    background: linear-gradient(rgb(255 255 255 / 0.08), transparent 6px), #161d50;
+    background:
+      linear-gradient(rgb(255 255 255 / 0.08), transparent 6px), #161d50;
     box-shadow: 0 3px 0 #000;
     color: #8291e6;
     font-family: var(--font-display);
@@ -528,7 +553,7 @@
 
       .preset {
         grid-column: auto;
-        grid-template: 'art eject' auto 'name name' 1fr / minmax(0, 1fr) auto;
+        grid-template: "art eject" auto "name name" 1fr / minmax(0, 1fr) auto;
         align-items: start;
         gap: 0.625rem 0;
         min-height: 9.875rem;
@@ -603,7 +628,6 @@
   /* The lamps are both the count and the track, so the unlit ones keep the track contrast. */
   .fader-slot {
     --cell: calc(100% / var(--fader-cells));
-    --cap-w: 36px;
     position: relative;
     height: 2.875rem;
     margin-inline: 14px;
@@ -619,7 +643,8 @@
         var(--color-way-discover) calc((var(--fader-at) + 1) * var(--cell)),
         transparent 0
       ),
-      linear-gradient(var(--color-control), var(--color-control)) 50% / 100% 8px no-repeat;
+      linear-gradient(var(--color-control), var(--color-control)) 50% / 100% 8px
+        no-repeat;
     mask: repeating-linear-gradient(
       90deg,
       #000 0 calc(var(--cell) - min(3px, var(--cell) * 0.3)),
@@ -631,8 +656,8 @@
     appearance: none;
     position: absolute;
     top: 0;
-    left: calc(var(--cell) / 2 - var(--cap-w) / 2);
-    width: calc(100% - var(--cell) + var(--cap-w));
+    left: calc(var(--cell) / 2 - var(--grip-w) / 2);
+    width: calc(100% - var(--cell) + var(--grip-w));
     height: 100%;
     margin: 0;
     border-radius: var(--radius-control);
@@ -641,10 +666,10 @@
 
   .fader-cap {
     position: absolute;
-    top: 0;
+    top: calc(50% - var(--cap-h) / 2);
     left: calc((var(--fader-at) + 0.5) * var(--cell) - var(--cap-w) / 2);
     width: var(--cap-w);
-    height: 100%;
+    height: var(--cap-h);
     border-radius: 5px;
     background: var(--cap);
     box-shadow: 0 7px 12px rgb(0 0 0 / 0.8);
@@ -692,9 +717,7 @@
     height: 2.75rem;
     border: 1px solid transparent;
     border-radius: var(--radius-label);
-    background:
-      linear-gradient(#000, transparent 30% 72%, #000),
-      #1b2358;
+    background: linear-gradient(#000, transparent 30% 72%, #000), #1b2358;
     box-shadow: 0 0 0 1px var(--color-control);
     color: var(--color-seed-2);
     font-family: var(--font-display);
@@ -821,6 +844,7 @@
   .mixer-fader,
   .fader-input {
     appearance: auto;
+    --cap-shadow: none;
   }
 
   .mixer-level,
