@@ -49,6 +49,7 @@ export function useMixDraft() {
   const [mode, setMode] = useState<MixSeedMode>('artists')
   const [artists, setArtists] = useState<Artist[]>([])
   const [genres, setGenres] = useState<Genre[]>([])
+  const [appliedPreset, setAppliedPreset] = useState<Genre[] | null>(null)
   const [filters, setFilters] = useState<SelectionFilters>(
     emptySelectionFilters,
   )
@@ -323,6 +324,13 @@ export function useMixDraft() {
     form.clearErrors('root')
   }
 
+  function replaceGenres(next: readonly Genre[]) {
+    const applied = [...next]
+    setGenres(applied)
+    setAppliedPreset(applied)
+    form.clearErrors('root')
+  }
+
   function removeGenre(id: string) {
     setGenres((prev) => prev.filter((g) => g.id !== id))
   }
@@ -366,6 +374,8 @@ export function useMixDraft() {
     genres,
     toggleGenre,
     removeGenre,
+    replaceGenres,
+    isUntouchedPreset: genres === appliedPreset,
     clearGenres: () => setGenres([]),
     unavailableGenres,
     removeUnavailableGenre: (id: string) =>

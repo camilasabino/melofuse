@@ -1,11 +1,14 @@
 import { Injectable } from '@nestjs/common';
+import { AI_MOODS, type AiMood } from '@melofuse/contracts';
 import {
   GENRE_CATALOG,
+  findGenre,
   getExploreSuggestions,
   listMainGenres,
   type CatalogGenre,
 } from '@/domain/genre/genre-catalog';
 import { searchGenres } from '@/domain/genre/genre-search';
+import { moodGenreIds } from '@/domain/genre/mood-genres';
 
 @Injectable()
 export class GenreCatalogService {
@@ -15,6 +18,13 @@ export class GenreCatalogService {
 
   listMain(): CatalogGenre[] {
     return listMainGenres();
+  }
+
+  listMoodPresets(): { mood: AiMood; genres: CatalogGenre[] }[] {
+    return AI_MOODS.map((mood) => ({
+      mood,
+      genres: moodGenreIds(mood).flatMap((id) => findGenre(id) ?? []),
+    }));
   }
 
   search(

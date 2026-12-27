@@ -216,6 +216,8 @@ function MixSeedFields({
             mixer={<GenreMixer mix={mix} />}
             seedErrorId={seedErrorId}
             onToggleGenre={mix.toggleGenre}
+            isUntouchedPreset={mix.isUntouchedPreset}
+            onApplyMood={mix.replaceGenres}
             onClearGenres={mix.clearGenres}
           />
         </>
