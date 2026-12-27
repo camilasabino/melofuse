@@ -133,7 +133,7 @@ for (const viewport of TAB_VIEWPORTS) {
     test('docks the main action without covering the focused control', async ({ page }) => {
       await openMix(page, viewport)
 
-      const action = page.getByRole('button', { name: 'Create Fuselist' })
+      const action = page.getByRole('button', { name: 'Create playlist' })
       const actionBox = await action.boundingBox()
       expect(actionBox!.width).toBeGreaterThanOrEqual(MINIMUM_CREATE_ACTION_WIDTH_PX)
       expect(actionBox!.y + actionBox!.height).toBeLessThanOrEqual(viewport.height)
@@ -242,7 +242,7 @@ test.describe('Navigation by keyboard', () => {
     ])
 
     await page.keyboard.press('Enter')
-    await expect(page.getByRole('menuitemcheckbox', { name: /Save to Library/ })).toBeVisible()
+    await expect(page.getByRole('menuitemcheckbox', { name: /Save recipe to Library/ })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.getByRole('button', { name: 'Account menu: Camila' })).toBeFocused()
   })

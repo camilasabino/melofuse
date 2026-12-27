@@ -90,10 +90,10 @@ async function chooseJazz(page: Page) {
 async function generateJazzPreview(page: Page) {
   const stream = previewStream(page)
   await chooseJazz(page)
-  await page.getByRole('button', { name: 'Create Fuselist' }).click()
-  await expect(page.getByText('Melofusing your songs')).toBeVisible()
+  await page.getByRole('button', { name: 'Create playlist' }).click()
+  await expect(page.getByRole('heading', { name: 'Creating your playlist' })).toBeVisible()
   stream.release()
-  await expect(page.getByText('Fuselist · not saved yet')).toBeVisible()
+  await expect(page.getByText('Ready to review', { exact: true })).toBeVisible()
 }
 
 async function fulfillState(
@@ -127,8 +127,8 @@ test.describe('Spotify Mix preview and save', () => {
 
     await chooseJazz(page)
     expect(pending).toBeUndefined()
-    await page.getByRole('button', { name: 'Create Fuselist' }).click()
-    await expect(page.getByText('Melofusing your songs')).toBeVisible()
+    await page.getByRole('button', { name: 'Create playlist' }).click()
+    await expect(page.getByRole('heading', { name: 'Creating your playlist' })).toBeVisible()
     await expect.poll(() => Boolean(pending)).toBe(true)
 
     stream.release()
@@ -203,9 +203,9 @@ test.describe('Spotify Mix preview and save', () => {
     await generateJazzPreview(page)
     const stream = previewStream(second)
     await chooseJazz(second)
-    await second.getByRole('button', { name: 'Create Fuselist' }).click()
+    await second.getByRole('button', { name: 'Create playlist' }).click()
     stream.release()
-    await expect(second.getByText('Fuselist · not saved yet')).toBeVisible()
+    await expect(second.getByText('Ready to review', { exact: true })).toBeVisible()
     const stored = (tab: Page) =>
       tab.evaluate((key) => sessionStorage.getItem(key), STORAGE_KEY)
     expect(await stored(second)).toContain(PREVIEW_ID)
@@ -213,7 +213,7 @@ test.describe('Spotify Mix preview and save', () => {
     await page.getByRole('button', { name: /Account menu/ }).click()
     await page.getByRole('menuitem', { name: 'Log out' }).click()
 
-    await expect(second.getByText('Fuselist · not saved yet')).toHaveCount(0)
+    await expect(second.getByText('Ready to review')).toHaveCount(0)
     await expect(second.getByRole('button', { name: 'Connect Spotify' })).toBeVisible()
     expect(await stored(second)).toBeNull()
     expect(await stored(page)).toBeNull()
@@ -235,7 +235,7 @@ test.describe('Spotify Mix preview and save', () => {
     await second.route(SAVE_URL, (route) => fulfillState(route, publishedDestination))
 
     await second.goto('/app')
-    const offer = second.getByRole('region', { name: 'Resume your Fuselist' })
+    const offer = second.getByRole('region', { name: 'Resume your playlist' })
     await expect(offer).toBeVisible()
     await expect(saveButton(second)).toHaveCount(0)
     await offer.getByRole('button', { name: 'Resume' }).click()
@@ -304,9 +304,9 @@ test.describe('Spotify Mix preview and save', () => {
     )
 
     const missing = page.waitForResponse(RESULT_MODULE)
-    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await page.getByRole('button', { name: 'Create playlist' }).click()
     expect((await missing).status()).toBe(404)
-    await expect(page.getByText('Melofusing your songs')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Creating your playlist' })).toBeVisible()
 
     expect(reloads).toBe(0)
     stream.release()
@@ -497,8 +497,8 @@ test.describe('Spotify Mix preview and save', () => {
 
   for (const [reason, url, copy] of [
     ['outcome_unknown', null, /may exist in your account/],
-    ['tracks_incomplete', 'https://open.spotify.com/playlist/p1', /some songs may be missing/],
-    ['library_not_saved', 'https://open.spotify.com/playlist/p1', /couldn’t add it to your Library/],
+    ['tracks_incomplete', 'https://open.spotify.com/playlist/p1', /check for missing songs/],
+    ['library_not_saved', 'https://open.spotify.com/playlist/p1', /couldn’t save the recipe to your Library/],
     ['interrupted', null, /Saving was interrupted/],
   ] as const) {
     test(`explains an incomplete save (${reason}) and offers no new save`, async ({ page }) => {
@@ -530,7 +530,7 @@ test.describe('Spotify Mix preview and save', () => {
 
     await expect(page.getByRole('button', { name: 'Connect Spotify' })).toBeVisible()
     await page.reload()
-    await expect(page.getByText('Fuselist · not saved yet')).toBeVisible()
+    await expect(page.getByText('Ready to review', { exact: true })).toBeVisible()
   })
 
   test('navigating away during generation and during a save keeps the run in the shell', async ({
@@ -547,14 +547,14 @@ test.describe('Spotify Mix preview and save', () => {
     })
     const stream = previewStream(page)
     await chooseJazz(page)
-    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await page.getByRole('button', { name: 'Create playlist' }).click()
     await goTo(page, 'Library')
     const status = page.getByRole('region', { name: 'Playlist creation' })
     await expect(status.getByText('Creating your Mix')).toBeVisible()
 
     stream.release()
     await expect(status.getByText('Your Mix is ready · not saved yet')).toBeVisible()
-    await status.getByRole('link', { name: 'View Fuselist' }).click()
+    await status.getByRole('link', { name: 'Review playlist' }).click()
     await saveButton(page).click()
     await goTo(page, 'Stats')
     await expect(status.getByText('Saving your Mix to Spotify')).toBeVisible()
@@ -580,16 +580,16 @@ test.describe('Spotify Mix preview and save', () => {
     await goTo(page, 'Discover')
     await page.getByRole('combobox').fill('sade')
     await page.getByRole('option', { name: 'Sade' }).click()
-    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await page.getByRole('button', { name: 'Create playlist' }).click()
 
-    const dialog = page.getByRole('dialog', { name: 'Replace your unsaved Fuselist?' })
+    const dialog = page.getByRole('dialog', { name: 'Replace your unsaved playlist?' })
     await expect(dialog).toBeVisible()
-    await dialog.getByRole('button', { name: 'Keep Fuselist' }).click()
+    await dialog.getByRole('button', { name: 'Keep playlist' }).click()
     await expect(dialog).toHaveCount(0)
     expect(generations).toHaveLength(1)
 
     await goTo(page, 'Mix')
-    await expect(page.getByText('Fuselist · not saved yet')).toBeVisible()
+    await expect(page.getByText('Ready to review', { exact: true })).toBeVisible()
   })
 
   test('keeps the previous preview when a same-feature regeneration fails', async ({ page }) => {
@@ -604,11 +604,11 @@ test.describe('Spotify Mix preview and save', () => {
     )
 
     await page.getByRole('button', { name: 'Try different settings' }).click()
-    await page.getByRole('button', { name: 'Fuse again' }).click()
-    await page.getByRole('button', { name: 'Replace Fuselist' }).click()
+    await page.getByRole('button', { name: 'Create again' }).click()
+    await page.getByRole('button', { name: 'Replace playlist' }).click()
 
     await expect(
-      page.getByText('We couldn’t create a new Fuselist. This one is still here.'),
+      page.getByText('We couldn’t create a new playlist. Your current playlist is still here.'),
     ).toBeVisible()
     await expect(saveButton(page)).toBeEnabled()
   })
@@ -620,7 +620,7 @@ test.describe('Spotify Mix preview and save', () => {
       await goTo(page, destination)
       await expect(page.getByRole('dialog')).toHaveCount(0)
     }
-    await expect(page.getByText('Fuselist · not saved yet')).toBeVisible()
+    await expect(page.getByText('Ready to review', { exact: true })).toBeVisible()
   })
 })
 
@@ -641,9 +641,9 @@ test.describe('Spotify preview expiry', () => {
       { type: 'result', playlist: jazzPreview({ expiresAt: EXPIRES_AT }) },
     ])
     await chooseJazz(page)
-    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await page.getByRole('button', { name: 'Create playlist' }).click()
     stream.release()
-    await expect(page.getByText('Fuselist · not saved yet')).toBeVisible()
+    await expect(page.getByText('Ready to review', { exact: true })).toBeVisible()
   }
 
   test('expires an unsaved preview and generates it again from the stored settings', async ({
@@ -655,11 +655,11 @@ test.describe('Spotify preview expiry', () => {
 
     await page.clock.fastForward('31:00')
 
-    await expect(page.getByRole('heading', { name: 'This Fuselist expired' })).toBeVisible()
-    await expect(page.getByText(/the songs may be different/).first()).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'This playlist expired' })).toBeVisible()
+    await expect(page.getByText(/The songs may change/).first()).toBeVisible()
     await expect(saveButton(page)).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'Fuse again' }).click()
+    await page.getByRole('button', { name: 'Create again' }).click()
     await expect.poll(() => generations.length).toBe(2)
     expect(generations[1].postDataJSON()).toEqual(firstBody)
     expect(saves).toHaveLength(0)
@@ -731,10 +731,10 @@ test.describe('Spotify Discover preview and save', () => {
       await page
         .getByRole('option', { name: seed === 'artist' ? 'Sade' : /Smooth Operator/ })
         .click()
-      await page.getByRole('button', { name: 'Create Fuselist' }).click()
+      await page.getByRole('button', { name: 'Create playlist' }).click()
       stream.release()
 
-      await expect(page.getByText('Fuselist · not saved yet')).toBeVisible()
+      await expect(page.getByText('Ready to review', { exact: true })).toBeVisible()
       expect(saves).toHaveLength(0)
       expect(generations[0].postDataJSON()).toMatchObject({
         kind: seed === 'artist' ? 'discover_artist' : 'discover_track',

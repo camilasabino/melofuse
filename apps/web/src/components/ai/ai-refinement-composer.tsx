@@ -52,7 +52,6 @@ export function AiRefinementComposer({
   const t = useT()
   const headingId = useId()
   const fieldId = useId()
-  const hintId = useId()
   const errorId = useId()
   const wait = formatWaitLabel(t, rateLimitWaitSeconds)
 
@@ -89,11 +88,8 @@ export function AiRefinementComposer({
               {t('ai.refine.title')}
             </h3>
           </div>
-          <div className="notepad-foot space-y-1 pt-0! pb-2">
+          <div className="notepad-foot pt-0! pb-2">
             <Label htmlFor={fieldId}>{t('ai.refine.label')}</Label>
-            <p id={hintId} className="text-support text-ink-secondary">
-              {t('ai.refine.hint')}
-            </p>
           </div>
           <NotepadField
             ref={textareaRef}
@@ -106,7 +102,7 @@ export function AiRefinementComposer({
             rows={2}
             readOnly={isPending}
             aria-invalid={validationError ? true : undefined}
-            aria-describedby={validationError ? `${errorId} ${hintId}` : hintId}
+            aria-describedby={validationError ? errorId : undefined}
           />
           <div className="notepad-foot space-y-3">
             <FieldError>

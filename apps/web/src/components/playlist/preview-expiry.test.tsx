@@ -68,7 +68,7 @@ describe('PreviewExpiry', () => {
     advance(MINUTE_MS)
     expect(
       screen.getAllByText(
-        'This Fuselist has expired. Create a new one to continue.',
+        'This playlist expired. Create it again to continue.',
       ),
     ).not.toHaveLength(0)
     expect(vi.getTimerCount()).toBe(0)
@@ -87,7 +87,7 @@ describe('PreviewExpiry', () => {
     expect(liveRegion).toBeEmptyDOMElement()
 
     advance(MINUTE_MS)
-    expect(liveRegion).toHaveTextContent('This Fuselist has expired.')
+    expect(liveRegion).toHaveTextContent('This playlist expired.')
   })
 
   it.each([

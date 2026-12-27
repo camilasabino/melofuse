@@ -56,7 +56,7 @@ test.describe('a tab opened before a deploy', () => {
   }) => {
     await page.goto('/create')
     await expect(
-      page.getByRole('heading', { name: 'What are we fusing today?' }),
+      page.getByRole('heading', { name: 'Where do you want to start?' }),
     ).toBeVisible()
     const moduleRequests = await removeLibraryModule(page, { until: 'reload' })
     const libraryDocuments = documentRequests(page, '/library')
@@ -75,7 +75,7 @@ test.describe('a tab opened before a deploy', () => {
   }) => {
     await page.goto('/create')
     await expect(
-      page.getByRole('heading', { name: 'What are we fusing today?' }),
+      page.getByRole('heading', { name: 'Where do you want to start?' }),
     ).toBeVisible()
     await removeLibraryModule(page)
     const libraryDocuments = documentRequests(page, '/library')
@@ -95,7 +95,7 @@ test.describe('a tab opened before a deploy', () => {
 
     await page.getByRole('link', { name: 'Back to Create' }).click()
     await expect(
-      page.getByRole('heading', { name: 'What are we fusing today?' }),
+      page.getByRole('heading', { name: 'Where do you want to start?' }),
     ).toBeVisible()
     expect(libraryDocuments()).toBe(1)
   })
@@ -175,7 +175,7 @@ test.describe('a slow first load', () => {
     release()
 
     await expect(
-      page.getByRole('heading', { name: 'What are we fusing today?' }),
+      page.getByRole('heading', { name: 'Where do you want to start?' }),
     ).toBeVisible()
     await expect(page.getByRole('alert')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Reload page' })).toHaveCount(0)
@@ -208,7 +208,7 @@ test.describe('API temporarily unavailable', () => {
     await page.getByRole('button', { name: 'Try again' }).click()
 
     await expect(
-      page.getByRole('heading', { name: 'What are we fusing today?' }),
+      page.getByRole('heading', { name: 'Where do you want to start?' }),
     ).toBeVisible()
   })
 })

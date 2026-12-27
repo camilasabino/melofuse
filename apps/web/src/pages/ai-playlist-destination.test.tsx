@@ -130,7 +130,7 @@ describe('Create with AI preview expiry', () => {
 
     expect(
       screen.getAllByText(
-        'This Fuselist has expired. Create a new one to continue.',
+        'This playlist expired. Create it again to continue.',
       ),
     ).not.toHaveLength(0)
     expect(screen.getByRole('heading', { name: SUGGESTED_TITLE })).toBeVisible()
@@ -264,7 +264,7 @@ describe('Create with AI preview expiry', () => {
     runOutSessionTime()
 
     expect(screen.getByRole('button', { name: 'Apply changes' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Discard changes' })).toBeDisabled()
   })
 
   it.each<[string, AiSessionDestinationDto]>([
@@ -350,7 +350,7 @@ describe('Create with AI Guest destination', () => {
     expect(screen.getByText(/Transfer prepared for 20 songs/)).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Edit title' })).toBeNull()
     expect(
-      screen.getByText('This Fuselist isn’t saved to Spotify.'),
+      screen.getByText('This playlist hasn’t been saved to Spotify yet.'),
     ).toBeVisible()
   })
 
@@ -433,7 +433,7 @@ describe('Create with AI Spotify destination', () => {
     ).toBeNull()
     expect(
       screen.getByText(
-        'It’ll be a private playlist with this title on Spotify, and a Melofusion in your Library.',
+        'Saves a private playlist to Spotify and its recipe to your Library.',
       ),
     ).toBeVisible()
     await user.click(publishButton())
@@ -462,7 +462,7 @@ describe('Create with AI Spotify destination', () => {
     await waitFor(() => expect(saved).toHaveFocus())
     expect(
       screen.getByText(
-        'It’s a playlist in your Spotify account now, and a Melofusion in your Library.',
+        'Its recipe is in your Library.',
       ),
     ).toBeVisible()
     const open = screen.getByRole('link', {
@@ -472,7 +472,7 @@ describe('Create with AI Spotify destination', () => {
     expect(open).toHaveAttribute('rel', 'noopener noreferrer')
     expect(screen.queryByRole('button', { name: 'Save to Spotify' })).toBeNull()
     expect(
-      screen.queryByText('This Fuselist isn’t saved to Spotify.'),
+      screen.queryByText('This playlist hasn’t been saved to Spotify yet.'),
     ).toBeNull()
     expect(
       screen.getByRole('heading', { name: 'Late night edit' }),
@@ -507,14 +507,13 @@ describe('Create with AI Spotify destination', () => {
 
     expect(
       screen.getByText(
-        'It’ll be a private playlist with this title in your Spotify account.',
+        'Saves a private playlist to your Spotify account.',
       ),
     ).toBeVisible()
     await user.click(publishButton())
 
-    expect(
-      await screen.findByText('It’s a playlist in your Spotify account now. Enjoy the listen.'),
-    ).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Saved to Spotify' })).toBeVisible()
+    expect(screen.queryByText('Its recipe is in your Library.')).toBeNull()
     expect(destinationCalls(calls)[0].body).toEqual({
       name: SUGGESTED_TITLE,
       persistToLibrary: false,
@@ -619,7 +618,7 @@ describe('Create with AI Spotify destination', () => {
     await user.click(publishButton())
 
     const message = await screen.findByText(
-      'Spotify is temporarily limiting requests from Melofuse and asked to wait about 45 seconds before trying again.',
+      'Spotify has limited requests from Melofuse. Try again in about 45 seconds.',
     )
     expect(message).toHaveAttribute('role', 'alert')
     expect(
@@ -703,7 +702,7 @@ describe('Create with AI Spotify destination', () => {
         coverUploadFailed: false,
       })
 
-      expect(screen.queryByText('Your Fuselist')).toBeNull()
+      expect(screen.queryByText('Your playlist')).toBeNull()
       expect(document.body).not.toHaveTextContent(/Fuselist/)
       expect(document.body).toHaveTextContent(
         'You asked for 30 songs; this playlist has 20.',
@@ -746,20 +745,20 @@ describe('Create with AI Spotify destination', () => {
           reason: 'tracks_incomplete',
         },
       ],
-    ])('keeps the Fuselist naming %s', async (_, destination) => {
+    ])('keeps the playlist wording %s', async (_, destination) => {
       await renderWithDestination(destination)
 
       expect(
-        screen.getByText(/^(Your Fuselist|This Fuselist isn’t saved to Spotify\.)$/),
+        screen.getByText(/^(Your playlist|This playlist hasn’t been saved to Spotify yet\.)$/),
       ).toBeVisible()
       expect(document.body).toHaveTextContent(
-        'You asked for 30 songs; this Fuselist has 20.',
+        /You asked for 30 songs[.;] [Tt]his playlist has 20\./,
       )
       expect(document.body).toHaveTextContent(
-        /You asked for about 90 min; this Fuselist runs/,
+        /You asked for about 90 min[.;] [Tt]his playlist runs/,
       )
       expect(document.body).toHaveTextContent(
-        'This Fuselist starts from the artists or song you named.',
+        'This playlist starts from the artists or song you named.',
       )
     })
   })
@@ -777,10 +776,10 @@ describe('Create with AI Spotify destination', () => {
     )
 
     const section = screen
-      .getByRole('heading', { name: 'Couldn’t finish saving to Spotify' })
+      .getByRole('heading', { name: 'Save status' })
       .closest('section') as HTMLElement
     expect(within(section).getByRole('alert')).toHaveTextContent(
-      'The playlist exists on Spotify, but some songs may be missing.',
+      'The playlist is on Spotify. Open it there to check for missing songs.',
     )
     expect(
       within(section).getByRole('link', { name: /Open in Spotify/ }),

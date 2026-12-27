@@ -28,7 +28,7 @@ describe('SpotifyDestinationOutcome', () => {
 
     expect(screen.getByRole('heading', { name: 'Saved to Spotify' })).toBeVisible()
     expect(
-      screen.getByText('It’s a playlist in your Spotify account now, and a Melofusion in your Library.'),
+      screen.getByText('Its recipe is in your Library.'),
     ).toBeVisible()
     expect(screen.getByText('Couldn’t add the cover.')).toBeVisible()
     expect(screen.getByRole('link', { name: /Open in Spotify/ })).toHaveAttribute('href', URL)
@@ -37,20 +37,21 @@ describe('SpotifyDestinationOutcome', () => {
   it('accepts a published destination without the newer optional fields', () => {
     renderOutcome({ status: 'published', spotifyUrl: URL, savedToLibrary: false, spotifyId: 'playlist-1', coverUploadFailed: false })
 
-    expect(screen.getByText('It’s a playlist in your Spotify account now. Enjoy the listen.')).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Saved to Spotify' })).toBeVisible()
+    expect(screen.queryByText('Its recipe is in your Library.')).toBeNull()
     expect(screen.queryByText('Couldn’t add the cover.')).toBeNull()
   })
 
   it.each([
     ['outcome_unknown', null, /may exist in your account\. Check Spotify/],
-    ['tracks_incomplete', URL, /some songs may be missing/],
-    ['library_not_saved', URL, /couldn’t add it to your Library/],
+    ['tracks_incomplete', URL, /check for missing songs/],
+    ['library_not_saved', URL, /couldn’t save the recipe to your Library/],
     ['interrupted', null, /Saving was interrupted/],
     ['interrupted', URL, /Saving was interrupted/],
   ] as const)('explains the incomplete reason %s (link: %s)', (reason, spotifyUrl, message) => {
     renderOutcome({ status: 'publish_incomplete', spotifyUrl, reason })
 
-    expect(screen.getByRole('heading', { name: 'Couldn’t finish saving to Spotify' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Save status' })).toBeVisible()
     expect(screen.getByRole('alert')).toHaveTextContent(message)
     expect(screen.queryByRole('button', { name: /Save to Spotify/ })).toBeNull()
     if (spotifyUrl) {

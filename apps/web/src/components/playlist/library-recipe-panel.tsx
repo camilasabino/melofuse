@@ -95,7 +95,6 @@ export function LibraryRecipePanel({
             ) : undefined
           }
           stackLabel={stackLabel}
-          emptyHint={t('recipe.emptySeed')}
           ringClassName="ring-surface"
           wrapNames={generation.kind === 'discover_artist'}
         />

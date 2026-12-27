@@ -77,7 +77,7 @@ test.describe('Restricted Spotify access', () => {
     await page.getByRole('button', { name: /Camila/ }).click()
     await expect(page.getByRole('menuitem', { name: 'Log out' })).toBeVisible()
     await expect(
-      page.getByRole('menuitem', { name: 'Disconnect Spotify' }),
+      page.getByRole('menuitem', { name: 'Delete Melofuse account…' }),
     ).toBeVisible()
   })
 })

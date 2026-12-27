@@ -83,7 +83,7 @@ test('mix with its fuselist', async ({ page }) => {
   await page.goto('/create/mix')
   await page.getByRole('radio', { name: 'Genres' }).check({ force: true })
   await page.getByRole('button', { name: 'Jazz', exact: true }).click()
-  await page.getByRole('button', { name: 'Create Fuselist' }).click()
+  await page.getByRole('button', { name: 'Create playlist' }).click()
   generation.release()
   await expect(page.getByRole('tab').first()).toBeVisible()
 
@@ -98,7 +98,7 @@ test('melofusing', async ({ page }) => {
   await page.goto('/create/mix')
   await page.getByRole('radio', { name: 'Genres' }).check({ force: true })
   await page.getByRole('button', { name: 'Jazz', exact: true }).click()
-  await page.getByRole('button', { name: 'Create Fuselist' }).click()
+  await page.getByRole('button', { name: 'Create playlist' }).click()
   await expect(page.locator('[data-part="hub"]').first()).toBeVisible()
 
   await expectNoViolations(page)
@@ -149,7 +149,7 @@ test('create home with unfinished work and saved creations', async ({ page }) =>
   await mockUnsavedPreview(page)
   await mockSavedCreations(page)
   await page.goto('/create')
-  await expect(page.getByRole('region', { name: 'Resume your Fuselist' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Resume your playlist' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Recently saved' })).toBeVisible()
 
   await expectNoViolations(page)
@@ -215,7 +215,7 @@ test('account menu', async ({ page }) => {
   await mockEmptyLibrary(page)
   await page.goto('/create')
   await page.getByRole('button', { name: /^Account menu/ }).click()
-  await expect(page.getByRole('menuitemcheckbox', { name: /Save to Library/ })).toBeVisible()
+  await expect(page.getByRole('menuitemcheckbox', { name: /Save recipe to Library/ })).toBeVisible()
 
   await expectNoViolations(page)
 })

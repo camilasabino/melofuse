@@ -76,9 +76,9 @@ test.describe('Spotify Mode preview expiry', () => {
       page,
       '**/api/previews/mix',
       jazzPreview({ expiresAt }),
-      'Create Fuselist',
+      'Create playlist',
     )
-    await expect(page.getByText('Fuselist · not saved yet')).toBeVisible()
+    await expect(page.getByText('Ready to review', { exact: true })).toBeVisible()
   }
 
   test('counts down in minutes and becomes prominent in the last five', async ({
@@ -105,7 +105,7 @@ test.describe('Spotify Mode preview expiry', () => {
     await page.clock.fastForward('30:00')
 
     await expect(
-      page.getByRole('heading', { name: 'This Fuselist expired' }),
+      page.getByRole('heading', { name: 'This playlist expired' }),
     ).toBeVisible()
     await expect(page.getByText(/^Expires in/)).toHaveCount(0)
     await expect(page.locator('iframe[title="Spotify embed stub"]')).toHaveCount(1)
@@ -121,7 +121,7 @@ test.describe('Spotify Mode preview expiry', () => {
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
 
     await expect(
-      page.getByRole('heading', { name: 'This Fuselist expired' }),
+      page.getByRole('heading', { name: 'This playlist expired' }),
     ).toBeVisible()
   })
 
@@ -167,7 +167,7 @@ test.describe('Spotify Mode preview expiry', () => {
     await expect.poll(() => saves).toBe(1)
 
     await page.clock.fastForward('31:00')
-    await expect(page.getByRole('heading', { name: 'This Fuselist expired' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'This playlist expired' })).toHaveCount(0)
     response.open()
 
     await expect(page.getByRole('heading', { name: 'Saved to Spotify' })).toBeVisible({
@@ -202,7 +202,7 @@ test.describe('Guest Mode Mix result', () => {
       page,
       '**/api/generate/mix',
       guestJazzPlaylist,
-      'Create Fuselist',
+      'Create playlist',
     )
 
     await expect(

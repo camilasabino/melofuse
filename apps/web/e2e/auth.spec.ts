@@ -50,7 +50,7 @@ test.describe('Logout', () => {
 
     await expect(page).toHaveURL(/\/create$/)
     await expect(
-      page.getByRole('heading', { name: 'What are we fusing today?' }),
+      page.getByRole('heading', { name: 'Where do you want to start?' }),
     ).toBeVisible()
     await expect(
       page.getByRole('button', { name: 'Account menu: Camila' }),
@@ -77,15 +77,15 @@ test.describe('Logout', () => {
       .getByText('Genres', { exact: true })
       .click()
     await page.getByRole('button', { name: /Jazz/ }).click()
-    await page.getByRole('button', { name: 'Create Fuselist' }).click()
-    await expect(page.getByText('Melofusing your songs')).toBeVisible()
+    await page.getByRole('button', { name: 'Create playlist' }).click()
+    await expect(page.getByRole('heading', { name: 'Creating your playlist' })).toBeVisible()
 
     await page.getByRole('button', { name: 'Account menu: Camila' }).click()
     await page.getByRole('menuitem', { name: 'Log out' }).click()
 
     await expect(page).toHaveURL(/\/create$/)
     await expect(
-      page.getByRole('heading', { name: 'What are we fusing today?' }),
+      page.getByRole('heading', { name: 'Where do you want to start?' }),
     ).toBeVisible()
     await expect(
       page.getByRole('button', { name: 'Account menu: Camila' }),

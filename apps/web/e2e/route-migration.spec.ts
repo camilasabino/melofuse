@@ -11,7 +11,7 @@ import {
 import { generationProgress, jazzPreview } from './fixtures/playlists'
 
 const ROUTES = [
-  { path: '/create', heading: 'What are we fusing today?', former: '/app' },
+  { path: '/create', heading: 'Where do you want to start?', former: '/app' },
   { path: '/create/mix', heading: 'What goes into your mix?', former: '/app/mix' },
   {
     path: '/create/discover',
@@ -115,8 +115,8 @@ test.describe('App routes', () => {
       .getByText('Genres', { exact: true })
       .click()
     await page.getByRole('button', { name: /Jazz/ }).click()
-    await page.getByRole('button', { name: 'Create Fuselist' }).click()
-    await expect(page.getByText('Melofusing your songs')).toBeVisible()
+    await page.getByRole('button', { name: 'Create playlist' }).click()
+    await expect(page.getByRole('heading', { name: 'Creating your playlist' })).toBeVisible()
     generation.release()
     await expect(preview).toBeVisible()
 
@@ -148,7 +148,7 @@ for (const { landing, api } of POST_LOGIN_LANDINGS) {
       await page.goto(landing)
 
       await expect(
-        page.getByRole('heading', { name: 'What are we fusing today?' }),
+        page.getByRole('heading', { name: 'Where do you want to start?' }),
       ).toBeVisible()
       await expect(page).toHaveURL(/\/create$/)
     })

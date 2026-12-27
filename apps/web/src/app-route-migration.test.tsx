@@ -132,7 +132,7 @@ describe('OAuth callback from an API rolled back to /app', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'What are we fusing today?',
+        name: 'Where do you want to start?',
       }),
     ).toBeVisible()
     await expectLocation(APP_HOME_PATH)
@@ -160,7 +160,7 @@ describe('OAuth callback from an API rolled back to /app', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'What are we fusing today?',
+        name: 'Where do you want to start?',
       }),
     ).toBeVisible()
     await expectLocation(APP_HOME_PATH)

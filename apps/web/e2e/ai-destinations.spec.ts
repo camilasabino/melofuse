@@ -80,7 +80,7 @@ async function generateLive(page: Page) {
     .getByRole('textbox', { name: 'Playlist request' })
     .fill(AI_REVIEW_PROMPT)
   await page.getByRole('button', { name: 'Review request' }).click()
-  await page.getByRole('button', { name: 'Create Fuselist' }).click()
+  await page.getByRole('button', { name: 'Create playlist' }).click()
   stream.release()
   await expect(
     page.getByRole('heading', {

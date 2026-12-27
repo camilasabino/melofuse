@@ -204,7 +204,6 @@ export function PreviewRecipe({
             ) : undefined
           }
           stackLabel={stackLabel}
-          emptyHint={t('recipe.emptySeed')}
           wrapNames={generation.kind === 'discover_artist'}
         />
       )}

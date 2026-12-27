@@ -48,13 +48,13 @@ describe('StatsPage', () => {
         </QueryClientProvider>,
       )
     const firstVisit = visit()
-    expect(await screen.findByText('1 Fuselist')).toBeVisible()
+    expect(await screen.findByText('1 playlist')).toBeVisible()
     firstVisit.unmount()
 
     creations = 2
     visit()
 
-    expect(await screen.findByText('2 Fuselists')).toBeVisible()
+    expect(await screen.findByText('2 playlists')).toBeVisible()
   })
 })
 
@@ -322,7 +322,7 @@ describe('StatsPage rankings', () => {
     await user.click(screen.getByRole('button', { name: 'Reset' }))
 
     expect(
-      await screen.findByText('Your sound will show up here'),
+      await screen.findByText('No playlists counted yet'),
     ).toBeVisible()
     expect(screen.queryByRole('listitem')).toBeNull()
     expect(requested('/api/stats/rankings')).toEqual(pagesBeforeReset)
@@ -342,7 +342,7 @@ describe('StatsPage rankings', () => {
     )
 
     expect(
-      await screen.findByText('Your sound will show up here'),
+      await screen.findByText('No playlists counted yet'),
     ).toBeVisible()
     expect(requested('/api/stats/rankings')).toHaveLength(1)
   })

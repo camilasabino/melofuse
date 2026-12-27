@@ -73,12 +73,12 @@ describe('TransferAction', () => {
     )
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The transfer option for this playlist expired. Create the playlist again to transfer it.',
+      'The transfer offer expired. Create the playlist again to get a new offer.',
     )
     expect(
       screen.queryByRole('button', { name: 'Prepare transfer' }),
     ).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Fuse again' }))
+    await user.click(screen.getByRole('button', { name: 'Create again' }))
     expect(onRegenerate).toHaveBeenCalledOnce()
   })
 

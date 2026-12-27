@@ -165,7 +165,7 @@ describe('Create with AI preview curation', () => {
     await screen.findByRole('heading', { name: 'Saved to Spotify' })
 
     expect(
-      screen.getByText(/already been sent to Spotify with a different selection/),
+      screen.getByText(/already saved to Spotify with a different selection/),
     ).toBeVisible()
     expect(screen.getByText('1 song · 3 min')).toBeVisible()
     expect(screen.getByText('Song 2')).toBeVisible()
@@ -299,7 +299,7 @@ describe('Create with AI preview curation', () => {
       screen.getByRole('textbox', { name: 'What would you like to change?' }),
       'make it less mainstream',
     )
-    await user.click(screen.getByRole('checkbox', { name: 'Keep “Song 2” in place' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Pin “Song 2” in this position' }))
     await user.click(screen.getByRole('button', { name: 'Preview changes' }))
 
     await waitFor(() =>

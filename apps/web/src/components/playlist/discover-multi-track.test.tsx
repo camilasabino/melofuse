@@ -110,7 +110,7 @@ const removeButtons = () =>
 const openSong = (title: string) => `Open ${title} by ${artist(title)} in Spotify`
 
 async function submittedBody(user: User, calls: ReturnType<typeof stubApi>['calls']) {
-  await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
+  await user.click(screen.getByRole('button', { name: 'Create playlist' }))
   await vi.waitFor(() => {
     expect(calls.some((call) => call.method === 'POST')).toBe(true)
   })
@@ -137,10 +137,10 @@ describe('DiscoverPlaylistForm with several songs', () => {
     await renderSongForm(user)
 
     await pick(user, 'Cherish')
-    expect(screen.queryByText('Discover songs related to your picks.')).toBeNull()
+    expect(screen.queryByText('Find related songs. The songs you pick stay out of the playlist.')).toBeNull()
     await pick(user, 'Ascension', 'Vértigo')
 
-    expect(screen.getByText('Discover songs related to your picks.')).toBeVisible()
+    expect(screen.getByText('Find related songs. The songs you pick stay out of the playlist.')).toBeVisible()
     expect(screen.getByText('3/5')).toBeVisible()
     expect(within(recipe()).getByText('based on your 3 songs')).toBeVisible()
     for (const title of TITLES.slice(0, 3)) {
@@ -165,7 +165,7 @@ describe('DiscoverPlaylistForm with several songs', () => {
     await renderSongForm(user)
     await pick(user, 'Cherish')
 
-    expect(screen.queryByRole('spinbutton', { name: 'Maximum number of artists' })).toBeNull()
+    expect(screen.queryByRole('spinbutton', { name: 'Artist limit for this playlist' })).toBeNull()
     const body = await submittedBody(user, calls)
 
     expect(body).not.toHaveProperty('additionalTracks')
@@ -209,7 +209,7 @@ describe('DiscoverPlaylistForm with several songs', () => {
     await renderSongForm(user)
     await pick(user, 'Cherish', 'Ascension', 'Vértigo')
 
-    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
+    await user.click(screen.getByRole('button', { name: 'Create playlist' }))
     await screen.findByRole('heading', { name: multiSeedPlaylist.name })
 
     for (const title of TITLES.slice(0, 3)) {
@@ -265,7 +265,7 @@ describe('DiscoverPlaylistForm with several songs', () => {
       calls.filter((call) => call.url === '/api/catalog/artwork').map((call) => call.body),
     ).toEqual([{ artistIds: [], trackIds: titles.map(id) }])
 
-    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
+    await user.click(screen.getByRole('button', { name: 'Create playlist' }))
     await vi.waitFor(() => {
       expect(calls.some((call) => call.url === '/api/previews/discover')).toBe(true)
     })
@@ -295,7 +295,7 @@ describe('DiscoverPlaylistForm with several songs', () => {
       )
     }
 
-    await user.click(screen.getByRole('button', { name: /Fuselist/ }))
+    await user.click(screen.getByRole('button', { name: /playlist/i }))
 
     await vi.waitFor(() => {
       expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({

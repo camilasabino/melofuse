@@ -43,7 +43,6 @@ export function RecipeSeeds({
   stackLabel,
   names,
   namesContent,
-  emptyHint,
   ringClassName = 'ring-panel',
   wrapNames = false,
 }: Readonly<{
@@ -51,12 +50,11 @@ export function RecipeSeeds({
   stackLabel: string
   names: string
   namesContent?: ReactNode
-  emptyHint: string
   ringClassName?: string
   wrapNames?: boolean
 }>) {
   if (seeds.length === 0) {
-    return <p className="text-ink-secondary">{emptyHint}</p>
+    return null
   }
 
   // Separate stickers are wider than overlapping discs, so the names drop below them.

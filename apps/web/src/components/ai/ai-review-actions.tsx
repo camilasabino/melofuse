@@ -1,4 +1,3 @@
-import { useId } from 'react'
 import { Button } from '@/components/ui/button'
 import { ErrorState } from '@/components/ui/feedback'
 import { useFormDock } from '@/hooks/use-form-dock'
@@ -18,7 +17,6 @@ export function AiReviewActions({
   onStartOver,
 }: AiReviewActionsProps) {
   const t = useT()
-  const hintId = useId()
   const isDocked = useFormDock(true)
 
   return (
@@ -37,18 +35,11 @@ export function AiReviewActions({
             type="button"
             size={isDocked ? 'default' : 'lg'}
             className={isDocked ? 'w-full' : 'max-sm:w-full'}
-            aria-describedby={hintId}
             onClick={onCreate}
           >
             <span aria-hidden className="record-mark" />
             {t('ai.createPlaylist')}
           </Button>
-          <p
-            id={hintId}
-            className={cn('text-ink-secondary', !isDocked && 'order-1 basis-full type-caption')}
-          >
-            {t('ai.createHint')}
-          </p>
         </div>
         <Button type="button" variant="ghost" onClick={onStartOver}>
           {t('ai.startOver')}

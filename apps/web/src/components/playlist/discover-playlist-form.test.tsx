@@ -68,8 +68,8 @@ describe("DiscoverPlaylistForm Spotify preview", () => {
 
     expect(screen.queryByText("Add a cover image")).not.toBeInTheDocument();
     await pickSade(user);
-    await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
-    await screen.findByText('Fuselist · not saved yet');
+    await user.click(screen.getByRole("button", { name: 'Create playlist' }));
+    await screen.findByText('Ready to review');
 
     const generation = calls.find(
       (call) => call.url === "/api/previews/discover",
@@ -112,15 +112,15 @@ describe("DiscoverPlaylistForm Spotify preview", () => {
     renderWithProviders(<DiscoverPlaylistForm />, { route: "/create/discover" });
 
     await pickSade(user);
-    await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
+    await user.click(screen.getByRole("button", { name: 'Create playlist' }));
     await screen.findByRole("button", { name: "Try again" });
 
     expect(screen.getByRole("button", { name: "Remove Sade" })).toBeVisible();
     expect(
-      screen.getByRole("button", { name: 'Create Fuselist' }),
+      screen.getByRole("button", { name: 'Create playlist' }),
     ).toBeEnabled();
     await user.click(screen.getByRole("button", { name: "Try again" }));
-    await screen.findByText('Fuselist · not saved yet');
+    await screen.findByText('Ready to review');
 
     const posts = calls.filter((call) => call.method === "POST");
     expect(posts).toHaveLength(2);
@@ -199,7 +199,7 @@ describe("DiscoverPlaylistForm region filter", () => {
       (await screen.findByRole("option", { name: /Sade/ }, { timeout: 3_000 }))
         .firstElementChild!,
     );
-    await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
+    await user.click(screen.getByRole("button", { name: 'Create playlist' }));
     await screen.findByRole("heading", { name: "Melofuse · Mix · Jazz" });
     expect(screen.getByText(/^Sade · Argentina · /)).toBeInTheDocument();
 
@@ -219,7 +219,7 @@ describe("DiscoverPlaylistForm region filter", () => {
       (await screen.findByRole("option", { name: /Stay/ }, { timeout: 3_000 }))
         .firstElementChild!,
     );
-    await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
+    await user.click(screen.getByRole("button", { name: 'Create playlist' }));
 
     await vi.waitFor(() => {
       expect(
@@ -316,7 +316,7 @@ describe("DiscoverPlaylistForm region filter", () => {
       (await screen.findByRole("option", { name: /Sade/ }, { timeout: 3_000 }))
         .firstElementChild!,
     );
-    await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
+    await user.click(screen.getByRole("button", { name: 'Create playlist' }));
     await screen.findByRole("heading", { name: "Melofuse · Mix · Jazz" });
 
     const [post] = calls.filter(
@@ -345,7 +345,7 @@ describe("DiscoverPlaylistForm validation errors", () => {
     const { calls } = stubApi({});
     renderWithProviders(<DiscoverPlaylistForm />, { route: "/create/discover" });
 
-    const submit = screen.getByRole("button", { name: 'Create Fuselist' });
+    const submit = screen.getByRole("button", { name: 'Create playlist' });
     fireEvent.submit((submit as HTMLButtonElement).form!);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -422,16 +422,11 @@ describe("DiscoverPlaylistForm recipe and defaults", () => {
     const user = userEvent.setup();
     renderWithProviders(<DiscoverPlaylistForm />, { route: "/create/discover" });
 
-    expect(
-      screen.getByText("Your starting point will appear here."),
-    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: /^Remove / })).toBeNull();
     expect(within(recipe()).getByText("of 50 songs")).toBeVisible();
     await pickSade(user);
 
     expect(screen.getByRole("button", { name: "Remove Sade" })).toBeVisible();
-    expect(
-      screen.queryByText("Your starting point will appear here."),
-    ).toBeNull();
     expect(within(recipe()).getByText("based on Sade")).toBeVisible();
     expect(within(recipe()).getByText("≈ 10")).toBeVisible();
     expect(within(recipe()).getByText("Balanced")).toBeVisible();
@@ -448,7 +443,7 @@ describe("DiscoverPlaylistForm recipe and defaults", () => {
     renderWithProviders(<DiscoverPlaylistForm />, { route: "/create/discover" });
 
     await pickSade(user);
-    await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
+    await user.click(screen.getByRole("button", { name: 'Create playlist' }));
 
     await vi.waitFor(() => {
       expect(calls.some((call) => call.url === "/api/generate/discover")).toBe(
@@ -486,7 +481,7 @@ describe("DiscoverPlaylistForm recipe and defaults", () => {
     await user.click(screen.getByRole("radio", { name: "Popular" }));
     await user.click(screen.getByRole("button", { name: "Advanced" }));
     await user.click(screen.getByRole("radio", { name: "Artist A–Z" }));
-    await user.click(screen.getByRole("button", { name: 'Create Fuselist' }));
+    await user.click(screen.getByRole("button", { name: 'Create playlist' }));
 
     await vi.waitFor(() => {
       expect(calls.some((call) => call.url === "/api/generate/discover")).toBe(
@@ -530,7 +525,7 @@ describe("DiscoverPlaylistForm artist limit", () => {
   }
 
   const limitSlider = () =>
-    screen.queryByRole("spinbutton", { name: "Maximum number of artists" });
+    screen.queryByRole("spinbutton", { name: "Artist limit for this playlist" });
   const songs = (count: number) =>
     fireEvent.change(screen.getByRole("slider", { name: "How many songs" }), {
       target: { value: String(count) },
@@ -552,7 +547,7 @@ describe("DiscoverPlaylistForm artist limit", () => {
     user: ReturnType<typeof userEvent.setup>,
     calls: ReturnType<typeof stubDiscover>["calls"],
   ) {
-    await user.click(screen.getByRole("button", { name: "Create Fuselist" }));
+    await user.click(screen.getByRole("button", { name: "Create playlist" }));
     await vi.waitFor(() => {
       expect(calls.some((call) => call.url === "/api/generate/discover")).toBe(
         true,
@@ -665,9 +660,9 @@ describe("DiscoverPlaylistForm artist limit", () => {
   afterEach(() => useLocaleStore.getState().setLocale("en"));
 
   it.each([
-    ["en", "How many songs", "Maximum number of artists", "Maximum 10, set by the song count.", "Choose fewer artists to explore more songs from each one.", "Decrease the maximum number of artists"],
-    ["es", "Cuántas canciones", "Cantidad máxima de artistas", "Máximo 10 por la cantidad de canciones.", "Elige menos artistas para explorar más canciones de cada uno.", "Reducir la cantidad máxima de artistas"],
-    ["pt", "Quantas músicas", "Quantidade máxima de artistas", "Máximo 10 pela quantidade de músicas.", "Escolha menos artistas para explorar mais músicas de cada um.", "Diminuir a quantidade máxima de artistas"],
+    ["en", "How many songs", "Artist limit for this playlist", "Maximum 10, set by the song count.", "A lower limit gives each artist more room in the playlist.", "Decrease the maximum number of artists"],
+    ["es", "Cuántas canciones", "Límite de artistas en la playlist", "Máximo 10 por la cantidad de canciones.", "Con un límite más bajo, cada artista tiene más lugar en la playlist.", "Reducir la cantidad máxima de artistas"],
+    ["pt", "Quantas músicas", "Limite de artistas na playlist", "Máximo 10 pela quantidade de músicas.", "Com um limite menor, sobra mais espaço para cada artista na playlist.", "Diminuir a quantidade máxima de artistas"],
   ] as const)(
     "explains in %s when the song count caps the limit",
     (locale, songsLabel, limitLabel, capped, hint, decrease) => {

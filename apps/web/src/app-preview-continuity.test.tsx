@@ -102,11 +102,11 @@ describe('preview reference when the session is ended on purpose', () => {
 
     await user.click(
       screen.getByRole('menuitem', {
-        name: 'Disconnect Spotify and delete account…',
+        name: 'Delete Melofuse account…',
       }),
     )
     await user.click(
-      screen.getByRole('button', { name: 'Disconnect and delete' }),
+      screen.getByRole('button', { name: 'Delete account' }),
     )
 
     await waitFor(() => expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull())

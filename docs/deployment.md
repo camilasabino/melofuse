@@ -1630,7 +1630,7 @@ images.
 ## 18. Account deletion
 
 Deletion is self-service. A user signed in with Spotify opens the account menu,
-chooses **Disconnect Spotify**, confirms the destructive dialog, and the API
+chooses **Delete Melofuse account**, confirms the destructive dialog, and the API
 handles the rest:
 
 `DELETE /api/account` (authenticated, Origin-checked) deletes the `users` row
@@ -2630,7 +2630,7 @@ Signed out, no session cookie:
 
 With an existing account that is not allowlisted (only if one is available):
 signing in lands on `/create` with the access notice and the account menu offers
-`Disconnect Spotify`.
+`Delete Melofuse account`.
 
 With an authorized account: `GET /api/auth/me` reports `spotifyAccess: true`,
 Mix, Library and the Create with AI form load. Do not submit a prompt without
@@ -2934,7 +2934,7 @@ revocation inference that no longer exists.
 | `invalid_client` (wrong `SPOTIFY_CLIENT_SECRET` or client id) | Operational error, logged; nothing is discarded |
 | Network error, timeout, 429, 5xx, a response without a usable body, 401/403 from an API call | Transient: nothing is discarded. 401/403 on an API call is never read as revocation |
 | Ciphertext cannot be decrypted (wrong key, tampering) | Treated as "reconnect" for that request; the row is not modified or deleted, and the periodic check does not call Spotify for it |
-| The user chooses Disconnect Spotify | Immediate account deletion (section 23.5) |
+| The user chooses Delete Melofuse account | Immediate account deletion (section 23.5) |
 
 **Why nothing is deleted automatically.** Spotify answers `invalid_grant` alike
 for a refresh token the user revoked, one that expired, one that a later grant
@@ -3118,7 +3118,7 @@ is limited to in-flight requests at the cutover and cannot lose data.
    `0`: if the previous API wrote an email during the cutover, run
    `UPDATE users SET email = NULL WHERE email IS NOT NULL;`. `plaintext` reaches
    `0` after enough hourly runs (25 rows each).
-6. Sign in with the owner account: the account menu reads `Disconnect Spotify`
+6. Sign in with the owner account: the account menu reads `Delete Melofuse account`
    and `GET /api/auth/me` has no `email` and no `reconnectRequired`.
 7. Dispose of the pre-deploy dump within 5 days (section 23.7): it holds
    plaintext tokens and emails.
@@ -3256,7 +3256,7 @@ Terms version is stored.
   acceptance screen.
 - The sign-in callback refuses to **create** an account without acceptance
   (`?auth_error=terms_required`, no row written). An existing account may sign
-  in without accepting, so it can reach "Disconnect Spotify" (the account menu
+  in without accepting, so it can reach "Delete Melofuse account" (the account menu
   stays available on the acceptance screen). That is also how an account outside
   the allowlist, or one that has not accepted a new version, can still delete
   itself.
@@ -3908,7 +3908,7 @@ Procedure:
    API, both Redirect URIs exactly as written, and every account that will sign
    in under User Management.
 2. **[owner]** On `melofuse.app`, with each connected account choose
-   **Disconnect Spotify**. This deletes the Melofuse account with its Library
+   **Delete Melofuse account**. This deletes the Melofuse account with its Library
    and Stats (section 18) and ends its sessions on every device. Playlists saved
    in Spotify are not touched. Do not sign in again before step 4 passes.
 3. **[owner]** Railway, `api` → Variables: enter both new values, review that

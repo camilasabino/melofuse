@@ -61,7 +61,7 @@ async function generatedArtistIds(
   user: UserEvent,
   calls: ReturnType<typeof stubApi>['calls'],
 ) {
-  await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
+  await user.click(screen.getByRole('button', { name: 'Create playlist' }))
   const request = await vi.waitFor(() => {
     const call = calls.find((item) => item.url === '/api/generate/mix')
     expect(call).toBeDefined()

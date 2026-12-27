@@ -108,7 +108,7 @@ test.describe('Create with AI failure recovery', () => {
     await page.getByRole('button', { name: 'Try again' }).click()
 
     await expect(page.getByRole('heading', { name: 'Here’s what we heard' })).toBeFocused()
-    await expect(page.getByRole('button', { name: 'Create Fuselist' })).toBeEnabled()
+    await expect(page.getByRole('button', { name: 'Create playlist' })).toBeEnabled()
     expect(interpretations.map((request) => request.postDataJSON())).toEqual([
       { prompt: AI_REVIEW_PROMPT },
       { prompt: AI_REVIEW_PROMPT },
@@ -142,9 +142,9 @@ test.describe('Create with AI failure recovery', () => {
     })
     await page.goto('/create/ai')
     await submitPrompt(page)
-    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await page.getByRole('button', { name: 'Create playlist' }).click()
 
-    await expect(page.getByRole('heading', { name: 'We couldn’t create your Fuselist' })).toBeFocused()
+    await expect(page.getByRole('heading', { name: 'We couldn’t create your playlist' })).toBeFocused()
     await expect(page.getByRole('alert')).toHaveText(
       'Spotify isn’t responding right now. Try again in a few minutes.',
     )
@@ -184,7 +184,7 @@ test.describe('Create with AI failure recovery', () => {
     await page.goto('/create/ai')
 
     await expect(page.getByRole('alert')).toHaveText(
-      'This session expired. Submit your request again to start a new one.',
+      'Your Create with AI session expired. Submit your request again to start a new one.',
     )
     await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
     await expect(page.getByRole('textbox', { name: 'Playlist request' })).toHaveValue(

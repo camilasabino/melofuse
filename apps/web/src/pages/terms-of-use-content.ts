@@ -91,7 +91,7 @@ export const TERMS_OF_USE: Record<Locale, LegalDocument> = {
       {
         title: 'Disconnecting and ending your use',
         body: [
-          'You can stop using Melofuse at any time. “Disconnect Spotify”, in the account menu, deletes your Melofuse account after you confirm, as the Privacy Policy explains; you can also remove Melofuse’s access at spotify.com/account/apps. Your Spotify account and the playlists already saved to it are not deleted.',
+          'You can stop using Melofuse at any time. “Delete Melofuse account”, in the account menu, deletes your Melofuse account after you confirm, as the Privacy Policy explains; you can also remove Melofuse’s access at spotify.com/account/apps. Your Spotify account and the playlists already saved to it are not deleted.',
           'Melofuse may suspend or end your access if you break these terms, if your use puts the service, other people or a provider relationship at risk, if the law or a provider requires it, or if the service or a feature is discontinued. Provisions that by their nature should continue after your use ends, including the Spotify-specific provisions, continue to apply.',
         ],
       },
@@ -206,7 +206,7 @@ export const TERMS_OF_USE: Record<Locale, LegalDocument> = {
       {
         title: 'Desconexión y fin del uso',
         body: [
-          'Puedes dejar de usar Melofuse en cualquier momento. “Desconectar Spotify”, en el menú de la cuenta, elimina tu cuenta de Melofuse después de que lo confirmes, como explica la Política de privacidad; también puedes retirar el acceso de Melofuse en spotify.com/account/apps. Tu cuenta de Spotify y las playlists que ya guardaste en ella no se eliminan.',
+          'Puedes dejar de usar Melofuse en cualquier momento. “Eliminar cuenta de Melofuse”, en el menú de la cuenta, elimina tu cuenta de Melofuse después de que lo confirmes, como explica la Política de privacidad; también puedes retirar el acceso de Melofuse en spotify.com/account/apps. Tu cuenta de Spotify y las playlists que ya guardaste en ella no se eliminan.',
           'Melofuse puede suspender o terminar tu acceso si incumples estos términos, si tu uso pone en riesgo el servicio, a otras personas o la relación con un proveedor, si la ley o un proveedor lo exige, o si el servicio o una función se discontinúa. Las disposiciones que por su naturaleza deben seguir vigentes cuando termina tu uso, incluidas las específicas de Spotify, siguen aplicándose.',
         ],
       },
@@ -321,7 +321,7 @@ export const TERMS_OF_USE: Record<Locale, LegalDocument> = {
       {
         title: 'Desconexão e fim do uso',
         body: [
-          'Você pode parar de usar o Melofuse a qualquer momento. “Desconectar o Spotify”, no menu da conta, exclui a sua conta do Melofuse depois que você confirma, como explica a Política de Privacidade; você também pode retirar o acesso do Melofuse em spotify.com/account/apps. A sua conta do Spotify e as playlists já salvas nela não são excluídas.',
+          'Você pode parar de usar o Melofuse a qualquer momento. “Excluir conta do Melofuse”, no menu da conta, exclui a sua conta do Melofuse depois que você confirma, como explica a Política de Privacidade; você também pode retirar o acesso do Melofuse em spotify.com/account/apps. A sua conta do Spotify e as playlists já salvas nela não são excluídas.',
           'O Melofuse pode suspender ou encerrar o seu acesso se você descumprir estes termos, se o seu uso colocar em risco o serviço, outras pessoas ou a relação com um provedor, se a lei ou um provedor exigir, ou se o serviço ou um recurso for descontinuado. As disposições que, por sua natureza, devem continuar valendo depois do fim do uso, incluindo as específicas do Spotify, continuam a se aplicar.',
         ],
       },

@@ -23,27 +23,27 @@ const locales = [
     code: 'en',
     removePrefix: 'Remove',
     artists: 'Artists',
-    hint: 'Discover other artists related to your picks.',
+    hint: 'Find music by related artists. Your picks stay out of the playlist.',
     limit: 'Up to 5 artists. Remove one to add another.',
-    create: 'Create Fuselist',
+    create: 'Create playlist',
     open: (name: string) => `Open ${name} in Spotify`,
   },
   {
     code: 'es',
     removePrefix: 'Quitar',
     artists: 'Artistas',
-    hint: 'Descubre otros artistas relacionados con tu selección.',
+    hint: 'Busca música de artistas similares. Los que elegiste quedan afuera de la playlist.',
     limit: 'Hasta 5 artistas. Quita uno para agregar otro.',
-    create: 'Crear Fuselist',
+    create: 'Crear playlist',
     open: (name: string) => `Abrir ${name} en Spotify`,
   },
   {
     code: 'pt',
     removePrefix: 'Remover',
     artists: 'Artistas',
-    hint: 'Descubra outros artistas relacionados com as suas escolhas.',
+    hint: 'Encontre músicas de artistas parecidos. Os que você escolheu ficam de fora da playlist.',
     limit: 'Até 5 artistas. Remova um para adicionar outro.',
-    create: 'Criar Fuselist',
+    create: 'Criar playlist',
     open: (name: string) => `Abrir ${name} no Spotify`,
   },
 ] as const
@@ -129,7 +129,7 @@ test.describe('Discover with several artists', () => {
     await page.goto('/create/discover')
     await pickAll(page, 'Artists')
     await expect(page.getByRole('combobox', { name: 'Artists' })).toBeDisabled()
-    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await page.getByRole('button', { name: 'Create playlist' }).click()
     await expect.poll(() => posts.length).toBe(1)
     expect(posts[0]).toMatchObject({
       kind: 'discover_artist',
@@ -138,7 +138,7 @@ test.describe('Discover with several artists', () => {
     })
     stream.release()
 
-    await expect(page.getByText('Fuselist · not saved yet')).toBeVisible()
+    await expect(page.getByText('Ready to review', { exact: true })).toBeVisible()
     const stack = page.getByRole('img', { name: NAMES.join(', ') })
     await expect(stack).toBeVisible()
     for (const name of NAMES) {

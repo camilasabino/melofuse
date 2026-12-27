@@ -39,7 +39,7 @@ async function generateMix(
   await page.goto('/create/mix')
   await page.getByRole('radio', { name: 'Genres' }).check({ force: true })
   await page.getByRole('button', { name: /Jazz/ }).click()
-  await page.getByRole('button', { name: 'Create Fuselist' }).click()
+  await page.getByRole('button', { name: 'Create playlist' }).click()
   stream.release()
   await expect(page.getByRole('button', { name: /^More actions for/ })).toHaveCount(3)
 }
@@ -93,7 +93,7 @@ async function generateSadeDiscover(page: Page): Promise<void> {
   await page.goto('/create/discover')
   await page.getByRole('combobox').fill('sade')
   await page.getByRole('option', { name: 'Sade' }).click()
-  await page.getByRole('button', { name: 'Create Fuselist' }).click()
+  await page.getByRole('button', { name: 'Create playlist' }).click()
   stream.release()
   await expect(page.getByRole('button', { name: /^More actions for/ })).toHaveCount(3)
 }
@@ -115,14 +115,14 @@ test.describe('Discover from a result', () => {
     await expect(page.getByRole('group', { name: /John Coltrane/ })).toBeFocused()
     await expect(page).toHaveURL(/\/create\/discover$/)
     await page.getByRole('link', { name: 'Back to your Mix' }).click()
-    await expect(page.getByText('Fuselist · not saved yet')).toBeVisible()
+    await expect(page.getByText('Ready to review', { exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: /^More actions for/ })).toHaveCount(3)
 
     await trigger(page, 'So What').click()
     await page.getByRole('menuitem', { name: 'Discover from this song' }).click()
     await expect(page.getByRole('group', { name: /So What/ })).toBeFocused()
     await page.goBack()
-    await expect(page.getByText('Fuselist · not saved yet')).toBeVisible()
+    await expect(page.getByText('Ready to review', { exact: true })).toBeVisible()
     expect(generations).toEqual(['/api/previews/mix'])
   })
 
@@ -138,15 +138,15 @@ test.describe('Discover from a result', () => {
     await page.getByRole('menuitem', { name: 'Discover from this song' }).click()
 
     await expect(page.getByRole('group', { name: /Second Light/ })).toBeFocused()
-    await expect(page.getByText('Fuselist · not saved yet')).toBeVisible()
-    await page.getByRole('button', { name: 'Fuse again' }).click()
+    await expect(page.getByText('Ready to review', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Create again' }).click()
     const dialog = page.getByRole('dialog')
-    await expect(dialog).toContainText('Replace your unsaved Fuselist?')
-    await dialog.getByRole('button', { name: 'Keep Fuselist' }).click()
+    await expect(dialog).toContainText('Replace your unsaved playlist?')
+    await dialog.getByRole('button', { name: 'Keep playlist' }).click()
     expect(generations).toHaveLength(1)
 
-    await page.getByRole('button', { name: 'Fuse again' }).click()
-    await dialog.getByRole('button', { name: 'Replace Fuselist' }).click()
+    await page.getByRole('button', { name: 'Create again' }).click()
+    await dialog.getByRole('button', { name: 'Replace playlist' }).click()
     await expect.poll(() => generations).toHaveLength(2)
   })
 
@@ -178,7 +178,7 @@ test.describe('Discover from a result', () => {
 
       const board = page.locator('.creation-board').filter({ has: chip })
       const recipe = page.getByRole('region', { name: 'Your recipe' })
-      const submit = page.getByRole('button', { name: 'Fuse again' })
+      const submit = page.getByRole('button', { name: 'Create again' })
       const boardBox = await boxOf(board)
       const recipeBox = await boxOf(recipe)
       const submitBox = await boxOf(submit)
@@ -243,11 +243,11 @@ test.describe('Discover from a result', () => {
     await expect(page.getByRole('group', { name: /Miles Davis/ })).toBeFocused()
     await expect(page.getByRole('group', { name: /Miles Davis/ })).toBeInViewport()
     expect(await fitsViewport(page)).toBe(true)
-    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await page.getByRole('button', { name: 'Create playlist' }).click()
     await expect(page.getByRole('dialog')).toContainText(
-      'Your Mix only lives in this browser tab.',
+      'Your Mix is only available in this tab.',
     )
-    await page.getByRole('button', { name: 'Keep Fuselist' }).click()
+    await page.getByRole('button', { name: 'Keep playlist' }).click()
     expect(generations).toEqual(['/api/generate/mix'])
   })
 })

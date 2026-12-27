@@ -84,7 +84,7 @@ describe('locale contracts', () => {
     expect(es['authError.failed']).not.toMatch(/probá/i)
     expect(es['authError.expired']).not.toMatch(/empezalo/i)
     for (const [key, value] of Object.entries(es)) {
-      expect(value, key).not.toMatch(/volvé|tenés|podés|hacé|probá|empezalo|semilla/i)
+      expect(value, key).not.toMatch(/volvé|tenés|podés|hacé|probá|empezalo|semilla|elegís|terminás|descartá/i)
     }
     expect(en['spotifyAccess.whyBody']).not.toMatch(/\d/)
     expect(es['spotifyAccess.whyBody']).not.toMatch(/\d/)
@@ -115,62 +115,46 @@ describe('locale contracts', () => {
     ]
 
     expect(en['ai.subtitle']).toBe(
-      'Name artists, a song, genres or a mood, and add whatever matters: size, familiarity, era, region or music to avoid. You’ll see what we understood before we create anything.',
+      'Start with artists, a song, genres or a mood. Add details like a target length or songs to leave out. You’ll review what we understood before creating your playlist.',
     )
     expect(es['ai.subtitle']).toBe(
-      'Nombra artistas, una canción, géneros o un estado de ánimo, y suma lo que te importe: cantidad, familiaridad, época, región o música a evitar. Verás lo que entendimos antes de que creemos nada.',
+      'Empieza con artistas, una canción, géneros o un estado de ánimo. Puedes indicar una duración aproximada o qué canciones quieres excluir. Podrás revisar lo que entendimos antes de crear la playlist.',
     )
     expect(pt['ai.subtitle']).toBe(
-      'Cite artistas, uma música, gêneros ou um clima e acrescente o que importar: tamanho, familiaridade, época, região ou músicas a evitar. Você vê o que entendemos antes de criarmos qualquer coisa.',
+      'Comece com artistas, uma música, gêneros ou um clima. Você pode indicar uma duração aproximada ou dizer quais músicas quer deixar de fora. Confira o que a gente entendeu antes de criar a playlist.',
     )
 
-    expect(en['ai.promptPlaceholder']).toBe(
-      'For example: 25 British indie rock songs from 2000 to 2015, no Oasis, shuffled',
-    )
-    expect(es['ai.promptPlaceholder']).toBe(
-      'Por ejemplo: 25 canciones de indie rock británico entre 2000 y 2015, sin Oasis, en orden aleatorio',
-    )
-    expect(pt['ai.promptPlaceholder']).toBe(
-      'Por exemplo: 25 músicas de indie rock britânico entre 2000 e 2015, sem Oasis, em ordem aleatória',
-    )
+    expect(en['ai.promptPlaceholder']).toBe('An hour of calm music')
+    expect(es['ai.promptPlaceholder']).toBe('Una hora de música tranquila')
+    expect(pt['ai.promptPlaceholder']).toBe('Uma hora de música tranquila')
 
     expect(en['ai.suggestion.artists']).toBe(
-      '30 songs from Radiohead and Interpol, balancing hits and deeper cuts',
+      '24 songs by Gal Costa and Jorge Ben Jor, a mix of hits and deep cuts',
     )
-    expect(en['ai.suggestion.genres']).toBe(
-      'Pop from the 2000s and 2010s, female vocals, no live versions',
-    )
-    expect(en['ai.suggestion.discoverArtist']).toBe(
-      "Music similar to Björk from the '90s and 2000s",
-    )
-    expect(en['ai.suggestion.discoverTrack']).toBe(
-      '20 songs similar to Teardrop by Massive Attack',
-    )
+    expect(en['ai.suggestion.genres']).toBe('20 cumbia songs from Colombia, no live versions')
+    expect(en['ai.suggestion.discoverArtist']).toBe('Music like Fela Kuti from the ’70s and ’80s')
+    expect(en['ai.suggestion.discoverTrack']).toBe('15 songs like “Teardrop” by Massive Attack')
 
     expect(es['ai.suggestion.artists']).toBe(
-      '30 canciones de Radiohead e Interpol, con una mezcla equilibrada de éxitos y temas menos obvios',
+      '24 canciones de Gal Costa y Jorge Ben Jor, con hits y temas menos conocidos',
     )
     expect(es['ai.suggestion.genres']).toBe(
-      'Pop de los 2000 y 2010, voces femeninas, sin versiones en vivo',
+      '20 canciones de cumbia colombiana, sin versiones en vivo',
     )
-    expect(es['ai.suggestion.discoverArtist']).toBe(
-      'Música parecida a Björk, de los 90 y los 2000',
-    )
+    expect(es['ai.suggestion.discoverArtist']).toBe('Música parecida a Fela Kuti de los 70 y los 80')
     expect(es['ai.suggestion.discoverTrack']).toBe(
-      '20 canciones parecidas a Teardrop de Massive Attack',
+      '15 canciones parecidas a «Teardrop» de Massive Attack',
     )
 
     expect(pt['ai.suggestion.artists']).toBe(
-      '30 músicas de Radiohead e Interpol, equilibrando sucessos e faixas menos óbvias',
+      '24 músicas de Gal Costa e Jorge Ben Jor, misturando sucessos e faixas menos conhecidas',
     )
-    expect(pt['ai.suggestion.genres']).toBe(
-      'Pop dos anos 2000 e 2010, vozes femininas, sem versões ao vivo',
-    )
+    expect(pt['ai.suggestion.genres']).toBe('20 músicas de cúmbia colombiana, sem versões ao vivo')
     expect(pt['ai.suggestion.discoverArtist']).toBe(
-      'Músicas parecidas com Björk, dos anos 90 e 2000',
+      'Músicas parecidas com as de Fela Kuti, dos anos 70 e 80',
     )
     expect(pt['ai.suggestion.discoverTrack']).toBe(
-      '20 músicas parecidas com Teardrop, do Massive Attack',
+      '15 músicas parecidas com “Teardrop”, do Massive Attack',
     )
 
     expect(exampleKeys).toHaveLength(4)
@@ -181,26 +165,25 @@ describe('locale contracts', () => {
 
       expect(new Set(examples).size).toBe(exampleKeys.length)
       expect(examples).not.toContain(locale['ai.promptPlaceholder'])
-      expect(locale['ai.promptPlaceholder']).toMatch(/Oasis/)
-      expect(locale['ai.promptPlaceholder']).toMatch(/2000/)
-      expect(locale['ai.promptPlaceholder']).toMatch(/2015/)
-      expect(locale['ai.suggestion.artists']).toMatch(/Radiohead/)
-      expect(locale['ai.suggestion.artists']).toMatch(/Interpol/)
-      expect(locale['ai.suggestion.artists']).toMatch(/\b30\b/)
-      expect(locale['ai.suggestion.genres']).toMatch(/^Pop\b/)
-      expect(locale['ai.suggestion.genres']).toMatch(/2000/)
-      expect(locale['ai.suggestion.genres']).toMatch(/2010/)
-      expect(locale['ai.suggestion.discoverArtist']).toMatch(/Björk/)
-      expect(locale['ai.suggestion.discoverArtist']).toMatch(/90/)
-      expect(locale['ai.suggestion.discoverArtist']).toMatch(/2000/)
+      expect(locale['ai.promptPlaceholder']).toMatch(/hour|hora/)
+      expect(locale['ai.promptPlaceholder']).toMatch(/calm|tranquila/)
+      expect(locale['ai.suggestion.artists']).toMatch(/Gal Costa/)
+      expect(locale['ai.suggestion.artists']).toMatch(/Jorge Ben Jor/)
+      expect(locale['ai.suggestion.artists']).toMatch(/\b24\b/)
+      expect(locale['ai.suggestion.genres']).toMatch(/c[uú]mbia/i)
+      expect(locale['ai.suggestion.genres']).toMatch(/\b20\b/)
+      expect(locale['ai.suggestion.genres']).toMatch(/live|vivo/)
+      expect(locale['ai.suggestion.discoverArtist']).toMatch(/Fela Kuti/)
+      expect(locale['ai.suggestion.discoverArtist']).toMatch(/70/)
+      expect(locale['ai.suggestion.discoverArtist']).toMatch(/80/)
       expect(locale['ai.suggestion.discoverTrack']).toMatch(/Teardrop/)
       expect(locale['ai.suggestion.discoverTrack']).toMatch(/Massive Attack/)
-      expect(locale['ai.suggestion.discoverTrack']).toMatch(/\b20\b/)
+      expect(locale['ai.suggestion.discoverTrack']).toMatch(/\b15\b/)
       expect(examples.join('\n')).not.toMatch(/Oasis|Maná|Coldplay|Roberto Carlos/)
       expect(locale['ai.suggestion.artists']).not.toMatch(/vivo|live|voces|vocals|vozes/i)
-      expect(locale['ai.suggestion.genres']).not.toMatch(/Radiohead|Björk|Teardrop|Oasis/)
-      expect(locale['ai.suggestion.discoverArtist']).not.toMatch(/\b20\b|\b30\b|vivo|live|voces|vocals|vozes/i)
-      expect(locale['ai.suggestion.discoverTrack']).not.toMatch(/vivo|live|voces|vocals|vozes|Björk/i)
+      expect(locale['ai.suggestion.genres']).not.toMatch(/Gal Costa|Fela Kuti|Teardrop|Oasis/)
+      expect(locale['ai.suggestion.discoverArtist']).not.toMatch(/\b15\b|\b20\b|\b24\b|vivo|live|voces|vocals|vozes/i)
+      expect(locale['ai.suggestion.discoverTrack']).not.toMatch(/vivo|live|voces|vocals|vozes|Fela/i)
 
       for (const example of examples) {
         expect(example.trim().length).toBeGreaterThan(0)
@@ -214,13 +197,31 @@ describe('locale contracts', () => {
     }
   })
 
-  it('names the existing Fuselist explicitly in the refinement review', () => {
-    expect(en['ai.refine.review.subtitle']).toMatch(/keep your existing Fuselist\.$/)
-    expect(es['ai.refine.review.subtitle']).toMatch(/conservar la Fuselist actual\.$/)
-    expect(pt['ai.refine.review.subtitle']).toMatch(/manter a Fuselist atual\.$/)
+  it('separates discarding a proposal from closing the refinement composer', () => {
+    expect(en['ai.refine.review.cancel']).toBe('Discard changes')
+    expect(es['ai.refine.review.cancel']).toBe('Descartar cambios')
+    expect(pt['ai.refine.review.cancel']).toBe('Descartar mudanças')
 
     for (const locale of [en, es, pt]) {
-      expect(locale['ai.refine.review.subtitle']).not.toMatch(/current one|previous|anterior|la actual\.|a atual\./i)
+      expect(locale['ai.refine.review.cancel']).not.toBe(locale['ai.refine.cancel'])
+    }
+  })
+
+  it('starts the accessible name of the pin control with its visible label', () => {
+    for (const locale of [en, es, pt]) {
+      expect(locale['ai.refine.keepTrack'].startsWith(`${locale['ai.refine.keepLabel']} `)).toBe(true)
+    }
+  })
+
+  it('keeps brand wording out of functional copy', () => {
+    const brandKeys = new Set(['brand.tagline', 'landing.mix.title', 'landing.ai.title'])
+
+    for (const locale of [en, es, pt]) {
+      for (const [key, value] of Object.entries(locale)) {
+        if (!brandKeys.has(key)) {
+          expect(value, key).not.toMatch(/fuselist|melofus(ion|ión|ão|iones|ões|ing|er)/i)
+        }
+      }
     }
   })
 })

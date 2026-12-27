@@ -107,7 +107,7 @@ function setupSettled(
 }
 
 describe('SpotifyPreviewResult after a save from another tab', () => {
-  const notice = /already been sent to Spotify with a different selection/
+  const notice = /already saved to Spotify with a different selection/
   const withoutSecond = { removed: [{ position: 2, trackId: 'track-2' }] }
 
   it('shows the songs that were saved instead of the selection of this tab', () => {
@@ -154,7 +154,7 @@ describe('SpotifyPreviewResult', () => {
   it('shows an unsaved preview with an explicit Save action and no Spotify link', async () => {
     const { actions, user } = setup({ phase: 'idle' })
 
-    expect(screen.getByText('Fuselist · not saved yet')).toBeVisible()
+    expect(screen.getByText('Ready to review')).toBeVisible()
     expect(
       screen.getByRole('switch', { name: 'Add a cover image' }),
     ).toBeChecked()
@@ -368,12 +368,12 @@ describe('SpotifyPreviewResult', () => {
     const { handlers, user } = setup({ phase: 'expired', mayHaveSaved: false })
 
     expect(
-      screen.getByRole('heading', { name: 'This Fuselist expired' }),
+      screen.getByRole('heading', { name: 'This playlist expired' }),
     ).toBeVisible()
     expect(
-      screen.getAllByText(/the songs may be different/).length,
+      screen.getAllByText(/The songs may change/).length,
     ).toBeGreaterThan(0)
-    await user.click(screen.getByRole('button', { name: 'Fuse again' }))
+    await user.click(screen.getByRole('button', { name: 'Create again' }))
     expect(handlers.onGenerateAgain).toHaveBeenCalledOnce()
     expect(screen.queryByRole('button', { name: 'Save to Spotify' })).toBeNull()
   })
@@ -383,11 +383,11 @@ describe('SpotifyPreviewResult', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: 'This Fuselist is no longer available',
+        name: 'This playlist is no longer available',
       }),
     ).toBeVisible()
     expect(
-      screen.getAllByText(/check your playlists in Spotify/).length,
+      screen.getAllByText(/Check your Spotify library before creating another playlist/).length,
     ).toBeGreaterThan(0)
   })
 
@@ -396,23 +396,23 @@ describe('SpotifyPreviewResult', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: 'This Fuselist is no longer available',
+        name: 'This playlist is no longer available',
       }),
     ).toBeVisible()
     expect(
       screen.getAllByText(
-        /We can’t find this Fuselist anymore\. You can fuse it again/,
+        /This playlist is no longer available\. You can create it again/,
       ).length,
     ).toBeGreaterThan(0)
-    expect(screen.queryByText(/check your playlists in Spotify/)).toBeNull()
-    expect(screen.queryByText(/unsaved Fuselists for about 30 minutes/)).toBeNull()
+    expect(screen.queryByText(/Check your Spotify library before creating another playlist/)).toBeNull()
+    expect(screen.queryByText(/Unsaved playlists expire after about 30 minutes/)).toBeNull()
   })
 
   it('shows the generation error next to a restored previous preview', () => {
     setup({ phase: 'idle' }, { generationError: new Error('x') })
 
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'We couldn’t create a new Fuselist',
+      'We couldn’t create a new playlist',
     )
     expect(
       screen.getByRole('button', { name: 'Save to Spotify' }),
@@ -503,8 +503,8 @@ describe('SpotifyPreviewResult when the preview expires while listening', () => 
 
     view.rerender(result({ phase: 'expired', mayHaveSaved: false }))
 
-    expect(screen.getByRole('heading', { name: 'This Fuselist expired' })).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Fuse again' })).toBeEnabled()
+    expect(screen.getByRole('heading', { name: 'This playlist expired' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Create again' })).toBeEnabled()
     expect(screen.getByRole('button', { name: /^Pause.*Third Room/ })).toBeVisible()
     expect(screen.queryByText('Second Light')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Save to Spotify' })).toBeNull()

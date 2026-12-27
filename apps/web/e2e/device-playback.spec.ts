@@ -65,7 +65,7 @@ async function generateResult(page: Page) {
     .getByText('Genres', { exact: true })
     .click()
   await page.getByRole('button', { name: /Jazz/ }).click()
-  await page.getByRole('button', { name: 'Create Fuselist' }).click()
+  await page.getByRole('button', { name: 'Create playlist' }).click()
   stream.release()
 }
 

@@ -87,7 +87,7 @@ const removeButtons = () =>
   )
 
 async function submittedBody(user: User, calls: ReturnType<typeof stubApi>['calls']) {
-  await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
+  await user.click(screen.getByRole('button', { name: 'Create playlist' }))
   await vi.waitFor(() => {
     expect(calls.some((call) => call.method === 'POST')).toBe(true)
   })
@@ -111,10 +111,10 @@ describe('DiscoverPlaylistForm with several artists', () => {
     renderForm()
 
     await pick(user, 'Sade')
-    expect(screen.queryByText('Discover other artists related to your picks.')).toBeNull()
+    expect(screen.queryByText('Find music by related artists. Your picks stay out of the playlist.')).toBeNull()
     await pick(user, 'Maxwell', 'Ismael Serrano')
 
-    expect(screen.getByText('Discover other artists related to your picks.')).toBeVisible()
+    expect(screen.getByText('Find music by related artists. Your picks stay out of the playlist.')).toBeVisible()
     expect(screen.getByText('3/5')).toBeVisible()
     expect(within(recipe()).getByText('based on your 3 artists')).toBeVisible()
     for (const name of NAMES.slice(0, 3)) {
@@ -189,7 +189,7 @@ describe('DiscoverPlaylistForm with several artists', () => {
     renderForm()
     await pick(user, 'Sade', 'Maxwell', 'Ismael Serrano')
 
-    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
+    await user.click(screen.getByRole('button', { name: 'Create playlist' }))
 
     const stack = await screen.findByRole('img', {
       name: 'Sade, Maxwell, Ismael Serrano',
@@ -225,7 +225,7 @@ describe('DiscoverPlaylistForm with several artists', () => {
       'Remove Maxwell',
       'Remove Ismael Serrano',
     ])
-    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
+    await user.click(screen.getByRole('button', { name: 'Create playlist' }))
     await vi.waitFor(() => {
       expect(calls.some((call) => call.url === '/api/previews/discover')).toBe(true)
     })

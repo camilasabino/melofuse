@@ -47,11 +47,11 @@ describe('AccountMenu', () => {
     )
     expect(screen.getByRole('menu')).toHaveTextContent('Connected with Spotify')
     expect(
-      screen.getByRole('menuitemcheckbox', { name: /Save to Library/ }),
+      screen.getByRole('menuitemcheckbox', { name: /Save recipe to Library/ }),
     ).toHaveFocus()
     expect(
       screen.getAllByRole('menuitem').map((item) => item.textContent),
-    ).toEqual(['Log out', 'Disconnect Spotify and delete account…'])
+    ).toEqual(['Log out', 'Delete Melofuse account…'])
   })
 
   it('keeps Preferences inside the menu and persists the Library choice', async () => {
@@ -61,7 +61,7 @@ describe('AccountMenu', () => {
     await user.click(trigger)
     const group = screen.getByRole('group', { name: 'Preferences' })
     const saveToLibrary = within(group).getByRole('menuitemcheckbox', {
-      name: /Save to Library/,
+      name: /Save recipe to Library/,
     })
     expect(saveToLibrary).toHaveAttribute('aria-checked', 'true')
 
@@ -74,7 +74,7 @@ describe('AccountMenu', () => {
     await user.keyboard('{Escape}')
     await user.click(trigger)
     expect(
-      screen.getByRole('menuitemcheckbox', { name: /Save to Library/ }),
+      screen.getByRole('menuitemcheckbox', { name: /Save recipe to Library/ }),
     ).toHaveAttribute('aria-checked', 'false')
   })
 
@@ -154,7 +154,7 @@ describe('AccountMenu', () => {
     await user.click(trigger)
     await user.click(
       screen.getByRole('menuitem', {
-        name: 'Disconnect Spotify and delete account…',
+        name: 'Delete Melofuse account…',
       }),
     )
 
@@ -169,7 +169,7 @@ describe('AccountMenu', () => {
     trigger.focus()
     await user.keyboard('{ArrowDown}')
     expect(
-      screen.getByRole('menuitemcheckbox', { name: /Save to Library/ }),
+      screen.getByRole('menuitemcheckbox', { name: /Save recipe to Library/ }),
     ).toHaveFocus()
     await user.keyboard('{ArrowDown}')
     expect(screen.getByRole('menuitem', { name: 'Log out' })).toHaveFocus()

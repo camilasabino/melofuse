@@ -58,6 +58,15 @@ describe('public route metadata', () => {
     expect(document.title).toBe(`${TERMS_OF_USE[locale].title} · Melofuse`)
   })
 
+  it.each(['es', 'pt'] as const)('describes the share image in the page language (%s)', (locale) => {
+    applyRouteMetadata('/', locale)
+
+    expect(SOCIAL_IMAGE_ALT[locale]).not.toBe(SOCIAL_IMAGE_ALT.en)
+    expect(SOCIAL_IMAGE_ALT[locale]).toContain('Fuse the music you love into new playlists.'.slice(0, -1))
+    expect(meta('property', 'og:image:alt')).toBe(SOCIAL_IMAGE_ALT[locale])
+    expect(meta('name', 'twitter:image:alt')).toBe(SOCIAL_IMAGE_ALT[locale])
+  })
+
   it('publishes landing metadata and removes it again after a private route', () => {
     applyRouteMetadata('/', 'en')
 
@@ -74,11 +83,11 @@ describe('public route metadata', () => {
     expect(meta('property', 'og:url')).toBe(`${SITE_ORIGIN}/`)
     expect(meta('name', 'twitter:card')).toBe('summary_large_image')
     expect(meta('property', 'og:image')).toBe(SOCIAL_IMAGE_URL)
-    expect(meta('property', 'og:image:alt')).toBe(SOCIAL_IMAGE_ALT)
+    expect(meta('property', 'og:image:alt')).toBe(SOCIAL_IMAGE_ALT.en)
     expect(meta('property', 'og:image:width')).toBe(SOCIAL_IMAGE_WIDTH)
     expect(meta('property', 'og:image:height')).toBe(SOCIAL_IMAGE_HEIGHT)
     expect(meta('name', 'twitter:image')).toBe(SOCIAL_IMAGE_URL)
-    expect(meta('name', 'twitter:image:alt')).toBe(SOCIAL_IMAGE_ALT)
+    expect(meta('name', 'twitter:image:alt')).toBe(SOCIAL_IMAGE_ALT.en)
     expect(structuredData()).toEqual(landingStructuredData('en'))
 
     document.title = 'Library · Melofuse'

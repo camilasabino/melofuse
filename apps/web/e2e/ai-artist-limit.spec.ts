@@ -17,7 +17,7 @@ const locales = [
     label: 'Límite de artistas',
     adjusted: 'Hasta 12 artistas (pediste 20)',
     unused: 'No se usa aquí',
-    clarification: 'Descubrir necesita al menos 2 artistas en el resultado.',
+    clarification: 'Indica un máximo de al menos 2 artistas.',
     option: 'Usar hasta 2 artistas',
   },
   {
@@ -25,7 +25,7 @@ const locales = [
     label: 'Limite de artistas',
     adjusted: 'Até 12 artistas (você pediu 20)',
     unused: 'Não se usa aqui',
-    clarification: 'O Descobrir precisa de pelo menos 2 artistas no resultado.',
+    clarification: 'Defina um limite de pelo menos 2 artistas.',
     option: 'Usar até 2 artistas',
   },
 ]

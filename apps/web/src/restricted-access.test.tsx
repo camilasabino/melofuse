@@ -80,24 +80,24 @@ describe('restricted Spotify access', () => {
     renderApp('/create')
 
     expect(
-      await screen.findByRole('heading', { name: 'What are we fusing today?' }),
+      await screen.findByRole('heading', { name: 'Where do you want to start?' }),
     ).toBeVisible()
     const options = screen.getByRole('list', { name: 'Ways to create' })
     expect(within(options).getAllByRole('listitem').length).toBeGreaterThanOrEqual(2)
     expect(within(options).queryByRole('link')).toBeNull()
-    expect(screen.getByText(/authorized for this integration/)).toBeVisible()
-    expect(screen.queryByText(/options above work without/)).toBeNull()
+    expect(screen.getByText(/If your Spotify account is enabled for Melofuse/)).toBeVisible()
+    expect(screen.queryByText(/keep their recipes in your Library/)).toBeNull()
   })
 
   it('tells a signed-in unauthorized account how to leave', async () => {
     renderApp('/create/mix', { user: testUser })
 
     expect(await restrictedHeading()).toBeVisible()
-    expect(screen.getByText(/disconnect Spotify from the account menu/)).toBeVisible()
+    expect(screen.getByText(/delete your Melofuse account from the account menu/)).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Connect Spotify' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Library' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Create' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Save to Library' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Save recipe to Library' })).toBeNull()
   })
 
   it('keeps the landing entry and drops the claim that no account is needed', async () => {
@@ -152,7 +152,7 @@ describe('restricted Spotify access', () => {
     renderApp('/create', { user: testUser, access: true })
 
     expect(
-      await screen.findByRole('heading', { name: 'What are we fusing today?' }),
+      await screen.findByRole('heading', { name: 'Where do you want to start?' }),
     ).toBeVisible()
     expect(screen.queryByText(RESTRICTED_TITLE)).toBeNull()
   })
@@ -200,7 +200,7 @@ describe('restricted Spotify access', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Log out' }))
 
     expect(
-      await screen.findByText(/only creates playlists for Spotify accounts/),
+      await screen.findByText(/If your Spotify account is enabled for Melofuse/),
     ).toBeVisible()
   })
 })

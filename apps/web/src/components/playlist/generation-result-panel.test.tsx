@@ -137,7 +137,7 @@ describe("GenerationResultPanel", () => {
     expect(
       screen.getByRole("heading", { name: "Melofuse · Mix · Guster" }),
     ).toBeVisible();
-    expect(screen.getByText('Fuselist · not saved yet')).toBeVisible();
+    expect(screen.getByText('Ready to review')).toBeVisible();
     expect(screen.getByText("10 songs · 40 min")).toBeVisible();
     expect(screen.getByText(/Expires in/)).toBeVisible();
     expect(
@@ -188,7 +188,7 @@ describe("GenerationResultPanel", () => {
 
     expect(
       screen.getByText(
-        /Nothing is saved to Spotify until you choose Save to Spotify/,
+        /The playlist goes to Spotify only when you choose Save to Spotify/,
       ),
     ).toBeVisible();
     expect(screen.queryByText(/will be saved to Spotify/)).toBeNull();
@@ -259,7 +259,7 @@ describe("GenerationResultPanel", () => {
       "Finding songs, 2 of 10 songs",
     );
     expect(
-      screen.getByRole("region", { name: 'Melofusing your songs' }),
+      screen.getByRole("region", { name: 'Creating your playlist' }),
     ).not.toHaveAttribute("aria-live");
     expect(screen.getByText("2 of 10 songs", { selector: "p" })).toBeVisible();
   });
@@ -370,7 +370,7 @@ describe("GenerationResultPanel", () => {
     });
 
     expect(
-      screen.getByRole("heading", { name: 'We couldn’t create your Fuselist' }),
+      screen.getByRole("heading", { name: 'We couldn’t create your playlist' }),
     ).toBeVisible();
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Spotify is busy right now. Try again in about 2 minutes.",
@@ -434,7 +434,7 @@ describe("GenerationResultPanel in Guest Mode", () => {
     expect(
       screen.getByText("Found 6 of 10 songs. Try different artists or genres, or a broader Familiarity setting."),
     ).toBeVisible();
-    expect(screen.queryByText("Finding songs")).toBeNull();
+    expect(screen.queryByText("Creating your playlist")).toBeNull();
     expect(screen.queryByText("58%")).toBeNull();
     expect(screen.queryByText(/10 of 10/)).toBeNull();
     expect(screen.queryByText(/min remaining/i)).toBeNull();
@@ -449,7 +449,7 @@ describe("GenerationResultPanel in Guest Mode", () => {
     ).toBeVisible();
     expect(screen.getByText("Jazz, blended.")).toBeVisible();
     expect(screen.getByText("1 song · 9 min")).toBeVisible();
-    const songs = screen.getByRole("list", { name: 'Songs in this Fuselist' });
+    const songs = screen.getByRole("list", { name: 'Songs in this playlist' });
     expect(songs).toHaveTextContent("So What");
     expect(songs).toHaveTextContent(
       "Miles Davis, John Coltrane · Kind of Blue",
@@ -459,7 +459,7 @@ describe("GenerationResultPanel in Guest Mode", () => {
     expect(screen.queryByText(/saved to Spotify/)).toBeNull();
     expect(
       screen.getByText(
-        'This Fuselist is temporary. It stays in this browser tab until you close the tab, create another one or connect Spotify.',
+        'This playlist stays in this tab until you close it, replace the playlist or connect Spotify.',
       ),
     ).toBeVisible();
   });
@@ -605,7 +605,7 @@ describe("GenerationResultPanel in Guest Mode", () => {
   it("keeps a result without transfer complete and without a transfer control", () => {
     renderGuest();
 
-    expect(screen.getByText('Your Fuselist is ready')).toBeVisible();
+    expect(screen.getByText('Your playlist is ready')).toBeVisible();
     expect(
       screen.queryByRole("region", { name: "Transfer with Soundiiz" }),
     ).toBeNull();
@@ -628,7 +628,7 @@ describe("GenerationResultPanel in Guest Mode", () => {
       name: "Transfer with Soundiiz",
     });
     expect(transfer).toHaveTextContent(
-      "Preparing the transfer sends Soundiiz the playlist and its song details. You choose the destination there, and no playlist is created until you finish.",
+      "Preparing a transfer shares your playlist and song details with Soundiiz. Choose a destination on Soundiiz. The playlist is created when you finish there.",
     );
     expect(
       screen.getByRole("button", { name: "Prepare transfer" }),
@@ -646,13 +646,13 @@ describe("GenerationResultPanel in Guest Mode", () => {
     });
 
     expect(
-      screen.getByRole("heading", { name: 'Melofusing your songs' }),
+      screen.getByRole("heading", { name: 'Creating your playlist' }),
     ).toBeVisible();
     expect(screen.queryByText(/Spotify/)).toBeNull();
 
     expect(
       screen.getByText(
-        'Keep this page open until your Fuselist is ready. If you leave, we’ll stop and nothing is saved.',
+        'Keep this page open. Leaving now stops playlist creation.',
       ),
     ).toBeVisible();
   });
@@ -668,7 +668,7 @@ describe("GenerationResultPanel in Guest Mode", () => {
     });
 
     expect(
-      screen.getByRole("heading", { name: 'We couldn’t create your Fuselist' }),
+      screen.getByRole("heading", { name: 'We couldn’t create your playlist' }),
     ).toBeVisible();
   });
 });

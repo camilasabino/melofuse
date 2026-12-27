@@ -205,7 +205,7 @@ describe('device playback · returning to the tab', () => {
 
     returnToTab()
 
-    expect(await screen.findByText(/asked to wait about 2 minutes/)).toBeVisible()
+    expect(await screen.findByText(/Try again in about 2 minutes/)).toBeVisible()
     expect(screen.getByLabelText('Device')).toHaveValue('mac')
     expect(screen.getByRole('button', { name: 'Play all' })).toBeEnabled()
   })
@@ -295,8 +295,8 @@ describe('device playback · refusals', () => {
   })
 
   it.each([
-    ['spotify', /asked to wait about 45 seconds/],
-    ['melofuse', /Melofuse estimates about 45 seconds/],
+    ['spotify', /Try again in about 45 seconds/],
+    ['melofuse', /Our estimate is about 45 seconds/],
   ])('says Spotify is busy with the %s wait', async (source, message) => {
     const play = await playAllAndFail(
       apiError(429, 'SPOTIFY_RATE_LIMITED', {

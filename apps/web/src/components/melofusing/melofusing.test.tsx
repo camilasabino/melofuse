@@ -13,7 +13,7 @@ function scene(overrides: Partial<Parameters<typeof Melofusing>[0]> = {}) {
   return (
     <Melofusing
       titleId="title"
-      title="Melofusing your songs"
+      title="Finding songs"
       stage="Finding songs"
       announcement="Finding songs, 16 of 30 songs"
       progress={matching(16)}

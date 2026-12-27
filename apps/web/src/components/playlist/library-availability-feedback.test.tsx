@@ -60,7 +60,7 @@ describe("Library publication availability feedback", () => {
     expect(screen.queryByText("Not in your Spotify library")).toBeNull();
 
     await user.click(
-      screen.getByRole("button", { name: "Check availability" }),
+      screen.getByRole("button", { name: "Check Spotify availability" }),
     );
 
     expect(
@@ -99,7 +99,7 @@ describe("Library publication availability feedback", () => {
     ).toBeVisible();
 
     await user.click(
-      screen.getByRole("button", { name: "Remove from Spotify" }),
+      screen.getByRole("button", { name: "Remove from Spotify library" }),
     );
     await user.click(screen.getByRole("button", { name: "Remove" }));
 
@@ -114,7 +114,7 @@ describe("Library publication availability feedback", () => {
       screen.getByRole("button", { name: "Remove from Melofuse" }),
     ).toBeVisible();
     expect(
-      screen.queryByRole("button", { name: "Remove from Spotify" }),
+      screen.queryByRole("button", { name: "Remove from Spotify library" }),
     ).toBeNull();
     expect(requestPaths(calls)).toEqual([
       "GET /api/playlists",

@@ -67,7 +67,7 @@ describe('Create home', () => {
       expect(
         screen.getByRole('heading', {
           level: 1,
-          name: 'What are we fusing today?',
+          name: 'Where do you want to start?',
         }),
       ).toBeVisible()
       expect(methodLinks('Ways to create')).toEqual([
@@ -76,7 +76,7 @@ describe('Create home', () => {
         '/create/ai',
       ])
       expect(
-        screen.getByRole('link', { name: /Fuse the artists or genres you love/ }),
+        screen.getByRole('link', { name: /Mix songs from artists or genres you pick/ }),
       ).toHaveAttribute('href', '/create/mix')
       expect(
         screen.getByRole('link', {
@@ -92,7 +92,7 @@ describe('Create home', () => {
         screen.getByRole('list', { name: 'Ways to create' }),
       ).getAllByRole('link')
       expect(methods.map((method) => method.textContent)).toEqual([
-        'MixFuse the artists or genres you love.',
+        'MixMix songs from artists or genres you pick.',
         'DiscoverStart from artists or songs you love and find related music.',
         'Create with AITell us what you want to hear.',
       ])
@@ -152,85 +152,28 @@ describe('Create home', () => {
       expect(
         screen.queryByRole('button', { name: 'Connect Spotify' }),
       ).toBeNull()
-      expect(
-        screen.getByText(
-          /nothing becomes a playlist on Spotify until you save it/,
-        ),
-      ).toBeVisible()
+      expect(screen.getByRole('heading', { level: 1 }).nextElementSibling).toBeNull()
       await waitFor(() => {
         expect(calls).toHaveLength(1)
       })
     })
 
-    describe('welcome', () => {
-      afterEach(() => {
+    it.each([true, false])(
+      'keeps the header to its headline when the Library is empty and saving to it is %s',
+      async (persistToLibrary) => {
+        localStorage.setItem('melofuse.persistToLibrary', String(persistToLibrary))
+        const { calls } = stubLibrary()
+        renderHome()
+
+        await waitFor(() => {
+          expect(calls).toHaveLength(1)
+        })
+        const heading = screen.getByRole('heading', { level: 1 })
+        expect(heading.previousElementSibling).toBeNull()
+        expect(heading.nextElementSibling).toBeNull()
         localStorage.clear()
-      })
-
-      const heading = () => screen.getByRole('heading', { level: 1 })
-
-      it.each([
-        ['en', 'Welcome, Melofuser.'],
-        ['es', 'Te damos la bienvenida, Melofuser.'],
-        ['pt', 'Boas-vindas, Melofuser.'],
-      ] as const)('greets above the headline in %s while the Library is empty', async (locale, text) => {
-        stubLibrary()
-        renderHome()
-        act(() => {
-          useLocaleStore.getState().setLocale(locale)
-        })
-
-        const greeting = await screen.findByText(text)
-        expect(heading().previousElementSibling).toBe(greeting)
-        expect(heading()).not.toHaveTextContent('Melofuser')
-      })
-
-      it('does not greet while the Library is loading', () => {
-        stubApi({ 'GET /api/playlists': () => new Promise<Response>(() => {}) })
-        renderHome()
-
-        expect(heading().previousElementSibling).toBeNull()
-      })
-
-      it('does not greet when the Library has saved playlists', async () => {
-        stubLibrary([activePlaylist])
-        renderHome()
-
-        await screen.findByRole('region', { name: 'Recently saved' })
-        expect(screen.queryByText('Welcome, Melofuser.')).toBeNull()
-      })
-
-      it('does not greet when the Library could not be loaded', async () => {
-        const { calls } = stubApi({
-          'GET /api/playlists': () => jsonResponse({ error: 'unavailable' }, 503),
-        })
-        renderHome()
-
-        await waitFor(() => {
-          expect(calls).toHaveLength(1)
-        })
-        expect(screen.queryByText('Welcome, Melofuser.')).toBeNull()
-      })
-
-      it('does not greet when saving to the Library is turned off', async () => {
-        localStorage.setItem('melofuse.persistToLibrary', 'false')
-        const { calls } = stubLibrary()
-        renderHome()
-
-        await waitFor(() => {
-          expect(calls).toHaveLength(1)
-        })
-        expect(screen.queryByText('Welcome, Melofuser.')).toBeNull()
-      })
-
-      it('does not add a second Library request', async () => {
-        const { calls } = stubLibrary()
-        renderHome()
-
-        await screen.findByText('Welcome, Melofuser.')
-        expect(calls).toHaveLength(1)
-      })
-    })
+      },
+    )
 
     it('lists the latest saved playlists, each leading to the Library', async () => {
       const { calls } = stubLibrary([activePlaylist])
@@ -468,7 +411,7 @@ describe('Create home', () => {
       setAuthState(null, true, false)
       renderHome()
 
-      expect(screen.getByText(/authorized for this integration/)).toBeVisible()
+      expect(screen.getByText(/If your Spotify account is enabled for Melofuse/)).toBeVisible()
       const methods = screen.getByRole('list', { name: 'Ways to create' })
       expect(within(methods).getAllByRole('listitem')).toHaveLength(3)
       expect(within(methods).queryByRole('link')).toBeNull()
@@ -492,7 +435,7 @@ describe('Create home', () => {
       })
 
       expect(
-        screen.getByRole('heading', { level: 1, name: '¿Qué fusionamos hoy?' }),
+        screen.getByRole('heading', { level: 1, name: '¿Por dónde quieres empezar?' }),
       ).toBeVisible()
       expect(methodLinks('Formas de crear')).toHaveLength(3)
       expect(screen.queryByText(/Hasta \d+ artistas/)).toBeNull()
@@ -507,7 +450,7 @@ describe('Create home', () => {
       expect(
         screen.getByRole('heading', {
           level: 1,
-          name: 'O que vamos unir hoje?',
+          name: 'Por onde você quer começar?',
         }),
       ).toBeVisible()
       expect(methodLinks('Formas de criar')).toHaveLength(3)

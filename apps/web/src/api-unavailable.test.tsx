@@ -47,7 +47,7 @@ describe('API temporarily unavailable', () => {
     available = true
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
-    expect(await screen.findByText('No Melofusions yet')).toBeVisible()
+    expect(await screen.findByText('No saved recipes yet')).toBeVisible()
   })
 
   it('says it cannot connect, instead of asking for terms, and recovers on retry', async () => {
@@ -75,7 +75,7 @@ describe('API temporarily unavailable', () => {
     })
 
     expect(
-      await screen.findByRole('heading', { name: 'What are we fusing today?' }),
+      await screen.findByRole('heading', { name: 'Where do you want to start?' }),
     ).toBeVisible()
     vi.useRealTimers()
   })
@@ -99,7 +99,7 @@ describe('API temporarily unavailable', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(
-      await screen.findByRole('heading', { name: 'What are we fusing today?' }),
+      await screen.findByRole('heading', { name: 'Where do you want to start?' }),
     ).toBeVisible()
     vi.useRealTimers()
   })

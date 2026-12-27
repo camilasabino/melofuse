@@ -108,7 +108,7 @@ test.describe('Listen here continuity', () => {
         .getByText('Genres', { exact: true })
         .click()
       await page.getByRole('button', { name: /Jazz/ }).click()
-      await page.getByRole('button', { name: 'Create Fuselist' }).click()
+      await page.getByRole('button', { name: 'Create playlist' }).click()
       await page.getByRole('button', { name: /Show all 12 songs/ }).click()
       await page.getByRole('button', { name: /^Play.*Listed song 12/ }).evaluate((row) => {
         row.scrollIntoView({ block: 'center' })
@@ -149,7 +149,7 @@ test.describe('Listen here continuity', () => {
         .getByText('Genres', { exact: true })
         .click()
       await page.getByRole('button', { name: /Jazz/ }).click()
-      await page.getByRole('button', { name: 'Create Fuselist' }).click()
+      await page.getByRole('button', { name: 'Create playlist' }).click()
       await page.getByRole('button', { name: /^Play.*Listed song 3/ }).click()
       await report(page, 2, 700)
       const commands = await embedCommands(page)
@@ -183,7 +183,7 @@ test.describe('Listen here continuity', () => {
       await expect
         .poll(measure)
         .toEqual({ height: 80, spansList: true, listTop: resting.listTop })
-      await expect(page.getByRole('button', { name: 'Next' })).toBeInViewport({ ratio: 1 })
+      await expect(page.getByRole('button', { name: 'Next song' })).toBeInViewport({ ratio: 1 })
 
       await page.getByRole('button', { name: 'Edit title' }).focus()
       await expect
@@ -214,7 +214,7 @@ test.describe('Listen here continuity', () => {
       .getByText('Genres', { exact: true })
       .click()
     await page.getByRole('button', { name: /Jazz/ }).click()
-    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await page.getByRole('button', { name: 'Create playlist' }).click()
     await expect(page.locator('.track-sheet')).toBeVisible()
 
     const layout = () =>
@@ -272,7 +272,7 @@ test.describe('Listen here continuity', () => {
       .getByText('Genres', { exact: true })
       .click()
     await page.getByRole('button', { name: /Jazz/ }).click()
-    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await page.getByRole('button', { name: 'Create playlist' }).click()
 
     await expect(page.getByRole('list', { name: 'Side A' }).getByRole('listitem')).toHaveCount(12)
     await expect(page.getByRole('button', { name: /Listed song 24/ }).first()).toBeVisible()
@@ -293,7 +293,7 @@ test.describe('Listen here continuity', () => {
       .getByText('Genres', { exact: true })
       .click()
     await page.getByRole('button', { name: /Jazz/ }).click()
-    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await page.getByRole('button', { name: 'Create playlist' }).click()
     await page.getByRole('button', { name: 'Show all 12 songs' }).click()
     await page.getByRole('button', { name: /^Play.*Listed song 12/ }).click()
     await report(page, 11, 700)
@@ -322,7 +322,7 @@ test.describe('Listen here continuity', () => {
       .getByText('Genres', { exact: true })
       .click()
     await page.getByRole('button', { name: /Jazz/ }).click()
-    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await page.getByRole('button', { name: 'Create playlist' }).click()
     stream.release()
 
     await page.getByRole('button', { name: /^Play.*Listed song 10/ }).click()

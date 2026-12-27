@@ -43,7 +43,7 @@ async function logOutDuringAiGeneration(
     [LOGOUT_ROUTE]: () => jsonResponse({ ok: true }),
   })
   renderWithProviders(<App />, { route: '/create/ai' })
-  await screen.findByRole('heading', { name: 'Melofusing your songs…' })
+  await screen.findByRole('heading', { name: 'Creating your playlist…' })
 
   await user.click(
     screen.getByRole('button', { name: `Account menu: ${testUser.displayName}` }),

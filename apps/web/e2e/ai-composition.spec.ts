@@ -12,9 +12,9 @@ import {
 } from './fixtures/ai-sessions'
 
 const locales = [
-  { code: 'en', submit: 'Review request', create: 'Create Fuselist' },
-  { code: 'es', submit: 'Revisar pedido', create: 'Crear Fuselist' },
-  { code: 'pt', submit: 'Revisar pedido', create: 'Criar Fuselist' },
+  { code: 'en', submit: 'Review request', create: 'Create playlist' },
+  { code: 'es', submit: 'Revisar pedido', create: 'Crear playlist' },
+  { code: 'pt', submit: 'Revisar pedido', create: 'Criar playlist' },
 ]
 
 async function openAi(
