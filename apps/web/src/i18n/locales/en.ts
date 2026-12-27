@@ -468,6 +468,7 @@ export const en = {
   'discover.summaryArtists': 'based on your {count} artists',
   'discover.summarySongs': 'based on your {count} songs',
   'create.artistsEmpty': 'Search or paste up to {max} artists.',
+  'create.genresEmpty': 'Search or choose up to {max} genres.',
   'create.pasteHint': 'One artist per line.',
   'create.suggestions': 'Suggestions',
   'create.suggestionsFor': 'Suggestions based on {name}',
@@ -724,7 +725,7 @@ export const en = {
   'ai.suggestion.genres':
     '20 cumbia songs from Colombia, no live versions',
   'ai.suggestion.discoverArtist': 'Music like Fela Kuti from the ’70s and ’80s',
-  'ai.suggestion.discoverTrack': '15 songs like “Teardrop” by Massive Attack',
+  'ai.suggestion.discoverTrack': '15 songs like Teardrop by Massive Attack',
   'ai.submit': 'Review request',
   'ai.submitting': 'Reading your request…',
   'ai.interpreting': 'Reading your request…',
@@ -813,7 +814,8 @@ export const en = {
   'ai.summary.contextSubtitlePublished': 'The request behind this playlist.',
   'ai.summary.basedOn': 'Based on',
   'ai.summary.similarTo': 'Similar to',
-  'ai.summary.picksNotIncluded': 'Your picks aren’t included.',
+  'ai.summary.referenceArtistsNotIncluded': 'Songs by the reference artists aren’t included.',
+  'ai.summary.referenceSongsNotIncluded': 'The reference songs aren’t included.',
   'ai.summary.artistLimitNotUsed': 'Not used here',
   'ai.summary.artistLimitAdjusted': '{limit} (you asked for {requested})',
   'ai.summary.genres': 'Genres',
@@ -1265,21 +1267,19 @@ export const en = {
   'landing.exampleNote': 'Example playlists. Melofuse is not affiliated with the artists shown.',
   'landing.threeWaysTitle': 'Three ways to start',
   'landing.mix.title':
-    'From three artists to one Fuselist',
+    'A Fuselist your way',
   'landing.mix.body':
-    'Pick the artists and decide how much room to give the hits. Review the songs before you save.',
+    'Blend your favorite artists or genres, from hits to hidden gems.',
   'landing.discover.title':
-    'From two songs to the music around them',
+    'From your favorites to new discoveries',
   'landing.discover.body':
-    'Start with up to five songs or five artists. We look for related music and leave out the songs or artists you picked.',
-  'landing.discover.related':
-    'Related artists',
+    'Start with artists or songs you like and explore new sounds.',
   'landing.discover.picks':
-    'Your starting points',
+    'Starting songs',
   'landing.ai.title':
-    'From one sentence to one Fuselist',
+    'From an idea to a Fuselist',
   'landing.ai.body':
-    'Describe what you want to hear. Review what we understood, then create the playlist.',
+    'Describe your ideal playlist in your own words. We’ll find the songs.',
   'landing.ai.prompt':
     '[30 songs] by [Nina Simone and Bill Withers], [deep cuts], [no live versions]',
   'landing.goTo':

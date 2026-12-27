@@ -353,23 +353,6 @@
     rotate: -0.8deg;
   }
 
-  .demo-board {
-    gap: 0.5rem;
-  }
-
-  .demo-related {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.5rem;
-    font-size: 1.375rem;
-    line-height: 0.95;
-    text-align: center;
-  }
-
-  .demo-related > li {
-    align-self: end;
-  }
-
   .demo-picks {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -425,6 +408,11 @@
 
     .demo-sheet {
       padding: 1rem 1.25rem;
+    }
+
+    .demo-picks {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.875rem;
     }
   }
 

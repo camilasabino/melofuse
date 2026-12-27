@@ -114,6 +114,29 @@ describe('Ways to start on the landing page', () => {
     }
   })
 
+  it('goes from the Discover starting songs straight to the songs it finds', async () => {
+    const section = await openLanding()
+    const discover = within(panel(section, 'Discover'))
+    const [picks, songs] = discover.getAllByRole('list')
+
+    expect(discover.getByText('Starting songs')).toBeInTheDocument()
+    expect(discover.getAllByRole('list')).toHaveLength(2)
+    expect(within(picks!).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(songs!).getAllByRole('listitem')[0]).toHaveTextContent('AlisonSlowdive')
+  })
+
+  it('lists the Create with AI criteria in the order of the real summary', async () => {
+    const section = await openLanding()
+    const ai = within(panel(section, 'Create with AI'))
+
+    expect(ai.getAllByRole('term').map((term) => term.textContent)).toEqual([
+      'Based on',
+      'Versions',
+      'Songs',
+      'Familiarity',
+    ])
+  })
+
   it('leads each demonstration to its own way', async () => {
     const section = await openLanding()
 

@@ -270,6 +270,7 @@ function GenreMixer({ mix }: Readonly<{ mix: MixForm }>) {
       mix={mix}
       seeds={seeds}
       capacity={MAX_GENRES}
+      emptyHint={t('create.genresEmpty', { max: MAX_GENRES })}
     />
   )
 }

@@ -476,6 +476,7 @@ export const pt: Record<MessageKey, string> = {
   'discover.summaryArtists': 'a partir dos seus {count} artistas',
   'discover.summarySongs': 'a partir das suas {count} músicas',
   'create.artistsEmpty': 'Busque ou cole até {max} artistas.',
+  'create.genresEmpty': 'Busque ou escolha até {max} gêneros.',
   'create.pasteHint': 'Um artista por linha.',
   'create.suggestions': 'Sugestões',
   'create.suggestionsFor': 'Sugestões com base em {name}',
@@ -732,7 +733,7 @@ export const pt: Record<MessageKey, string> = {
     '24 músicas de Gal Costa e Jorge Ben Jor, misturando sucessos e faixas menos conhecidas',
   'ai.suggestion.genres': '20 músicas de cúmbia colombiana, sem versões ao vivo',
   'ai.suggestion.discoverArtist': 'Músicas parecidas com as de Fela Kuti, dos anos 70 e 80',
-  'ai.suggestion.discoverTrack': '15 músicas parecidas com “Teardrop”, do Massive Attack',
+  'ai.suggestion.discoverTrack': '15 músicas parecidas com Teardrop, do Massive Attack',
   'ai.submit': 'Revisar pedido',
   'ai.submitting': 'Lendo seu pedido…',
   'ai.interpreting': 'Lendo seu pedido…',
@@ -821,7 +822,8 @@ export const pt: Record<MessageKey, string> = {
   'ai.summary.contextSubtitlePublished': 'O pedido por trás desta playlist.',
   'ai.summary.basedOn': 'Baseado em',
   'ai.summary.similarTo': 'Parecido com',
-  'ai.summary.picksNotIncluded': 'Suas escolhas não são incluídas.',
+  'ai.summary.referenceArtistsNotIncluded': 'Músicas dos artistas de referência não são incluídas.',
+  'ai.summary.referenceSongsNotIncluded': 'As músicas de referência não são incluídas.',
   'ai.summary.artistLimitNotUsed': 'Não se usa aqui',
   'ai.summary.artistLimitAdjusted': '{limit} (você pediu {requested})',
   'ai.summary.genres': 'Gêneros',
@@ -1274,21 +1276,19 @@ export const pt: Record<MessageKey, string> = {
   'landing.exampleNote': 'Playlists de exemplo. O Melofuse não tem vínculo com os artistas apresentados.',
   'landing.threeWaysTitle': 'Três formas de começar',
   'landing.mix.title':
-    'De três artistas a uma Fuselist',
+    'Uma Fuselist com a sua cara',
   'landing.mix.body':
-    'Escolha os artistas e decida quanto espaço dar aos hits. Confira as músicas antes de salvar.',
+    'Misture seus artistas ou gêneros favoritos, dos hits às joias escondidas.',
   'landing.discover.title':
-    'De duas músicas ao que existe em volta delas',
+    'Dos seus favoritos a novas descobertas',
   'landing.discover.body':
-    'Comece com até cinco músicas ou cinco artistas. A gente busca músicas parecidas e deixa de fora as faixas ou os artistas que você escolheu.',
-  'landing.discover.related':
-    'Artistas relacionados',
+    'Comece com artistas ou músicas de que você gosta e explore novos sons.',
   'landing.discover.picks':
-    'Seus pontos de partida',
+    'Músicas de partida',
   'landing.ai.title':
-    'De uma frase a uma Fuselist',
+    'De uma ideia a uma Fuselist',
   'landing.ai.body':
-    'Conte o que você quer ouvir. Confira o que a gente entendeu e depois crie a playlist.',
+    'Descreva sua playlist ideal com as suas palavras. A gente busca as músicas.',
   'landing.ai.prompt':
     '[30 músicas] de [Nina Simone e Bill Withers], [faixas menos conhecidas], [sem versões ao vivo]',
   'landing.goTo':

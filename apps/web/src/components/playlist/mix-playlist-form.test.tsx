@@ -957,6 +957,7 @@ describe('MixPlaylistForm recipe and defaults', () => {
     await user.click(screen.getByRole('radio', { name: 'Genres' }))
     expect(screen.queryByRole('button', { name: 'Remove Radiohead' })).toBeNull()
     expect(within(recipe()).getByText('≈ 0')).toBeVisible()
+    expect(screen.getByText('Search or choose up to 5 genres.')).toBeVisible()
   })
 
   it('keeps the primary action inside the recipe and bound to the form', async () => {

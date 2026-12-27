@@ -4,7 +4,8 @@ import { AiSessionSchema, type AiIntentSummary as AiIntentSummaryDto } from '@me
 import { aiIntent, reviewedAiSession } from '@/test/ai-session-fixtures'
 import { AiIntentSummary } from './ai-intent-summary'
 
-const PICKS_NOT_INCLUDED = 'Your picks aren’t included.'
+const ARTISTS_NOT_INCLUDED = 'Songs by the reference artists aren’t included.'
+const SONGS_NOT_INCLUDED = 'The reference songs aren’t included.'
 
 function renderSummary(overrides: Partial<AiIntentSummaryDto>) {
   return render(<AiIntentSummary intent={{ ...aiIntent, ...overrides }} />)
@@ -16,7 +17,8 @@ describe('AiIntentSummary seeds', () => {
 
     expect(screen.getByText('Based on')).toBeInTheDocument()
     expect(screen.getByText('Radiohead · Interpol')).toBeInTheDocument()
-    expect(screen.queryByText(PICKS_NOT_INCLUDED)).not.toBeInTheDocument()
+    expect(screen.queryByText(ARTISTS_NOT_INCLUDED)).not.toBeInTheDocument()
+    expect(screen.queryByText(SONGS_NOT_INCLUDED)).not.toBeInTheDocument()
   })
 
   it('says a Discover is similar to every artist and leaves them out', () => {
@@ -24,7 +26,8 @@ describe('AiIntentSummary seeds', () => {
 
     expect(screen.getByText('Similar to')).toBeInTheDocument()
     expect(screen.getByText('Radiohead · Interpol')).toBeInTheDocument()
-    expect(screen.getByText(PICKS_NOT_INCLUDED)).toBeInTheDocument()
+    expect(screen.getByText(ARTISTS_NOT_INCLUDED)).toBeInTheDocument()
+    expect(screen.queryByText(SONGS_NOT_INCLUDED)).not.toBeInTheDocument()
   })
 
   it('lists every song seed from a response with more than one', () => {
@@ -41,6 +44,8 @@ describe('AiIntentSummary seeds', () => {
     render(<AiIntentSummary intent={session.intent!} />)
 
     expect(screen.getByText('Creep by Radiohead · Yellow')).toBeInTheDocument()
+    expect(screen.getByText(SONGS_NOT_INCLUDED)).toBeInTheDocument()
+    expect(screen.queryByText(ARTISTS_NOT_INCLUDED)).not.toBeInTheDocument()
   })
 })
 

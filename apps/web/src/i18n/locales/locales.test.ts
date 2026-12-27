@@ -133,7 +133,7 @@ describe('locale contracts', () => {
     )
     expect(en['ai.suggestion.genres']).toBe('20 cumbia songs from Colombia, no live versions')
     expect(en['ai.suggestion.discoverArtist']).toBe('Music like Fela Kuti from the ’70s and ’80s')
-    expect(en['ai.suggestion.discoverTrack']).toBe('15 songs like “Teardrop” by Massive Attack')
+    expect(en['ai.suggestion.discoverTrack']).toBe('15 songs like Teardrop by Massive Attack')
 
     expect(es['ai.suggestion.artists']).toBe(
       '24 canciones de Gal Costa y Jorge Ben Jor, con hits y temas menos conocidos',
@@ -143,7 +143,7 @@ describe('locale contracts', () => {
     )
     expect(es['ai.suggestion.discoverArtist']).toBe('Música parecida a Fela Kuti de los 70 y los 80')
     expect(es['ai.suggestion.discoverTrack']).toBe(
-      '15 canciones parecidas a «Teardrop» de Massive Attack',
+      '15 canciones parecidas a Teardrop de Massive Attack',
     )
 
     expect(pt['ai.suggestion.artists']).toBe(
@@ -154,7 +154,7 @@ describe('locale contracts', () => {
       'Músicas parecidas com as de Fela Kuti, dos anos 70 e 80',
     )
     expect(pt['ai.suggestion.discoverTrack']).toBe(
-      '15 músicas parecidas com “Teardrop”, do Massive Attack',
+      '15 músicas parecidas com Teardrop, do Massive Attack',
     )
 
     expect(exampleKeys).toHaveLength(4)

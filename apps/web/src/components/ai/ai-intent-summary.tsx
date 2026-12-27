@@ -111,7 +111,13 @@ export function AiIntentSummary({
         ) : null}
 
         {isDiscoverPlaylistKind(intent.kind) ? (
-          <p className="text-support text-ink-secondary">{t('ai.summary.picksNotIncluded')}</p>
+          <p className="text-support text-ink-secondary">
+            {t(
+              intent.kind === 'discover_artist'
+                ? 'ai.summary.referenceArtistsNotIncluded'
+                : 'ai.summary.referenceSongsNotIncluded',
+            )}
+          </p>
         ) : null}
 
         <div className="answer-asides empty:hidden">
