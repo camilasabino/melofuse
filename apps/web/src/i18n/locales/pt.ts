@@ -247,6 +247,8 @@ export const pt: Record<MessageKey, string> = {
   'preview.deviceSelectNeeded': 'Escolha um dispositivo antes de reproduzir.',
   'preview.deviceActive': 'Ativo',
   'preview.deviceRefresh': 'Atualizar dispositivos',
+  'preview.deviceRefreshing': 'Atualizando dispositivos…',
+  'preview.deviceRefreshed': 'Lista de dispositivos atualizada.',
   'preview.deviceMissing':
     'Abra o Spotify em um dispositivo, atualize a lista e tente de novo.',
   'preview.deviceRestricted': 'Não aceita controle de outros apps',

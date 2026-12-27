@@ -241,6 +241,8 @@ export const en = {
   'preview.deviceSelectNeeded': 'Choose a device before playing.',
   'preview.deviceActive': 'Active',
   'preview.deviceRefresh': 'Refresh devices',
+  'preview.deviceRefreshing': 'Updating devices…',
+  'preview.deviceRefreshed': 'Device list updated.',
   'preview.deviceMissing':
     'Open Spotify on a device, refresh the list and try again.',
   'preview.deviceRestricted': 'Can’t be controlled from other apps',
