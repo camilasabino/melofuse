@@ -124,7 +124,7 @@ test.describe('Create with AI visual review', () => {
 
   test('03 reviewed', async ({ page }) => {
     await openReviewedLive(page, reviewedState(reviewIntent), reviewPrompt(reviewIntent))
-    await expect(page.getByRole('button', { name: 'Create Fuselist' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Create playlist' })).toBeVisible()
     await capture(page, '03-reviewed')
   })
 
@@ -137,8 +137,8 @@ test.describe('Create with AI visual review', () => {
   test('05 generating', async ({ page }) => {
     await openReviewedLive(page, reviewedState(unsupportedIntent))
     await routeAiAttempt(page, 'generate', () => new Promise<void>(() => undefined))
-    await page.getByRole('button', { name: 'Create Fuselist' }).click()
-    await expect(page.getByRole('heading', { name: 'Melofusing your songs…' })).toBeVisible()
+    await page.getByRole('button', { name: 'Create playlist' }).click()
+    await expect(page.getByRole('heading', { name: 'Creating your playlist…' })).toBeVisible()
     await capture(page, '05-generating')
   })
 
@@ -218,7 +218,7 @@ test.describe('Create with AI visual review', () => {
         seedNotFound: { seedType: 'artist', names: ['Radiohed'] },
       }),
     )
-    await expect(page.getByRole('heading', { name: 'We couldn’t create your Fuselist' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'We couldn’t create your playlist' })).toBeVisible()
     await capture(page, '11-seed-not-found')
   })
 
@@ -233,7 +233,7 @@ test.describe('Create with AI visual review', () => {
         seedNotFound: null,
       }),
     )
-    await expect(page.getByText(/asked to wait about 4 hours before trying again/)).toBeVisible()
+    await expect(page.getByText(/Try again in about 4 hours/)).toBeVisible()
     await capture(page, '12-rate-limited-with-time')
   })
 
@@ -275,7 +275,7 @@ test.describe('Create with AI visual review', () => {
         seedNotFound: null,
       }),
     )
-    await expect(page.getByText('We got cut off while creating your Fuselist. Try again.')).toBeVisible()
+    await expect(page.getByText('Playlist creation was interrupted. Try again.')).toBeVisible()
     await capture(page, '15-interrupted')
   })
 
@@ -294,7 +294,7 @@ test.describe('Create with AI visual review', () => {
         sessionReads += 1
       }
     })
-    await expect(page.getByRole('heading', { name: 'Melofusing your songs…' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Creating your playlist…' })).toBeVisible()
     for (let check = 1; check <= MAX_STATUS_CHECKS; check += 1) {
       await page.clock.runFor(STATUS_CHECK_INTERVAL_MS)
       await expect.poll(() => sessionReads).toBeGreaterThanOrEqual(check)
@@ -305,7 +305,7 @@ test.describe('Create with AI visual review', () => {
 
   test('18 restored reviewed', async ({ page }) => {
     await openRestored(page, reviewedState(unsupportedIntent))
-    await expect(page.getByRole('button', { name: 'Create Fuselist' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Create playlist' })).toBeVisible()
     await expect(page.getByText('Not used')).toBeVisible()
     await capture(page, '18-restored-reviewed')
   })
@@ -414,7 +414,7 @@ test.describe('Create with AI visual review', () => {
       }),
     )
     await page.getByRole('button', { name: 'Save to Spotify' }).click()
-    await expect(page.getByText(/asked to wait about 45 seconds before trying again/)).toBeVisible()
+    await expect(page.getByText(/Try again in about 45 seconds/)).toBeVisible()
     await capture(page, '26-spotify-rate-limited')
   })
 
@@ -426,7 +426,7 @@ test.describe('Create with AI visual review', () => {
         destination: { status: 'publish_incomplete', spotifyUrl: SPOTIFY_URL, reason: 'tracks_incomplete' },
       }),
     )
-    await expect(page.getByRole('heading', { name: 'Couldn’t finish saving to Spotify' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Save status' })).toBeVisible()
     await capture(page, '27-spotify-incomplete')
   })
   test.describe('refinement', () => {
@@ -459,14 +459,14 @@ test.describe('Create with AI visual review', () => {
         ...base,
         preservation: { firstTracks: 2, positions: [4], artists: [], preservedPositions: [1, 2, 4] },
       })
-      await page.getByRole('checkbox', { name: /Keep “Northbound Static”/ }).check()
+      await page.getByRole('checkbox', { name: /Pin “Northbound Static”/ }).check()
       await capture(page, '30-refinement-keep-controls')
     })
 
     test('31 refining', async ({ page }) => {
       const textarea = await openComposer(page)
       await routeAiAttempt(page, 'refinements', () => new Promise<void>(() => undefined))
-      await textarea.fill('Make it less mainstream')
+      await textarea.fill('Favor deep cuts')
       await page.getByRole('button', { name: 'Preview changes' }).click()
       await expect(page.getByRole('button', { name: 'Fine-tuning…' })).toBeDisabled()
       await capture(page, '31-refining')
@@ -618,7 +618,7 @@ test.describe('Create with AI visual review', () => {
       )
       await page.goto('/create/ai')
       await expect(page.getByRole('alert')).toHaveText(
-        'This session expired. Submit your request again to start a new one.',
+        'Your Create with AI session expired. Submit your request again to start a new one.',
       )
       await capture(page, '42-session-expired')
     })
@@ -666,7 +666,7 @@ test.describe('Create with AI visual review', () => {
       await page.getByRole('button', { name: 'Fine-tune' }).click()
       await page
         .getByRole('textbox', { name: 'What would you like to change?' })
-        .fill('Make it less mainstream')
+        .fill('Favor deep cuts')
       await page.getByRole('button', { name: 'Preview changes' }).click()
       await expect(page.getByRole('alert')).toHaveText(
         'Reading your request took too long. Try again.',

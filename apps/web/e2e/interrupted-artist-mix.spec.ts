@@ -105,6 +105,7 @@ const locales = [
     save: 'Save to Spotify',
     dialog: 'Save 1 song to Spotify?',
     confirm: 'Save 1 song',
+    description: /Only the song you selected will be saved/,
     review: 'Keep reviewing',
     saved: 'Saved to Spotify',
   },
@@ -118,6 +119,7 @@ const locales = [
     save: 'Guardar en Spotify',
     dialog: '¿Guardar 1 canción en Spotify?',
     confirm: 'Guardar 1 canción',
+    description: /Se guarda solo la que seleccionaste/,
     review: 'Seguir revisando',
     saved: 'Guardada en Spotify',
   },
@@ -131,6 +133,7 @@ const locales = [
     save: 'Salvar no Spotify',
     dialog: 'Salvar 1 música no Spotify?',
     confirm: 'Salvar 1 música',
+    description: /Só a música que você selecionou será salva/,
     review: 'Continuar revisando',
     saved: 'Salva no Spotify',
   },
@@ -181,7 +184,7 @@ for (const locale of locales) {
     await page.keyboard.press('Enter')
     const dialog = page.getByRole('dialog', { name: locale.dialog })
     await expect(dialog).toBeVisible()
-    await expect(dialog).toHaveAccessibleDescription(/Fuselist/)
+    await expect(dialog).toHaveAccessibleDescription(locale.description)
     await expect(dialog.getByRole('button', { name: locale.review })).toBeFocused()
     expect(await dialog.boundingBox()).toMatchObject({ width: expect.any(Number) })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
@@ -224,7 +227,7 @@ test('negotiates a fresh manual retry and accepts the old API response shape', a
 
   await page.goto('/create/mix')
   await expect(page.getByText('Generation interrupted')).toBeVisible()
-  await page.getByRole('button', { name: 'Fuse again' }).click()
+  await page.getByRole('button', { name: 'Create again' }).click()
   await expect(page.getByRole('heading', { name: 'Another Night' })).toBeVisible()
   await expect(page.getByText('Generation interrupted')).toHaveCount(0)
   expect(retries).toEqual([

@@ -50,15 +50,15 @@ describe('menu row text', () => {
       screen.getByRole('button', { name: 'Account menu: Camila' }),
     )
     const preference = screen.getByRole('menuitemcheckbox', {
-      name: /Save to Library/,
+      name: /Save recipe to Library/,
     })
     expect(preference).toHaveClass('popover-item')
     expect(preference).not.toHaveClass('text-control')
     expect(preference.querySelector('.text-ink')?.textContent).toMatch(
-      /Save to Library/,
+      /Save recipe to Library/,
     )
     expect(
       preference.querySelector('.text-ink-secondary')?.textContent,
-    ).toMatch(/Keeps the recipe/)
+    ).toMatch(/keeps the recipe/)
   })
 })

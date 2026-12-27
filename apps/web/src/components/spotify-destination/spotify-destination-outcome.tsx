@@ -54,11 +54,9 @@ export function SpotifyDestinationOutcome({
   }
 
   const isPublished = destination.status === 'published'
-  let message: string
+  let message: string | null
   if (destination.status === 'published') {
-    message = destination.savedToLibrary
-      ? t('ai.destination.savedHintLibrary')
-      : t('ai.destination.savedHint')
+    message = destination.savedToLibrary ? t('ai.destination.savedHintLibrary') : null
   } else {
     message = t(INCOMPLETE_REASON_KEYS[destination.reason])
   }
@@ -74,12 +72,14 @@ export function SpotifyDestinationOutcome({
         {isPublished ? <CircleCheck aria-hidden className="size-4 text-accent-fg" /> : null}
         {isPublished ? t('ai.destination.saved') : t('ai.destination.incompleteTitle')}
       </h3>
-      <p
-        role={isPublished ? undefined : 'alert'}
-        className={cn('text-support leading-relaxed', isPublished ? 'text-ink-secondary' : 'text-danger')}
-      >
-        {message}
-      </p>
+      {message ? (
+        <p
+          role={isPublished ? undefined : 'alert'}
+          className={cn('text-support leading-relaxed', isPublished ? 'text-ink-secondary' : 'text-danger')}
+        >
+          {message}
+        </p>
+      ) : null}
       {isPublished && destination.coverUploadFailed ? (
         <FieldError>{t('create.coverFailed')}</FieldError>
       ) : null}

@@ -23,12 +23,12 @@ async function generateJazzMix(
     .getByText('Genres', { exact: true })
     .click()
   await page.getByRole('button', { name: /Jazz/ }).click()
-  await page.getByRole('button', { name: 'Create Fuselist' }).click()
+  await page.getByRole('button', { name: 'Create playlist' }).click()
 
   // The submit handler flips to the working state synchronously, before the
   // mocked network call resolves, so this is observable deterministically as
   // long as the mocked response is gated until we assert it.
-  await expect(page.getByText('Melofusing your songs')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Creating your playlist' })).toBeVisible()
   generation.release()
 }
 
@@ -51,7 +51,7 @@ test.describe('Guest generation journey', () => {
     await expect(
       page.getByRole('heading', { name: 'Melofuse · Mix · Jazz' }),
     ).toBeVisible()
-    const songs = page.getByRole('list', { name: 'Songs in this Fuselist' })
+    const songs = page.getByRole('list', { name: 'Songs in this playlist' })
     await expect(songs.getByText('So What')).toBeVisible()
     await expect(
       songs.getByText('Miles Davis, John Coltrane · Kind of Blue'),

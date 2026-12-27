@@ -182,10 +182,7 @@ describe('Create with AI page', () => {
     expect(within(summary).getByText(/rainy afternoon/)).toBeVisible()
     expect(within(summary).queryByRole('button', { name: 'Edit request' })).toBeNull()
     expect(within(summary).getByRole('button', { name: 'Start over' })).toBeEnabled()
-    expect(within(summary).getByRole('button', { name: 'Create Fuselist' })).toBeEnabled()
-    expect(
-      within(summary).getByText('You’ll see the songs before anything is saved.'),
-    ).toBeVisible()
+    expect(within(summary).getByRole('button', { name: 'Create playlist' })).toBeEnabled()
     expect(within(summary).queryByText(/Does it sound right\?/)).toBeNull()
     expect(sessionCalls(calls)).toHaveLength(1)
 
@@ -235,7 +232,7 @@ describe('Create with AI page', () => {
     expect(within(summary).getByText('Happy')).toBeVisible()
     expect(within(summary).getByText('About 60 min')).toBeVisible()
     expect(within(summary).getByText(/to dance at a party/)).toBeVisible()
-    expect(within(summary).getByRole('button', { name: 'Create Fuselist' })).toBeEnabled()
+    expect(within(summary).getByRole('button', { name: 'Create playlist' })).toBeEnabled()
   })
 
   it.each([
@@ -329,7 +326,7 @@ describe('Create with AI page', () => {
     })
     renderPage()
 
-    expect(screen.getByText('Press Ctrl+Enter or ⌘+Enter to submit.')).toHaveClass(
+    expect(screen.getByText('Ctrl+Enter or ⌘+Enter to review.')).toHaveClass(
       'max-sm:hidden',
       'pointer-coarse:hidden',
     )

@@ -85,7 +85,7 @@ test.describe('M9 remediation', () => {
       .getByText('Genres', { exact: true })
       .click()
     await page.getByRole('button', { name: 'Jazz' }).click()
-    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await page.getByRole('button', { name: 'Create playlist' }).click()
     await expect(
       page.getByRole('heading', { name: 'Melofuse · Mix · Jazz' }),
     ).toBeVisible()
@@ -124,15 +124,15 @@ test.describe('M9 remediation', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(
       page.getByRole('heading', {
-        name: 'Disconnect Spotify and delete your Melofuse account?',
+        name: 'Delete your Melofuse account?',
       }),
     ).toHaveCount(0)
 
     await page.getByRole('button', { name: /Account menu/ }).click()
-    await page.getByRole('menuitem', { name: /Disconnect Spotify/ }).click()
+    await page.getByRole('menuitem', { name: 'Delete Melofuse account…' }).click()
     await expect(
       page.getByRole('dialog', {
-        name: 'Disconnect Spotify and delete your Melofuse account?',
+        name: 'Delete your Melofuse account?',
       }),
     ).toBeVisible()
     await page.keyboard.press('Escape')

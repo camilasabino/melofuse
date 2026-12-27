@@ -26,9 +26,9 @@ const GENRES = ['Indie Rock', 'Synthwave', 'Argentine Rock', 'Post-Punk', 'Bossa
 )
 
 const locales = [
-  { code: 'en', create: 'Create Fuselist', remove: /^Remove / },
-  { code: 'es', create: 'Crear Fuselist', remove: /^Quitar / },
-  { code: 'pt', create: 'Criar Fuselist', remove: /^Remover / },
+  { code: 'en', create: 'Create playlist', remove: /^Remove / },
+  { code: 'es', create: 'Crear playlist', remove: /^Quitar / },
+  { code: 'pt', create: 'Criar playlist', remove: /^Remover / },
 ] as const
 
 const mixer = (page: Page) => page.locator('.mixer')
@@ -226,7 +226,7 @@ test.describe('Mixer', () => {
 
     await tabTo(page.getByRole('radio', { name: 'Balanced' }))
     await page.keyboard.press('ArrowRight')
-    await tabTo(page.getByRole('button', { name: 'Create Fuselist' }))
+    await tabTo(page.getByRole('button', { name: 'Create playlist' }))
     await page.keyboard.press('Enter')
 
     await expect.poll(() => posts.length).toBe(1)

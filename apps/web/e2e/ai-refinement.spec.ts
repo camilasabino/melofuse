@@ -114,7 +114,7 @@ test.describe('Create with AI refinement', () => {
     await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
     server.state = { ...server.state, refinement: pendingFromOtherTab }
 
-    await submitRefinement(page, 'Make it less mainstream')
+    await submitRefinement(page, 'Favor deep cuts')
 
     await expect(page.getByRole('heading', { name: 'Proposed changes' })).toBeFocused()
     await expect(
@@ -159,10 +159,10 @@ test.describe('Create with AI refinement', () => {
     await expect(page.getByRole('heading', { name: 'Proposed changes' })).toBeFocused()
     await expect(page.getByText('Added: Glass Harbour, Copper Weather')).toBeVisible()
     await expect(page.getByText('“good for studying”')).toBeVisible()
-    await expect(page.getByRole('list', { name: 'Songs in the proposed Fuselist' })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Songs in the proposed playlist' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Prepare transfer' })).toHaveCount(0)
     await expect(
-      page.getByText('Apply or dismiss the proposed changes before saving.'),
+      page.getByText('Apply or discard the proposed changes to continue.'),
     ).toBeVisible()
     expect(refinements).toHaveLength(1)
     expect(refinements[0].postDataJSON()).toEqual({ refinement: AI_REFINEMENT_PROMPT })
@@ -187,7 +187,7 @@ test.describe('Create with AI refinement', () => {
     await routeSettlement(page, server)
     await page.goto('/create/ai')
 
-    await page.getByRole('button', { name: 'Cancel' }).click()
+    await page.getByRole('button', { name: 'Discard changes' }).click()
 
     await expect(page.getByRole('button', { name: 'Fine-tune' })).toBeFocused()
     await expect(page.getByRole('button', { name: 'Prepare transfer' })).toBeVisible()
@@ -240,7 +240,7 @@ test.describe('Create with AI refinement', () => {
 
     await expect(page.getByRole('heading', { name: 'Let’s try that another way' })).toBeFocused()
     await expect(
-      page.getByText('There are no songs by Björk in this Fuselist to keep.'),
+      page.getByText('There are no songs by Björk in this playlist to keep.'),
     ).toBeVisible()
     await expect(page.getByRole('button', { name: 'Apply changes' })).toHaveCount(0)
     await expect(page.getByRole('list', { name: 'Side A' })).toBeVisible()
@@ -294,7 +294,7 @@ test.describe('Create with AI refinement', () => {
 
     await submitRefinement(page, 'Keep it as deep cuts')
     await expect(page.getByRole('heading', { name: 'No changes needed' })).toBeFocused()
-    await page.getByRole('button', { name: 'Keep this Fuselist' }).click()
+    await page.getByRole('button', { name: 'Keep this playlist' }).click()
 
     await expect(page.getByRole('button', { name: 'Prepare transfer' })).toBeVisible()
     expect(server.state.refinement).toBeNull()
@@ -320,11 +320,11 @@ test.describe('Create with AI refinement', () => {
     await expect(page.getByRole('heading', { name: 'Proposed changes' })).toBeFocused()
     await expect(
       page.getByText(
-        'No songs would change. Apply to keep these settings, and we’ll follow them in your next changes.',
+        'The songs stay the same. Apply to use these settings in future changes.',
       ),
     ).toBeVisible()
     await expect(page.getByText('Your current songs stay the same.')).toBeVisible()
-    await expect(page.getByRole('list', { name: 'Songs in the proposed Fuselist' })).toHaveCount(0)
+    await expect(page.getByRole('list', { name: 'Songs in the proposed playlist' })).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Apply changes' }).click()
 
@@ -356,7 +356,7 @@ test.describe('Create with AI refinement', () => {
     await submitRefinement(page, 'Sin canciones de rock')
 
     await expect(page.getByRole('heading', { name: 'Let’s try that another way' })).toBeFocused()
-    await expect(page.getByText(/can’t reliably leave songs out by genre yet/)).toBeVisible()
+    await expect(page.getByText(/can’t exclude by genre/)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Apply changes' })).toHaveCount(0)
   })
 
@@ -383,7 +383,7 @@ test.describe('Create with AI refinement', () => {
     await page.goto('/create/ai')
 
     await expect(page.getByRole('heading', { name: 'Couldn’t prepare these changes' })).toBeVisible()
-    await expect(page.getByText('Your Fuselist hasn’t changed.')).toBeVisible()
+    await expect(page.getByText('Your playlist hasn’t changed.')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Apply changes' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Prepare transfer' })).toHaveCount(0)
     await expect(page.getByRole('list', { name: 'Side A' })).toBeVisible()
@@ -403,12 +403,12 @@ test.describe('Create with AI refinement', () => {
     await expect(page.getByRole('heading', { name: 'Proposed changes' })).toBeVisible()
     server.state = pendingState({ id: 'e2e-refinement-newer', status: 'unchanged' })
 
-    await page.getByRole('button', { name: 'Cancel' }).click()
+    await page.getByRole('button', { name: 'Discard changes' }).click()
 
     await expect(page.getByRole('heading', { name: 'No changes needed' })).toBeFocused()
     await expect(
       page.getByText(
-        'That proposal is out of date. We loaded the latest version of your Fuselist.',
+        'That proposal is out of date. We loaded the latest version of your playlist.',
       ),
     ).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Proposed changes' })).toHaveCount(0)
@@ -446,7 +446,7 @@ test.describe('Create with AI refinement', () => {
 
     await expect(
       page.getByText(
-        'That proposal is out of date. We loaded the latest version of your Fuselist.',
+        'That proposal is out of date. We loaded the latest version of your playlist.',
       ),
     ).toBeVisible()
     expect(server.state.refinement?.id).toBe('e2e-refinement-newer')

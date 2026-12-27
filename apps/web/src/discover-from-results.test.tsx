@@ -105,8 +105,8 @@ function deliver(stream: PendingNdjsonStream, playlist: unknown) {
 async function generateJazzMix(user: User, streams: PendingNdjsonStream[], result: unknown) {
   await user.click(await screen.findByRole('radio', { name: 'Genres' }))
   await user.click(await screen.findByRole('button', { name: /Jazz/ }))
-  await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
-  await screen.findByText('Melofusing your songs')
+  await user.click(screen.getByRole('button', { name: 'Create playlist' }))
+  await screen.findByText('Creating your playlist')
   await act(async () => deliver(streams.at(-1)!, result))
   await screen.findByRole('button', { name: /More actions for So What/ })
 }
@@ -118,8 +118,8 @@ async function generateSadeDiscover(
 ) {
   await user.type(await screen.findByRole('combobox'), 'sade')
   await user.click((await screen.findByRole('option', { name: 'Sade' })).firstElementChild!)
-  await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
-  await screen.findByText('Melofusing your songs')
+  await user.click(screen.getByRole('button', { name: 'Create playlist' }))
+  await screen.findByText('Creating your playlist')
   await act(async () => deliver(streams.at(-1)!, result))
   await screen.findByRole('button', { name: /More actions for So What/ })
 }
@@ -166,7 +166,7 @@ afterEach(() => {
 })
 
 function chooseArtistLimit(count: number) {
-  const limit = screen.getByRole('spinbutton', { name: 'Maximum number of artists' })
+  const limit = screen.getByRole('spinbutton', { name: 'Artist limit for this playlist' })
   fireEvent.change(limit, { target: { value: String(count) } })
   fireEvent.keyDown(limit, { key: 'Enter' })
 }
@@ -198,7 +198,7 @@ describe('Discover from a Mix result', () => {
     await user.click(screen.getByRole('link', { name: 'Back to your Mix' }))
 
     expect(await screen.findByText('1 song removed')).toBeVisible()
-    expect(screen.getByText('Fuselist · not saved yet')).toBeVisible()
+    expect(screen.getByText('Ready to review')).toBeVisible()
     expect(requestsTo(calls, GENERATION)).toHaveLength(1)
   })
 
@@ -236,8 +236,8 @@ describe('Discover from a Mix result', () => {
       await waitFor(() => expect(chip.querySelector('li img')).not.toBeNull())
       fireEvent.error(chip.querySelector('li img')!)
     }
-    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
-    await user.click(await screen.findByRole('button', { name: 'Replace Fuselist' }))
+    await user.click(screen.getByRole('button', { name: 'Create playlist' }))
+    await user.click(await screen.findByRole('button', { name: 'Replace playlist' }))
 
     expect(chip.querySelector('li img')).toBeNull()
     expect(within(chip).getByText('J')).toBeInTheDocument()
@@ -275,13 +275,13 @@ describe('Discover from a Mix result', () => {
 
     await discoverFrom(user, 'So What', 'Discover from this song')
     await seedChip('So What')
-    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
+    await user.click(screen.getByRole('button', { name: 'Create playlist' }))
 
     expect(await screen.findByRole('dialog')).toHaveTextContent(
-      'Your Mix isn’t saved to Spotify yet',
+      'Your Mix hasn’t been saved to Spotify',
     )
     expect(requestsTo(calls, /discover$/)).toEqual([])
-    await user.click(screen.getByRole('button', { name: 'Replace Fuselist' }))
+    await user.click(screen.getByRole('button', { name: 'Replace playlist' }))
 
     const body = requestsTo(calls, /discover$/)[0].body
     expect(body).toMatchObject({
@@ -325,7 +325,7 @@ describe('Discover from a Mix result', () => {
     await discoverFrom(user, 'So What', 'Discover from Miles Davis')
     await seedChip('Miles Davis')
 
-    expect(screen.getByRole('spinbutton', { name: 'Maximum number of artists' })).toHaveValue('10')
+    expect(screen.getByRole('spinbutton', { name: 'Artist limit for this playlist' })).toHaveValue('10')
     expect(screen.queryByText(/Artist limit lowered/)).toBeNull()
   })
 
@@ -338,7 +338,7 @@ describe('Discover from a Mix result', () => {
     await seedChip('Miles Davis')
 
     await act(() => router.navigate(-1))
-    expect(await screen.findByText('Fuselist · not saved yet')).toBeVisible()
+    expect(await screen.findByText('Ready to review')).toBeVisible()
     await act(() => router.navigate(1))
 
     expect(await screen.findByRole('combobox')).toHaveValue('')
@@ -361,8 +361,8 @@ describe('Discover from a Mix result', () => {
     const { router } = renderWithProviders(<App />, {
       route: '/create/mix?reuse=playlist-1',
     })
-    await user.click(await screen.findByRole('button', { name: 'Create Fuselist' }))
-    await screen.findByText('Melofusing your songs')
+    await user.click(await screen.findByRole('button', { name: 'Create playlist' }))
+    await screen.findByText('Creating your playlist')
     deliver(streams.at(-1)!, mixPreview)
     await screen.findByRole('button', { name: /More actions for So What/ })
     await discoverFrom(user, 'So What', 'Discover from Miles Davis')
@@ -370,7 +370,7 @@ describe('Discover from a Mix result', () => {
 
     await act(() => router.navigate(-1))
 
-    expect(await screen.findByText('Fuselist · not saved yet')).toBeVisible()
+    expect(await screen.findByText('Ready to review')).toBeVisible()
     await screen.findByRole('button', { name: /More actions for So What/ })
     expect(requestsTo(calls, GENERATION)).toHaveLength(1)
   })
@@ -394,17 +394,17 @@ describe('Discover from a Mix result', () => {
     await discoverFrom(user, 'So What', 'Discover from Miles Davis')
 
     await seedChip('Miles Davis')
-    expect(screen.getByRole('button', { name: 'Create Fuselist' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Create playlist' })).toBeDisabled()
     expect(saveSignal?.aborted).toBeFalsy()
     act(() => finishSave(jsonResponse(previewState(publishedDestination))))
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Create Fuselist' })).toBeEnabled(),
+      expect(screen.getByRole('button', { name: 'Create playlist' })).toBeEnabled(),
     )
     expect(usePlaylistRunStore.getState().run?.status).toMatchObject({
       spotify: { save: { phase: 'settled' } },
     })
 
-    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
+    await user.click(screen.getByRole('button', { name: 'Create playlist' }))
 
     expect(screen.queryByRole('dialog')).toBeNull()
   })
@@ -429,26 +429,26 @@ describe('Discover from a Discover result', () => {
     const chip = await seedChip('So What')
     await waitFor(() => expect(chip).toHaveFocus())
     expect(screen.getByRole('radio', { name: 'Song' })).toBeChecked()
-    expect(screen.queryByRole('spinbutton', { name: 'Maximum number of artists' })).toBeNull()
+    expect(screen.queryByRole('spinbutton', { name: 'Artist limit for this playlist' })).toBeNull()
     expect(screen.getByText(/Starting point changed to So What/)).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/create/discover')
     expect(router.state.location.search).toBe('')
     expect(usePlaylistRunStore.getState().run?.id).toBe(run?.id)
-    expect(screen.getByText('Fuselist · not saved yet')).toBeVisible()
+    expect(screen.getByText('Ready to review')).toBeVisible()
     expect(screen.queryByRole('link', { name: /Back to your/ })).toBeNull()
     expect(calls.slice(before)).toEqual([])
 
-    await user.click(screen.getByRole('button', { name: 'Fuse again' }))
+    await user.click(screen.getByRole('button', { name: 'Create again' }))
     const dialog = await screen.findByRole('dialog')
-    expect(dialog).toHaveTextContent('Replace your unsaved Fuselist?')
-    await user.click(within(dialog).getByRole('button', { name: 'Keep Fuselist' }))
+    expect(dialog).toHaveTextContent('Replace your unsaved playlist?')
+    await user.click(within(dialog).getByRole('button', { name: 'Keep playlist' }))
 
     expect(chip).toBeInTheDocument()
-    expect(screen.getByText('Fuselist · not saved yet')).toBeVisible()
+    expect(screen.getByText('Ready to review')).toBeVisible()
     expect(calls.slice(before)).toEqual([])
 
     await discoverFrom(user, 'So What', 'Discover from Miles Davis')
-    expect(screen.getByRole('spinbutton', { name: 'Maximum number of artists' })).toHaveValue('5')
+    expect(screen.getByRole('spinbutton', { name: 'Artist limit for this playlist' })).toHaveValue('5')
   })
 })
 
@@ -511,8 +511,8 @@ describe('Discover from a result made with several artists', () => {
       await user.type(await screen.findByRole('combobox'), 'ar')
       await user.click((await screen.findByRole('option', { name })).firstElementChild!)
     }
-    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
-    await screen.findByText('Melofusing your songs')
+    await user.click(screen.getByRole('button', { name: 'Create playlist' }))
+    await screen.findByText('Creating your playlist')
     deliver(streams.at(-1)!, { ...jazzPreview(), playlist: discoverPreviewPlaylist })
     await screen.findByRole('button', { name: /More actions for So What/ })
 
@@ -546,16 +546,16 @@ describe('Discover from a Guest result', () => {
     await seedChip('Miles Davis')
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(requestsTo(calls, ARTWORK)).toEqual([])
-    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
+    await user.click(screen.getByRole('button', { name: 'Create playlist' }))
     expect(await screen.findByRole('dialog')).toHaveTextContent(
-      'Your Mix only lives in this browser tab.',
+      'Your Mix is only available in this tab.',
     )
-    await user.click(screen.getByRole('button', { name: 'Keep Fuselist' }))
+    await user.click(screen.getByRole('button', { name: 'Keep playlist' }))
 
     expect(screen.getByRole('link', { name: 'Back to your Mix' })).toBeVisible()
     expect(requestsTo(calls, GENERATION)).toHaveLength(1)
-    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
-    await user.click(await screen.findByRole('button', { name: 'Replace Fuselist' }))
+    await user.click(screen.getByRole('button', { name: 'Create playlist' }))
+    await user.click(await screen.findByRole('button', { name: 'Replace playlist' }))
     expect(requestsTo(calls, GENERATION)).toHaveLength(2)
   })
 })
@@ -583,7 +583,7 @@ describe('Discover from a Create with AI result', () => {
     await discoverFrom(user, tracks[0].name, 'Discover from this song')
 
     await seedChip(tracks[0].name)
-    expect(screen.getByRole('link', { name: 'Back to your Create with AI Fuselist' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Back to your AI playlist' })).toHaveAttribute(
       'href',
       '/create/ai',
     )
@@ -623,7 +623,7 @@ describe('Discover from a Create with AI result', () => {
     const chip = await seedChip(tracks[0].name)
     await waitFor(() => expect(chip).toHaveFocus())
     expect(screen.getByRole('button', { name: /Hide settings/ })).toBeVisible()
-    expect(screen.getByText('Fuselist · not saved yet')).toBeVisible()
+    expect(screen.getByText('Ready to review')).toBeVisible()
     expect(usePlaylistRunStore.getState().run?.id).toBe(runId)
   })
 

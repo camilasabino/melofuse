@@ -12,9 +12,9 @@ const locales = [
   {
     code: 'en',
     artist: 'Artist',
-    create: 'Create Fuselist',
-    hint: 'Choose fewer artists to explore more songs from each one.',
-    counter: 'Maximum number of artists',
+    create: 'Create playlist',
+    hint: 'A lower limit gives each artist more room in the playlist.',
+    counter: 'Artist limit for this playlist',
     songs: 'How many songs',
     value: 'Up to 12 artists',
     capped: 'Maximum 2, set by the song count.',
@@ -24,9 +24,9 @@ const locales = [
   {
     code: 'es',
     artist: 'Artista',
-    create: 'Crear Fuselist',
-    hint: 'Elige menos artistas para explorar más canciones de cada uno.',
-    counter: 'Cantidad máxima de artistas',
+    create: 'Crear playlist',
+    hint: 'Con un límite más bajo, cada artista tiene más lugar en la playlist.',
+    counter: 'Límite de artistas en la playlist',
     songs: 'Cuántas canciones',
     value: 'Hasta 12 artistas',
     capped: 'Máximo 2 por la cantidad de canciones.',
@@ -36,9 +36,9 @@ const locales = [
   {
     code: 'pt',
     artist: 'Artista',
-    create: 'Criar Fuselist',
-    hint: 'Escolha menos artistas para explorar mais músicas de cada um.',
-    counter: 'Quantidade máxima de artistas',
+    create: 'Criar playlist',
+    hint: 'Com um limite menor, sobra mais espaço para cada artista na playlist.',
+    counter: 'Limite de artistas na playlist',
     songs: 'Quantas músicas',
     value: 'Até 12 artistas',
     capped: 'Máximo 2 pela quantidade de músicas.',
@@ -107,7 +107,7 @@ test.describe('Discover artist limit', () => {
     await page.goto('/create/discover')
     await page.getByRole('combobox').fill('Sade')
     await page.getByRole('option').first().click()
-    const counter = page.getByRole('spinbutton', { name: 'Maximum number of artists' })
+    const counter = page.getByRole('spinbutton', { name: 'Artist limit for this playlist' })
     await expect(counter).toHaveValue('10')
     await counter.focus()
     await page.keyboard.press('ArrowDown')
@@ -115,7 +115,7 @@ test.describe('Discover artist limit', () => {
     await expect(counter).toHaveValue('8')
     await expect(counter).toHaveAttribute('aria-valuetext', 'Up to 8 artists')
 
-    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await page.getByRole('button', { name: 'Create playlist' }).click()
     await expect.poll(() => posts.length).toBe(1)
     expect(posts[0]).toMatchObject({
       kind: 'discover_artist',
@@ -175,7 +175,7 @@ test.describe('Discover artist limit by touch', () => {
   test('steps once per tap and repeats while held', async ({ page }) => {
     await setup(page, 'en')
     await page.goto('/create/discover')
-    const counter = page.getByRole('spinbutton', { name: 'Maximum number of artists' })
+    const counter = page.getByRole('spinbutton', { name: 'Artist limit for this playlist' })
     const less = page.getByRole('button', { name: 'Decrease the maximum number of artists' })
     await less.scrollIntoViewIfNeeded()
 

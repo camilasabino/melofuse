@@ -105,7 +105,7 @@ describe('unexpected render failures', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/create'))
     expect(
-      await screen.findByRole('heading', { name: 'What are we fusing today?' }),
+      await screen.findByRole('heading', { name: 'Where do you want to start?' }),
     ).toBeVisible()
     expect(screen.queryByRole('heading', { name: 'We couldn’t show this page' })).toBeNull()
   })
@@ -172,7 +172,7 @@ describe('a page that no longer exists after a deploy', () => {
     stubApi({ 'GET /api/genres': () => jsonResponse({ genres: [] }) })
     sessionStorage.setItem('melofuse.versionReloadAt', String(Date.now()))
     renderApp('/create')
-    await screen.findByRole('heading', { name: 'What are we fusing today?' })
+    await screen.findByRole('heading', { name: 'Where do you want to start?' })
 
     await user.click(screen.getByRole('link', { name: 'Library' }))
 
@@ -198,7 +198,7 @@ describe('a page that no longer exists after a deploy', () => {
     renderApp('/library')
 
     expect(
-      await screen.findByText(/We haven’t reloaded because a Fuselist is still being created/),
+      await screen.findByText(/Melofuse updated while your playlist was being created/),
     ).toBeVisible()
     expect(reloadPage).not.toHaveBeenCalled()
     expect(usePlaylistRunStore.getState().run?.id).toBe(started?.id)
@@ -218,7 +218,7 @@ describe('a page that no longer exists after a deploy', () => {
     usePlaylistRunStore.getState().beginSave(run.id)
     renderApp('/library')
 
-    await screen.findByText(/We haven’t reloaded/)
+    await screen.findByText(/Melofuse updated while your playlist was being created/)
 
     expect(reloadPage).not.toHaveBeenCalled()
     expect(calls).toEqual([])

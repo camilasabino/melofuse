@@ -20,7 +20,7 @@ test.describe('Guest bootstrap and shell', () => {
     await expect(
       page.getByRole('heading', {
         level: 1,
-        name: 'What are we fusing today?',
+        name: 'Where do you want to start?',
       }),
     ).toBeVisible()
     const actions = page.getByRole('list', { name: 'Ways to create' })
@@ -120,7 +120,7 @@ test.describe('Guest bootstrap and shell', () => {
     await page.goto('/library')
 
     await expect(
-      page.getByRole('heading', { name: 'What are we fusing today?' }),
+      page.getByRole('heading', { name: 'Where do you want to start?' }),
     ).toBeVisible()
     await expect(page).toHaveURL(/\/create$/)
 
@@ -179,7 +179,7 @@ test.describe('Spotify connection failure feedback', () => {
 
     await expect(page).toHaveURL(/\/create$/)
     await expect(
-      page.getByRole('heading', { name: 'What are we fusing today?' }),
+      page.getByRole('heading', { name: 'Where do you want to start?' }),
     ).toBeVisible()
   })
 

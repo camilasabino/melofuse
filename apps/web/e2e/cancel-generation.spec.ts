@@ -27,7 +27,7 @@ test('Cancel is on screen during a Mix and closes its request', async ({ page })
   await page.goto('/create/mix')
   await page.getByRole('radio', { name: 'Genres' }).check({ force: true })
   await page.getByRole('button', { name: 'Jazz', exact: true }).click()
-  await page.getByRole('button', { name: 'Create Fuselist' }).click()
+  await page.getByRole('button', { name: 'Create playlist' }).click()
 
   const cancel = page.getByRole('button', { name: 'Cancel' })
   await expect(cancel).toBeInViewport({ ratio: 1 })
@@ -37,9 +37,9 @@ test('Cancel is on screen during a Mix and closes its request', async ({ page })
   await cancel.click()
   await closed
 
-  await expect(page.getByText('Melofusing your songs')).toHaveCount(0)
+  await expect(page.getByText('Creating your playlist')).toHaveCount(0)
   await expect(page.getByRole('alert')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Create Fuselist' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Create playlist' })).toBeEnabled()
 })
 
 test('Cancel is on screen during Create with AI and keeps the request that was read', async ({
@@ -70,15 +70,15 @@ test('Cancel is on screen during Create with AI and keeps the request that was r
   await page.goto('/create/ai')
   await page.getByRole('textbox', { name: 'Playlist request' }).fill(AI_REVIEW_PROMPT)
   await page.getByRole('button', { name: 'Review request' }).click()
-  await page.getByRole('button', { name: 'Create Fuselist' }).click()
+  await page.getByRole('button', { name: 'Create playlist' }).click()
 
-  await expect(page.getByRole('heading', { name: 'Melofusing your songs…' })).toBeFocused()
+  await expect(page.getByRole('heading', { name: 'Creating your playlist…' })).toBeFocused()
   const cancel = page.getByRole('button', { name: 'Cancel' })
   await expect(cancel).toBeInViewport({ ratio: 1 })
   await cancel.click()
 
   await expect(page.getByRole('heading', { name: 'Here’s what we heard' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Create Fuselist' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Create playlist' })).toBeEnabled()
   await expect(page.getByRole('alert')).toHaveCount(0)
   expect(cancelled).toEqual([{ attemptId: expect.any(String) }])
 })

@@ -92,7 +92,7 @@ test.describe('Recipe reuse', () => {
     ).toBeVisible()
     expect(posts).toHaveLength(0)
 
-    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await page.getByRole('button', { name: 'Create playlist' }).click()
     await expect.poll(() => posts.length).toBe(1)
     expect(posts[0]).toMatchObject({
       kind: 'artist_mix',
@@ -112,7 +112,7 @@ test.describe('Recipe reuse', () => {
 
     await expect(page).toHaveURL(/\/create\/discover\?reuse=playlist-2/)
     await expect(page.getByText('Sade').first()).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Create Fuselist' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Create playlist' })).toBeVisible()
   })
 
   test('restores the saved artist limit of a Discover recipe', async ({ page }) => {
@@ -138,9 +138,9 @@ test.describe('Recipe reuse', () => {
     await page.goto('/create/discover?reuse=playlist-2')
 
     await expect(
-      page.getByRole('spinbutton', { name: 'Maximum number of artists' }),
+      page.getByRole('spinbutton', { name: 'Artist limit for this playlist' }),
     ).toHaveValue('4')
-    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await page.getByRole('button', { name: 'Create playlist' }).click()
     await expect.poll(() => posts.length).toBe(1)
     expect(posts[0]).toMatchObject({
       kind: 'discover_artist',

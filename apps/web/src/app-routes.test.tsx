@@ -155,7 +155,7 @@ describe('Guest routing', () => {
     ).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Your recipe' })).toBeVisible()
     expect(
-      screen.getByRole('button', { name: 'Create Fuselist' }),
+      screen.getByRole('button', { name: 'Create playlist' }),
     ).toBeInTheDocument()
     expect(screen.queryByText('Add a cover image')).toBeNull()
   })
@@ -166,7 +166,7 @@ describe('Guest routing', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'What are we fusing today?',
+        name: 'Where do you want to start?',
       }),
     ).toBeVisible()
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/create$/)
@@ -181,7 +181,7 @@ describe('Guest routing', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: 'What are we fusing today?',
+        name: 'Where do you want to start?',
       }),
     ).toBeVisible()
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/create$/)
@@ -247,10 +247,10 @@ describe('account deletion', () => {
       await screen.findByRole('button', { name: 'Account menu: Camila' }),
     )
     await user.click(screen.getByRole('menuitem', {
-        name: 'Disconnect Spotify and delete account…',
+        name: 'Delete Melofuse account…',
       }))
     await screen.findByRole('heading', {
-      name: 'Disconnect Spotify and delete your Melofuse account?',
+      name: 'Delete your Melofuse account?',
     })
     return { user, calls }
   }
@@ -271,13 +271,13 @@ describe('account deletion', () => {
     const { user, calls } = await openConfirmation()
 
     expect(
-      screen.getByText(/Your Spotify account and the playlists already saved there are not touched/),
+      screen.getByText(/Your Spotify account and playlists stay as they are/),
     ).toBeVisible()
 
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(
-      screen.queryByRole('heading', { name: 'Disconnect Spotify and delete your Melofuse account?' }),
+      screen.queryByRole('heading', { name: 'Delete your Melofuse account?' }),
     ).not.toBeInTheDocument()
     expect(calls.filter((call) => call.url === '/api/account')).toHaveLength(0)
     expect(
@@ -298,7 +298,7 @@ describe('account deletion', () => {
       },
     })
 
-    const confirm = screen.getByRole('button', { name: 'Disconnect and delete' })
+    const confirm = screen.getByRole('button', { name: 'Delete account' })
     await user.click(confirm)
     expect(confirm).toBeDisabled()
     await user.click(confirm)
@@ -332,14 +332,14 @@ describe('account deletion', () => {
         ),
     })
 
-    await user.click(screen.getByRole('button', { name: 'Disconnect and delete' }))
+    await user.click(screen.getByRole('button', { name: 'Delete account' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'we couldn’t confirm that your account was deleted',
     )
     expect(screen.getByRole('button', { name: 'Sign in with Spotify' })).toBeVisible()
     expect(
-      screen.queryByRole('button', { name: 'Disconnect and delete' }),
+      screen.queryByRole('button', { name: 'Delete account' }),
     ).toBeNull()
     expect(screen.getByTestId('location')).toHaveTextContent('/library')
     expect(calls.filter((call) => call.url === '/api/account')).toHaveLength(1)
@@ -355,7 +355,7 @@ describe('account deletion', () => {
           401,
         ),
     })
-    await user.click(screen.getByRole('button', { name: 'Disconnect and delete' }))
+    await user.click(screen.getByRole('button', { name: 'Delete account' }))
 
     await user.click(
       await screen.findByRole('button', { name: 'Sign in with Spotify' }),
@@ -375,7 +375,7 @@ describe('account deletion', () => {
         ),
       'GET /api/auth/me': () => jsonResponse({ terms: ACCEPTED_TERMS, user: null, spotifyAccess: true }),
     })
-    await user.click(screen.getByRole('button', { name: 'Disconnect and delete' }))
+    await user.click(screen.getByRole('button', { name: 'Delete account' }))
     await screen.findByRole('button', { name: 'Sign in with Spotify' })
 
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -403,11 +403,11 @@ describe('account deletion', () => {
       },
     })
 
-    await user.click(screen.getByRole('button', { name: 'Disconnect and delete' }))
+    await user.click(screen.getByRole('button', { name: 'Delete account' }))
     failDelete?.()
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'We couldn’t finish disconnecting your account.',
+      'We couldn’t finish deleting your account.',
     )
     expect(
       screen.getByRole('button', { name: 'Account menu: Camila' }),
@@ -449,7 +449,7 @@ describe('Spotify Mode routing', () => {
       await screen.findByRole('heading', { name: 'Your recipe' }),
     ).toBeVisible()
     expect(
-      screen.getByRole('button', { name: 'Create Fuselist' }),
+      screen.getByRole('button', { name: 'Create playlist' }),
     ).toBeInTheDocument()
   })
 
@@ -487,7 +487,7 @@ describe('Spotify Mode routing', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: 'What are we fusing today?',
+        name: 'Where do you want to start?',
       }),
     ).toBeVisible()
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/create$/)
@@ -536,7 +536,7 @@ describe('Spotify Mode routing', () => {
     )
     await user.click(screen.getByRole('menuitem', { name: 'Log out' }))
 
-    await screen.findByRole('heading', { name: 'What are we fusing today?' })
+    await screen.findByRole('heading', { name: 'Where do you want to start?' })
     expect(sessionStorage.getItem('melofuse.aiSession')).toBeNull()
   })
 
@@ -556,8 +556,8 @@ describe('Spotify Mode routing', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Genres' }))
     await user.click(await screen.findByRole('button', { name: /Jazz/ }))
-    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
-    await screen.findByText('Melofusing your songs')
+    await user.click(screen.getByRole('button', { name: 'Create playlist' }))
+    await screen.findByText('Creating your playlist')
 
     await user.click(
       screen.getByRole('button', { name: 'Account menu: Camila' }),
@@ -565,7 +565,7 @@ describe('Spotify Mode routing', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Log out' }))
 
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/create$/)
-    await screen.findByRole('heading', { name: 'What are we fusing today?' })
+    await screen.findByRole('heading', { name: 'Where do you want to start?' })
 
     // The generation resolves after logout already completed; its result
     // must not resurrect the authenticated UI or update stale caches.

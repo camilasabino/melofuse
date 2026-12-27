@@ -106,9 +106,9 @@ function Actions({ children }: Readonly<{ children: ReactNode }>) {
 function reviewSubtitleKey(
   { intent, diff }: Extract<AiRefinementDto, { status: 'candidate_ready' }>,
   songsChange: boolean,
-): MessageKey {
+): MessageKey | null {
   if (songsChange) {
-    return 'ai.refine.review.subtitle'
+    return null
   }
   const changesOnlyUnappliedMood =
     intent.moodNotAppliedReason !== null &&
@@ -141,6 +141,7 @@ function CandidateReview({
   const isBusy = activity !== null || blockedBy !== null
   const songsChange = changesSongs(diff.tracks)
   const keptRemovals = carriedOverRemovals(tracks, curation)
+  const subtitleKey = reviewSubtitleKey(refinement, songsChange)
   const meta = [
     formatSongCount(candidate.trackCount, t),
     candidate.durationMs > 0 ? formatListeningTime(candidate.durationMs) : null,
@@ -175,9 +176,7 @@ function CandidateReview({
 
   return (
     <ReviewPanel title={t('ai.refine.review.title')} headingRef={headingRef}>
-      <p className="text-pretty text-ink">
-        {t(reviewSubtitleKey(refinement, songsChange))}
-      </p>
+      {subtitleKey ? <p className="text-pretty text-ink">{t(subtitleKey)}</p> : null}
 
       <AiRefinementDiff
         diff={diff}
@@ -198,7 +197,6 @@ function CandidateReview({
         {refinement.notApplied.length > 0 ? (
           <AiUnusedConstraints
             title={t('ai.refine.review.notApplied')}
-            hint={t('ai.refine.review.notAppliedHint')}
             heading="h4"
             constraints={refinement.notApplied}
           />

@@ -289,7 +289,7 @@ describe('accepting the current version while signed in', () => {
     renderApp('/create')
 
     expect(
-      await screen.findByText(/If they changed since you last accepted them/),
+      await screen.findByText(/Accept the current Terms of Use/),
     ).toBeVisible()
   })
 
@@ -304,7 +304,7 @@ describe('accepting the current version while signed in', () => {
     expect(await screen.findByRole('menuitem', { name: 'Log out' })).toBeVisible()
     expect(
       screen.getByRole('menuitem', {
-        name: 'Disconnect Spotify and delete account…',
+        name: 'Delete Melofuse account…',
       }),
     ).toBeVisible()
   })

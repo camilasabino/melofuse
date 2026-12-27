@@ -60,7 +60,7 @@ function promptField() {
 }
 
 function createButton() {
-  return screen.getByRole('button', { name: 'Create Fuselist' })
+  return screen.getByRole('button', { name: 'Create playlist' })
 }
 
 function interpretCalls(calls: FetchCall[]) {
@@ -126,7 +126,7 @@ async function failGeneration(
   await reviewRequest(user)
   await user.click(createButton())
   const heading = await screen.findByRole('heading', {
-    name: 'We couldn’t create your Fuselist',
+    name: 'We couldn’t create your playlist',
   })
   return { user, calls, heading }
 }
@@ -149,14 +149,14 @@ describe('Create with AI generation', () => {
     stubApi({ [CREATE_ROUTE]: () => jsonResponse(createdAiSession(), 201) })
     renderPage()
 
-    expect(screen.queryByRole('button', { name: 'Create Fuselist' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Create playlist' })).toBeNull()
     await reviewRequest(user)
 
     const summary = screen
       .getByRole('heading', { name: 'Here’s what we heard' })
       .closest('section') as HTMLElement
     expect(
-      within(summary).getByRole('button', { name: 'Create Fuselist' }),
+      within(summary).getByRole('button', { name: 'Create playlist' }),
     ).toBeEnabled()
     expect(
       within(summary).getByRole('button', { name: 'Start over' }),
@@ -181,7 +181,7 @@ describe('Create with AI generation', () => {
     await user.click(createButton())
 
     const progressHeading = await screen.findByRole('heading', {
-      name: 'Melofusing your songs…',
+      name: 'Creating your playlist…',
     })
     await waitFor(() => expect(progressHeading).toHaveFocus())
 
@@ -196,8 +196,8 @@ describe('Create with AI generation', () => {
         .getAllByRole('status')
         .filter((status) => status.textContent?.trim()),
     ).toHaveLength(1)
-    expect(screen.getByText('Melofusing your songs…')).toBeVisible()
-    expect(screen.getAllByText(/Melofusing/)).toHaveLength(1)
+    expect(screen.getByText('Creating your playlist…')).toBeVisible()
+    expect(screen.getAllByText('Creating your playlist…')).toHaveLength(1)
     expect(
       within(
         screen.getByRole('region', { name: 'Here’s what we heard' }),
@@ -214,7 +214,7 @@ describe('Create with AI generation', () => {
     expect(init.headers).toMatchObject({ Accept: 'application/x-ndjson' })
     const progressPanel = progressHeading.closest('section') as HTMLElement
     expect(within(progressPanel).getByRole('status')).toHaveTextContent(
-      'Looking for the songs you described',
+      'Getting started…',
     )
 
     await act(async () => {
@@ -275,7 +275,7 @@ describe('Create with AI generation', () => {
     const result = title.closest('section') as HTMLElement
     expect(within(result).getByText('20 songs · 1 h')).toBeVisible()
     expect(
-      within(result).getByText('This Fuselist isn’t saved to Spotify.'),
+      within(result).getByText('This playlist hasn’t been saved to Spotify yet.'),
     ).toBeVisible()
     const trackList = within(result).getByRole('list', {
       name: 'Side A',
@@ -288,7 +288,7 @@ describe('Create with AI generation', () => {
     expect(
       screen.queryByText('Some preferences couldn’t be fully applied'),
     ).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Create Fuselist' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Create playlist' })).toBeNull()
     expect(
       screen.queryByRole('button', { name: /save|publish|add to spotify/i }),
     ).toBeNull()
@@ -302,7 +302,7 @@ describe('Create with AI generation', () => {
       name: 'Here’s what we heard',
     })
     expect(
-      within(summary).getByText('The request behind this Fuselist.'),
+      within(summary).getByText('The request behind this playlist.'),
     ).toBeVisible()
     expect(within(summary).getByText('Radiohead · Interpol')).toBeVisible()
     expect(within(summary).getByText('Coldplay')).toBeVisible()
@@ -310,9 +310,6 @@ describe('Create with AI generation', () => {
       screen.queryByText(
         'Does it sound right? If not, edit your request.',
       ),
-    ).toBeNull()
-    expect(
-      screen.queryByText('You’ll see the songs before anything is saved.'),
     ).toBeNull()
     expect(
       within(result).getByRole('button', { name: 'Create another' }),
@@ -359,10 +356,10 @@ describe('Create with AI generation', () => {
     const items = within(unmet).getAllByRole('listitem')
     expect(items).toHaveLength(2)
     expect(items[0]).toHaveTextContent(
-      'Songs: You asked for 30 songs; this Fuselist has 16.',
+      'Songs: You asked for 30 songs. This playlist has 16.',
     )
     expect(items[1]).toHaveTextContent(
-      'Length: You asked for about 60 min; this Fuselist runs 48 min.',
+      'Length: You asked for about 60 min. This playlist runs 48 min.',
     )
     expect(unmet.textContent).not.toContain('Happy')
     expect(unmet.textContent).not.toContain('for a long run')
@@ -436,7 +433,7 @@ describe('Create with AI generation', () => {
     })
     expect(screen.getByText('20 songs · 1 h')).toBeVisible()
     expect(
-      screen.getByText('This Fuselist isn’t saved to Spotify.'),
+      screen.getByText('This playlist hasn’t been saved to Spotify yet.'),
     ).toBeVisible()
     expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
       'POST /api/ai/sessions',
@@ -541,7 +538,7 @@ describe('Create with AI generation failures', () => {
 
     const panel = heading.closest('section') as HTMLElement
     expect(within(panel).getByRole('alert')).toHaveTextContent(
-      'Spotify is temporarily limiting requests from Melofuse and asked to wait about 4 hours before trying again.',
+      'Spotify has limited requests from Melofuse. Try again in about 4 hours.',
     )
     expectNoRawIdentifiers()
 
@@ -585,7 +582,7 @@ describe('Create with AI generation failures', () => {
     expect(
       within(heading.closest('section') as HTMLElement).getByRole('alert'),
     ).toHaveTextContent(
-      'Spotify is temporarily limiting requests from Melofuse. Melofuse estimates about 20 seconds, but it could take longer.',
+      'Spotify has limited requests from Melofuse. Our estimate is about 20 seconds. It may take longer.',
     )
   })
 
@@ -616,7 +613,7 @@ describe('Create with AI generation failures', () => {
     expect(
       document.getElementById(hide.getAttribute('aria-controls') ?? ''),
     ).toHaveTextContent(
-      'This affects Melofuse’s Spotify integration, not your account.',
+      'Your account is unaffected.',
     )
 
     await user.click(hide)
@@ -676,7 +673,7 @@ describe('Create with AI generation failures', () => {
 
     const panel = heading.closest('section') as HTMLElement
     expect(within(panel).getByRole('alert')).toHaveTextContent(
-      'We got cut off while creating your Fuselist. Try again.',
+      'Playlist creation was interrupted. Try again.',
     )
     expect(
       within(panel).getByRole('button', { name: 'Try again' }),
@@ -711,7 +708,7 @@ describe('Create with AI generation failures', () => {
     )
     expect(createButton()).toBeEnabled()
     expect(
-      screen.queryByRole('heading', { name: 'We couldn’t create your Fuselist' }),
+      screen.queryByRole('heading', { name: 'We couldn’t create your playlist' }),
     ).toBeNull()
   })
 
@@ -791,7 +788,7 @@ describe('Create with AI session restore', () => {
     renderPage()
 
     const heading = await screen.findByRole('heading', {
-      name: 'We couldn’t create your Fuselist',
+      name: 'We couldn’t create your playlist',
     })
     const panel = heading.closest('section') as HTMLElement
     expect(within(panel).getByRole('alert')).toHaveTextContent(
@@ -824,7 +821,7 @@ describe('Create with AI session restore', () => {
     renderPage()
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'This session expired. Submit your request again to start a new one.',
+      'Your Create with AI session expired. Submit your request again to start a new one.',
     )
     expect(promptField()).toHaveValue(AI_PROMPT)
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
@@ -871,9 +868,9 @@ describe('Create with AI session restore', () => {
     renderPage()
 
     expect(
-      await screen.findByRole('heading', { name: 'Melofusing your songs…' }),
+      await screen.findByRole('heading', { name: 'Creating your playlist…' }),
     ).toBeVisible()
-    expect(screen.queryByRole('button', { name: 'Create Fuselist' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Create playlist' })).toBeNull()
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(3_000)
@@ -908,7 +905,7 @@ describe('Create with AI session restore', () => {
     })
     renderPage()
     expect(
-      await screen.findByRole('heading', { name: 'Melofusing your songs…' }),
+      await screen.findByRole('heading', { name: 'Creating your playlist…' }),
     ).toBeVisible()
 
     for (let elapsed = 0; elapsed < WRITTEN_AT_MS + 6_000; elapsed += 3_000) {
@@ -919,7 +916,7 @@ describe('Create with AI session restore', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: 'We couldn’t create your Fuselist',
+        name: 'We couldn’t create your playlist',
       }),
     ).toBeVisible()
     expect(calls.length).toBeGreaterThan(90)
@@ -933,7 +930,7 @@ describe('Create with AI session restore', () => {
     })
     renderPage()
     expect(
-      await screen.findByRole('heading', { name: 'Melofusing your songs…' }),
+      await screen.findByRole('heading', { name: 'Creating your playlist…' }),
     ).toBeVisible()
 
     for (let elapsed = 0; elapsed < 360_000; elapsed += 3_000) {
@@ -998,13 +995,13 @@ describe('Create with AI session restore', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Cancel' }))
 
-    expect(await screen.findByRole('button', { name: 'Create Fuselist' })).toBeEnabled()
+    expect(await screen.findByRole('button', { name: 'Create playlist' })).toBeEnabled()
     const [generate] = generateCalls(calls)
     expect(cancelCalls(calls).map((call) => call.body)).toEqual([
       { attemptId: new URL(generate.url, 'http://x').searchParams.get('attemptId') },
     ])
     expect(screen.queryByRole('alert')).toBeNull()
-    expect(screen.queryByRole('heading', { name: 'Melofusing your songs…' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Creating your playlist…' })).toBeNull()
     expect(interpretCalls(calls)).toHaveLength(1)
   })
 
@@ -1031,7 +1028,7 @@ describe('Create with AI session restore', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Cancel' }))
 
-    expect(await screen.findByRole('button', { name: 'Create Fuselist' })).toBeEnabled()
+    expect(await screen.findByRole('button', { name: 'Create playlist' })).toBeEnabled()
     expect(cancelCalls(calls)[0].body).toEqual({ attemptId: 'attempt-1' })
   })
 
@@ -1324,22 +1321,20 @@ describe('Create with AI generation copy', () => {
   it.each([
     {
       locale: 'es',
-      create: 'Crear Fuselist',
-      hint: 'Verás las canciones antes de guardar nada.',
-      eyebrow: 'Esta Fuselist no está guardada en Spotify.',
+      create: 'Crear playlist',
+      eyebrow: 'Esta playlist todavía no se ha guardado en Spotify.',
       unmetTitle: 'Algunas preferencias no se pudieron aplicar del todo',
-      context: 'El pedido detrás de esta Fuselist.',
+      context: 'El pedido de esta playlist.',
       editTitle: 'Editar título',
       titleLabel: 'Título de la playlist',
       done: 'Listo',
     },
     {
       locale: 'pt',
-      create: 'Criar Fuselist',
-      hint: 'Você vê as músicas antes de salvar qualquer coisa.',
-      eyebrow: 'Esta Fuselist não está salva no Spotify.',
+      create: 'Criar playlist',
+      eyebrow: 'Esta playlist ainda não foi salva no Spotify.',
       unmetTitle: 'Algumas preferências não puderam ser aplicadas por completo',
-      context: 'O pedido por trás desta Fuselist.',
+      context: 'O pedido por trás desta playlist.',
       editTitle: 'Editar título',
       titleLabel: 'Título da playlist',
       done: 'Concluir',
@@ -1365,8 +1360,7 @@ describe('Create with AI generation copy', () => {
       useLocaleStore.getState().setLocale(copy.locale)
     })
 
-    expect(await screen.findByText(copy.hint)).toBeVisible()
-    await user.click(screen.getByRole('button', { name: copy.create }))
+    await user.click(await screen.findByRole('button', { name: copy.create }))
 
     expect(await screen.findByText(copy.eyebrow)).toBeVisible()
     expect(screen.getByRole('heading', { name: copy.unmetTitle })).toBeVisible()

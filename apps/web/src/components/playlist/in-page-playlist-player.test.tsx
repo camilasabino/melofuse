@@ -305,29 +305,29 @@ describe('InPagePlaylistPlayer previous and next', () => {
     iframeApi.resetSpotifyIFrameAPIForTests()
   })
 
-  function step(name: 'Previous' | 'Next') {
+  function step(name: 'Previous song' | 'Next song') {
     return screen.getByRole('button', { name })
   }
 
   it('plays the neighbor song and stops at both ends without looping', async () => {
     const player = await renderPlayer(list)
     expect(screen.getByText('1 of 3')).toBeVisible()
-    expect(step('Previous')).toHaveAttribute('aria-disabled', 'true')
-    fireEvent.click(step('Previous'))
+    expect(step('Previous song')).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(step('Previous song'))
     expect(player.loadEntity).not.toHaveBeenCalled()
 
-    fireEvent.click(step('Next'))
-    fireEvent.click(step('Next'))
+    fireEvent.click(step('Next song'))
+    fireEvent.click(step('Next song'))
 
     expect(player.loadEntity).toHaveBeenLastCalledWith(list[2].uri)
     expect(player.play).toHaveBeenCalledTimes(2)
     expect(screen.getByText('3 of 3')).toBeVisible()
-    expect(step('Next')).toHaveAttribute('aria-disabled', 'true')
+    expect(step('Next song')).toHaveAttribute('aria-disabled', 'true')
     player.clearCommands()
-    fireEvent.click(step('Next'))
+    fireEvent.click(step('Next song'))
     expect(player.loadEntity).not.toHaveBeenCalled()
 
-    fireEvent.click(step('Previous'))
+    fireEvent.click(step('Previous song'))
     expect(player.loadEntity).toHaveBeenCalledExactlyOnceWith(list[1].uri)
   })
 
@@ -337,7 +337,7 @@ describe('InPagePlaylistPlayer previous and next', () => {
     player.report(list[0].uri, { position: 700 })
     player.clearCommands()
 
-    fireEvent.click(step('Next'))
+    fireEvent.click(step('Next song'))
 
     expect(player.loadEntity).toHaveBeenCalledExactlyOnceWith(list[0].uri)
     expect(player.pause).not.toHaveBeenCalled()
@@ -346,7 +346,7 @@ describe('InPagePlaylistPlayer previous and next', () => {
   it('leaves the next song ready for one tap when its start is blocked', async () => {
     const player = await renderPlayer(list)
     vi.useFakeTimers()
-    fireEvent.click(step('Next'))
+    fireEvent.click(step('Next song'))
     player.report(list[1].uri, { isPaused: true })
     act(() => {
       vi.advanceTimersByTime(STALLED_START_WAIT_MS)
@@ -372,7 +372,7 @@ describe('InPagePlaylistPlayer previous and next', () => {
     expect(host).toHaveStyle({ minHeight: height })
 
     matchMedia.mockReturnValue({ matches: !matches })
-    fireEvent.click(step('Next'))
+    fireEvent.click(step('Next song'))
 
     expect(host).toHaveStyle({ minHeight: height })
     expect(player.destroy).not.toHaveBeenCalled()

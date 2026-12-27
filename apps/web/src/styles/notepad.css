@@ -333,13 +333,18 @@
     }
   }
 
-  @media (max-width: 39.9375rem) {
-    .form-dock:not(:has(> p)) {
-      grid-template-columns: minmax(0, 1fr);
-    }
+  .form-dock:not(:has(> p)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-    .form-dock:not(:has(> p)) > button {
-      grid-column: 1;
+  .form-dock:not(:has(> p)) > button {
+    grid-column: 1;
+  }
+
+  @media (min-width: 40rem) {
+    .form-dock:not(:has(> p)) {
+      grid-template-columns: minmax(0, 20rem);
+      justify-content: center;
     }
   }
 }

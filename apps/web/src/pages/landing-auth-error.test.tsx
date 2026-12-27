@@ -59,7 +59,7 @@ describe('Spotify connection failures on the landing page', () => {
   })
 
   it.each([
-    ['access_denied', /didn’t finish connecting your Spotify account/i],
+    ['access_denied', /the spotify connection wasn’t completed/i],
     ['connection_failed', /couldn’t connect to Spotify/i],
     ['invalid_state', /no longer valid/i],
   ] as const)('offers a new connection attempt for %s', async (error, message) => {

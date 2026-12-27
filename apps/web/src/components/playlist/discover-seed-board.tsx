@@ -2,7 +2,6 @@ import type { Ref } from 'react'
 import type { BoardSeed } from '@/components/playlist/board-seed'
 import { SeedPresets } from '@/components/playlist/seed-presets'
 import { SelectionBar } from '@/components/playlist/selection-bar'
-import { useT } from '@/i18n/use-t'
 import { cn, focusRing } from '@/lib/utils'
 
 export function DiscoverSeedBoard({
@@ -22,7 +21,6 @@ export function DiscoverSeedBoard({
   groupRef?: Ref<HTMLDivElement>
   onClear: () => void
 }>) {
-  const t = useT()
   const isEmpty = seeds.length === 0
   const presets = <SeedPresets seeds={seeds} capacity={capacity} />
 
@@ -42,7 +40,6 @@ export function DiscoverSeedBoard({
         </div>
       )}
       <SelectionBar count={seeds.length} max={capacity} onClear={onClear} fromSpotify />
-      {isEmpty ? <p className="type-caption text-ink-secondary">{t('recipe.emptySeed')}</p> : null}
       {seeds.length > 1 ? (
         <p className="type-caption text-ink-secondary">{blendNote}</p>
       ) : null}

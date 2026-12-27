@@ -39,7 +39,7 @@ describe('Create with AI disabled', () => {
     ).toBeVisible()
     expect(
       screen.getByText(
-        'Mix the artists and genres you love, or start from a song and see where it takes you.',
+        'Mix artists or genres, or find music related to your favorite artists and songs.',
       ),
     ).toBeVisible()
     expect(
@@ -68,7 +68,7 @@ describe('Create with AI disabled', () => {
 
     await screen.findByRole('heading', {
       level: 1,
-      name: 'What are we fusing today?',
+      name: 'Where do you want to start?',
     })
     const actions = screen.getByRole('list', { name: 'Ways to create' })
     expect(
@@ -88,7 +88,7 @@ describe('Create with AI disabled', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: 'What are we fusing today?',
+        name: 'Where do you want to start?',
       }),
     ).toBeVisible()
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/create$/)

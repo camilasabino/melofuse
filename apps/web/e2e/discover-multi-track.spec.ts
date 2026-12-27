@@ -31,9 +31,9 @@ const locales = [
     code: 'en',
     mode: 'Song',
     songs: 'Songs',
-    hint: 'Discover songs related to your picks.',
+    hint: 'Find related songs. The songs you pick stay out of the playlist.',
     limit: 'Up to 5 songs. Remove one to add another.',
-    create: 'Create Fuselist',
+    create: 'Create playlist',
     open: (name: string, artist: string) => `Open ${name} by ${artist} in Spotify`,
     remove: (name: string) => `Remove ${name}`,
   },
@@ -41,9 +41,9 @@ const locales = [
     code: 'es',
     mode: 'Canción',
     songs: 'Canciones',
-    hint: 'Descubre canciones relacionadas con tu selección.',
+    hint: 'Busca canciones similares. Las que elegiste quedan afuera de la playlist.',
     limit: 'Hasta 5 canciones. Quita una para agregar otra.',
-    create: 'Crear Fuselist',
+    create: 'Crear playlist',
     open: (name: string, artist: string) => `Abrir ${name} de ${artist} en Spotify`,
     remove: (name: string) => `Quitar ${name}`,
   },
@@ -51,9 +51,9 @@ const locales = [
     code: 'pt',
     mode: 'Música',
     songs: 'Músicas',
-    hint: 'Descubra músicas relacionadas com as suas escolhas.',
+    hint: 'Encontre músicas parecidas. As faixas que você escolheu ficam de fora da playlist.',
     limit: 'Até 5 músicas. Remova uma para adicionar outra.',
-    create: 'Criar Fuselist',
+    create: 'Criar playlist',
     open: (name: string, artist: string) => `Abrir ${name} de ${artist} no Spotify`,
     remove: (name: string) => `Remover ${name}`,
   },
@@ -167,7 +167,7 @@ test.describe('Discover with several songs', () => {
 
     await pickAll(page, locales[0])
     await expect(page.getByRole('combobox', { name: 'Songs' })).toBeDisabled()
-    await page.getByRole('button', { name: 'Create Fuselist' }).click()
+    await page.getByRole('button', { name: 'Create playlist' }).click()
     await expect.poll(() => posts.length).toBe(1)
     expect(posts[0]).toMatchObject({
       kind: 'discover_track',
@@ -176,7 +176,7 @@ test.describe('Discover with several songs', () => {
     })
     stream.release()
 
-    await expect(page.getByText('Fuselist · not saved yet')).toBeVisible()
+    await expect(page.getByText('Ready to review', { exact: true })).toBeVisible()
     for (const song of SONGS) {
       await expect(
         page.getByRole('link', { name: locales[0].open(song.name, song.artistName) }),

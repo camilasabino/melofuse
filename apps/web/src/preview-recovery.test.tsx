@@ -73,7 +73,7 @@ function callsTo(api: ReturnType<typeof stubApi>, url: string) {
   return api.calls.filter((call) => call.url === url)
 }
 
-const offerName = { name: 'Resume your Fuselist' }
+const offerName = { name: 'Resume your playlist' }
 
 beforeAll(async () => {
   setAuthState(testUser)
@@ -168,20 +168,20 @@ describe('resuming the latest preview in a tab without a result', () => {
     )
     const discover = screen.getByRole('menuitem', { name: 'Discover from this song' })
     await clickThroughNavigation(user, discover)
-    const generate = await screen.findByRole('button', { name: 'Create Fuselist' })
+    const generate = await screen.findByRole('button', { name: 'Create playlist' })
     const resumedRun = usePlaylistRunStore.getState().run?.id
 
     await user.click(generate)
     const dialog = await screen.findByRole('dialog', {
-      name: 'Replace your unsaved Fuselist?',
+      name: 'Replace your unsaved playlist?',
     })
-    await user.click(within(dialog).getByRole('button', { name: 'Keep Fuselist' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Keep playlist' }))
 
     expect(usePlaylistRunStore.getState().run?.id).toBe(resumedRun)
     expect(callsTo(api, '/api/previews/discover')).toHaveLength(0)
 
     await user.click(generate)
-    await user.click(await screen.findByRole('button', { name: 'Replace Fuselist' }))
+    await user.click(await screen.findByRole('button', { name: 'Replace playlist' }))
 
     expect(callsTo(api, '/api/previews/discover')).toHaveLength(1)
     expect(usePlaylistRunStore.getState().run?.spec.feature).toBe('discover')
@@ -195,7 +195,7 @@ describe('resuming the latest preview in a tab without a result', () => {
 
     await waitFor(() => expect(callsTo(api, '/api/previews/latest')).toHaveLength(1))
 
-    expect(await screen.findByRole('button', { name: 'Create Fuselist' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Create playlist' })).toBeInTheDocument()
     expect(screen.queryByRole('region', offerName)).not.toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(usePlaylistRunStore.getState().resumeOffer).toBeNull()

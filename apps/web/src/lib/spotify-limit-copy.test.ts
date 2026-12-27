@@ -21,18 +21,18 @@ function apiError(status: number, code: string, details?: object) {
 
 const EXPECTED: Record<Locale, { spotify: RegExp; estimate: RegExp; unknown: RegExp }> = {
   en: {
-    spotify: /^Spotify is temporarily limiting requests from Melofuse and asked to wait about 8 minutes before trying again\.$/,
-    estimate: /^Spotify is temporarily limiting requests from Melofuse\. Melofuse estimates about 20 seconds, but it could take longer\.$/,
+    spotify: /^Spotify has limited requests from Melofuse\. Try again in about 8 minutes\.$/,
+    estimate: /^Spotify has limited requests from Melofuse\. Our estimate is about 20 seconds\. It may take longer\.$/,
     unknown: /^Spotify is temporarily limiting requests from Melofuse\. Try again later\.$/,
   },
   es: {
-    spotify: /^Spotify está limitando temporalmente las solicitudes de Melofuse y pidió esperar cerca de 8 minutos antes de volver a intentarlo\.$/,
-    estimate: /^Spotify está limitando temporalmente las solicitudes de Melofuse\. Melofuse estima cerca de 20 segundos, pero podría tardar más\.$/,
+    spotify: /^Spotify limitó las solicitudes de Melofuse\. Vuelve a intentarlo en cerca de 8 minutos\.$/,
+    estimate: /^Spotify limitó las solicitudes de Melofuse\. Calculamos cerca de 20 segundos de espera\. Puede tardar más\.$/,
     unknown: /^Spotify está limitando temporalmente las solicitudes de Melofuse\. Vuelve a intentarlo más tarde\.$/,
   },
   pt: {
-    spotify: /^O Spotify está limitando temporariamente as solicitações do Melofuse e pediu para esperar cerca de 8 minutos antes de tentar de novo\.$/,
-    estimate: /^O Spotify está limitando temporariamente as solicitações do Melofuse\. O Melofuse estima cerca de 20 segundos, mas pode levar mais tempo\.$/,
+    spotify: /^O Spotify limitou as solicitações do Melofuse\. Tente de novo em cerca de 8 minutos\.$/,
+    estimate: /^O Spotify limitou as solicitações do Melofuse\. A estimativa é de cerca de 20 segundos, mas pode demorar mais\.$/,
     unknown: /^O Spotify está limitando temporariamente as solicitações do Melofuse\. Tente de novo mais tarde\.$/,
   },
 }

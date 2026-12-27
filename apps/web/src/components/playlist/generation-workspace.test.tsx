@@ -21,7 +21,7 @@ function submitBar(disabledReason: string | null, error: string | null = null) {
       isGenerating={false}
       disabledReason={disabledReason}
       error={error}
-      idleLabel="Create Fuselist"
+      idleLabel="Create playlist"
       busyLabel="Melofusing…"
       dockSummary={<DockSummary songs={30} />}
     />
@@ -51,7 +51,7 @@ describe('GenerationSubmitBar dock', () => {
     mockScreen(true)
     render(submitBar(null))
 
-    expect(dock()).toContainElement(screen.getByRole('button', { name: 'Create Fuselist' }))
+    expect(dock()).toContainElement(screen.getByRole('button', { name: 'Create playlist' }))
     expect(dock()).toHaveTextContent('≈ 30')
   })
 

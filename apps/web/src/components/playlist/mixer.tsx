@@ -27,7 +27,7 @@ export function Mixer({
 }: Readonly<{
   seeds: readonly BoardSeed[]
   capacity: number
-  emptyHint: string
+  emptyHint?: string
   fader: MixerFader
 }>) {
   const hintId = useId()
@@ -51,7 +51,7 @@ export function Mixer({
         }
       >
         {isEmpty ? (
-          <p className="mixer-hint">{emptyHint}</p>
+          emptyHint && <p className="mixer-hint">{emptyHint}</p>
         ) : (
           <ul className="mixer-channels">
             {seeds.map((seed, index) => (

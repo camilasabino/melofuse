@@ -242,7 +242,7 @@ describe('MixPlaylistForm genre region', () => {
     await user.click(
       screen.getByRole('switch', { name: 'Exclude live versions' }),
     )
-    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
+    await user.click(screen.getByRole('button', { name: 'Create playlist' }))
 
     await vi.waitFor(() => {
       expect(generationCalls(calls)).toHaveLength(1)
@@ -282,7 +282,7 @@ describe('MixPlaylistForm genre region', () => {
       await user.click(screen.getByRole('button', { name: /Decade/ }))
       await user.click(await screen.findByRole('option', { name: '2020–2026' }))
       await user.click(
-        screen.getByRole('button', { name: 'Create Fuselist' }),
+        screen.getByRole('button', { name: 'Create playlist' }),
       )
 
       await vi.waitFor(() => {
@@ -307,7 +307,7 @@ describe('MixPlaylistForm genre region', () => {
       screen.getByRole('switch', { name: 'Exclude live versions' }),
     )
     await user.click(screen.getByRole('button', { name: 'Advanced' }))
-    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
+    await user.click(screen.getByRole('button', { name: 'Create playlist' }))
     await screen.findByRole('heading', { name: 'Melofuse · Mix · Jazz' })
 
     await user.click(
@@ -367,7 +367,7 @@ describe('MixPlaylistForm genre region', () => {
     await user.click(
       screen.getByRole('switch', { name: 'Exclude live versions' }),
     )
-    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
+    await user.click(screen.getByRole('button', { name: 'Create playlist' }))
 
     await vi.waitFor(() => {
       expect(generationCalls(calls)).toHaveLength(1)
@@ -423,7 +423,7 @@ describe('MixPlaylistForm artist search', () => {
       ),
     )
     expect(
-      screen.getByRole('button', { name: 'Create Fuselist' }),
+      screen.getByRole('button', { name: 'Create playlist' }),
     ).toBeEnabled()
 
     await user.type(search, 'Portishead{Enter}')
@@ -451,7 +451,7 @@ describe('MixPlaylistForm validation errors', () => {
     renderWithProviders(<MixPlaylistForm />)
     const user = userEvent.setup()
 
-    const submit = screen.getByRole('button', { name: 'Create Fuselist' })
+    const submit = screen.getByRole('button', { name: 'Create playlist' })
     fireEvent.submit((submit as HTMLButtonElement).form!)
 
     const alert = await screen.findByRole('alert')
@@ -482,7 +482,7 @@ describe('MixPlaylistForm validation errors', () => {
     const user = userEvent.setup()
 
     await user.click(screen.getByRole('radio', { name: 'Genres' }))
-    const submit = screen.getByRole('button', { name: 'Create Fuselist' })
+    const submit = screen.getByRole('button', { name: 'Create playlist' })
     fireEvent.submit((submit as HTMLButtonElement).form!)
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -656,7 +656,7 @@ describe('MixPlaylistForm generation modes', () => {
 
     expect(screen.getByRole('heading', { name: 'Your recipe' })).toBeVisible()
     expect(screen.queryByText('Add a cover image')).not.toBeInTheDocument()
-    await generateJazzMix('Create Fuselist')
+    await generateJazzMix('Create playlist')
 
     const [request] = generationCalls(calls)
     expect(request.url).toBe('/api/generate/mix')
@@ -667,17 +667,17 @@ describe('MixPlaylistForm generation modes', () => {
       genreIds: ['jazz'],
     })
 
-    expect(screen.getByText('Your Fuselist is ready')).toBeVisible()
-    expect(screen.queryByText('Fuselist · not saved yet')).toBeNull()
+    expect(screen.getByText('Your playlist is ready')).toBeVisible()
+    expect(screen.queryByText('Ready to review')).toBeNull()
     expect(screen.getByRole('heading', { name: 'Your recipe' })).toBeVisible()
-    const songs = screen.getByRole('list', { name: 'Songs in this Fuselist' })
+    const songs = screen.getByRole('list', { name: 'Songs in this playlist' })
     expect(within(songs).getByText('So What')).toBeVisible()
     expect(
       within(songs).getByText('Miles Davis, John Coltrane · Kind of Blue'),
     ).toBeVisible()
     expect(
       screen.getByText(
-        'This Fuselist is temporary. It stays in this browser tab until you close the tab, create another one or connect Spotify.',
+        'This playlist stays in this tab until you close it, replace the playlist or connect Spotify.',
       ),
     ).toBeVisible()
     expect(screen.queryByRole('link', { name: 'Open in Spotify' })).toBeNull()
@@ -693,7 +693,7 @@ describe('MixPlaylistForm generation modes', () => {
 
     expect(screen.getByRole('heading', { name: 'Your recipe' })).toBeVisible()
     expect(screen.queryByText('Add a cover image')).not.toBeInTheDocument()
-    await generateJazzMix('Create Fuselist')
+    await generateJazzMix('Create playlist')
 
     const [request] = generationCalls(calls)
     expect(request.url).toBe('/api/previews/mix')
@@ -704,7 +704,7 @@ describe('MixPlaylistForm generation modes', () => {
     expect(request.body).not.toHaveProperty('persistToLibrary')
     expect(request.body).not.toHaveProperty('coverImageBase64')
     expect(generationCalls(calls)).toHaveLength(1)
-    expect(screen.getByText('Fuselist · not saved yet')).toBeVisible()
+    expect(screen.getByText('Ready to review')).toBeVisible()
     expect(screen.getByText(/Expires in/)).toBeVisible()
     expect(screen.getByText('Add a cover image')).toBeVisible()
     expect(
@@ -722,7 +722,7 @@ describe('MixPlaylistForm generation modes', () => {
     const { calls } = stubGeneration()
     renderWithProviders(<MixPlaylistForm />)
     const user = userEvent.setup()
-    await generateJazzMix('Create Fuselist')
+    await generateJazzMix('Create playlist')
 
     await user.click(screen.getByRole('button', { name: 'Edit title' }))
     const input = screen.getByRole('textbox', { name: 'Playlist title' })
@@ -752,7 +752,7 @@ describe('MixPlaylistForm generation modes', () => {
     ).toHaveAttribute('href', publishedDestination.spotifyUrl)
     expect(screen.getByRole('button', { name: 'Copy link' })).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Save to Spotify' })).toBeNull()
-    expect(screen.queryByText(/This Fuselist is temporary/)).toBeNull()
+    expect(screen.queryByText(/This playlist stays in this tab/)).toBeNull()
   })
 
   it('disables Save with a reason while the title is empty', async () => {
@@ -760,7 +760,7 @@ describe('MixPlaylistForm generation modes', () => {
     stubGeneration()
     renderWithProviders(<MixPlaylistForm />)
     const user = userEvent.setup()
-    await generateJazzMix('Create Fuselist')
+    await generateJazzMix('Create playlist')
 
     await user.click(screen.getByRole('button', { name: 'Edit title' }))
     await user.clear(screen.getByRole('textbox', { name: 'Playlist title' }))
@@ -806,19 +806,19 @@ describe('MixPlaylistForm after an interrupted Spotify generation', () => {
       renderWithProviders(<MixPlaylistForm />)
       await user.click(screen.getByRole('radio', { name: 'Genres' }))
       await user.click(await screen.findByRole('button', { name: /Jazz/ }))
-      await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
+      await user.click(screen.getByRole('button', { name: 'Create playlist' }))
       await screen.findByRole('heading', {
-        name: 'We couldn’t create your Fuselist',
+        name: 'We couldn’t create your playlist',
       })
 
       expect(
-        screen.getByRole('button', { name: 'Create Fuselist' }),
+        screen.getByRole('button', { name: 'Create playlist' }),
       ).toBeEnabled()
       expect(
         screen.queryByRole('button', { name: 'Create a new playlist anyway' }),
       ).toBeNull()
       await user.click(screen.getByRole('button', { name: 'Try again' }))
-      await screen.findByText('Fuselist · not saved yet')
+      await screen.findByText('Ready to review')
 
       const creations = generationCalls(api.calls)
       expect(creations).toHaveLength(2)
@@ -866,7 +866,7 @@ describe('MixPlaylistForm recipe and defaults', () => {
     const user = userEvent.setup()
 
     await pickRadiohead(user)
-    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
+    await user.click(screen.getByRole('button', { name: 'Create playlist' }))
 
     await vi.waitFor(() => {
       expect(generationCalls(calls)).toHaveLength(1)
@@ -894,7 +894,7 @@ describe('MixPlaylistForm recipe and defaults', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Genres' }))
     await user.click(await screen.findByRole('button', { name: /Jazz/ }))
-    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
+    await user.click(screen.getByRole('button', { name: 'Create playlist' }))
 
     await vi.waitFor(() => {
       expect(generationCalls(calls)).toHaveLength(1)
@@ -924,7 +924,7 @@ describe('MixPlaylistForm recipe and defaults', () => {
       screen.getByRole('button', { name: 'Advanced' }),
     ).toHaveAccessibleDescription('No filters · Order: Song title A–Z')
     expect(within(recipe()).getByRole('radio', { name: 'Deep cuts' })).toBeChecked()
-    await user.click(screen.getByRole('button', { name: 'Create Fuselist' }))
+    await user.click(screen.getByRole('button', { name: 'Create playlist' }))
 
     await vi.waitFor(() => {
       expect(generationCalls(calls)).toHaveLength(1)
@@ -957,6 +957,7 @@ describe('MixPlaylistForm recipe and defaults', () => {
     await user.click(screen.getByRole('radio', { name: 'Genres' }))
     expect(screen.queryByRole('button', { name: 'Remove Radiohead' })).toBeNull()
     expect(within(recipe()).getByText('≈ 0')).toBeVisible()
+    expect(screen.getByText('Search or choose up to 5 genres.')).toBeVisible()
   })
 
   it('keeps the primary action inside the recipe and bound to the form', async () => {
@@ -964,7 +965,7 @@ describe('MixPlaylistForm recipe and defaults', () => {
     stubRadiohead()
     renderWithProviders(<MixPlaylistForm />)
 
-    const submit = screen.getByRole('button', { name: 'Create Fuselist' })
+    const submit = screen.getByRole('button', { name: 'Create playlist' })
     expect(recipe()).toContainElement(submit)
     expect((submit as HTMLButtonElement).form).toBe(
       document.querySelector('form'),

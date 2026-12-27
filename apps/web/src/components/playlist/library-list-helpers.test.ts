@@ -106,7 +106,7 @@ describe("buildAvailabilitySummary", () => {
         translate,
       ),
     ).toBe(
-      "Spotify is temporarily limiting requests from Melofuse and asked to wait about 30 seconds before trying again. 1 confirmed in your Spotify library. The rest kept their previous status.",
+      "Spotify has limited requests from Melofuse. Try again in about 30 seconds. 1 confirmed in your Spotify library. The rest kept their previous status.",
     );
   });
 
@@ -143,7 +143,7 @@ describe("buildAvailabilitySummary", () => {
         },
         translate,
       ),
-    ).toBe('No playlists to check. Your Melofusions stay in Melofuse.');
+    ).toBe('No Spotify playlists to check. Your saved recipes are still in Melofuse.');
   });
 });
 

@@ -36,7 +36,7 @@ describe('RootErrorBoundary', () => {
       screen.getByRole('heading', { name: 'We couldn’t show this page' }),
     ).toHaveFocus()
     expect(
-      screen.getByText('Something went wrong and the page stopped. Reload to continue.'),
+      screen.getByText('Reload this page to continue.'),
     ).toBeVisible()
     expect(screen.getByRole('link', { name: 'Back to Create' })).toHaveAttribute(
       'href',

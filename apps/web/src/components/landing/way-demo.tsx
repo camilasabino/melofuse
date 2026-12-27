@@ -78,20 +78,23 @@ function MixDemo() {
 
 function DiscoverDemo() {
   const t = useT()
-  const { picks, relatedArtists, songCount, songs } = DISCOVER_EXAMPLE
+  const { picks, songCount, songs } = DISCOVER_EXAMPLE
 
   return (
     <>
       <div className="demo-object space-y-3">
-        <div className="size-board demo-board">
-          <p className="text-support font-medium">{t('landing.discover.related')}</p>
-          <ul className="demo-related">
-            {relatedArtists.map((artist) => (
-              <li key={artist}>
-                <Handwritten>{artist}</Handwritten>
-              </li>
-            ))}
-          </ul>
+        <p className="text-support font-medium">{t('landing.discover.picks')}</p>
+        <ul className="demo-picks">
+          {picks.map(({ title, artist }) => (
+            <li key={title}>
+              <Handwritten className="block text-[1.5625rem] leading-none sm:text-[1.875rem]">
+                {title}
+              </Handwritten>
+              <span className="block text-support font-medium">{artist}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="size-board">
           <FaderPreview
             label={t('discover.stepDetails')}
             min={MIN_DISCOVER_TRACKS}
@@ -100,15 +103,6 @@ function DiscoverDemo() {
             valueText={formatSongCount(songCount, t)}
           />
         </div>
-        <p className="text-support text-ink-secondary">{t('landing.discover.picks')}</p>
-        <ul className="demo-picks">
-          {picks.map(({ title, artist }) => (
-            <li key={title}>
-              <Handwritten className="block text-[1.5625rem] leading-none">{title}</Handwritten>
-              <span className="block text-support font-medium">{artist}</span>
-            </li>
-          ))}
-        </ul>
       </div>
       <SongSheet songs={songs} />
     </>
@@ -149,9 +143,9 @@ function AiDemo() {
         <FactRows
           items={[
             { label: t('ai.summary.basedOn'), value: joinNames(artists, ' · ') },
+            { label: t('ai.summary.versions'), value: t('create.noLiveVersions') },
             { label: t('ai.summary.songs'), value: String(songCount) },
             { label: t('create.reach'), value: t('create.mix.rarities') },
-            { label: t('ai.summary.versions'), value: t('create.noLiveVersions') },
           ]}
         />
       </SongSheet>

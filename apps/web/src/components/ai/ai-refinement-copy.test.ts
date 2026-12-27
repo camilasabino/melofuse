@@ -149,7 +149,7 @@ describe('English refinement copy', () => {
   it('describes the preserved artist semantics precisely', () => {
     expect(
       refinementClarificationMessage(clarification('preserved_artist_not_found'), t),
-    ).toBe('There are no songs by Björk in this Fuselist to keep.')
+    ).toBe('There are no songs by Björk in this playlist to keep.')
   })
 
   it('explains model clarifications as refinement problems, not first-request ones', () => {
@@ -187,7 +187,7 @@ describe('English refinement copy', () => {
         t,
       ),
     ).toBe(
-      'Discover starts from one artist. Name just one, or ask for a mix instead.',
+      'Pick one artist to start from, or ask for an artist mix.',
     )
   })
 

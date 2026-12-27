@@ -52,7 +52,7 @@ describe('Spotify access page', () => {
     expect(screen.getByRole('heading', { name: 'Why this happens' })).toBeVisible()
     expect(screen.getByRole('heading', { name: 'What you can do' })).toBeVisible()
     expect(screen.getByText(/personal tier/i)).toBeVisible()
-    expect(screen.getByText(/same account does not remove/i)).toBeVisible()
+    expect(screen.getByText(/same account won’t change its access/i)).toBeVisible()
     expect(screen.getByText(/Song details still come from Spotify/)).toBeVisible()
     expect(screen.getByText(/created as private/)).toBeVisible()
     expect(screen.queryByText(/Soundiiz/)).toBeNull()
@@ -74,7 +74,7 @@ describe('Spotify access page', () => {
     )
 
     expect(
-      await screen.findByRole('heading', { name: 'What are we fusing today?' }),
+      await screen.findByRole('heading', { name: 'Where do you want to start?' }),
     ).toBeVisible()
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/create$/)
   })

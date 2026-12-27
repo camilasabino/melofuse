@@ -157,7 +157,7 @@ describe('Create with AI: Edit request after expiry', () => {
     expect(
       resumed.filter((call) => call.url.includes(`/sessions/${AI_SESSION_ID}`)),
     ).toEqual([])
-    expect(screen.queryByText(/This session expired/)).toBeNull()
+    expect(screen.queryByText(/Your Create with AI session expired/)).toBeNull()
   })
 
   it('keeps the new session when a request from the old one fails late with not found', async () => {
@@ -180,7 +180,7 @@ describe('Create with AI: Edit request after expiry', () => {
     })
 
     expect(storedSessionId()).toBe(NEW_SESSION_ID)
-    expect(screen.queryByText(/This session expired/)).toBeNull()
+    expect(screen.queryByText(/Your Create with AI session expired/)).toBeNull()
   })
 })
 
@@ -202,7 +202,7 @@ describe('Create with AI: save started before expiry', () => {
     expect(
       await screen.findByRole('heading', { name: 'Saved to Spotify' }),
     ).toBeVisible()
-    expect(screen.queryByText(/has expired/)).toBeNull()
+    expect(screen.queryByText(/playlist expired/)).toBeNull()
   })
 
   it(

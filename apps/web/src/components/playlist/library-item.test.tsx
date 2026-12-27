@@ -174,7 +174,7 @@ describe("LibraryItem publication actions", () => {
       ).toBeVisible();
       expect(tapeCase.getByRole("button", { name: "Copy link" })).toBeVisible();
       expect(
-        screen.getByRole("button", { name: "Remove from Spotify" }),
+        screen.getByRole("button", { name: "Remove from Spotify library" }),
       ).toBeVisible();
       expect(
         screen.getByRole("button", { name: "Remove from Melofuse" }),
@@ -200,7 +200,7 @@ describe("LibraryItem publication actions", () => {
     expect(tapeCase.queryByRole("link", { name: "Open in Spotify" })).toBeNull();
     expect(tapeCase.queryByRole("button", { name: "Copy link" })).toBeNull();
     expect(
-      screen.getByRole("button", { name: "Remove from Spotify" }),
+      screen.getByRole("button", { name: "Remove from Spotify library" }),
     ).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Remove from Melofuse" }),
@@ -220,7 +220,7 @@ describe("LibraryItem publication actions", () => {
       ).toBeNull();
       expect(tapeCase.queryByRole("button", { name: "Copy link" })).toBeNull();
       expect(
-        screen.queryByRole("button", { name: "Remove from Spotify" }),
+        screen.queryByRole("button", { name: "Remove from Spotify library" }),
       ).toBeNull();
       expect(
         screen.getByRole("button", { name: "Remove from Melofuse" }),

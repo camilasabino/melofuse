@@ -270,7 +270,7 @@ function GenreMixer({ mix }: Readonly<{ mix: MixForm }>) {
       mix={mix}
       seeds={seeds}
       capacity={MAX_GENRES}
-      emptyHint={t('recipe.emptyGenres')}
+      emptyHint={t('create.genresEmpty', { max: MAX_GENRES })}
     />
   )
 }
@@ -292,7 +292,7 @@ function SizedMixer({
   mix: MixForm
   seeds: readonly BoardSeed[]
   capacity: number
-  emptyHint: string
+  emptyHint?: string
 }>) {
   const t = useT()
 

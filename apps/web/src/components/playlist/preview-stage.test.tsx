@@ -7,14 +7,14 @@ describe('PreviewStage', () => {
       <PreviewStage
         identity={<h2>Identity</h2>}
         actions={<button type="button">Save</button>}
-        music={<ol aria-label='Songs in this Fuselist'><li>Track</li></ol>}
+        music={<ol aria-label='Songs in this playlist'><li>Track</li></ol>}
       />,
     )
 
     const stage = screen.getByRole('heading', { name: 'Identity' }).closest('div')
       ?.parentElement
     expect(stage?.textContent).toMatch(/Identity[\s\S]*Save[\s\S]*Track/)
-    expect(screen.getByRole('list', { name: 'Songs in this Fuselist' })).toBeVisible()
+    expect(screen.getByRole('list', { name: 'Songs in this playlist' })).toBeVisible()
   })
 
   it('keeps the music in place while the other parts come and go', () => {
@@ -27,7 +27,7 @@ describe('PreviewStage', () => {
         hasPlayer
         hasNews
         identity="Expired"
-        actions="Fuse again"
+        actions="Create again"
         notes="Fewer songs"
         music={music}
         recipe="Recipe"

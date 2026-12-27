@@ -44,7 +44,7 @@ test.describe('on a phone', () => {
     await mockUnsavedPreview(page)
     await page.goto('/create')
 
-    const strip = page.getByRole('region', { name: 'Resume your Fuselist' })
+    const strip = page.getByRole('region', { name: 'Resume your playlist' })
     await expect(strip).toContainText('Expires in 26 min')
     await expect(strip.getByRole('button', { name: 'Resume' })).toBeVisible()
     const stripBox = await strip.boundingBox()

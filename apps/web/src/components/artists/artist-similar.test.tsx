@@ -82,7 +82,7 @@ describe('Last.fm credit on similar-artist suggestions', () => {
     renderSuggestions()
 
     await screen.findByText(
-      'No suggestions yet. Try another artist from your list.',
+      'No suggestions for this artist. Try another one from your mix.',
     )
     expect(screen.getByRole('link', { name: /Powered by/ })).toBeVisible()
   })

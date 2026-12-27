@@ -17,8 +17,11 @@ const SITE_ALTERNATE_NAME = new URL(SITE_ORIGIN).hostname
 export const SOCIAL_IMAGE_URL = `${SITE_ORIGIN}/social-preview.png`
 export const SOCIAL_IMAGE_WIDTH = '1280'
 export const SOCIAL_IMAGE_HEIGHT = '640'
-export const SOCIAL_IMAGE_ALT =
-  'Melofuse logo, two cassette reels joined by a loop of tape, under blue and pink lights, with the tagline Fuse the music you love into new playlists.'
+export const SOCIAL_IMAGE_ALT: Record<Locale, string> = {
+  en: 'Melofuse logo, two cassette reels joined by a loop of tape, under blue and pink lights, with the tagline Fuse the music you love into new playlists.',
+  es: 'Logo de Melofuse, con dos carretes unidos por una cinta bajo luces azules y rosas, y el texto en inglés «Fuse the music you love into new playlists».',
+  pt: 'Logo do Melofuse, com dois carretéis unidos por uma fita sob luzes azuis e rosas, e a frase em inglês “Fuse the music you love into new playlists”.',
+}
 
 export const DOCUMENT_TITLE: Record<Locale, string> = {
   en: 'Melofuse — Playlist builder for Spotify',
@@ -28,8 +31,8 @@ export const DOCUMENT_TITLE: Record<Locale, string> = {
 
 const LANDING_DESCRIPTION: Record<Locale, string> = {
   en: 'Melofuse is an independent playlist builder for Spotify. Mix artists or genres, discover related music, or describe what you want to hear.',
-  es: 'Melofuse es un creador de playlists independiente para Spotify. Mezcla artistas o géneros, descubre música relacionada o describe lo que quieres escuchar.',
-  pt: 'O Melofuse é um criador de playlists independente para o Spotify. Misture artistas ou gêneros, descubra músicas relacionadas ou descreva o que quer ouvir.',
+  es: 'Melofuse es un creador independiente de playlists para Spotify. Mezcla artistas o géneros, descubre música relacionada o cuéntanos qué quieres escuchar.',
+  pt: 'O Melofuse é um criador independente de playlists para o Spotify. Misture artistas ou gêneros, descubra músicas parecidas ou descreva o que você quer ouvir.',
 }
 
 const PRIVACY_TITLE: Record<Locale, string> = {
@@ -126,7 +129,7 @@ export function applyRouteMetadata(pathname: string, locale: Locale) {
   upsertMeta('property', 'og:title', page.title)
   upsertMeta('property', 'og:description', page.description)
   upsertMeta('property', 'og:url', page.canonical)
-  syncShareImage(true)
+  syncShareImage(locale, true)
   upsertMeta('name', 'twitter:card', 'summary_large_image')
   upsertMeta('name', 'twitter:title', page.title)
   upsertMeta('name', 'twitter:description', page.description)
@@ -168,20 +171,20 @@ function applyPrivateMetadata(locale: Locale) {
   upsertMeta('property', 'og:title', null)
   upsertMeta('property', 'og:description', null)
   upsertMeta('property', 'og:url', null)
-  syncShareImage(false)
+  syncShareImage(locale, false)
   upsertMeta('name', 'twitter:card', null)
   upsertMeta('name', 'twitter:title', null)
   upsertMeta('name', 'twitter:description', null)
   syncStructuredData(locale, false)
 }
 
-function syncShareImage(include: boolean) {
+function syncShareImage(locale: Locale, include: boolean) {
   upsertMeta('property', 'og:image', include ? SOCIAL_IMAGE_URL : null)
-  upsertMeta('property', 'og:image:alt', include ? SOCIAL_IMAGE_ALT : null)
+  upsertMeta('property', 'og:image:alt', include ? SOCIAL_IMAGE_ALT[locale] : null)
   upsertMeta('property', 'og:image:width', include ? SOCIAL_IMAGE_WIDTH : null)
   upsertMeta('property', 'og:image:height', include ? SOCIAL_IMAGE_HEIGHT : null)
   upsertMeta('name', 'twitter:image', include ? SOCIAL_IMAGE_URL : null)
-  upsertMeta('name', 'twitter:image:alt', include ? SOCIAL_IMAGE_ALT : null)
+  upsertMeta('name', 'twitter:image:alt', include ? SOCIAL_IMAGE_ALT[locale] : null)
 }
 
 function upsertMeta(

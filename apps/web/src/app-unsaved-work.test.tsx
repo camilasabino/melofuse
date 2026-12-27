@@ -68,7 +68,7 @@ describe('leaving a form with unsaved changes after a deploy', () => {
     expect(
       await screen.findByRole('heading', { name: 'We couldn’t open that page' }),
     ).toBeVisible()
-    expect(screen.getByText(/There’s a new version of Melofuse/)).toBeVisible()
+    expect(screen.getByText(/Melofuse updated\. Finish your changes here/)).toBeVisible()
     expect(router.state.location.pathname).toBe('/create/discover')
     expect(screen.getByRole('radio', { name: /Deep cuts/ })).toBeChecked()
     expect(reloadPage).not.toHaveBeenCalled()
@@ -167,7 +167,7 @@ describe('leaving a form with unsaved changes after a deploy', () => {
     await user.click(screen.getByRole('link', { name: 'Library' }))
 
     expect(await screen.findByText(/You seem to be offline/)).toBeVisible()
-    expect(screen.queryByText(/There’s a new version of Melofuse/)).toBeNull()
+    expect(screen.queryByText(/Melofuse updated/)).toBeNull()
   })
 
   it('speaks the selected language', async () => {
@@ -176,7 +176,7 @@ describe('leaving a form with unsaved changes after a deploy', () => {
     renderWithProviders(<App />, { route: '/create/discover' })
     await screen.findByRole('heading', { name: 'Your recipe' })
     act(() => useLocaleStore.getState().setLocale('es'))
-    await user.click(screen.getByRole('radio', { name: /Menos obvias/ }))
+    await user.click(screen.getByRole('radio', { name: /Menos conocidas/ }))
     await waitFor(() => expect(hasUnsavedWork()).toBe(true))
 
     await user.click(screen.getByRole('link', { name: 'Biblioteca' }))
