@@ -46,7 +46,7 @@
 
 <p align="center">
   <a href="docs/media/landing.webp">
-    <img src="docs/media/landing.webp" alt="Melofuse landing page" width="900" />
+    <img src="docs/media/landing.webp" alt="Melofuse landing page: an orange cassette reading “Fuse the music you love into new playlists”" width="900" />
   </a>
 </p>
 
@@ -59,7 +59,8 @@
 Melofuse builds playlists from music you already know. It combines the Spotify
 catalog with Last.fm discovery data, in three ways to start:
 
-- **Mix** — mix up to 12 artists, or up to 5 MusicBrainz genres.
+- **Mix** — mix up to 12 artists, or up to 5 MusicBrainz genres. A mood can
+  pick the genres for you.
 - **Discover** — branch out from up to five artists or up to five songs.
 - **Create with AI** — describe the playlist in natural language, review what
   Melofuse understood, then create it.
@@ -69,8 +70,8 @@ What you create has a different name at each moment:
 - **Fuselist** — the songs Melofuse puts together, before anything is saved. You
   can listen to it and edit it. It is temporary.
 - **Playlist** — what it becomes on Spotify when you save it.
-- **Melofusion** — what Melofuse keeps in your Library: the recipe behind a
-  playlist you saved, not necessarily its songs.
+- **Recipe** — what Melofuse keeps in your Library for a playlist you saved:
+  the settings behind it, not necessarily its songs.
 
 Filters narrow a Mix or Discover result by decade (the release year the catalog
 reports for each song's version) and by excluding live versions. Genre Mix and
@@ -80,7 +81,7 @@ never filtered by them.
 
 Every Fuselist comes from a typed, versioned recipe (seeds, result filters,
 popularity preference, order, track budget), so the settings behind a saved
-Melofusion can be reviewed and reused later.
+playlist can be reviewed and reused later.
 
 ### Access, Guest Mode and Spotify Mode
 
@@ -96,7 +97,7 @@ Create with AI and Guest transfer have their own switches. See
 | Mix, Discover, Create with AI | Yes | Yes |
 | Result | Fuselist (temporary) | Fuselist (temporary), saved to Spotify as a private playlist only when you choose Save to Spotify |
 | Destination | Optional transfer to Spotify or another service through [Soundiiz](https://soundiiz.com), when enabled | Explicit save, with the title you edit and an optional Melofuse cover |
-| Library and Stats | No | Yes. Library lists your Melofusions and does not play them |
+| Library and Stats | No | Yes. Library lists your saved recipes and does not play them |
 | Remove songs from the Fuselist | Yes, before transferring | Yes, before Save to Spotify |
 | Playback from the Fuselist | No | Yes, before and without saving (see below) |
 
@@ -126,31 +127,37 @@ the model does not choose tracks. Details:
 [`docs/engineering/ai-data-handling.md`](docs/engineering/ai-data-handling.md).
 
 <p align="center">
-  <a href="docs/media/create-with-ai-review.webp"><img src="docs/media/create-with-ai-review.webp" alt="Create with AI: the interpreted request, ready to confirm" width="49%" /></a>
-  <a href="docs/media/create-with-ai-result.webp"><img src="docs/media/create-with-ai-result.webp" alt="Create with AI: a result ready to adjust and save" width="49%" /></a>
+  <a href="docs/media/create-with-ai-review.webp"><img src="docs/media/create-with-ai-review.webp" alt="Create with AI: the request beside what Melofuse understood, ready to create" width="49%" /></a>
+  <a href="docs/media/create-with-ai-result.webp"><img src="docs/media/create-with-ai-result.webp" alt="Create with AI: the resulting Fuselist as a cassette, with Side A and Side B" width="49%" /></a>
 </p>
 
 ## Product tour
 
 <p align="center">
-  <a href="docs/media/create-home.webp"><img src="docs/media/create-home.webp" alt="Create home with Mix, Discover, and Create with AI" width="49%" /></a>
-  <a href="docs/media/playlist-preview.webp"><img src="docs/media/playlist-preview.webp" alt="A result with Spotify Connect playback" width="49%" /></a>
+  <a href="docs/media/create-home.webp"><img src="docs/media/create-home.webp" alt="Create home: Mix, Discover and Create with AI as three cassettes, above the recently saved playlists" width="49%" /></a>
+  <a href="docs/media/creating.webp"><img src="docs/media/creating.webp" alt="A playlist being created: tape winding between two reels, with the progress and the chosen artists" width="49%" /></a>
 </p>
 <p align="center">
-  <a href="docs/media/mix-artists.webp"><img src="docs/media/mix-artists.webp" alt="Mix result from artists" width="49%" /></a>
-  <a href="docs/media/discover-track.webp"><img src="docs/media/discover-track.webp" alt="Discover result from a song" width="49%" /></a>
+  <a href="docs/media/mix-console.webp"><img src="docs/media/mix-console.webp" alt="Genre Mix: Funk, Soul, Disco and Jazz as channels on a mixing desk, with one fader for songs per genre" width="49%" /></a>
+  <a href="docs/media/mix-artists.webp"><img src="docs/media/mix-artists.webp" alt="Artist Mix Fuselist with the Spotify player and its tracks split into Side A and Side B" width="49%" /></a>
 </p>
 <p align="center">
-  <a href="docs/media/library.webp"><img src="docs/media/library.webp" alt="Library, Spotify-connected" width="49%" /></a>
-  <a href="docs/media/stats.webp"><img src="docs/media/stats.webp" alt="Stats, Spotify-connected" width="49%" /></a>
+  <a href="docs/media/discover-artist.webp"><img src="docs/media/discover-artist.webp" alt="Discover Fuselist built from three artists" width="49%" /></a>
+  <a href="docs/media/discover-track.webp"><img src="docs/media/discover-track.webp" alt="Discover Fuselist built from one song, with its recipe" width="49%" /></a>
 </p>
 <p align="center">
-  <a href="docs/media/mobile-landing.webp"><img src="docs/media/mobile-landing.webp" alt="Landing page on a phone-sized viewport" width="280" /></a>
+  <a href="docs/media/library.webp"><img src="docs/media/library.webp" alt="Library: saved recipes with their cassette covers, ready to reuse" width="49%" /></a>
+  <a href="docs/media/stats.webp"><img src="docs/media/stats.webp" alt="Stats: the artists and genres you start from most" width="49%" /></a>
+</p>
+<p align="center">
+  <a href="docs/media/mobile-landing.webp"><img src="docs/media/mobile-landing.webp" alt="Landing page on a phone" width="30%" /></a>
+  <a href="docs/media/mobile-mix.webp"><img src="docs/media/mobile-mix.webp" alt="Genre Mix on a phone, with the Create playlist button fixed at the bottom" width="30%" /></a>
+  <a href="docs/media/mobile-fuselist.webp"><img src="docs/media/mobile-fuselist.webp" alt="A Fuselist on a phone, with the player and Save to Spotify" width="30%" /></a>
 </p>
 
 Product Tour screenshots show Spotify Mode on the hosted app (allowlisted
 accounts), with real catalog examples from Mix, Discover, and Create with AI.
-More captures live in [`docs/media/`](docs/media/README.md).
+How they are captured is in [`docs/media/`](docs/media/README.md).
 
 ## Architecture
 
