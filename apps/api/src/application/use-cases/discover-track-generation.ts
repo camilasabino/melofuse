@@ -34,6 +34,7 @@ import {
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { isDiscoveryHalt } from '@/domain/errors/discovery-provider.error';
 import { GenerationStoppedError } from '@/domain/errors/generation-stopped.error';
+import { InvalidProviderResponseError } from '@/domain/errors/invalid-provider-response.error';
 import { SpotifyProviderError } from '@/domain/errors/spotify-provider.error';
 import { seedResolveAttemptLimit } from '@/domain/genre/catalog-resolve';
 import {
@@ -49,10 +50,7 @@ import {
   pickLinkedCoverArtwork,
   trackCoverSource,
 } from '@/domain/playlist/generated-playlist';
-import {
-  CATALOG_MATCH_SEARCH_LIMIT,
-  type CatalogProviderPort,
-} from '@/domain/repositories/catalog-provider.port';
+import type { CatalogProviderPort } from '@/domain/repositories/catalog-provider.port';
 import type { DiscoveryCatalogPort } from '@/domain/repositories/discovery-catalog.port';
 import type { RandomSource } from '@/domain/services/random-source';
 import type { TrackAcceptance } from '@/domain/services/accepted-track-pool';
@@ -64,6 +62,7 @@ import { TrackId } from '@/domain/value-objects/track-id.vo';
 
 const HTTP_NOT_FOUND = 404;
 const MERGED_CANDIDATES_STEP = 1;
+const PATH_SAFE_TRACK_ID = /^[A-Za-z0-9_-]+$/;
 
 export type TrackDiscoverInput = Extract<
   z.output<typeof GenerateDiscoverPlaylistSchema>,
@@ -386,57 +385,89 @@ export class DiscoverTrackGeneration {
     trackId: string,
     snapshot: TrackSeedDto,
   ): Promise<Track> {
-    const hits = await catalog.searchTracks(
-      `track:"${snapshot.name}" artist:"${snapshot.artistName}"`,
-      { limit: CATALOG_MATCH_SEARCH_LIMIT, offset: 0 },
-    );
-    const byId = hits.find((t) => t.id.getValue() === trackId);
-    if (byId) {
-      return byId;
+    if (!PATH_SAFE_TRACK_ID.test(trackId)) {
+      throw seedNotResolved(trackId, snapshot);
     }
 
-    if (snapshot.uri === `spotify:track:${trackId}`) {
-      return Track.create({
-        id: TrackId.create(trackId),
-        name: snapshot.name,
-        artistId: ArtistId.create(snapshot.artistId),
-        artistName: snapshot.artistName,
-        durationMs: snapshot.durationMs ?? 0,
-        popularity: readTrackPopularity(snapshot.popularity),
-        uri: snapshot.uri,
-        albumImageUrl: snapshot.albumImageUrl ?? undefined,
-      });
+    const selection = selectedTrack(trackId, snapshot);
+    const found = await this.findTrackById(catalog, trackId, {
+      hasFallback: selection !== null,
+    });
+    if (found?.id.getValue() === trackId) {
+      return found;
+    }
+    if (selection) {
+      return selection;
     }
 
-    const selected = await this.findTrackById(catalog, trackId);
-    if (selected?.id.getValue() === trackId) {
-      return selected;
-    }
-
-    throw new BusinessRuleError(
-      'Seed track could not be resolved on Spotify.',
-      'TRACK_RESOLVE_FAILED',
-      { id: trackId, name: snapshot.name },
-    );
+    throw seedNotResolved(trackId, snapshot);
   }
 
   private async findTrackById(
     catalog: CatalogProviderPort,
     trackId: string,
+    options: { hasFallback: boolean },
   ): Promise<Track | undefined> {
     try {
       const [track] = await catalog.getTracksByIds([trackId]);
       return track;
     } catch (error) {
-      if (
-        error instanceof SpotifyProviderError &&
-        error.failure.status === HTTP_NOT_FOUND
-      ) {
+      if (isTrackNotFound(error)) {
+        return undefined;
+      }
+      if (options.hasFallback && isUnusableLookup(error)) {
+        this.logger.warn(
+          `Discover seed lookup failed, keeping the selection: ${error.message}`,
+        );
         return undefined;
       }
       throw error;
     }
   }
+}
+
+function selectedTrack(trackId: string, snapshot: TrackSeedDto): Track | null {
+  if (snapshot.uri !== `spotify:track:${trackId}`) {
+    return null;
+  }
+  return Track.create({
+    id: TrackId.create(trackId),
+    name: snapshot.name,
+    artistId: ArtistId.create(snapshot.artistId),
+    artistName: snapshot.artistName,
+    durationMs: snapshot.durationMs ?? 0,
+    popularity: readTrackPopularity(snapshot.popularity),
+    uri: snapshot.uri,
+    albumImageUrl: snapshot.albumImageUrl ?? undefined,
+  });
+}
+
+function seedNotResolved(
+  trackId: string,
+  snapshot: TrackSeedDto,
+): BusinessRuleError {
+  return new BusinessRuleError(
+    'Seed track could not be resolved on Spotify.',
+    'TRACK_RESOLVE_FAILED',
+    { id: trackId, name: snapshot.name },
+  );
+}
+
+function isTrackNotFound(error: unknown): boolean {
+  return (
+    error instanceof SpotifyProviderError &&
+    error.failure.status === HTTP_NOT_FOUND
+  );
+}
+
+function isUnusableLookup(
+  error: unknown,
+): error is SpotifyProviderError | InvalidProviderResponseError {
+  return (
+    error instanceof InvalidProviderResponseError ||
+    (error instanceof SpotifyProviderError &&
+      error.code === 'SPOTIFY_REQUEST_REJECTED')
+  );
 }
 
 function trackSeedOf(track: Track) {

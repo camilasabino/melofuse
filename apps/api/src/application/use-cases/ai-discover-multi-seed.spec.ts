@@ -64,6 +64,34 @@ describe('Create with AI with several Discover seeds', () => {
     ).toEqual(SEEDS.map(anthemOf));
   });
 
+  it('asks Spotify once for each named song, also after a refinement adds one', async () => {
+    const journey = createJourney(
+      intent({
+        kind: 'discover_track',
+        seedTracks: songSeeds(['Alpha', 'Bravo']),
+      }),
+    );
+    const seedRequests = () =>
+      journey.catalog.spotify.requests.filter(
+        (label) => label.startsWith('tracks:') || label.includes('Anthem'),
+      );
+
+    const { token } = await journey.start();
+
+    expect(seedRequests()).toHaveLength(2);
+
+    const { response } = await applied(
+      journey,
+      token,
+      refinementOf({ seedTracks: { add: songSeeds(['Delta']), remove: [] } }),
+    );
+
+    expect(seedRequests()).toHaveLength(3);
+    expect(response.playlist.seeds.map((seed) => seed.name)).toEqual(
+      ['Alpha', 'Bravo', 'Delta'].map(anthemOf),
+    );
+  });
+
   it('keeps the requested length when a similar artist is excluded', async () => {
     const journey = createJourney(
       intent({

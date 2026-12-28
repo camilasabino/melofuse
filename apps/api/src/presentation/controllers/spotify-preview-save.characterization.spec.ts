@@ -124,7 +124,13 @@ function createWorld() {
       return Promise.resolve(match ? [makeTrack(match[2], match[1])] : []);
     }),
     getTracksByIds: jest.fn((ids: string[]) =>
-      Promise.resolve(ids.map((id) => makeTrack('Unexpected', id))),
+      Promise.resolve(
+        ids.map((id) =>
+          id === 'sade--smooth-operator'
+            ? makeTrack('Sade', 'Smooth Operator')
+            : makeTrack('Unexpected', id),
+        ),
+      ),
     ),
     createPlaylist: jest.fn(() =>
       Promise.resolve({ id: SPOTIFY_PLAYLIST.id, url: SPOTIFY_PLAYLIST.url }),
@@ -1059,7 +1065,6 @@ describe('Spotify Mode preview and save characterization', () => {
     );
 
     it('reports a seed song Spotify cannot find at preview time as an input problem', async () => {
-      world.provider.searchTracks.mockResolvedValue([]);
       world.provider.getTracksByIds.mockRejectedValue(
         new SpotifyProviderError('SPOTIFY_REQUEST_REJECTED', {
           operation: 'getTrack',

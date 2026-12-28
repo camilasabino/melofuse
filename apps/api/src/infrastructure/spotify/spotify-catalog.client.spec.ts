@@ -378,6 +378,51 @@ describe('SpotifyCatalogClient.searchTracks portable metadata', () => {
     expect(track.popularity).toBeNull();
   });
 
+  it('serves the searched tracks by id for 30 minutes, in the same market only', async () => {
+    const { api, raw } = createApi({ tracks: { items: [spotifyTrack] } });
+    const { cache, setJson } = createCache();
+    const client = new SpotifyCatalogClient(api, createTokens(), 'AR', cache);
+
+    const [searched] = await client.searchTracks('Stay');
+    const [byId] = await client.getTracksByIds(['track-1']);
+
+    expect(byId).toEqual(searched);
+    expect(raw).toHaveBeenCalledTimes(1);
+    expect(setJson).toHaveBeenCalledWith(
+      'spotify:track:AR:track-1',
+      expect.anything(),
+      30 * 60_000,
+    );
+
+    raw.mockResolvedValueOnce({ data: spotifyTrack });
+    await new SpotifyCatalogClient(
+      api,
+      createTokens(),
+      'BR',
+      cache,
+    ).getTracksByIds(['track-1']);
+
+    expect(raw).toHaveBeenCalledTimes(2);
+  });
+
+  it('serves a resolved track by id only when it keeps its primary credit', async () => {
+    const { api } = createApi({ tracks: { items: [spotifyTrack] } });
+    const { cache, store } = createCache();
+    const client = new SpotifyCatalogClient(api, createTokens(), 'AR', cache);
+
+    const scoped = await client.resolveTrack('Justin Bieber', 'Stay', {
+      artistId: 'bieber-id',
+    });
+
+    expect(scoped?.artistId.getValue()).toBe('bieber-id');
+    expect(store.has('spotify:track:AR:track-1')).toBe(false);
+
+    await client.resolveTrack('The Kid LAROI', 'Stay');
+    const [byId] = await client.getTracksByIds(['track-1']);
+
+    expect(byId.artistId.getValue()).toBe('kid-id');
+  });
+
   it('maps a track without optional portable metadata', async () => {
     const { api } = createApi({
       tracks: {

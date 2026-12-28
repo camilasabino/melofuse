@@ -167,11 +167,10 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
       isSpotifyTrack,
     ).readable.map((item) => mapTrack(item));
     call.addSource({ tracks: tracks.map((track) => track.id.getValue()) });
-    await this.cache?.setJson(
-      key,
-      tracks.map(serializeTrack),
-      SEARCH_CACHE_TTL_MS,
-    );
+    await Promise.all([
+      this.cache?.setJson(key, tracks.map(serializeTrack), SEARCH_CACHE_TTL_MS),
+      ...tracks.map((track) => this.cacheTrack(track)),
+    ]);
     return tracks;
   }
 
@@ -262,7 +261,11 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
       }
       // An unreadable item may have been the match, so a miss proves nothing.
       if (picked || page.unreadable.length === 0) {
-        await this.cacheResolution(key, picked);
+        // A scoped match is credited to the expected artist, not the primary one.
+        await Promise.all([
+          this.cacheResolution(key, picked),
+          picked && !expectedArtistId ? this.cacheTrack(picked) : undefined,
+        ]);
       } else {
         options.onInconclusiveMiss?.();
       }

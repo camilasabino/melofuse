@@ -50,15 +50,12 @@ def m(id, area, invariant, file, old, new, tests, **extra):
 
 # ---------------------------------------------------------------- identity
 m("I01", "identity", "A selected Discover seed track id is not replaced by whatever id the lookup returns", TRACK_UC,
-  "    if (selected?.id.getValue() === trackId) {", "    if (selected) {", DISCOVER)
+  "    if (found?.id.getValue() === trackId) {", "    if (found) {", DISCOVER)
 m("I02", "identity", "A seed track snapshot is trusted only when its uri names the selected id", TRACK_UC,
-  "    if (snapshot.uri === `spotify:track:${trackId}`) {", "    if (snapshot.uri) {", DISCOVER)
-m("I03", "identity", "A selected seed track is never replaced by another search hit", TRACK_UC,
-  "    const byId = hits.find((t) => t.id.getValue() === trackId);",
-  "    const byId = hits.find((t) => t.id.getValue() === trackId) ?? hits[0];", DISCOVER)
+  "  if (snapshot.uri !== `spotify:track:${trackId}`) {", "  if (!snapshot.uri) {", DISCOVER)
 m("I04", "identity", "Only a 404 means the seed track is gone; other provider failures propagate", TRACK_UC,
-  "        error instanceof SpotifyProviderError &&\n        error.failure.status === HTTP_NOT_FOUND",
-  "        error instanceof SpotifyProviderError", DISCOVER + ["spotify-quota-fail-fast", "malformed-spotify"])
+  "    error instanceof SpotifyProviderError &&\n    error.failure.status === HTTP_NOT_FOUND",
+  "    error instanceof SpotifyProviderError", DISCOVER + ["spotify-quota-fail-fast", "malformed-spotify"])
 m("I05", "identity", "Two selected homonyms with distinct ids both stay in an Artist Mix", MIX_UC,
   "      const spotifyId = resolved.id.getValue();\n      if (seen.has(spotifyId)) {",
   "      const spotifyId = resolved.name.toLowerCase();\n      if (seen.has(spotifyId)) {", MIX + ["catalog-identity-policy"])
@@ -99,6 +96,9 @@ m("I17", "identity", "Resolve cache is partitioned by market", SP + "spotify-cat
   "    return `spotify:${namespace}:${encodeURIComponent(", SPOTIFY + ["catalog-artist-identity"])
 m("I18", "identity", "Track-by-id cache is partitioned by market", SP + "spotify-catalog.client.ts",
   "    return `spotify:track:${this.market}:${id}`;", "    return `spotify:track:${id}`;", SPOTIFY)
+m("I31", "identity", "A track matched for another credited artist is not served as the canonical track by id", SP + "spotify-catalog.client.ts",
+  "          picked && !expectedArtistId ? this.cacheTrack(picked) : undefined,",
+  "          picked ? this.cacheTrack(picked) : undefined,", SPOTIFY)
 m("I19", "identity", "An unreadable homonym recording still counts as ambiguity evidence", SP + "pick-resolved-track.ts",
   "      [...candidates, ...(options.unreadableRecordings ?? [])],", "      [...candidates],",
   SPOTIFY + ["malformed-spotify"])
