@@ -9,6 +9,7 @@ import {
   ProviderPlaylist,
 } from '@/domain/repositories/music-provider.port';
 import { SpotifyApiClient } from './spotify-api.client';
+import { assertSpotifyResourceId } from './spotify-resource-id';
 
 const MAX_COVER_IMAGE_BYTES = 256 * 1024;
 export const LIBRARY_PLAYLISTS_PAGE_SIZE = 50;
@@ -59,6 +60,8 @@ export class SpotifyPlaylistClient {
     playlistId: string,
     trackUris: string[],
   ): Promise<void> {
+    assertSpotifyResourceId('addTracksToPlaylist', playlistId);
+
     const token = await this.api.accessToken(this.userId);
     const chunkSize = 100;
 
@@ -75,6 +78,8 @@ export class SpotifyPlaylistClient {
     playlistId: string,
     jpegBase64: string,
   ): Promise<void> {
+    assertSpotifyResourceId('uploadPlaylistCover', playlistId);
+
     const token = await this.api.accessToken(this.userId);
     const cleaned = jpegBase64.replace(/^data:image\/jpeg;base64,/i, '').trim();
     const bytes = Buffer.from(cleaned, 'base64');
@@ -113,6 +118,8 @@ export class SpotifyPlaylistClient {
   }
 
   async readPlaylistPresence(playlistId: string): Promise<PlaylistPresence> {
+    assertSpotifyResourceId('readPlaylistPresence', playlistId);
+
     const token = await this.api.accessToken(this.userId);
     try {
       const { data } = await this.api.raw<unknown>(token, {
@@ -136,6 +143,8 @@ export class SpotifyPlaylistClient {
   }
 
   async removeFromLibrary(playlistId: string): Promise<LibraryRemoval> {
+    assertSpotifyResourceId('removeFromLibrary', playlistId);
+
     const token = await this.api.accessToken(this.userId);
     try {
       await this.api.raw(token, {
