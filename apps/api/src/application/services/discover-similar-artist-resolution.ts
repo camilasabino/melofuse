@@ -4,6 +4,7 @@ import {
   pickUnambiguousArtist,
 } from '@/domain/artist/artist-name-match';
 import type { Artist } from '@/domain/artist/artist.entity';
+import { MAX_DISCOVER_ARTISTS } from '@/domain/constants';
 import type { CatalogProviderPort } from '@/domain/repositories/catalog-provider.port';
 import type { SimilarArtistCandidate } from '@/domain/repositories/discovery-catalog.port';
 import {
@@ -31,6 +32,7 @@ export async function resolveSimilarArtistQueues({
   queues,
   seedIds,
   limit,
+  uncountedIds = [],
   artistQualifier,
   onResolved,
   isOutOfTime,
@@ -39,6 +41,7 @@ export async function resolveSimilarArtistQueues({
   queues: readonly (readonly SimilarArtistCandidate[])[];
   seedIds: readonly string[];
   limit: number;
+  uncountedIds?: readonly string[];
   artistQualifier: ArtistFilterQualifier | null;
   onResolved: (resolvedCount: number) => void;
   isOutOfTime: (resolvedCount: number, msPerSearch: number) => boolean;
@@ -46,6 +49,10 @@ export async function resolveSimilarArtistQueues({
   const resolved: ResolvedSimilarArtist[] = [];
   const takenIds = new Set<string>(seedIds);
   const takenNames = new Set<string>();
+  const uncounted = new Set(uncountedIds);
+  let counted = 0;
+  const isFull = (): boolean =>
+    counted >= limit || resolved.length >= MAX_DISCOVER_ARTISTS;
   const startedAt = performance.now();
   let searches = 0;
   // A lone queue has nobody to take over its turns, so dropping it only loses songs.
@@ -106,6 +113,7 @@ export async function resolveSimilarArtistQueues({
         name: artist.name,
         imageUrl: artist.imageUrl ?? null,
       });
+      counted += uncounted.has(id) ? 0 : 1;
       onResolved(resolved.length);
       return;
     }
@@ -116,9 +124,9 @@ export async function resolveSimilarArtistQueues({
     next: 0,
     consecutiveMisses: 0,
   }));
-  while (open.length > 0 && resolved.length < limit && !outOfTime()) {
+  while (open.length > 0 && !isFull() && !outOfTime()) {
     for (const queue of open) {
-      if (resolved.length >= limit) {
+      if (isFull()) {
         break;
       }
       await takeTurn(queue);

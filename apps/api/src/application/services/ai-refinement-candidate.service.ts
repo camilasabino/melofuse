@@ -6,6 +6,7 @@ import {
 import {
   appliedArtistLimit,
   fillArtistLimit,
+  heldArtists,
   regenerationTrackCount,
   withArtistLimit,
 } from '@/domain/ai/ai-artist-limit';
@@ -15,6 +16,7 @@ import type { AiRefinementClarification } from '@/domain/ai/ai-refinement';
 import {
   addsFemaleVocals,
   assembleRefinementCandidate,
+  changedStartingPoint,
   fillCandidateTrackCount,
   narrowedTrackFilters,
   refinementArrangement,
@@ -164,22 +166,27 @@ export class AiRefinementCandidateBuilder {
       candidate: { status: 'failed' as const, failure },
     });
 
+    const kept = keptTracks(
+      currentTracks,
+      preservation.positions,
+      input.proposed,
+      strategy,
+      isEligible,
+    );
+    const newSeeds = changedStartingPoint(input.current, input.proposed);
+    if (
+      newSeeds.length > 0 &&
+      heldArtists(input.proposed, kept, true)?.fillsLimit
+    ) {
+      return conflictingChanges(newSeeds);
+    }
+
     let generated: GeneratedPlaylist | null;
     try {
       generated =
         strategy.kind === 'transform'
           ? null
-          : await this.generate(
-              input,
-              strategy,
-              keptTracks(
-                currentTracks,
-                preservation.positions,
-                input.proposed,
-                strategy,
-                isEligible,
-              ),
-            );
+          : await this.generate(input, strategy, kept);
     } catch (error) {
       if (
         error instanceof AiSessionError ||
@@ -206,16 +213,7 @@ export class AiRefinementCandidateBuilder {
     });
     switch (assembly.status) {
       case 'order_conflict':
-        return {
-          status: 'needs_clarification',
-          clarification: {
-            reason: 'conflicting_changes',
-            seedType: null,
-            limit: null,
-            names: [],
-            unsupportedConstraints: [],
-          },
-        };
+        return conflictingChanges([]);
       case 'insufficient':
         return failed(
           assembly.reason === 'no_tracks'
@@ -337,6 +335,11 @@ export class AiRefinementCandidateBuilder {
     const isExcluded = exclusionMatcher(plan.exclusions);
     const keptIds = new Set(kept.map((track) => track.id.getValue()));
     const generated = await this.generator.execute(plan.request, {
+      heldArtists: heldArtists(
+        input.proposed,
+        kept,
+        strategy.kind === 'regenerate',
+      ),
       acceptTrack: (track) =>
         !isExcluded(track) && !keptIds.has(track.id.getValue()),
     });
@@ -395,6 +398,19 @@ export class AiRefinementCandidateBuilder {
       }),
     };
   }
+}
+
+function conflictingChanges(names: string[]): AiRefinementCandidateOutcome {
+  return {
+    status: 'needs_clarification',
+    clarification: {
+      reason: 'conflicting_changes',
+      seedType: null,
+      limit: null,
+      names,
+      unsupportedConstraints: [],
+    },
+  };
 }
 
 function keptTracks(

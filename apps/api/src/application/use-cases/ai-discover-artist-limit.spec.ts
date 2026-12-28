@@ -13,6 +13,7 @@ import {
 const THREE_SEEDS = SEEDS.slice(0, 3);
 const WIDE = { neighborCount: 12 };
 const SHALLOW_CATALOG = { chartSize: 3 };
+const DEEP_CATALOG = { chartSize: 30 };
 
 const distinctArtists = (tracks: readonly { artistName: string }[]) =>
   new Set(artistsOf(tracks)).size;
@@ -219,22 +220,83 @@ describe('Create with AI with a maximum number of artists', () => {
       },
     );
 
-    it('counts kept songs toward the limit', async () => {
-      const { journey, token, response } = await startedWith({
-        artists: ['Alpha'],
-      });
-      const kept = response.playlist.tracks.slice(0, 2);
+    // With one seed and tied matches, the ranking returns neighbors 1, 11, 2, 12, 3…
+    it.each([
+      ['the first ones the ranking returns', 3, [1, 11]],
+      ['partly the first ones the ranking returns', 3, [1, 2]],
+      ['ranked further down', 3, [2, 3]],
+      ['several of the first ones the ranking returns', 6, [1, 11, 2]],
+      ['as many as half the limit', 8, [1, 11, 2, 12]],
+      ['one artist with a single slot left', 2, [1]],
+      ['already filling the limit', 2, [1, 11]],
+      ['filling the limit from further down', 2, [2, 3]],
+      ['filling a larger limit from further down', 3, [2, 3, 4]],
+      ['filling the limit partly from further down', 2, [1, 3]],
+    ])(
+      'counts kept songs toward the limit when their artists are %s',
+      async (_, value, neighborNumbers) => {
+        const journey = createJourney(
+          intent({ artists: ['Alpha'], targetTrackCount: 12 }),
+          { ...WIDE, ...DEEP_CATALOG },
+        );
+        const { token, response } = await journey.start();
+        const current = response.playlist.tracks;
+        expect(distinctArtists(current)).toBe(12);
+        const positions = neighborNumbers.map(
+          (number) =>
+            artistsOf(current).indexOf(`Alpha Neighbor ${number}`) + 1,
+        );
 
-      const refined = await applied(
+        const refined = await applied(
+          journey,
+          token,
+          refinementOf(limit(value)),
+          positions,
+        );
+        const { tracks } = refined.response.playlist;
+
+        for (const position of positions) {
+          expect(tracks[position - 1]).toEqual(current[position - 1]);
+        }
+        expect(refined.response.trackCount).toBe(12);
+        expect(distinctArtists(tracks)).toBe(value);
+        expect(recipeLimit(refined.recipe)).toBe(value);
+      },
+    );
+
+    it('keeps refining with the same artists once they are the only ones left', async () => {
+      const journey = createJourney(
+        intent({ artists: ['Alpha'], targetTrackCount: 12 }),
+        { ...WIDE, ...DEEP_CATALOG },
+      );
+      const { token, response } = await journey.start();
+      const positions = [2, 3].map(
+        (number) =>
+          artistsOf(response.playlist.tracks).indexOf(
+            `Alpha Neighbor ${number}`,
+          ) + 1,
+      );
+      const limited = await applied(
         journey,
         token,
-        refinementOf(limit(3), { firstTracks: 2 }),
+        refinementOf(limit(2)),
+        positions,
       );
 
-      expect(refined.response.playlist.tracks.slice(0, 2)).toEqual(kept);
-      expect(refined.response.trackCount).toBe(10);
-      expect(distinctArtists(refined.response.playlist.tracks)).toBe(3);
-      expect(recipeLimit(refined.recipe)).toBe(3);
+      const grown = await applied(
+        journey,
+        token,
+        refinementOf({ targetTrackCount: { operation: 'set', value: 20 } }),
+      );
+
+      expect(grown.response.trackCount).toBe(20);
+      expect(new Set(artistsOf(grown.response.playlist.tracks))).toEqual(
+        new Set(['Alpha Neighbor 2', 'Alpha Neighbor 3']),
+      );
+      expect(grown.response.playlist.tracks).toEqual(
+        expect.arrayContaining(limited.response.playlist.tracks),
+      );
+      expect(recipeLimit(grown.recipe)).toBe(2);
     });
 
     it('stays within the limit when kept songs come from artists the new starting point does not reach', async () => {

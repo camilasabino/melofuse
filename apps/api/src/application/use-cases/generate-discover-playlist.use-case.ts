@@ -53,12 +53,17 @@ import { DiscoverTrackGeneration } from './discover-track-generation';
 import { GenerateArtistMixUseCase } from './generate-artist-mix.use-case';
 import { discoveryFailureLog } from '@/application/services/discovery-failure-log';
 import { recordSeedCount } from '@/application/services/generation-metrics';
+import type { HeldArtists } from '@/domain/ai/ai-artist-limit';
+import type { Artist } from '@/domain/artist/artist.entity';
 import {
   GenerationProgressTracker,
   type ProgressReporter,
 } from '@/application/services/generation-progress.tracker';
 import { ArtistFilterQualifier } from '@/application/services/artist-filter-qualifier';
-import { resolveSimilarArtistQueues } from '@/application/services/discover-similar-artist-resolution';
+import {
+  resolveSimilarArtistQueues,
+  type ResolvedSimilarArtist,
+} from '@/application/services/discover-similar-artist-resolution';
 import { isDiscoverArtistTimeSpent } from '@/application/services/discover-artist-time-budget';
 import {
   artistSelectionFilters,
@@ -97,7 +102,11 @@ export class GenerateDiscoverPlaylistUseCase {
 
   async execute(
     raw: GenerateDiscoverPlaylistDto,
-    options?: { onProgress?: ProgressReporter; acceptTrack?: TrackAcceptance },
+    options?: {
+      onProgress?: ProgressReporter;
+      acceptTrack?: TrackAcceptance;
+      heldArtists?: HeldArtists;
+    },
   ): Promise<GeneratedPlaylist> {
     const input = GenerateDiscoverPlaylistSchema.parse(raw);
     const onProgress = options?.onProgress;
@@ -126,13 +135,20 @@ export class GenerateDiscoverPlaylistUseCase {
         },
       );
     }
-    return this.executeFromArtist(input, onProgress, options?.acceptTrack);
+    return this.executeFromArtist(input, options);
   }
 
   private async executeFromArtist(
     input: ArtistDiscoverInput,
-    onProgress?: ProgressReporter,
-    acceptTrack?: TrackAcceptance,
+    {
+      onProgress,
+      acceptTrack,
+      heldArtists,
+    }: {
+      onProgress?: ProgressReporter;
+      acceptTrack?: TrackAcceptance;
+      heldArtists?: HeldArtists;
+    } = {},
   ): Promise<GeneratedPlaylist> {
     const tracker = new GenerationProgressTracker(onProgress);
 
@@ -155,79 +171,16 @@ export class GenerateDiscoverPlaylistUseCase {
     tracker.report('resolving_seeds', seeds.length, preparationTotal);
     const seedNames = seeds.map((seed) => seed.name);
 
-    let similarQueues: SimilarArtistCandidate[][];
-    try {
-      similarQueues = await this.collectSimilarArtists(
-        seedNames,
-        discoverSimilarFetchPerSeed(artistTarget, seedNames.length),
-      );
-    } catch (error) {
-      if (isDiscoveryHalt(error) || error instanceof GenerationStoppedError) {
-        throw error;
-      }
-      this.logger.warn(
-        discoveryFailureLog('lastfm_similar_failed', error, {
-          flow: 'discover_artist',
-        }),
-      );
-      throw new BusinessRuleError(
-        'Could not load similar artists from Last.fm.',
-        'LASTFM_SIMILAR_FAILED',
-      );
-    }
-
-    const similarCount = countSimilarArtists(similarQueues);
-    if (similarCount < DISCOVER_MIN_SIMILAR) {
-      throw new BusinessRuleError(
-        'Not enough similar artists to build a Discover mix. Try another seed.',
-        'DISCOVER_NOT_ENOUGH_SIMILAR',
-        { seed: seedNames.join(', '), found: similarCount },
-      );
-    }
-
-    const artistQualifier = this.artistQualifier(input);
-    let stoppedForTime = false;
-    const resolvedSimilar = await resolveSimilarArtistQueues({
-      catalog,
-      queues: similarQueues,
-      seedIds: seeds.map((seed) => seed.id.getValue()),
-      limit: artistTarget,
-      artistQualifier,
-      onResolved: (resolvedCount) => {
-        tracker.report(
-          'resolving_seeds',
-          seeds.length + resolvedCount,
+    const artists = heldArtists?.fillsLimit
+      ? await this.eligibleHeldArtists(input, heldArtists, seeds)
+      : await this.resolveSimilarArtists(input, {
+          catalog,
+          seeds,
+          artistTarget,
+          uncountedIds: heldArtists?.artists.map((artist) => artist.id),
+          tracker,
           preparationTotal,
-        );
-      },
-      isOutOfTime: (resolvedCount, msPerSearch) => {
-        stoppedForTime ||= isDiscoverArtistTimeSpent(
-          resolvedCount,
-          msPerSearch,
-        );
-        return stoppedForTime;
-      },
-    });
-    artistQualifier?.assertEnforceable();
-    if (stoppedForTime) {
-      this.logger.log(
-        JSON.stringify({
-          event: 'discover.artist_time_budget',
-          requested: artistTarget,
-          resolved: resolvedSimilar.length,
-        }),
-      );
-    }
-
-    if (resolvedSimilar.length < DISCOVER_MIN_SIMILAR) {
-      throw new BusinessRuleError(
-        'Could not match enough similar artists on Spotify. Try another seed.',
-        'DISCOVER_RESOLVE_FAILED',
-        { seed: seedNames.join(', '), resolved: resolvedSimilar.length },
-      );
-    }
-
-    const artists = resolvedSimilar;
+        });
 
     const tracksPerSeed = tracksPerSeedForDiscoverTarget(
       input.targetTrackCount,
@@ -293,6 +246,134 @@ export class GenerateDiscoverPlaylistUseCase {
         seedBudget: ARTIST_MIX_SEED_BUDGET.DERIVED_SEEDS,
       },
     );
+  }
+
+  private async resolveSimilarArtists(
+    input: ArtistDiscoverInput,
+    {
+      catalog,
+      seeds,
+      artistTarget,
+      uncountedIds,
+      tracker,
+      preparationTotal,
+    }: {
+      catalog: CatalogProviderPort;
+      seeds: readonly Artist[];
+      artistTarget: number;
+      uncountedIds?: readonly string[];
+      tracker: GenerationProgressTracker;
+      preparationTotal: number;
+    },
+  ): Promise<ResolvedSimilarArtist[]> {
+    const seedNames = seeds.map((seed) => seed.name);
+
+    let similarQueues: SimilarArtistCandidate[][];
+    try {
+      similarQueues = await this.collectSimilarArtists(
+        seedNames,
+        discoverSimilarFetchPerSeed(artistTarget, seedNames.length),
+      );
+    } catch (error) {
+      if (isDiscoveryHalt(error) || error instanceof GenerationStoppedError) {
+        throw error;
+      }
+      this.logger.warn(
+        discoveryFailureLog('lastfm_similar_failed', error, {
+          flow: 'discover_artist',
+        }),
+      );
+      throw new BusinessRuleError(
+        'Could not load similar artists from Last.fm.',
+        'LASTFM_SIMILAR_FAILED',
+      );
+    }
+
+    const similarCount = countSimilarArtists(similarQueues);
+    if (similarCount < DISCOVER_MIN_SIMILAR) {
+      throw new BusinessRuleError(
+        'Not enough similar artists to build a Discover mix. Try another seed.',
+        'DISCOVER_NOT_ENOUGH_SIMILAR',
+        { seed: seedNames.join(', '), found: similarCount },
+      );
+    }
+
+    const artistQualifier = this.artistQualifier(input);
+    let stoppedForTime = false;
+    const resolvedSimilar = await resolveSimilarArtistQueues({
+      catalog,
+      queues: similarQueues,
+      seedIds: seeds.map((seed) => seed.id.getValue()),
+      limit: artistTarget,
+      uncountedIds,
+      artistQualifier,
+      onResolved: (resolvedCount) => {
+        tracker.report(
+          'resolving_seeds',
+          seeds.length + resolvedCount,
+          preparationTotal,
+        );
+      },
+      isOutOfTime: (resolvedCount, msPerSearch) => {
+        stoppedForTime ||= isDiscoverArtistTimeSpent(
+          resolvedCount,
+          msPerSearch,
+        );
+        return stoppedForTime;
+      },
+    });
+    artistQualifier?.assertEnforceable();
+    if (stoppedForTime) {
+      this.logger.log(
+        JSON.stringify({
+          event: 'discover.artist_time_budget',
+          requested: artistTarget,
+          resolved: resolvedSimilar.length,
+        }),
+      );
+    }
+
+    if (resolvedSimilar.length < DISCOVER_MIN_SIMILAR) {
+      throw new BusinessRuleError(
+        'Could not match enough similar artists on Spotify. Try another seed.',
+        'DISCOVER_RESOLVE_FAILED',
+        { seed: seedNames.join(', '), resolved: resolvedSimilar.length },
+      );
+    }
+
+    return resolvedSimilar;
+  }
+
+  /**
+   * No other artist may join, so there is nothing to rank or to search for. Seeds
+   * stay out of the results, and artist filters still apply to new songs.
+   */
+  private async eligibleHeldArtists(
+    input: ArtistDiscoverInput,
+    held: HeldArtists,
+    seeds: readonly Artist[],
+  ): Promise<ResolvedSimilarArtist[]> {
+    const seedIds = new Set(seeds.map((seed) => seed.id.getValue()));
+    const candidates = held.artists.filter((artist) => !seedIds.has(artist.id));
+    const artistQualifier = this.artistQualifier(input);
+    await artistQualifier?.prefetch(candidates);
+    artistQualifier?.assertEnforceable();
+
+    const verdicts = await Promise.all(
+      candidates.map(
+        (artist) => artistQualifier?.qualifies(artist) ?? Promise.resolve(true),
+      ),
+    );
+    const eligible = candidates.filter((_, index) => verdicts[index]);
+    if (eligible.length === 0) {
+      throw BusinessRuleError.noTracksFound({
+        names: held.artists.map((artist) => artist.name),
+        popularity: input.popularity,
+        source: 'artists',
+      });
+    }
+
+    return eligible;
   }
 
   private artistQualifier(input: DiscoverInput): ArtistFilterQualifier | null {
