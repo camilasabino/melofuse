@@ -27,6 +27,7 @@ import {
   seedArtistSongQueues,
   similarTrackQueues,
 } from '@/domain/discovery/multi-seed-similar-tracks';
+import { isPathSafeCatalogId } from '@/domain/value-objects/catalog-id';
 import {
   isSeedArtistTrack,
   seedArtistTrackAllowance,
@@ -62,7 +63,6 @@ import { TrackId } from '@/domain/value-objects/track-id.vo';
 
 const HTTP_NOT_FOUND = 404;
 const MERGED_CANDIDATES_STEP = 1;
-const PATH_SAFE_TRACK_ID = /^[A-Za-z0-9_-]+$/;
 
 export type TrackDiscoverInput = Extract<
   z.output<typeof GenerateDiscoverPlaylistSchema>,
@@ -385,7 +385,7 @@ export class DiscoverTrackGeneration {
     trackId: string,
     snapshot: TrackSeedDto,
   ): Promise<Track> {
-    if (!PATH_SAFE_TRACK_ID.test(trackId)) {
+    if (!isPathSafeCatalogId(trackId)) {
       throw seedNotResolved(trackId, snapshot);
     }
 

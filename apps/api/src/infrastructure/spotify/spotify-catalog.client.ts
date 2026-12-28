@@ -31,6 +31,7 @@ import { RedisCacheService } from '@/infrastructure/cache/redis-cache.service';
 import { throwIfGenerationStopped } from '@/application/services/generation-cancellation';
 import { matchResolvedTrack, type TrackMissCause } from './pick-resolved-track';
 import { SpotifyApiClient } from './spotify-api.client';
+import { assertSpotifyResourceId } from './spotify-resource-id';
 import { throwIfSpotifyQuotaBlocked } from './spotify-quota-guard';
 import { isSpotifyQuotaBlocked } from './spotify-rate-limit';
 import {
@@ -285,6 +286,10 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
     if (ids.length === 0) {
       return [];
     }
+    for (const id of ids) {
+      assertSpotifyResourceId('getArtist', id);
+    }
+
     const byId = new Map<string, Artist>();
     const missing: string[] = [];
 
@@ -313,6 +318,10 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
     if (ids.length === 0) {
       return [];
     }
+    for (const id of ids) {
+      assertSpotifyResourceId('getTrack', id);
+    }
+
     const byId = new Map<string, Track>();
     const missing: string[] = [];
 
