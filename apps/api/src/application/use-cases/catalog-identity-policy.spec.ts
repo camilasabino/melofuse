@@ -21,6 +21,7 @@ import {
   type FakeSpotifyArtist,
   type FakeSpotifyTrack,
 } from '@/infrastructure/spotify/spotify-catalog.fake.testing';
+import { failedLookup } from '@/domain/repositories/catalog-lookup.testing';
 import { GenerateArtistMixUseCase } from './generate-artist-mix.use-case';
 import { GenerateDiscoverPlaylistUseCase } from './generate-discover-playlist.use-case';
 import { GenerateGenreMixUseCase } from './generate-genre-mix.use-case';
@@ -888,12 +889,15 @@ describe('references selected by Spotify id', () => {
 
     it('fails when the selected track id no longer exists, even if other versions do', async () => {
       const { run, fake } = selection(undefined, []);
-      jest.spyOn(fake.catalog, 'getTracksByIds').mockRejectedValue(
-        new SpotifyProviderError('SPOTIFY_REQUEST_REJECTED', {
-          operation: 'getTrack',
-          category: 'rejected',
-          status: 404,
-        }),
+      jest.spyOn(fake.catalog, 'lookupTracks').mockResolvedValue(
+        failedLookup(
+          [selectedId],
+          new SpotifyProviderError('SPOTIFY_REQUEST_REJECTED', {
+            operation: 'getTrack',
+            category: 'rejected',
+            status: 404,
+          }),
+        ),
       );
 
       await expect(run()).rejects.toMatchObject({
@@ -903,12 +907,8 @@ describe('references selected by Spotify id', () => {
 
     it('fails when the id lookup answers with a different track id', async () => {
       const { run, fake } = selection(undefined);
-      const [replacement] = await fake.catalog.getTracksByIds([
-        otherVersions[0].id,
-      ]);
-      jest
-        .spyOn(fake.catalog, 'getTracksByIds')
-        .mockResolvedValue([replacement]);
+      const relinked = fake.tracks().find(({ id }) => id !== selectedId)!;
+      fake.on(`tracks:${selectedId}`, { body: fake.trackJson(relinked) });
 
       await expect(run()).rejects.toMatchObject({
         code: 'TRACK_RESOLVE_FAILED',
@@ -935,7 +935,9 @@ describe('references selected by Spotify id', () => {
       ['catalog unavailability', new CatalogUnavailableError()],
     ])('does not report %s as a missing track', async (_label, failure) => {
       const { run, fake } = selection(undefined);
-      jest.spyOn(fake.catalog, 'getTracksByIds').mockRejectedValue(failure);
+      jest
+        .spyOn(fake.catalog, 'lookupTracks')
+        .mockResolvedValue(failedLookup([selectedId], failure));
 
       await expect(run()).rejects.toBe(failure);
     });

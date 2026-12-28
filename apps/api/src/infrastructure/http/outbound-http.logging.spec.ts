@@ -92,6 +92,21 @@ describe('outbound http logging of requests', () => {
     });
   });
 
+  it('logs how many items a batch names, never which', async () => {
+    const log = jest.spyOn(Logger.prototype, 'log').mockImplementation();
+
+    await createOutboundHttp({ adapter }).get(
+      'https://api.spotify.com/v1/artists',
+      { params: { ids: 'SYNTHETIC_A,SYNTHETIC_B,SYNTHETIC_C' } },
+    );
+
+    expect(JSON.parse(String(log.mock.calls[0][0]))).toMatchObject({
+      url: 'https://api.spotify.com/v1/artists?ids=***',
+      itemCount: 3,
+    });
+    expect(String(log.mock.calls[0][0])).not.toContain('SYNTHETIC');
+  });
+
   it('never logs bodies or credentials, even for failures', async () => {
     const lines: string[] = [];
     jest

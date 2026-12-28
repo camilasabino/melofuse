@@ -9,6 +9,7 @@ import { ArtistId } from '@/domain/value-objects/artist-id.vo';
 import { TrackId } from '@/domain/value-objects/track-id.vo';
 import { GenerateArtistMixUseCase } from './generate-artist-mix.use-case';
 import { ARTIST_MIX_WORK_POLICY } from './artist-mix-work-policy';
+import { createWorld, titles } from './generation-harness.testing';
 
 function makeTrack(
   extra: Partial<Parameters<typeof Track.create>[0]> = {},
@@ -289,5 +290,31 @@ describe('GenerateArtistMixUseCase selected identity', () => {
       artistId: 'artist-1',
       onInconclusiveMiss: expect.any(Function),
     });
+  });
+});
+
+describe('Artist Mix sent without snapshots', () => {
+  it('fails when one of its artists no longer exists', async () => {
+    const world = createWorld({
+      artists: ['Sade'],
+      artistCharts: { Sade: titles('Sade', 10) },
+    });
+
+    await expect(
+      world.artistMix.execute(
+        {
+          kind: 'artist_mix',
+          artistIds: [world.artistId('Sade'), 'gone'],
+          tracksPerSeed: 5,
+          popularity: PopularityMode.BALANCED,
+        },
+        {},
+      ),
+    ).rejects.toMatchObject({
+      code: 'SPOTIFY_REQUEST_REJECTED',
+      failure: { status: 404 },
+    });
+    expect(world.discovery.getTopTracksForArtist).not.toHaveBeenCalled();
+    expect(world.spotify.requests).toHaveLength(1);
   });
 });

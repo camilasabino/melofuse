@@ -1,29 +1,38 @@
 import { Logger } from '@nestjs/common';
+import { Artist } from '@/domain/artist/artist.entity';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
-import { CatalogUnavailableError } from '@/domain/errors/catalog-unavailable.error';
-import type { CatalogProviderFactoryPort } from '@/domain/repositories/catalog-provider.port';
+import type {
+  CatalogLookup,
+  CatalogProviderFactoryPort,
+} from '@/domain/repositories/catalog-provider.port';
 import type { UsageStatsRepositoryPort } from '@/domain/repositories/usage-stats.repository.port';
+import { ArtistId } from '@/domain/value-objects/artist-id.vo';
 import { GetStatsArtistImagesUseCase } from './get-stats-artist-images.use-case';
 
-const artist = (id: string) => ({
-  imageUrl: `https://i.scdn.co/image/${id}`,
-  externalUrl: `https://open.spotify.com/artist/${id}`,
-});
+const artist = (id: string, extra: { imageUrl?: string } = {}) =>
+  Artist.create({
+    id: ArtistId.create(id),
+    name: id,
+    imageUrl: `https://i.scdn.co/image/${id}`,
+    externalUrl: `https://open.spotify.com/artist/${id}`,
+    ...extra,
+  });
 
-function useCaseFor(
-  ids: string[],
-  getArtistsByIds: jest.Mock,
-  listRanking = jest.fn().mockResolvedValue({
+function useCaseFor(ids: string[], lookup: Partial<CatalogLookup<Artist>>) {
+  const listRanking = jest.fn().mockResolvedValue({
     items: ids.map((seedKey) => ({ seedKey })),
     total: ids.length,
-  }),
-) {
-  return new GetStatsArtistImagesUseCase(
+  });
+  const lookupArtists = jest
+    .fn()
+    .mockResolvedValue({ found: new Map(), failed: new Map(), ...lookup });
+  const useCase = new GetStatsArtistImagesUseCase(
     { listRanking } as unknown as UsageStatsRepositoryPort,
     {
-      forMarket: () => ({ getArtistsByIds }),
+      forMarket: () => ({ lookupArtists }),
     } as unknown as CatalogProviderFactoryPort,
   );
+  return { useCase, listRanking, lookupArtists };
 }
 
 describe('GetStatsArtistImagesUseCase', () => {
@@ -31,84 +40,64 @@ describe('GetStatsArtistImagesUseCase', () => {
     Logger.overrideLogger(false);
   });
 
-  it('resolves the images of the ranked artists', async () => {
-    const lookup = jest.fn(([id]: string[]) => Promise.resolve([artist(id)]));
+  it('asks once for the artists of the requested page', async () => {
+    const { useCase, listRanking, lookupArtists } = useCaseFor(['k', 'l'], {
+      found: new Map([
+        ['k', artist('k')],
+        ['l', artist('l')],
+      ]),
+    });
 
-    await expect(
-      useCaseFor(['a', 'b'], lookup).execute('user-1', 0),
-    ).resolves.toEqual({
+    await expect(useCase.execute('user-1', 10)).resolves.toEqual({
       images: {
-        a: 'https://i.scdn.co/image/a',
-        b: 'https://i.scdn.co/image/b',
+        k: 'https://i.scdn.co/image/k',
+        l: 'https://i.scdn.co/image/l',
       },
       urls: {
-        a: 'https://open.spotify.com/artist/a',
-        b: 'https://open.spotify.com/artist/b',
+        k: 'https://open.spotify.com/artist/k',
+        l: 'https://open.spotify.com/artist/l',
       },
     });
-  });
-
-  it('asks Spotify only for the artists of the requested page', async () => {
-    const lookup = jest.fn(([id]: string[]) => Promise.resolve([artist(id)]));
-    const listRanking = jest.fn().mockResolvedValue({
-      items: [{ seedKey: 'k' }, { seedKey: 'l' }],
-      total: 12,
-    });
-
-    await useCaseFor([], lookup, listRanking).execute('user-1', 10);
-
     expect(listRanking).toHaveBeenCalledWith('user-1', 'artist', {
       offset: 10,
       limit: 10,
     });
-    expect(lookup.mock.calls).toEqual([[['k']], [['l']]]);
+    expect(lookupArtists.mock.calls).toEqual([[['k', 'l']]]);
   });
 
   it('keeps the profile link of an artist without an image', async () => {
-    const lookup = jest.fn(([id]: string[]) =>
-      Promise.resolve([
-        { externalUrl: `https://open.spotify.com/artist/${id}` },
-      ]),
-    );
+    const { useCase } = useCaseFor(['a'], {
+      found: new Map([['a', artist('a', { imageUrl: undefined })]]),
+    });
 
-    await expect(
-      useCaseFor(['a'], lookup).execute('user-1', 0),
-    ).resolves.toEqual({
+    await expect(useCase.execute('user-1', 0)).resolves.toEqual({
       images: {},
       urls: { a: 'https://open.spotify.com/artist/a' },
     });
   });
 
-  it('skips an artist that cannot be resolved', async () => {
-    const lookup = jest.fn(([id]: string[]) =>
-      id === 'gone'
-        ? Promise.reject(new Error('not found'))
-        : Promise.resolve([artist(id)]),
-    );
+  it('files an artist that now has another id under the ranked one', async () => {
+    const { useCase } = useCaseFor(['old'], {
+      found: new Map([['old', artist('new')]]),
+    });
 
-    await expect(
-      useCaseFor(['gone', 'b'], lookup).execute('user-1', 0),
-    ).resolves.toEqual({
-      images: { b: 'https://i.scdn.co/image/b' },
-      urls: { b: 'https://open.spotify.com/artist/b' },
+    await expect(useCase.execute('user-1', 0)).resolves.toEqual({
+      images: { old: 'https://i.scdn.co/image/new' },
+      urls: { old: 'https://open.spotify.com/artist/new' },
     });
   });
 
-  it.each([
-    ['rate limit', new BusinessRuleError('slow down', 'SPOTIFY_RATE_LIMITED')],
-    ['outage', new CatalogUnavailableError()],
-  ])('stops asking Spotify after a %s', async (_case, failure) => {
-    const lookup = jest
-      .fn()
-      .mockResolvedValueOnce([artist('a')])
-      .mockRejectedValue(failure);
+  it('answers with the artists it could read', async () => {
+    const { useCase } = useCaseFor(['a', 'gone', 'limited'], {
+      found: new Map([['a', artist('a')]]),
+      failed: new Map([
+        ['limited', new BusinessRuleError('slow down', 'SPOTIFY_RATE_LIMITED')],
+      ]),
+    });
 
-    await expect(
-      useCaseFor(['a', 'b', 'c'], lookup).execute('user-1', 0),
-    ).resolves.toEqual({
+    await expect(useCase.execute('user-1', 0)).resolves.toEqual({
       images: { a: 'https://i.scdn.co/image/a' },
       urls: { a: 'https://open.spotify.com/artist/a' },
     });
-    expect(lookup).toHaveBeenCalledTimes(2);
   });
 });

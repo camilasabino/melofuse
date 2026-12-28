@@ -193,6 +193,22 @@ m("R25", "ratelimit", "A rate limit on one seed artist stops the fallbacks of th
   "    isDiscoveryHalt(error) ||\n    error instanceof GenerationStoppedError ||",
   "    error instanceof GenerationStoppedError ||",
   ["discover-multi-track"])
+m("R26", "ratelimit", "A batch is read one by one only when Spotify rejects its ids", SP + "spotify-catalog-lookup.ts",
+  "    if (!isRejectedWith(error, HTTP_BAD_REQUEST)) {\n      throw error;\n    }\n", "    toError(error);\n",
+  ["spotify-catalog-lookup"])
+m("R27", "ratelimit", "Reading a rejected batch one by one stops at a rate limit or an outage", SP + "spotify-catalog-lookup.ts",
+  "      if (isFatalCatalogError(error)) {", "      if (isFatalCatalogError(error) && id === '') {",
+  ["spotify-catalog-lookup"])
+m("R28", "ratelimit", "A cancelled reader does not cancel a read others are waiting for", SP + "in-flight-requests.ts",
+  "      if (read.waiting === 0 && !read.pinned) {", "      if (!read.pinned) {", ["in-flight-requests"])
+m("R29", "ratelimit", "A reader that cannot cancel keeps a shared read alive", SP + "in-flight-requests.ts",
+  "      if (read.waiting === 0 && !read.pinned) {", "      if (read.waiting === 0) {", ["in-flight-requests"])
+m("P24", "provider", "A batch answer with a different number of items is not matched by position", SP + "spotify-catalog.client.ts",
+  "    if (!Array.isArray(items) || items.length !== ids.length) {", "    if (!Array.isArray(items)) {",
+  ["spotify-catalog-lookup"])
+m("R30", "ratelimit", "A strict artist read rejects an artist a batch answers nothing for", SP + "spotify-catalog.client.ts",
+  "    if (!options?.omitAbsent && ids.some((id) => !found.has(id))) {", "    if (!options?.omitAbsent && ids.length === 0) {",
+  ["spotify-catalog-lookup", "generate-artist-mix"])
 m("C10", "constraints", "Exclude-live is applied to generated tracks", "domain/selection-filters/track-selection-filters.ts",
   "    (!filters.excludeLive || !isLiveVersion(track))", "    true",
   ["track-selection-filters", "selection-filters-fulfillment", "release-range", "generation-invariants"])
@@ -561,8 +577,8 @@ m('M09', 'ratelimit', 'Generation fails fast while Spotify asked to wait', 'infr
   '    void throwIfSpotifyQuotaBlocked;',
   ['spotify-quota-fail-fast', 'ai-generation-quota-interruption'])
 m('M10', 'ratelimit', 'Concurrent identical catalog requests are shared', 'infrastructure/spotify/in-flight-requests.ts',
-  '      pending && !pending.abandoned.signal.aborted\n',
-  "      pending && !pending.abandoned.signal.aborted && key === ''\n",
+  '      if (pending && !pending.abandoned.signal.aborted) {\n',
+  "      if (pending && !pending.abandoned.signal.aborted && id === '') {\n",
   ['infrastructure/spotify/'])
 m('M11', 'constraints', 'Discover seed-artist tracks are capped at one per three related tracks', 'domain/discovery/seed-artist-share.ts',
   'const RELATED_TRACKS_PER_SEED_ARTIST_TRACK = 3;',

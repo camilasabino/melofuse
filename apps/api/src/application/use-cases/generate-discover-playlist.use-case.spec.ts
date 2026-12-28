@@ -84,7 +84,8 @@ function spotifyWith(seeds: readonly Seed[] = []) {
     searchArtists: jest.fn(client.searchArtists.bind(client)),
     searchTracks: jest.fn(client.searchTracks.bind(client)),
     getArtistsByIds: jest.fn(client.getArtistsByIds.bind(client)),
-    getTracksByIds: jest.fn(client.getTracksByIds.bind(client)),
+    lookupArtists: jest.fn(client.lookupArtists.bind(client)),
+    lookupTracks: jest.fn(client.lookupTracks.bind(client)),
   } satisfies CatalogProviderPort;
 
   return { spotify, catalog, artist, publish };

@@ -12,6 +12,7 @@ import { discoverSimilarTargetForTracks } from '@/domain/playlist/discover-playl
 import { Track } from '@/domain/track/track.entity';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
 import { TrackId } from '@/domain/value-objects/track-id.vo';
+import { lookupOf } from '@/domain/repositories/catalog-lookup.testing';
 import { GenerateArtistMixUseCase } from './generate-artist-mix.use-case';
 import { GenerateDiscoverPlaylistUseCase } from './generate-discover-playlist.use-case';
 import { GenerateGenreMixUseCase } from './generate-genre-mix.use-case';
@@ -282,7 +283,7 @@ describe('preparation progress', () => {
       playcount: 10,
     }));
     const catalog = {
-      getTracksByIds: jest.fn().mockResolvedValue([seed]),
+      lookupTracks: jest.fn().mockResolvedValue(lookupOf([seed])),
       resolveTrack: jest.fn((artistName: string, trackName: string) =>
         Promise.resolve(
           trackName.startsWith('Keep')

@@ -4,6 +4,7 @@ import type { CatalogProviderPort } from '@/domain/repositories/catalog-provider
 import { Track } from '@/domain/track/track.entity';
 import { ArtistId } from '@/domain/value-objects/artist-id.vo';
 import { TrackId } from '@/domain/value-objects/track-id.vo';
+import { lookupOf } from '@/domain/repositories/catalog-lookup.testing';
 import { AiIntentResolver } from './ai-intent-resolver.service';
 
 function artist(id: string, name: string): Artist {
@@ -62,7 +63,8 @@ function createResolver() {
     getArtistsByIds: jest.fn<Promise<Artist[]>, [string[]]>(() =>
       Promise.resolve([]),
     ),
-    getTracksByIds: jest.fn(() => Promise.resolve([])),
+    lookupArtists: jest.fn(() => Promise.resolve(lookupOf<Artist>([]))),
+    lookupTracks: jest.fn(() => Promise.resolve(lookupOf<Track>([]))),
   } satisfies CatalogProviderPort;
   const resolver = new AiIntentResolver({ forMarket: () => catalog });
   return { catalog, resolver };

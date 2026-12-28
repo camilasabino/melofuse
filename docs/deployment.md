@@ -1160,7 +1160,8 @@ share URLs, full tracklists, or secrets.
   become `:id`, and every query value except operational keys (`method`,
   `type`, `limit`, `offset`, `market`, `format`, `autocorrect`, `fields`,
   `additional_types`, `include_groups`, `page`) becomes `***`, so search terms
-  and artist/track/genre names are not logged.
+  and artist/track/genre names are not logged. A request that names several ids
+  adds `itemCount`, how many it names.
 - Token refresh, rejected authorizations and maintenance log fixed event names
   only (`spotify.token.refresh_failed`, `spotify.authorization.rejected`,
   `spotify.credentials.unreadable`,
@@ -1184,13 +1185,20 @@ share URLs, full tracklists, or secrets.
   by status or category. It carries no queries, names, ids, prompts or
   credentials. Spotify requests rejected locally during a `Retry-After` window
   count as `local_cooldown` errors and not as requests.
+  For Spotify, `quotaUnits` estimates the quota those requests cost. Spotify
+  charges one unit per item, so one request for 5 artists is 1 request and 5
+  units. `requests` relates to the rate limit and `quotaUnits` to the quota.
+  Failed attempts count too, since Spotify does not document whether it charges
+  them.
   Discover by artist adds `seedCount`, the number of seed artists requested.
   It also shows which Spotify requests contributed directly to the playlist:
   - `tracksDelivered`: tracks in the generated playlist, `0` for a generation
     that did not succeed.
-  - `spotify.operations`, by catalog operation: `requests`, `cacheHits`,
-    `cacheMisses`, and `contributed`, the calls whose answer supplied at least
-    one delivered track or credited artist.
+  - `spotify.operations`, by catalog operation: `requests`, `quotaUnits`,
+    `cacheHits`, `cacheMisses`, and `contributed`, the calls whose answer
+    supplied at least one delivered track or credited artist. Lookups by id
+    report their cache under `getArtist` and `getTrack`, and their batches under
+    `getArtists` and `getTracks`.
   - `resolutions.artist` and `resolutions.track`: the outcome of each artist
     identity search and track resolution that was sent. Artist outcomes:
     `resolved`, `no_results`, `homonyms`, `alias_only`, `script_mismatch`,

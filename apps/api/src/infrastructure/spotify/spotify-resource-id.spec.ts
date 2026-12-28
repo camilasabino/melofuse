@@ -86,10 +86,6 @@ const OPERATIONS: Array<{
     operation: 'getArtist',
     run: ({ catalog }, id) => catalog.getArtistsByIds(['abc123', id]),
   },
-  {
-    operation: 'getTrack',
-    run: ({ catalog }, id) => catalog.getTracksByIds(['abc123', id]),
-  },
 ];
 
 describe('Spotify resource ids', () => {
@@ -121,6 +117,27 @@ describe('Spotify resource ids', () => {
       },
     );
   });
+
+  it.each(INVALID_IDS)(
+    'keeps %j out of a lookup without losing the valid ids',
+    async (id) => {
+      const spotify = createSpotify();
+
+      const artists = await spotify.catalog.lookupArtists([id]);
+      const tracks = await spotify.catalog.lookupTracks([id, 'abc123']);
+
+      expect(spotify.sent).toEqual(['GET /tracks/abc123']);
+      expect(spotify.readCache).toHaveBeenCalledTimes(1);
+      expect(artists.failed.get(id)).toMatchObject({
+        code: 'SPOTIFY_REQUEST_REJECTED',
+        failure: { operation: 'getArtist', status: null },
+      });
+      expect(tracks.failed.get(id)).toMatchObject({
+        code: 'SPOTIFY_REQUEST_REJECTED',
+        failure: { operation: 'getTrack', status: null },
+      });
+    },
+  );
 
   it.each([
     ['addTracksToPlaylist', 'POST /playlists/abc123/items'],

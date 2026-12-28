@@ -120,7 +120,7 @@ describe('Discover by one artist', () => {
     );
     const sorted = [...picked].sort((a, b) => a.localeCompare(b));
     expect(world.catalog.getArtistsByIds.mock.calls).toEqual([
-      [[world.artistId(SEED)]],
+      [[world.artistId(SEED)], { omitAbsent: true }],
     ]);
     expect(world.discovery.getSimilarArtists.mock.calls).toEqual([[SEED, 40]]);
     expect(world.spotify.requests).toEqual([
@@ -175,17 +175,35 @@ describe('Discover by several artists', () => {
     await generate(world);
 
     expect(world.catalog.getArtistsByIds.mock.calls).toEqual([
-      [SEEDS.map((seed) => world.artistId(seed))],
+      [SEEDS.map((seed) => world.artistId(seed)), { omitAbsent: true }],
     ]);
     expect(similarLookups(world)).toEqual(SEEDS);
-    expect(world.spotify.requests.slice(0, 2)).toEqual(
-      SEEDS.map((seed) => `artists:${world.artistId(seed)}`),
+    expect(world.spotify.requests[0]).toBe(
+      `artists:${SEEDS.map((seed) => world.artistId(seed)).join(',')}`,
     );
+    expect(world.spotify.requests[1]).toMatch(/^search:/);
     const searched = searchedArtists(world);
     expect(searched).toHaveLength(12);
     expect(
       searched.map((name) => (DISJOINT[SEED].includes(name) ? 0 : 1)),
     ).toEqual(Array.from({ length: 12 }, (_, index) => index % 2));
+  });
+
+  it('names the seed artist Spotify no longer has', async () => {
+    const world = worldWith(DISJOINT);
+
+    await expect(
+      playlists(world).execute(
+        GenerateDiscoverRequestSchema.parse({
+          ...request(world, [SEED]),
+          additionalArtistIds: ['goneSeed'],
+        }),
+      ),
+    ).rejects.toMatchObject({
+      code: 'ARTIST_RESOLVE_FAILED',
+      details: { id: 'goneSeed' },
+    });
+    expect(similarLookups(world)).toEqual([]);
   });
 
   it('matches shared artists first', async () => {
@@ -362,6 +380,19 @@ describe('Discover by several artists', () => {
       code: 'ARTIST_RESOLVE_FAILED',
       details: { id: world.artistId(SECOND_SEED) },
     });
+    expect(world.discovery.getSimilarArtists).not.toHaveBeenCalled();
+  });
+
+  it('names the seed a batch answers nothing for', async () => {
+    const world = worldWith(DISJOINT);
+
+    await expect(
+      generate(world, SEEDS, { additionalArtistIds: ['gone'] }),
+    ).rejects.toMatchObject({
+      code: 'ARTIST_RESOLVE_FAILED',
+      details: { id: 'gone' },
+    });
+    expect(world.spotify.requests).toHaveLength(1);
     expect(world.discovery.getSimilarArtists).not.toHaveBeenCalled();
   });
 

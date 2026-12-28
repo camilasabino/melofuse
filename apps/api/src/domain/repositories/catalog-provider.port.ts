@@ -17,6 +17,13 @@ export interface ResolveTrackOptions {
   onInconclusiveMiss?: () => void;
 }
 
+/** Keyed by the id asked for, which a relinked track does not keep. */
+export interface CatalogLookup<T> {
+  found: ReadonlyMap<string, T>;
+  /** Ids that could not be read. An id in neither map does not exist. */
+  failed: ReadonlyMap<string, Error>;
+}
+
 export interface CatalogProviderPort {
   searchArtists(query: string, limit?: number): Promise<Artist[]>;
 
@@ -32,9 +39,19 @@ export interface CatalogProviderPort {
     options?: ResolveTrackOptions,
   ): Promise<Track | null>;
 
-  getArtistsByIds(ids: string[]): Promise<Artist[]>;
+  /**
+   * Fails as a whole when any artist cannot be read or does not exist.
+   * `omitAbsent` leaves out the latter, for a caller that rejects them itself.
+   */
+  getArtistsByIds(
+    ids: string[],
+    options?: { omitAbsent?: boolean },
+  ): Promise<Artist[]>;
 
-  getTracksByIds(ids: string[]): Promise<Track[]>;
+  /** Answers what it could read. Only a stopped generation makes it throw. */
+  lookupArtists(ids: readonly string[]): Promise<CatalogLookup<Artist>>;
+
+  lookupTracks(ids: readonly string[]): Promise<CatalogLookup<Track>>;
 }
 
 export interface CatalogProviderFactoryPort {

@@ -357,9 +357,10 @@ describe('an unreadable lookup by id', () => {
         1,
       );
 
-      await expect(
-        spotify.catalog.getTracksByIds([own.id]),
-      ).rejects.toBeInstanceOf(InvalidProviderResponseError);
+      const { found, failed } = await spotify.catalog.lookupTracks([own.id]);
+
+      expect(found.size).toBe(0);
+      expect(failed.get(own.id)).toBeInstanceOf(InvalidProviderResponseError);
       expect(spotify.cacheKeys()).toEqual([]);
     },
   );

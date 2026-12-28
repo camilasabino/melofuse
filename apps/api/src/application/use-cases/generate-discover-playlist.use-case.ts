@@ -391,7 +391,9 @@ export class GenerateDiscoverPlaylistUseCase {
     catalog: CatalogProviderPort,
     artistIds: string[],
   ) {
-    const artists = await catalog.getArtistsByIds(artistIds);
+    const artists = await catalog.getArtistsByIds(artistIds, {
+      omitAbsent: true,
+    });
     if (artists.length === artistIds.length) {
       return artists;
     }

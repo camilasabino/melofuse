@@ -51,7 +51,10 @@ import {
   pickLinkedCoverArtwork,
   trackCoverSource,
 } from '@/domain/playlist/generated-playlist';
-import type { CatalogProviderPort } from '@/domain/repositories/catalog-provider.port';
+import type {
+  CatalogLookup,
+  CatalogProviderPort,
+} from '@/domain/repositories/catalog-provider.port';
 import type { DiscoveryCatalogPort } from '@/domain/repositories/discovery-catalog.port';
 import type { RandomSource } from '@/domain/services/random-source';
 import type { TrackAcceptance } from '@/domain/services/accepted-track-pool';
@@ -68,6 +71,8 @@ export type TrackDiscoverInput = Extract<
   z.output<typeof GenerateDiscoverPlaylistSchema>,
   { kind: 'discover_track' }
 >;
+
+type RequestedSeed = { trackId: string; snapshot: TrackSeedDto };
 
 type TrackSelectionContext = {
   seedTracks: readonly Track[];
@@ -107,7 +112,7 @@ export class DiscoverTrackGeneration {
     },
   ): Promise<GeneratedPlaylist> {
     const tracker = new GenerationProgressTracker(options.onProgress);
-    const requested = [
+    const requested: RequestedSeed[] = [
       { trackId: input.trackId, snapshot: input.track },
       ...(input.additionalTracks ?? []).map((track) => ({
         trackId: track.id,
@@ -119,9 +124,10 @@ export class DiscoverTrackGeneration {
     // Last.fm sits between them and does not move the band.
     const preparationTotal = requested.length + MERGED_CANDIDATES_STEP;
     tracker.report('resolving_seeds', 0, preparationTotal);
+    const lookup = await this.lookupSeeds(catalog, requested);
     const seedTracks: Track[] = [];
-    for (const { trackId, snapshot } of requested) {
-      seedTracks.push(await this.resolveSeedTrack(catalog, trackId, snapshot));
+    for (const seed of requested) {
+      seedTracks.push(this.resolveSeedTrack(lookup, seed));
       tracker.report('resolving_seeds', seedTracks.length, preparationTotal);
     }
 
@@ -380,49 +386,45 @@ export class DiscoverTrackGeneration {
     );
   }
 
-  private async resolveSeedTrack(
+  private async lookupSeeds(
     catalog: CatalogProviderPort,
-    trackId: string,
-    snapshot: TrackSeedDto,
-  ): Promise<Track> {
-    if (!isPathSafeCatalogId(trackId)) {
-      throw seedNotResolved(trackId, snapshot);
+    requested: readonly RequestedSeed[],
+  ): Promise<CatalogLookup<Track>> {
+    const unusable = requested.find(
+      ({ trackId }) => !isPathSafeCatalogId(trackId),
+    );
+    if (unusable) {
+      throw seedNotResolved(unusable);
+    }
+
+    return catalog.lookupTracks(requested.map(({ trackId }) => trackId));
+  }
+
+  private resolveSeedTrack(
+    lookup: CatalogLookup<Track>,
+    seed: RequestedSeed,
+  ): Track {
+    const { trackId, snapshot } = seed;
+    const found = lookup.found.get(trackId);
+    if (found?.id.getValue() === trackId) {
+      return found;
     }
 
     const selection = selectedTrack(trackId, snapshot);
-    const found = await this.findTrackById(catalog, trackId, {
-      hasFallback: selection !== null,
-    });
-    if (found?.id.getValue() === trackId) {
-      return found;
+    const failure = lookup.failed.get(trackId);
+    if (failure && !isTrackNotFound(failure)) {
+      if (!selection || !isUnusableLookup(failure)) {
+        throw failure;
+      }
+      this.logger.warn(
+        `Discover seed lookup failed, keeping the selection: ${failure.message}`,
+      );
     }
     if (selection) {
       return selection;
     }
 
-    throw seedNotResolved(trackId, snapshot);
-  }
-
-  private async findTrackById(
-    catalog: CatalogProviderPort,
-    trackId: string,
-    options: { hasFallback: boolean },
-  ): Promise<Track | undefined> {
-    try {
-      const [track] = await catalog.getTracksByIds([trackId]);
-      return track;
-    } catch (error) {
-      if (isTrackNotFound(error)) {
-        return undefined;
-      }
-      if (options.hasFallback && isUnusableLookup(error)) {
-        this.logger.warn(
-          `Discover seed lookup failed, keeping the selection: ${error.message}`,
-        );
-        return undefined;
-      }
-      throw error;
-    }
+    throw seedNotResolved(seed);
   }
 }
 
@@ -442,10 +444,10 @@ function selectedTrack(trackId: string, snapshot: TrackSeedDto): Track | null {
   });
 }
 
-function seedNotResolved(
-  trackId: string,
-  snapshot: TrackSeedDto,
-): BusinessRuleError {
+function seedNotResolved({
+  trackId,
+  snapshot,
+}: RequestedSeed): BusinessRuleError {
   return new BusinessRuleError(
     'Seed track could not be resolved on Spotify.',
     'TRACK_RESOLVE_FAILED',

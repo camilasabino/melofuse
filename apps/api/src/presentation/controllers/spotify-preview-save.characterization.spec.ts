@@ -36,6 +36,7 @@ import {
 } from '@/domain/repositories/discovery-catalog.port';
 import { MUSIC_PROVIDER_FACTORY } from '@/domain/repositories/music-provider.factory.port';
 import {
+  type CatalogLookup,
   CATALOG_PROVIDER_FACTORY,
   type ResolveTrackOptions,
 } from '@/domain/repositories/catalog-provider.port';
@@ -52,6 +53,10 @@ import { JwtAuthGuard } from '@/infrastructure/auth/jwt-auth.guard';
 import { GlobalExceptionFilter } from '@/presentation/filters/global-exception.filter';
 import { inMemoryRequestLimitProviders } from '@/presentation/request-limits/request-limits.testing';
 import { listenOnLoopback } from '@/presentation/http/loopback.testing';
+import {
+  failedLookup,
+  lookupOf,
+} from '@/domain/repositories/catalog-lookup.testing';
 import { PreviewsController } from './previews.controller';
 
 const SPOTIFY_PLAYLIST = {
@@ -123,12 +128,14 @@ function createWorld() {
       const match = /^track:"(.+)" artist:"(.+)"$/.exec(query);
       return Promise.resolve(match ? [makeTrack(match[2], match[1])] : []);
     }),
-    getTracksByIds: jest.fn((ids: string[]) =>
-      Promise.resolve(
-        ids.map((id) =>
-          id === 'sade--smooth-operator'
-            ? makeTrack('Sade', 'Smooth Operator')
-            : makeTrack('Unexpected', id),
+    lookupTracks: jest.fn((ids: string[]) =>
+      Promise.resolve<CatalogLookup<Track>>(
+        lookupOf(
+          ids.map((id) =>
+            id === 'sade--smooth-operator'
+              ? makeTrack('Sade', 'Smooth Operator')
+              : makeTrack('Unexpected', id),
+          ),
         ),
       ),
     ),
@@ -1065,12 +1072,15 @@ describe('Spotify Mode preview and save characterization', () => {
     );
 
     it('reports a seed song Spotify cannot find at preview time as an input problem', async () => {
-      world.provider.getTracksByIds.mockRejectedValue(
-        new SpotifyProviderError('SPOTIFY_REQUEST_REJECTED', {
-          operation: 'getTrack',
-          category: 'rejected',
-          status: 404,
-        }),
+      world.provider.lookupTracks.mockResolvedValue(
+        failedLookup(
+          ['missing-song'],
+          new SpotifyProviderError('SPOTIFY_REQUEST_REJECTED', {
+            operation: 'getTrack',
+            category: 'rejected',
+            status: 404,
+          }),
+        ),
       );
 
       const response = await previewRequest('discover', {

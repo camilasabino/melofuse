@@ -19,6 +19,7 @@ import type {
   PlaylistGenerationOptions,
   PlaylistGenerationRequest,
 } from '@/application/use-cases/generate-playlist.use-case';
+import { lookupOf } from '@/domain/repositories/catalog-lookup.testing';
 
 const MINUTE_MS = 60_000;
 const TRACK_MINUTES = 3;
@@ -144,7 +145,8 @@ function createBuilder(
     searchTracks: jest.fn(() => Promise.resolve([])),
     resolveTrack: jest.fn(() => Promise.resolve(null)),
     getArtistsByIds: jest.fn(() => Promise.resolve([])),
-    getTracksByIds: jest.fn(() => Promise.resolve([])),
+    lookupArtists: jest.fn(() => Promise.resolve(lookupOf<Artist>([]))),
+    lookupTracks: jest.fn(() => Promise.resolve(lookupOf<Track>([]))),
   };
   const getTopTagsForArtist = jest.fn((artist: { name: string }) =>
     artistTags(artist.name),

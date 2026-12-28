@@ -6,14 +6,10 @@ import {
   type AxiosResponse,
   type InternalAxiosRequestConfig,
 } from 'axios';
-import {
-  currentCancellationSignal,
-  runCancellable,
-} from '@/application/services/generation-cancellation';
+import { runCancellable } from '@/application/services/generation-cancellation';
 import { GenerationCancelledError } from '@/domain/errors/generation-cancelled.error';
 import type { SpotifyTokenService } from '@/infrastructure/auth/spotify-token.service';
 import { waitUntil } from '@/wait-until.testing';
-import { InFlightRequests } from './in-flight-requests';
 import { SpotifyApiClient } from './spotify-api.client';
 import { createFakeSpotifyCatalog } from './spotify-catalog.fake.testing';
 import {
@@ -174,80 +170,5 @@ describe('Spotify requests of a cancelled generation', () => {
     expect(spotify.calls).toHaveLength(0);
     expect(spotify.getAccessToken).not.toHaveBeenCalled();
     expect(spotify.cacheKeys()).toEqual([]);
-  });
-});
-
-describe('InFlightRequests cancellation', () => {
-  function sharedRead() {
-    const inFlight = new InFlightRequests();
-    let resolve!: (value: string) => void;
-    let readSignal: AbortSignal | undefined;
-    const run = jest.fn(() => {
-      readSignal = currentCancellationSignal();
-      return new Promise<string>((done) => {
-        resolve = done;
-      });
-    });
-    const share = (signal?: AbortSignal) =>
-      signal
-        ? runCancellable(signal, () => inFlight.share('key', run))
-        : inFlight.share('key', run);
-
-    return {
-      share,
-      run,
-      resolve: (value: string) => resolve(value),
-      isReadCancelled: () => readSignal?.aborted,
-    };
-  }
-
-  it('keeps reading for the others when the caller that started it cancels', async () => {
-    const read = sharedRead();
-    const initiator = new AbortController();
-    const other = new AbortController();
-    const first = read.share(initiator.signal);
-    const second = read.share(other.signal);
-
-    initiator.abort();
-    await expect(first).rejects.toThrow(GenerationCancelledError);
-
-    expect(read.isReadCancelled()).toBe(false);
-    read.resolve('value');
-    await expect(second).resolves.toBe('value');
-    expect(read.run).toHaveBeenCalledTimes(1);
-  });
-
-  it('keeps the last caller open until the read it abandoned settles', async () => {
-    const read = sharedRead();
-    const one = new AbortController();
-    const two = new AbortController();
-    const first = read.share(one.signal);
-    const second = read.share(two.signal);
-    const lastSettled = jest.fn();
-    void second.catch(lastSettled);
-
-    one.abort();
-    await expect(first).rejects.toThrow(GenerationCancelledError);
-    two.abort();
-    await nextTick();
-
-    expect(read.isReadCancelled()).toBe(true);
-    expect(lastSettled).not.toHaveBeenCalled();
-    read.resolve('value');
-    await expect(second).rejects.toThrow(GenerationCancelledError);
-  });
-
-  it('never cancels a read a caller without cancellation is waiting for', async () => {
-    const read = sharedRead();
-    const controller = new AbortController();
-    const cancellable = read.share(controller.signal);
-    const plain = read.share();
-
-    controller.abort();
-    await expect(cancellable).rejects.toThrow(GenerationCancelledError);
-
-    expect(read.isReadCancelled()).toBe(false);
-    read.resolve('value');
-    await expect(plain).resolves.toBe('value');
   });
 });

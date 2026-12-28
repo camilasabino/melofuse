@@ -1,7 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { ArtistImages } from '@melofuse/contracts';
-import { CatalogUnavailableError } from '@/domain/errors/catalog-unavailable.error';
-import { isSpotifyQuotaError } from '@/domain/genre/catalog-resolve';
 import {
   CATALOG_PROVIDER_FACTORY,
   type CatalogProviderFactoryPort,
@@ -28,28 +26,24 @@ export class GetStatsArtistImagesUseCase {
       offset,
       limit: STATS_PAGE_SIZE,
     });
-    const catalog = this.catalogs.forMarket();
+    const { found, failed } = await this.catalogs
+      .forMarket()
+      .lookupArtists(items.map(({ seedKey }) => seedKey));
+    const [failure] = failed.values();
+    if (failure) {
+      this.logger.warn(
+        `Artist image lookup failed for ${failed.size} artist(s): ${failure.message}`,
+      );
+    }
+
     const images: Record<string, string> = {};
     const urls: Record<string, string> = {};
-
-    for (const { seedKey } of items) {
-      try {
-        const [artist] = await catalog.getArtistsByIds([seedKey]);
-        if (artist?.imageUrl) {
-          images[seedKey] = artist.imageUrl;
-        }
-        if (artist?.externalUrl) {
-          urls[seedKey] = artist.externalUrl;
-        }
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        this.logger.warn(`Artist image lookup failed: ${message}`);
-        if (
-          isSpotifyQuotaError(error) ||
-          error instanceof CatalogUnavailableError
-        ) {
-          break;
-        }
+    for (const [seedKey, artist] of found) {
+      if (artist.imageUrl) {
+        images[seedKey] = artist.imageUrl;
+      }
+      if (artist.externalUrl) {
+        urls[seedKey] = artist.externalUrl;
       }
     }
     return { images, urls };

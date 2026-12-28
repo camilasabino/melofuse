@@ -425,10 +425,14 @@ describe('request parameters', () => {
       await spotify.catalog.searchArtists('Zephyrine');
       await spotify.catalog.searchTracks(query);
       await spotify.catalog.resolveTrack('Zephyrine', 'Lantern 01');
-      await spotify.catalog.getTracksByIds([discography[12].id]);
+      await spotify.catalog.lookupTracks([discography[12].id]);
+      await spotify.catalog.lookupTracks([
+        discography[10].id,
+        discography[11].id,
+      ]);
 
       expect(spotify.calls.map((call) => call.params.market)).toEqual(
-        Array(4).fill(market),
+        Array(5).fill(market),
       );
       expect(spotify.violations).toEqual([]);
     },
@@ -445,14 +449,14 @@ describe('request parameters', () => {
     ).resolves.toBe(argentineOnly.id);
   });
 
-  it('ids are looked up as given and returned in the order asked', async () => {
+  it('ids are looked up as given, in one request', async () => {
     const spotify = catalog();
     const asked = [discography[5].id, discography[2].id, discography[9].id];
 
-    const tracks = await spotify.catalog.getTracksByIds(asked);
+    const { found } = await spotify.catalog.lookupTracks(asked);
 
-    expect(ids(tracks)).toEqual(asked);
-    expect(spotify.requests).toEqual(asked.map((id) => `tracks:${id}`));
+    expect(ids([...found.values()])).toEqual(asked);
+    expect(spotify.requests).toEqual([`tracks:${asked.join(',')}`]);
   });
 });
 
