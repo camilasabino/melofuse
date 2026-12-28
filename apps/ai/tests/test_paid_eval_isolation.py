@@ -45,4 +45,4 @@ def test_automation_never_invokes_a_manual_operation(path: Path) -> None:
 
 def test_automation_discovery_includes_nested_scripts() -> None:
     assert all(path.is_file() for path in AUTOMATION_PATHS)
-    assert REPO_ROOT / "scripts" / "docs-screenshots" / "index.mjs" in AUTOMATION_PATHS
+    assert REPO_ROOT / "scripts" / "mutation" / "run.py" in AUTOMATION_PATHS
