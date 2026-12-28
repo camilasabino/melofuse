@@ -282,7 +282,7 @@ describe('preparation progress', () => {
       playcount: 10,
     }));
     const catalog = {
-      searchTracks: jest.fn().mockResolvedValue([seed]),
+      getTracksByIds: jest.fn().mockResolvedValue([seed]),
       resolveTrack: jest.fn((artistName: string, trackName: string) =>
         Promise.resolve(
           trackName.startsWith('Keep')

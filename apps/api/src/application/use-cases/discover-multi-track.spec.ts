@@ -116,12 +116,58 @@ describe('Discover from several songs', () => {
 
     const playlist = await world.run(12);
 
-    expect(world.catalog.searchTracks).toHaveBeenCalledTimes(3);
+    expect(world.catalog.searchTracks).not.toHaveBeenCalled();
+    expect(
+      world.spotify.requests.filter((label) => label.startsWith('tracks:')),
+    ).toEqual(world.snapshots.map(({ id }) => `tracks:${id}`));
     expect(world.discovery.getSimilarTracks).toHaveBeenCalledTimes(3);
     expect(world.discovery.getSimilarArtists).not.toHaveBeenCalled();
     expect(world.resolveTrack).toHaveBeenCalledTimes(12);
     for (const prefix of ['Alpha', 'Bravo', 'Delta']) {
       expect(countBy(playlist.tracks, prefix)).toBe(4);
+    }
+  });
+
+  it('spends no request on seeds the song search has just returned', async () => {
+    const world = setup({
+      seeds: [SADE, MAXWELL],
+      answers: {
+        [SADE.title]: lane('Alpha', 8),
+        [MAXWELL.title]: lane('Bravo', 8),
+      },
+    });
+    await world.catalog.searchTracks(SADE.title);
+    await world.catalog.searchTracks(MAXWELL.title);
+    const spent = world.spotify.calls.length;
+
+    const playlist = await world.run(8);
+
+    expect(playlist.seeds.map((seed) => seed.id)).toEqual(
+      world.snapshots.map((snapshot) => snapshot.id),
+    );
+    expect(world.spotify.calls.length - spent).toBe(
+      world.resolveTrack.mock.calls.length,
+    );
+  });
+
+  it('keeps every selected song when Spotify no longer returns one of them', async () => {
+    const world = setup({
+      seeds: [SADE, MAXWELL, SEAL],
+      answers: {
+        [SADE.title]: lane('Alpha', 8),
+        [MAXWELL.title]: lane('Bravo', 8),
+        [SEAL.title]: lane('Delta', 8),
+      },
+    });
+    world.spotify.on(`tracks:${world.snapshots[1].id}`, { status: 404 });
+
+    const playlist = await world.run(9);
+
+    expect(playlist.seeds.map((seed) => seed.id)).toEqual(
+      world.snapshots.map((snapshot) => snapshot.id),
+    );
+    for (const prefix of ['Alpha', 'Bravo', 'Delta']) {
+      expect(countBy(playlist.tracks, prefix)).toBe(3);
     }
   });
 

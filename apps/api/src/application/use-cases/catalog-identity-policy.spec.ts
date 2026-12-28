@@ -770,7 +770,11 @@ describe('references selected by Spotify id', () => {
       artistIds: [chosen.id],
     };
 
-    function selection(uri: string | undefined, catalogTracks = [selected]) {
+    function selection(
+      uri: string | undefined,
+      catalogTracks = [selected],
+      trackId = selectedId,
+    ) {
       const generators = world([chosen], [...otherVersions, ...catalogTracks], {
         similarTracks: FILLERS.flatMap((artist) => [
           { name: `${artist.name} One`, artistName: artist.name },
@@ -780,9 +784,9 @@ describe('references selected by Spotify id', () => {
       const run = () =>
         generators.discover.execute({
           kind: 'discover_track',
-          trackId: selectedId,
+          trackId,
           track: {
-            id: selectedId,
+            id: trackId,
             name: 'Help',
             artistId: chosen.id,
             artistName: chosen.name,
@@ -794,14 +798,74 @@ describe('references selected by Spotify id', () => {
       return { ...generators, run };
     }
 
-    it('keeps the selected track id from a selection URI without looking it up', async () => {
-      const { run, fake } = selection(`spotify:track:${selectedId}`, []);
+    it('never searches the selected track by name', async () => {
+      const { run, fake } = selection(`spotify:track:${selectedId}`);
 
       const playlist = await run();
 
       expect(playlist.seeds[0]).toMatchObject({ id: selectedId, name: 'Help' });
-      expect(fake.requests).not.toContain(`tracks:${selectedId}`);
+      expect(fake.requests).toContain(`tracks:${selectedId}`);
+      expect(fake.requests.join()).not.toContain('track:"Help"');
     });
+
+    it.each([
+      ['the track no longer exists', { status: 404 }],
+      ['the id is rejected', { status: 400 }],
+      ['the answer is unreadable', { body: { id: selectedId } }],
+    ])('keeps the selection when %s', async (_label, reply) => {
+      const { run, fake } = selection(`spotify:track:${selectedId}`);
+      fake.on(`tracks:${selectedId}`, reply);
+
+      const playlist = await run();
+
+      expect(playlist.seeds).toHaveLength(1);
+      expect(playlist.seeds[0]).toMatchObject({
+        id: selectedId,
+        name: 'Help',
+        artistId: chosen.id,
+      });
+    });
+
+    it.each(['../me', 'sp-help?market=ZZ', 'sp-help#x', '..'])(
+      'rejects the id %s before it reaches a Spotify URL',
+      async (trackId) => {
+        const { run, fake } = selection(
+          `spotify:track:${trackId}`,
+          [selected],
+          trackId,
+        );
+
+        await expect(run()).rejects.toMatchObject({
+          code: 'TRACK_RESOLVE_FAILED',
+        });
+        expect(fake.requests).toEqual([]);
+      },
+    );
+
+    it('keeps the selected id when the market answers with a relinked track', async () => {
+      const { run, fake } = selection(`spotify:track:${selectedId}`);
+      const relinked = fake.tracks().find(({ id }) => id !== selectedId)!;
+      fake.on(`tracks:${selectedId}`, { body: fake.trackJson(relinked) });
+
+      const playlist = await run();
+
+      expect(playlist.seeds.map((seed) => seed.id)).toEqual([selectedId]);
+    });
+
+    it.each([
+      ['an outage', { status: 503 }, 'CatalogUnavailableError'],
+      ['a rate limit', { status: 429 }, 'BusinessRuleError'],
+      ['an expired token', { status: 401 }, 'CatalogUnavailableError'],
+      ['a forbidden request', { status: 403 }, 'CatalogUnavailableError'],
+    ])(
+      'stops on %s even with a usable selection',
+      async (_label, reply, name) => {
+        const { run, fake } = selection(`spotify:track:${selectedId}`);
+        fake.on(`tracks:${selectedId}`, reply);
+
+        await expect(run()).rejects.toMatchObject({ name });
+      },
+    );
 
     it.each([
       ['no URI, as in a reused saved recipe', undefined],

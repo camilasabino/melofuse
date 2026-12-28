@@ -425,7 +425,7 @@ describe('request parameters', () => {
       await spotify.catalog.searchArtists('Zephyrine');
       await spotify.catalog.searchTracks(query);
       await spotify.catalog.resolveTrack('Zephyrine', 'Lantern 01');
-      await spotify.catalog.getTracksByIds([discography[0].id]);
+      await spotify.catalog.getTracksByIds([discography[12].id]);
 
       expect(spotify.calls.map((call) => call.params.market)).toEqual(
         Array(4).fill(market),
