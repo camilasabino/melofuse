@@ -138,7 +138,7 @@ test.describe('Recipe reuse', () => {
     await page.goto('/create/discover?reuse=playlist-2')
 
     await expect(
-      page.getByRole('spinbutton', { name: 'Artist limit for this playlist' }),
+      page.getByRole('slider', { name: 'Artist limit' }),
     ).toHaveValue('4')
     await page.getByRole('button', { name: 'Create playlist' }).click()
     await expect.poll(() => posts.length).toBe(1)

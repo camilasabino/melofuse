@@ -1,5 +1,8 @@
 import {
+  DEFAULT_DISCOVER_ARTISTS,
   discoverMaxArtistsBounds,
+  MAX_TRACKS,
+  MIN_DISCOVER_TRACKS,
   type PlaylistGeneration,
 } from '@melofuse/contracts'
 import type { RecipeSummaryItem } from '@/components/playlist/recipe-summary'
@@ -9,6 +12,9 @@ type Translate = (
   key: MessageKey,
   vars?: Record<string, string | number>,
 ) => string
+
+/* The song and artist faders share one track, so their positions compare. */
+export const DISCOVER_SIZE_SCALE = { min: MIN_DISCOVER_TRACKS, max: MAX_TRACKS } as const
 
 export function selectableArtistRange(
   songs: number,
@@ -20,7 +26,6 @@ export function selectableArtistRange(
 export type MaxArtistsClamp = Readonly<{
   limit: number
   requested: number
-  cause: 'songs' | 'control'
 }>
 
 export function fitMaxArtists(
@@ -32,14 +37,7 @@ export function fitMaxArtists(
   if (value === null || !range || value <= range.max) {
     return { value, clamp: null }
   }
-  return {
-    value: range.max,
-    clamp: {
-      limit: range.max,
-      requested: value,
-      cause: range.max < songs ? 'control' : 'songs',
-    },
-  }
+  return { value: range.max, clamp: { limit: range.max, requested: value } }
 }
 
 export function appliedMaxArtists(value: number | null, songs: number): number | null {
@@ -49,7 +47,7 @@ export function appliedMaxArtists(value: number | null, songs: number): number |
 
 export function effectiveMaxArtists(value: number | null, songs: number): number {
   const range = selectableArtistRange(songs)
-  return range ? Math.min(value ?? range.max, range.max) : songs
+  return range ? Math.min(value ?? DEFAULT_DISCOVER_ARTISTS, range.max) : songs
 }
 
 export function maxArtistsValueText(count: number, t: Translate): string {

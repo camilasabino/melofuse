@@ -434,7 +434,8 @@ describe('buildAiExecutionPlan with a maximum number of artists', () => {
 
   it.each([
     [{ maxArtists: 5 }, 5],
-    [{ maxArtists: 20 }, 12],
+    [{ maxArtists: 20 }, 20],
+    [{ maxArtists: 80, targetTrackCount: 50 }, 50],
     [{ maxArtists: 12, targetTrackCount: 8 }, 8],
     [{ maxArtists: 5, targetDurationMinutes: 60 }, 5],
   ])('sends %o to Discover as %i', (overrides, expected) => {

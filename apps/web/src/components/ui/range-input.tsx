@@ -14,6 +14,7 @@ export type RangeInputProps = Readonly<{
   value: number
   valueText: string
   describedBy?: string
+  disabled?: boolean
   onChange: (value: number) => void
   onBlur?: () => void
   className?: string
@@ -30,6 +31,7 @@ export function RangeInput({
   value,
   valueText,
   describedBy,
+  disabled,
   onChange,
   onBlur,
   className,
@@ -59,6 +61,7 @@ export function RangeInput({
       value={current}
       aria-valuetext={valueText}
       aria-describedby={describedBy}
+      disabled={disabled}
       onKeyDown={handleArrows}
       onChange={(event) => {
         const next = event.currentTarget.valueAsNumber

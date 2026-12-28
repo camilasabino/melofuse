@@ -1107,8 +1107,8 @@ describe("discover max artists", () => {
     [1, null],
     [2, { min: 2, max: 2 }],
     [3, { min: 2, max: 3 }],
-    [12, { min: 2, max: MAX_ARTISTS }],
-    [50, { min: 2, max: MAX_ARTISTS }],
+    [30, { min: 2, max: 30 }],
+    [50, { min: 2, max: MAX_DISCOVER_ARTISTS }],
   ])("offers limits for %i requested songs", (targetTrackCount, bounds) => {
     expect(discoverMaxArtistsBounds(targetTrackCount)).toEqual(bounds);
   });

@@ -7,16 +7,34 @@ type FaderScale = Readonly<{
   max: number
   value: number
   valueText: string
+  /* Span of the track, when it is wider than what can be selected. */
+  scale?: Readonly<{ min: number; max: number }>
 }>
 
 type FaderProps = FaderScale &
   Readonly<{
     id: string
+    describedBy?: string
+    disabled?: boolean
+    children?: ReactNode
     onChange: (value: number) => void
     onBlur?: () => void
   }>
 
-export function Fader({ id, label, min, max, value, valueText, onChange, onBlur }: FaderProps) {
+export function Fader({
+  id,
+  label,
+  min,
+  max,
+  scale,
+  value,
+  valueText,
+  describedBy,
+  disabled,
+  onChange,
+  onBlur,
+  children,
+}: FaderProps) {
   return (
     <div className="size-field fader">
       <div className="size-head">
@@ -25,18 +43,21 @@ export function Fader({ id, label, min, max, value, valueText, onChange, onBlur 
         </label>
         <FaderValue text={valueText} />
       </div>
-      <FaderSlot min={min} max={max} value={value}>
+      <FaderSlot min={min} max={max} value={value} scale={scale}>
         <RangeInput
           id={id}
           min={min}
           max={max}
           value={value}
           valueText={valueText}
+          describedBy={describedBy}
+          disabled={disabled}
           onChange={onChange}
           onBlur={onBlur}
           className="fader-input"
         />
       </FaderSlot>
+      {children}
     </div>
   )
 }
@@ -70,12 +91,18 @@ function FaderSlot({
   min,
   max,
   value,
+  scale = { min, max },
   children,
-}: Readonly<{ min: number; max: number; value: number; children: ReactNode }>) {
-  const scale = { '--fader-cells': max - min + 1, '--fader-at': value - min }
+}: Readonly<Pick<FaderScale, 'min' | 'max' | 'value' | 'scale'> & { children: ReactNode }>) {
+  const cells = {
+    '--fader-cells': scale.max - scale.min + 1,
+    '--fader-at': value - scale.min,
+    '--fader-from': min - scale.min,
+    '--fader-to': max - scale.min,
+  }
 
   return (
-    <div className="fader-slot" style={scale as CSSProperties}>
+    <div className="fader-slot" style={cells as CSSProperties}>
       <span aria-hidden className="fader-lamps" />
       {children}
     </div>

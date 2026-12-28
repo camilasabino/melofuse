@@ -211,9 +211,7 @@ export function useDiscoverDraft() {
     if (fitted.clamp) {
       form.setValue('maxArtists', fitted.value, { shouldDirty: true })
     }
-    setMaxArtistsClamp(
-      (current) => fitted.clamp ?? (current?.cause === 'control' ? current : null),
-    )
+    setMaxArtistsClamp(fitted.clamp)
   }
 
   function placeSeed(seed: DiscoverResultSeed) {

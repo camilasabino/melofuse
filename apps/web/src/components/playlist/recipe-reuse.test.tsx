@@ -431,7 +431,7 @@ describe('reusing a Discover recipe with an artist limit', () => {
   }
 
   const limitSlider = () =>
-    screen.getByRole('spinbutton', { name: 'Artist limit for this playlist' })
+    screen.getByRole('slider', { name: 'Artist limit' })
 
   beforeEach(() => {
     usePlaylistRunStore.getState().discard()
@@ -461,20 +461,17 @@ describe('reusing a Discover recipe with an artist limit', () => {
     ).toHaveAttribute('role', 'status')
   })
 
-  it('opens a recipe with more artists than the control offers', async () => {
+  it('keeps a saved limit above the default', async () => {
     const saved = discoverGeneration({ targetTrackCount: 50, maxArtists: 40 })
     const original = structuredClone(saved)
 
     const { calls } = await reuse(saved)
 
-    expect(limitSlider()).toHaveValue('12')
-    expect(limitSlider()).toHaveAttribute('aria-valuemax', '12')
-    expect(
-      screen.getByText(
-        'Recipe asks for up to 40 artists. Here the maximum is 12; the saved recipe is unchanged.',
-      ),
-    ).toHaveAttribute('role', 'status')
-    expect(screen.queryByText(/to fit the song count/)).not.toBeInTheDocument()
+    expect(limitSlider()).toHaveValue('40')
+    expect(limitSlider()).toHaveAttribute('max', '50')
+    for (const status of screen.getAllByRole('status')) {
+      expect(status).toBeEmptyDOMElement()
+    }
 
     await userEvent.click(screen.getByRole('button', { name: 'Create playlist' }))
 
@@ -483,27 +480,8 @@ describe('reusing a Discover recipe with an artist limit', () => {
       (call) => call.method !== 'GET' && call.url !== '/api/catalog/artwork',
     )
     expect(writes.map((call) => call.url)).toEqual(['/api/previews/discover'])
-    expect(writes[0].body).toMatchObject({ maxArtists: 12, targetTrackCount: 50 })
+    expect(writes[0].body).toMatchObject({ maxArtists: 40, targetTrackCount: 50 })
     expect(saved).toEqual(original)
-  })
-
-  it('keeps explaining the lower limit until the user chooses one', async () => {
-    const user = userEvent.setup()
-    await reuse(discoverGeneration({ targetTrackCount: 50, maxArtists: 40 }))
-    const notice = () => screen.queryByText(/Recipe asks for up to 40 artists/)
-
-    fireEvent.change(screen.getByRole('slider', { name: 'How many songs' }), {
-      target: { value: '45' },
-    })
-
-    expect(notice()).toBeInTheDocument()
-
-    await user.click(
-      screen.getByRole('button', { name: 'Decrease the maximum number of artists' }),
-    )
-
-    expect(limitSlider()).toHaveValue('11')
-    expect(notice()).not.toBeInTheDocument()
   })
 
   it('forgets the limit when reuse ends', async () => {

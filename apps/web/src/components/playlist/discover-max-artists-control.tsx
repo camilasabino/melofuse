@@ -1,11 +1,12 @@
-import { MAX_ARTISTS } from '@melofuse/contracts'
+import { DEFAULT_DISCOVER_ARTISTS } from '@melofuse/contracts'
 import {
+  DISCOVER_SIZE_SCALE,
   effectiveMaxArtists,
   maxArtistsValueText,
   type MaxArtistsClamp,
   selectableArtistRange,
 } from '@/components/playlist/discover-max-artists'
-import { Stepper } from '@/components/ui/stepper'
+import { Fader } from '@/components/ui/fader'
 import { useT } from '@/i18n/use-t'
 
 export function DiscoverMaxArtistsControl({
@@ -24,34 +25,28 @@ export function DiscoverMaxArtistsControl({
   const shown = effectiveMaxArtists(value, songs)
   const max = range?.max ?? shown
   const help =
-    max < MAX_ARTISTS
+    max < DEFAULT_DISCOVER_ARTISTS
       ? t('discover.maxArtists.capped', { count: max })
       : t('discover.maxArtists.hint')
   const notice = clamp
-    ? t(
-        clamp.cause === 'songs'
-          ? 'discover.maxArtists.clamped'
-          : 'discover.maxArtists.clampedByControl',
-        { count: clamp.limit, requested: clamp.requested },
-      )
+    ? t('discover.maxArtists.clamped', { count: clamp.limit })
     : ''
 
   return (
-    <Stepper
+    <Fader
       id="discoverMaxArtists"
       label={t('discover.maxArtists.label')}
-      decreaseLabel={t('discover.maxArtists.decrease')}
-      increaseLabel={t('discover.maxArtists.increase')}
       describedBy="discoverMaxArtists-hint"
       min={range?.min ?? shown}
       max={max}
+      scale={DISCOVER_SIZE_SCALE}
       value={shown}
       valueText={maxArtistsValueText(shown, t)}
       disabled={!range}
       onChange={onChange}
     >
       {/* The clamp notice takes the place of the help, so nothing below moves. */}
-      <div className="stepper-help type-caption">
+      <div className="fader-help type-caption">
         <p id="discoverMaxArtists-hint" className={clamp ? 'sr-only' : undefined}>
           {help}
         </p>
@@ -59,6 +54,6 @@ export function DiscoverMaxArtistsControl({
           {notice}
         </p>
       </div>
-    </Stepper>
+    </Fader>
   )
 }
