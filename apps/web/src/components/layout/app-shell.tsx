@@ -233,9 +233,8 @@ export function AppShell() {
         </main>
 
         <Footer />
+        <PlaylistRunStatus />
       </div>
-
-      <PlaylistRunStatus />
 
       <ConfirmDialog
         open={deleteOpen}

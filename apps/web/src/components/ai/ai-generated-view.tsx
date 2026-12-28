@@ -266,7 +266,7 @@ export function AiGeneratedView({
         />
         <span
           aria-hidden
-          className="@max-[26rem]/sheet:hidden @min-[44rem]/sheet:@max-[58rem]/sheet:hidden"
+          className="@max-[26rem]/sheet:hidden side-column-narrow:hidden"
         >
           {t('ai.refine.keepLabel')}
         </span>

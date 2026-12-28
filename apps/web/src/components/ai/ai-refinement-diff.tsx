@@ -124,7 +124,7 @@ export function AiRefinementDiff({
                 track: proposed.get(item.trackId),
                 badge: (
                   <AiRefinementBadge tone="added" icon={<Plus aria-hidden className="size-3" />}>
-                    {t('ai.refine.diff.added')}
+                    {t('ai.refine.badge.added')}
                   </AiRefinementBadge>
                 ),
               }))}
@@ -138,7 +138,7 @@ export function AiRefinementDiff({
                 track: current.get(item.trackId),
                 badge: (
                   <AiRefinementBadge tone="removed" icon={<Minus aria-hidden className="size-3" />}>
-                    {t('ai.refine.diff.removed')}
+                    {t('ai.refine.badge.removed')}
                   </AiRefinementBadge>
                 ),
               }))}
@@ -278,7 +278,7 @@ function TrackChanges({
               )}
               {item.track ? (
                 <span
-                  className="block truncate text-fine text-ink-secondary"
+                  className="block break-words text-fine text-ink-secondary"
                   title={formatCreditedArtists(item.track)}
                 >
                   {formatCreditedArtists(item.track)}

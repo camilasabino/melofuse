@@ -48,6 +48,17 @@ test.describe('Spotify generation across navigation', () => {
     await expect(status.getByText('Creating your Mix')).toBeVisible()
     await expect(status.getByRole('link', { name: 'View progress' })).toBeVisible()
 
+    await page.setViewportSize({ width: 390, height: 500 })
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+    await expect
+      .poll(async () => {
+        const card = await status.boundingBox()
+        const footer = await page.locator('footer').boundingBox()
+        return card!.y - (footer!.y + footer!.height)
+      })
+      .toBeGreaterThanOrEqual(8)
+    await expect(status).toBeInViewport({ ratio: 1 })
+
     generation.release()
     await expect(status.getByText('Your Mix is ready · not saved yet')).toBeVisible()
 

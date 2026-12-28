@@ -677,9 +677,9 @@ describe('MixPlaylistForm generation modes', () => {
     expect(screen.getByRole('heading', { name: 'Your recipe' })).toBeVisible()
     const songs = screen.getByRole('list', { name: 'Songs in this playlist' })
     expect(within(songs).getByText('So What')).toBeVisible()
-    expect(
-      within(songs).getByText('Miles Davis, John Coltrane · Kind of Blue'),
-    ).toBeVisible()
+    const credits = within(songs).getByTitle('Miles Davis, John Coltrane')
+    expect(credits).toBeVisible()
+    expect(credits.textContent?.trim()).toBe('Miles Davis, John Coltrane · Kind of Blue')
     expect(
       screen.getByText(
         'This playlist stays in this tab until you close it, replace the playlist or connect Spotify.',

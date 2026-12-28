@@ -87,7 +87,7 @@ export function LandingPage() {
         </div>
 
         <section className={cn(shellGutter, 'landing-closing')}>
-          <MelofuseLogo lockup="stacked" decorative className="h-36 sm:h-44" />
+          <MelofuseLogo lockup="stacked" decorative className="h-32 sm:h-36" />
           <LandingActions capabilities={capabilities} />
         </section>
       </main>

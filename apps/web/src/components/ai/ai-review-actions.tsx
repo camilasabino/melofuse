@@ -41,7 +41,12 @@ export function AiReviewActions({
             {t('ai.createPlaylist')}
           </Button>
         </div>
-        <Button type="button" variant="ghost" onClick={onStartOver}>
+        <Button
+          type="button"
+          variant="ghost"
+          className={cn(isDocked && '-ml-4.5')}
+          onClick={onStartOver}
+        >
           {t('ai.startOver')}
         </Button>
       </div>

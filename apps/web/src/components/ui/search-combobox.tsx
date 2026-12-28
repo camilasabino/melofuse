@@ -111,7 +111,7 @@ function SearchComboboxOptions<T extends { id: string }>({
       <div
         {...listProps}
         hidden={!showOptions}
-        className="grid min-h-0 grid-cols-[minmax(0,1fr)_auto] content-start overflow-y-auto"
+        className="grid min-h-0 grid-cols-[minmax(0,1fr)_auto] auto-rows-max content-start overflow-y-auto"
       >
         {items.map((item, index) => (
           <div

@@ -3,17 +3,15 @@ import type { CSSProperties } from 'react'
 import type { TrackDto } from '@melofuse/contracts'
 import { TrackTitle } from '@/components/brand/explicit-badge'
 import type { TrackRowAction } from '@/components/playlist/curated-tracks'
+import {
+  TrackCredits,
+} from '@/components/playlist/track-credits'
 import { TrackSpotifyLink } from '@/components/playlist/track-spotify-link'
 import { trackRowClass } from '@/components/playlist/track-sheet'
 import { Spinner } from '@/components/ui/spinner'
 import { useT } from '@/i18n/use-t'
 import type { PlaybackPhase } from '@/lib/embed-playback'
-import {
-  cn,
-  focusRing,
-  formatCreditedArtists,
-  formatDuration,
-} from '@/lib/utils'
+import { cn, focusRing, formatDuration } from '@/lib/utils'
 
 const EQUALIZER_BARS = [
   'h-2 [animation-delay:-0.6s]',
@@ -85,6 +83,7 @@ export function PlayerTrackRow({
         aria-current={selected ? 'true' : undefined}
         className={cn(
           'flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left transition-colors',
+          '@max-[32rem]/sheet:gap-2 @max-[32rem]/sheet:pr-0',
           focusRing,
           !selected && 'hover:bg-hover',
         )}
@@ -109,18 +108,13 @@ export function PlayerTrackRow({
             explicit={track.explicit}
             className={cn('type-control font-medium text-ink', started && 'highlight')}
           />
-          <span
-            className="block truncate text-support text-ink-secondary"
-            title={formatCreditedArtists(track)}
-          >
-            {formatCreditedArtists(track)}
-            {track.albumName ? ` · ${track.albumName}` : ''}
-          </span>
+          <TrackCredits track={track} />
         </span>
         <span
           className={cn(
             'shrink-0 text-support tabular-nums text-ink-secondary',
             rowAction && 'max-sm:hidden',
+            'side-column-narrow:hidden',
           )}
         >
           {formatDuration(track.durationMs)}

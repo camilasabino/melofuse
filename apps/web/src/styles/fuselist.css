@@ -1,3 +1,12 @@
+/* Two columns too narrow to keep a song's album and length side by side. */
+@custom-variant side-column-narrow {
+  @container sheet (width >= 44rem) and (width < 58rem) {
+    &:where([data-sides] *) {
+      @slot;
+    }
+  }
+}
+
 /* One grid for the whole Fuselist, so the player can stay pinned over the full list
    and keep its place in the document in every state. */
 @layer components {
@@ -145,12 +154,12 @@
     .fuselist {
       --fuselist-gap: 1.125rem;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-rows: [head modes] auto [player] minmax(min-content, 1fr) [news] auto [notes] auto [list] auto [keep] auto [recipe] auto [after] auto;
+      grid-template-rows: [head modes] auto [player] auto [rest] 1fr [news] auto [notes] auto [list] auto [keep] auto [recipe] auto [after] auto;
       column-gap: var(--fuselist-gap);
     }
 
     .fuselist-head {
-      grid-row: modes / span 2;
+      grid-row: modes / news;
     }
 
     .fuselist-deck {
@@ -178,7 +187,7 @@
     }
 
     .fuselist:not([data-player]) > .fuselist-keep {
-      grid-row: modes / span 2;
+      grid-row: modes / news;
       grid-column: 2;
       margin-top: 0;
     }
@@ -191,12 +200,12 @@
 
     .fuselist[data-player] {
       --save-panel-beside: 1;
-      grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.2fr) 16.5rem;
+      grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.2fr) 18rem;
     }
 
     .fuselist[data-player] > .fuselist-keep,
     .fuselist[data-player][data-news] > .fuselist-keep {
-      grid-row: modes / span 2;
+      grid-row: modes / news;
       grid-column: 3;
       margin-top: 0;
     }
@@ -233,11 +242,11 @@
 
   @container stage (min-width: 56rem) {
     .fuselist-player[data-docked] {
-      grid-template-columns: minmax(0, 1fr) var(--steps-width, 20rem);
+      grid-template-columns: minmax(0, 1fr) var(--steps-width, 26rem);
     }
 
     .fuselist-player[data-docked]:has([role='status']:not(.sr-only)) {
-      --steps-width: 32rem;
+      --steps-width: 34rem;
     }
   }
 

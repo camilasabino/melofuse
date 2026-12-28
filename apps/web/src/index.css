@@ -37,6 +37,21 @@
     0 -12px 24px rgb(3 5 26 / 0.6);
 }
 
+@media (min-width: 40rem) {
+  [data-action-dock='compact'] {
+    padding-inline: 1.5rem;
+  }
+
+  /* A key alone in the dock is as wide as the one that shares it with a summary. */
+  [data-action-dock='compact']:not(.form-dock) {
+    justify-items: center;
+  }
+
+  [data-action-dock='compact']:not(.form-dock) > button {
+    max-width: 20rem;
+  }
+}
+
 @media (min-width: 56.3125rem) {
   [data-action-dock='compact'] {
     inset-inline-start: 14.75rem;
@@ -220,6 +235,12 @@
 
   .app-rack:has(> :not(nav) :focus-visible, > a:focus-visible) {
     top: 0;
+  }
+
+  @media (min-width: 40rem) {
+    .app-rack {
+      padding-inline: 1.5rem;
+    }
   }
 
   .app-rack-nav {

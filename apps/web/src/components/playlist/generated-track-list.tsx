@@ -3,6 +3,9 @@ import type { TrackDto } from '@melofuse/contracts'
 import { TrackTitle } from '@/components/brand/explicit-badge'
 import type { TrackRowAction } from '@/components/playlist/curated-tracks'
 import { PLAIN_INK, type SongInk } from '@/components/playlist/song-ink'
+import {
+  TrackCredits,
+} from '@/components/playlist/track-credits'
 import { TrackSheet, trackRowClass } from '@/components/playlist/track-sheet'
 import { useTrackSheet } from '@/hooks/use-track-sheet'
 import { useT } from '@/i18n/use-t'
@@ -42,7 +45,11 @@ export function GeneratedTrackList({
         <li
           key={key}
           style={songInk(track)}
-          className={cn(trackRowClass, 'gap-3 px-3 py-2 hover:bg-hover', className)}
+          className={cn(
+            trackRowClass,
+            'gap-3 px-3 py-2 hover:bg-hover @max-[32rem]/sheet:gap-2',
+            className,
+          )}
         >
           <span className="type-digits w-6 shrink-0 text-right text-[1.0625rem] text-(--song-ink,var(--color-ink-secondary))">
             {number}
@@ -58,19 +65,14 @@ export function GeneratedTrackList({
               })}
               className="type-control font-medium text-ink"
             />
-            <p
-              className="truncate text-support text-ink-secondary"
-              title={formatCreditedArtists(track)}
-            >
-              {formatCreditedArtists(track)}
-              {track.albumName ? ` · ${track.albumName}` : ''}
-            </p>
+            <TrackCredits track={track} />
           </div>
           {accessory ? accessory(track, number) : null}
           <span
             className={cn(
               'shrink-0 text-support tabular-nums text-ink-secondary',
               (accessory || rowAction) && 'max-sm:hidden',
+              'side-column-narrow:hidden',
             )}
           >
             {formatDuration(track.durationMs)}

@@ -52,7 +52,7 @@ function LibraryToolbar({
           clearLabel={t("library.clearSearch")}
           className="min-w-0 flex-1 sm:max-w-md lg:max-w-lg"
         />
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-x-2 max-sm:-ml-3.5">
           {showSelectionToggle ? (
             <Button size="sm" variant="ghost" onClick={onToggleSelecting}>
               {selecting ? (

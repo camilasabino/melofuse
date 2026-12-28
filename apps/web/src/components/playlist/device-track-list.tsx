@@ -5,17 +5,15 @@ import { TrackTitle } from '@/components/brand/explicit-badge'
 import { SpotifyArtwork } from '@/components/brand/spotify-artwork'
 import type { TrackRowAction } from '@/components/playlist/curated-tracks'
 import { PLAIN_INK, type SongInk } from '@/components/playlist/song-ink'
+import {
+  TrackCredits,
+} from '@/components/playlist/track-credits'
 import { TrackSheet, trackRowClass } from '@/components/playlist/track-sheet'
 import { TrackSpotifyLink } from '@/components/playlist/track-spotify-link'
 import { Spinner } from '@/components/ui/spinner'
 import type { TrackSheetState } from '@/hooks/use-track-sheet'
 import { useT } from '@/i18n/use-t'
-import {
-  cn,
-  focusRing,
-  formatCreditedArtists,
-  formatDuration,
-} from '@/lib/utils'
+import { cn, focusRing, formatDuration } from '@/lib/utils'
 
 // Disabled rows dim their text only: Spotify artwork must stay unmodified.
 const dimmedWhenDisabled = 'group-disabled:opacity-50'
@@ -83,6 +81,7 @@ export function DeviceTrackList({
               disabled={disabled}
               className={cn(
                 'group flex min-w-0 flex-1 items-center gap-2 py-2 pl-3 pr-2 text-left transition-colors sm:gap-3',
+                'side-column-narrow:gap-2 side-column-narrow:pr-0 @max-[32rem]/sheet:pr-0',
                 !isSentFrom && 'hover:bg-hover',
                 focusRing,
               )}
@@ -107,13 +106,7 @@ export function DeviceTrackList({
                   explicit={track.explicit}
                   className="type-control font-medium text-ink"
                 />
-                <span
-                  className="block truncate text-support text-ink-secondary"
-                  title={formatCreditedArtists(track)}
-                >
-                  {formatCreditedArtists(track)}
-                  {track.albumName ? ` · ${track.albumName}` : ''}
-                </span>
+                <TrackCredits track={track} />
                 {isSentFrom ? (
                   <span className="block text-fine font-medium text-link">
                     {t('preview.sentFrom')}
@@ -125,6 +118,7 @@ export function DeviceTrackList({
                   'shrink-0 text-support tabular-nums text-ink-secondary',
                   dimmedWhenDisabled,
                   rowAction && 'max-sm:hidden',
+                  'side-column-narrow:hidden',
                 )}
               >
                 {formatDuration(track.durationMs)}

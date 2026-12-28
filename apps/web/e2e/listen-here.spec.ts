@@ -202,6 +202,45 @@ test.describe('Listen here continuity', () => {
     })
   }
 
+  for (const width of [1180, 1280, 1440, 1920]) {
+    test(`never lays a step button over the song counter at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      mockGenerationStream(page, '**/api/previews/mix', [
+        generationProgress,
+        { type: 'result', playlist: preview },
+      ]).release()
+      await page.goto('/create/mix?lang=es')
+      await page.getByRole('radio', { name: 'Géneros' }).check({ force: true })
+      await page.getByRole('button', { name: /Jazz/ }).click()
+      await page.getByRole('button', { name: /^Crear/ }).click()
+      await page.getByRole('button', { name: /Listed song 7(?!\d)/ }).first().click()
+
+      const clearances = () =>
+        page.evaluate(() => {
+          const counter = [...document.querySelectorAll('[data-player-deck] p')].find(
+            (element) => element.textContent === '7 de 24',
+          )!
+          const range = document.createRange()
+          range.selectNodeContents(counter)
+          const text = range.getBoundingClientRect()
+          const middle = counter.parentElement!
+          const previous = middle.previousElementSibling!.getBoundingClientRect()
+          const next = middle.nextElementSibling!.getBoundingClientRect()
+          const bar = middle.parentElement!.getBoundingClientRect()
+          return Math.min(
+            text.left - previous.right,
+            next.left - text.right,
+            previous.left - bar.left,
+            bar.right - next.right,
+          )
+        })
+      await expect.poll(clearances).toBeGreaterThanOrEqual(6)
+      await page.evaluate(() => scrollTo(0, 600))
+      await expect(page.locator('[data-player-deck][data-docked]')).toBeVisible()
+      await expect.poll(clearances).toBeGreaterThanOrEqual(6)
+    })
+  }
+
   test('keeps the save panel beside the list or under it with its key docked at every width', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     mockGenerationStream(page, '**/api/previews/mix', [

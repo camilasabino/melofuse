@@ -34,12 +34,12 @@ describe('ExplicitBadge', () => {
 })
 
 describe('TrackTitle', () => {
-  it('keeps the full title reachable when truncated and puts the badge next to it', () => {
+  it('shows the full title and puts the badge next to it', () => {
     render(<TrackTitle name="A very long provider title" explicit />)
 
     const title = screen.getByText('A very long provider title')
     expect(title).toHaveAttribute('title', 'A very long provider title')
-    expect(title).toHaveClass('truncate')
+    expect(title).not.toHaveClass('truncate')
     expect(title.nextElementSibling).toBe(
       screen.getByRole('img', { name: 'Explicit content' }),
     )

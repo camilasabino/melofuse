@@ -100,7 +100,7 @@ function ActionError({ error }: Readonly<{ error: string | null }>) {
 }
 
 function Actions({ children }: Readonly<{ children: ReactNode }>) {
-  return <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">{children}</div>
+  return <div className="flex flex-wrap items-center gap-x-3 gap-y-2">{children}</div>
 }
 
 function reviewSubtitleKey(
@@ -160,14 +160,14 @@ function CandidateReview({
     if (added.has(position)) {
       return (
         <AiRefinementBadge tone="added" icon={<Plus aria-hidden className="size-3" />}>
-          {t('ai.refine.diff.added')}
+          {t('ai.refine.badge.added')}
         </AiRefinementBadge>
       )
     }
     if (moved.has(position)) {
       return (
         <AiRefinementBadge tone="moved" icon={<ArrowUpDown aria-hidden className="size-3" />}>
-          {t('ai.refine.diff.moved')}
+          {t('ai.refine.badge.moved')}
         </AiRefinementBadge>
       )
     }

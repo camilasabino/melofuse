@@ -38,7 +38,7 @@ export function GenerationFailureNotice({
           {children}
         </div>
         {explainsSpotifyLimit ? <SpotifyLimitExplanation /> : null}
-        <div className="flex flex-wrap gap-2 empty:hidden">{actions}</div>
+        <div className="flex flex-wrap gap-x-3 gap-y-2 empty:hidden">{actions}</div>
       </div>
     </section>
   )

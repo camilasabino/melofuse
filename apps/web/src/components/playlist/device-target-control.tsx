@@ -1,4 +1,4 @@
-import { ExternalLink, RefreshCw } from 'lucide-react'
+import { ChevronDown, ExternalLink, RefreshCw } from 'lucide-react'
 import type { PlaybackDeviceDto } from '@melofuse/contracts'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -148,38 +148,44 @@ export function DeviceTargetControl({
           {hasDevices ? (
             <div className="min-w-[12rem] flex-1 sm:max-w-xs">
               <Label htmlFor={selectId}>{t('preview.deviceLabel')}</Label>
-              <select
-                id={selectId}
-                value={device?.id ?? ''}
-                onChange={(event) => {
-                  if (event.target.value) {
-                    playback.prefer(event.target.value)
-                  }
-                }}
-                className={cn(
-                  'mt-1 pit flex h-11 w-full min-w-0 rounded-control px-3 text-support text-ink',
-                  fieldFocus,
-                )}
-              >
-                {device ? null : (
-                  <option value="">
-                    {t(
-                      onlyRestricted
-                        ? 'preview.deviceUnavailable'
-                        : 'preview.deviceSelectPlaceholder',
-                    )}
-                  </option>
-                )}
-                {devices.map((option) => (
-                  <option
-                    key={option.id}
-                    value={option.id}
-                    disabled={option.isRestricted}
-                  >
-                    {deviceOptionLabel(option, t)}
-                  </option>
-                ))}
-              </select>
+              <div className="relative mt-1">
+                <select
+                  id={selectId}
+                  value={device?.id ?? ''}
+                  onChange={(event) => {
+                    if (event.target.value) {
+                      playback.prefer(event.target.value)
+                    }
+                  }}
+                  className={cn(
+                    'pit flex h-11 w-full min-w-0 appearance-none rounded-control pr-10 pl-3 text-support text-ink',
+                    fieldFocus,
+                  )}
+                >
+                  {device ? null : (
+                    <option value="">
+                      {t(
+                        onlyRestricted
+                          ? 'preview.deviceUnavailable'
+                          : 'preview.deviceSelectPlaceholder',
+                      )}
+                    </option>
+                  )}
+                  {devices.map((option) => (
+                    <option
+                      key={option.id}
+                      value={option.id}
+                      disabled={option.isRestricted}
+                    >
+                      {deviceOptionLabel(option, t)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  aria-hidden
+                  className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-ink-secondary"
+                />
+              </div>
             </div>
           ) : null}
           {isEmpty ? <OpenSpotifyLink href={openSpotifyHref} /> : null}

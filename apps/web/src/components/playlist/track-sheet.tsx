@@ -49,15 +49,18 @@ export function TrackSheet({
     isCollapsible && !expanded ? tracks.slice(0, TRACK_PREVIEW_LIMIT) : tracks
 
   return (
-    <div className="stage-list track-sheet @container/sheet">
+    <div
+      data-sides={sides ? '' : undefined}
+      className="stage-list track-sheet @container/sheet"
+    >
       {header || sides ? (
-        <div
-          className={cn(
-            'flex flex-wrap items-center gap-2 border-b border-divider px-3 py-1.5 @min-[44rem]/sheet:px-5',
-            !header && '@min-[44rem]/sheet:hidden',
-          )}
-        >
-          {sides ? <SideSelector sheet={sheet} sides={sides} /> : null}
+        <div className="flex flex-wrap items-center gap-2 border-b border-divider px-3 py-1.5 @min-[44rem]/sheet:gap-x-0 @min-[58rem]/sheet:px-5">
+          {sides ? (
+            <>
+              <SideSelector sheet={sheet} sides={sides} />
+              <SideColumnTitles sides={sides} />
+            </>
+          ) : null}
           {header ? <div className="flex-[1_1_auto]">{header}</div> : null}
         </div>
       ) : null}
@@ -104,6 +107,25 @@ function SideSelector({
   )
 }
 
+// The visible titles over both columns; each list is still named by its own heading.
+function SideColumnTitles({ sides }: Readonly<{ sides: readonly TrackSide[] }>) {
+  return sides.map(({ id }) => (
+    <span
+      key={id}
+      aria-hidden
+      data-side-title={id}
+      className={cn(
+        'hidden text-seed-2 @min-[44rem]/sheet:block',
+        id === 'a'
+          ? 'basis-[calc(50%+0.8125rem)] @min-[58rem]/sheet:basis-[calc(50%+1.3125rem)]'
+          : 'me-3',
+      )}
+    >
+      <SideName side={id} className="text-[2rem] leading-none" />
+    </span>
+  ))
+}
+
 // Both sides on wide sheets. On narrow ones CSS shows a single side and its first songs,
 // so turning the screen never remounts a row.
 function TrackSides({
@@ -130,13 +152,10 @@ function TrackSides({
               key={side.id}
               data-side={side.id}
               data-shown={side.id === sheet.shownSide || undefined}
-              className="min-w-0 not-data-shown:@max-[44rem]/sheet:hidden @min-[44rem]/sheet:px-2 @min-[44rem]/sheet:pb-2 @min-[44rem]/sheet:pt-3 @min-[44rem]/sheet:nth-2:border-l @min-[44rem]/sheet:nth-2:border-dashed @min-[44rem]/sheet:nth-2:border-control/60"
+              className="min-w-0 not-data-shown:@max-[44rem]/sheet:hidden @min-[58rem]/sheet:px-2 @min-[44rem]/sheet:pb-2 @min-[44rem]/sheet:nth-2:border-l @min-[44rem]/sheet:nth-2:border-dashed @min-[44rem]/sheet:nth-2:border-control/60"
             >
-              <h3
-                id={headingId}
-                className="px-3 pb-1.5 text-seed-2 @max-[44rem]/sheet:sr-only"
-              >
-                <SideName side={side.id} className="text-[2rem] leading-none" />
+              <h3 id={headingId} className="sr-only">
+                <SideName side={side.id} />
               </h3>
               <ol id={listId} start={side.firstNumber} aria-labelledby={headingId}>
                 {side.tracks.map((track, index) => {

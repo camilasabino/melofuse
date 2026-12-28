@@ -99,7 +99,7 @@ export function TermsAgreementForm({
           {t(failed === 'version' ? 'terms.errorVersion' : 'terms.saveError')}
         </p>
       ) : null}
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
         {secondaryAction}
         <Button type="submit" size="sm" disabled={!checked} loading={busy}>
           {busy ? t('terms.working') : acceptLabel}
