@@ -72,9 +72,9 @@ export function withinArtistLimit(
 }
 
 /**
- * Songs kept across a regeneration may come from artists the new ranking does not
- * return, so only the unused slots are requested. A retain-and-fill keeps the
- * ranking, where asking for the full limit lets the fill reuse the kept artists.
+ * A regeneration asks only for the unused slots, to be taken by artists the kept
+ * songs do not have (see heldArtists). A retain-and-fill keeps the ranking,
+ * where asking for the full limit lets the fill reuse the kept artists.
  */
 export function fillArtistLimit(
   intent: AiIntent,
@@ -91,9 +91,38 @@ export function fillArtistLimit(
   );
 }
 
+export interface HeldArtists {
+  artists: { id: string; name: string }[];
+  fillsLimit: boolean;
+}
+
 /**
- * With one open slot or none, one requested artist may be the only one admitted,
- * so it has to bring enough songs to cover everything the kept ones do not.
+ * The artists of the kept songs already count toward the limit. With slots left,
+ * a regeneration has to reach past them in the new ranking; with none, only they
+ * can add songs.
+ */
+export function heldArtists(
+  intent: AiIntent,
+  keptTracks: readonly Track[],
+  regenerates: boolean,
+): HeldArtists | undefined {
+  const limit = appliedArtistLimit(intent);
+  const names = new Map(
+    keptTracks.map((track) => [primaryArtistId(track), track.artistName]),
+  );
+  if (limit === null || names.size === 0) {
+    return undefined;
+  }
+  const fillsLimit = names.size >= limit;
+
+  return fillsLimit || regenerates
+    ? { artists: [...names].map(([id, name]) => ({ id, name })), fillsLimit }
+    : undefined;
+}
+
+/**
+ * With one open slot, one requested artist may be the only one admitted, so it
+ * has to bring enough songs to cover everything the kept ones do not.
  */
 export function regenerationTrackCount(
   intent: AiIntent,
@@ -107,10 +136,15 @@ export function regenerationTrackCount(
       ? null
       : candidateTrackCountForDuration(intent.targetDurationMinutes));
 
-  if (limit === null || requested === null || target === null) {
+  if (
+    limit === null ||
+    requested === null ||
+    target === null ||
+    heldArtists(intent, keptTracks, true)?.fillsLimit
+  ) {
     return null;
   }
-  const openSlots = Math.max(1, limit - distinctArtistCount(keptTracks));
+  const openSlots = limit - distinctArtistCount(keptTracks);
   const needed = Math.ceil(
     ((target - keptTracks.length) * requested) / openSlots,
   );

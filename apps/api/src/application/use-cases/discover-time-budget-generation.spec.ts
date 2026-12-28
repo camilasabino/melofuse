@@ -3,6 +3,7 @@ import {
   GenerateDiscoverRequestSchema,
   PopularityMode,
 } from '@melofuse/contracts';
+import type { HeldArtists } from '@/domain/ai/ai-artist-limit';
 import * as timeBudget from '@/application/services/discover-artist-time-budget';
 import { withinGenerationDeadline } from '@/application/services/generation-cancellation';
 import { DEFAULT_DISCOVER_ARTISTS } from '@/domain/constants';
@@ -53,6 +54,7 @@ function generate(
   overrides: Record<string, unknown> = {},
   seed = SEEDS[0],
   timeAlreadySpentMs = 0,
+  heldArtists?: HeldArtists,
 ): Promise<GeneratedPlaylist> {
   const request = GenerateDiscoverRequestSchema.parse({
     kind: 'discover_artist',
@@ -73,7 +75,7 @@ function generate(
     if (timeAlreadySpentMs > 0) {
       await new Promise((resolve) => setTimeout(resolve, timeAlreadySpentMs));
     }
-    return playlists.execute(request);
+    return playlists.execute(request, { heldArtists });
   });
 }
 
@@ -94,6 +96,17 @@ const artistsIn = (playlist: GeneratedPlaylist) =>
 
 const searchedArtists = (world: World) =>
   world.catalog.searchArtists.mock.calls.length;
+
+const heldPeers = (
+  world: World,
+  count: number,
+  fillsLimit: boolean,
+): HeldArtists => ({
+  artists: peersOf(SEEDS[0])
+    .slice(0, count)
+    .map((name) => ({ id: world.artistId(name), name })),
+  fillsLimit,
+});
 
 describe('Discover by artist running out of time', () => {
   let log: jest.SpyInstance;
@@ -217,6 +230,51 @@ describe('Discover by artist running out of time', () => {
       await expect(
         run(timeBudget.DISCOVER_ARTIST_TIME_BUDGET_MS),
       ).resolves.toEqual(await run(0));
+    },
+  );
+
+  it('keeps to the budget while reaching past held artists', async () => {
+    const world = worldWith({ latencyMs: SLOW_MS });
+
+    const { value, elapsedMs } = await settle(
+      generate(
+        world,
+        { maxArtists: 40 },
+        SEEDS[0],
+        0,
+        heldPeers(world, 10, false),
+      ),
+    );
+
+    expect(value.tracks).toHaveLength(50);
+    expect(artistsIn(value)).toBeGreaterThanOrEqual(DEFAULT_DISCOVER_ARTISTS);
+    expect(artistsIn(value)).toBeLessThan(50);
+    expect(elapsedMs).toBeLessThan(GENERATION_DEADLINE_MS);
+    expect(budgetEvents()).toEqual([
+      expect.objectContaining({ requested: 40 }),
+    ]);
+  });
+
+  it.each([10, 50])(
+    'delivers from %i artists that fill the limit on a slow provider without searching for any',
+    async (count) => {
+      const world = worldWith({ latencyMs: SLOW_MS });
+
+      const { value, elapsedMs } = await settle(
+        generate(
+          world,
+          { maxArtists: count },
+          SEEDS[0],
+          0,
+          heldPeers(world, count, true),
+        ),
+      );
+
+      expect(value.tracks).toHaveLength(50);
+      expect(artistsIn(value)).toBe(count);
+      expect(elapsedMs).toBeLessThan(GENERATION_DEADLINE_MS);
+      expect(searchedArtists(world)).toBe(0);
+      expect(world.discovery.getSimilarArtists).not.toHaveBeenCalled();
     },
   );
 

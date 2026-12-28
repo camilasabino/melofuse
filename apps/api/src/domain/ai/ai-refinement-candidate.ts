@@ -97,6 +97,30 @@ export function refinementStrategy(input: {
   return { kind: 'transform' };
 }
 
+/** The seeds to name when the proposal starts from somewhere else. */
+export function changedStartingPoint(
+  current: AiIntent,
+  proposed: AiIntent,
+): string[] {
+  const startingPoint = (intent: AiIntent) =>
+    JSON.stringify([intent.kind, basisSeeds(intent)]);
+  if (startingPoint(current) === startingPoint(proposed)) {
+    return [];
+  }
+
+  const missingFrom = (names: string[], others: string[]) => {
+    const keys = new Set(others.map(aiNameKey));
+    return names.filter((name) => !keys.has(aiNameKey(name)));
+  };
+  const added = missingFrom(proposed.artists, current.artists);
+  if (added.length > 0) {
+    return added;
+  }
+  const removed = missingFrom(current.artists, proposed.artists);
+
+  return removed.length > 0 ? removed : proposed.artists;
+}
+
 export function fillCandidateTrackCount(
   proposed: AiIntent,
   keptTrackCount: number,
@@ -202,10 +226,15 @@ export function assembleRefinementCandidate(
     (track) => !isExcluded(track),
   );
   const added = takeUnique(allowedGenerated, usedIds);
+  const artistLimit = appliedArtistLimit(intent);
+  const addedPriority =
+    input.strategy.kind === 'regenerate' && artistLimit !== null
+      ? priorityAfter([...fixed.values()], added)
+      : keepPriority(added);
   const priority = withinArtistLimit(
-    [...keepPriority(retained), ...keepPriority(added)],
+    [...keepPriority(retained), ...addedPriority],
     [...fixed.values()],
-    appliedArtistLimit(intent),
+    artistLimit,
   );
 
   const lastFixed = preservedPositions.at(-1) ?? 0;
@@ -250,6 +279,18 @@ export function assembleRefinementCandidate(
     return { status: 'order_conflict' };
   }
   return { status: 'assembled', tracks };
+}
+
+/** A kept song takes its artist's turn, so the artists still missing go first. */
+function priorityAfter(
+  kept: readonly Track[],
+  added: readonly Track[],
+): Track[] {
+  const isAdded = new Set(added);
+
+  return keepPriority([...kept, ...added]).filter((track) =>
+    isAdded.has(track),
+  );
 }
 
 function unconstrainedLength(

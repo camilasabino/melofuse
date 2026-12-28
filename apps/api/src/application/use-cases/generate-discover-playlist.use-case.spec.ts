@@ -1,5 +1,11 @@
 import { Logger } from '@nestjs/common';
-import { DEFAULT_DISCOVER_ARTISTS, PopularityMode } from '@melofuse/contracts';
+import {
+  DEFAULT_DISCOVER_ARTISTS,
+  MAX_DISCOVER_ARTISTS,
+  PopularityMode,
+  type MusicRegion,
+} from '@melofuse/contracts';
+import type { HeldArtists } from '@/domain/ai/ai-artist-limit';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import {
   DiscoveryProviderError,
@@ -473,10 +479,11 @@ describe('GenerateDiscoverPlaylistUseCase discover_artist similarity depth', () 
   function setupArtistDiscover(
     misses: Set<string> = new Set(),
     homonyms: Set<string> = new Set(),
+    candidates = similar,
   ) {
     const artistMix = { execute: jest.fn().mockResolvedValue({ kept: true }) };
     const { spotify, catalog, artist } = spotifyWith();
-    for (const { name } of similar) {
+    for (const { name } of candidates) {
       if (misses.has(name)) {
         continue;
       }
@@ -489,7 +496,8 @@ describe('GenerateDiscoverPlaylistUseCase discover_artist similarity depth', () 
     const discovery = {
       isConfigured: () => true,
       assertAvailable: jest.fn(),
-      getSimilarArtists: jest.fn().mockResolvedValue(similar),
+      getSimilarArtists: jest.fn().mockResolvedValue(candidates),
+      getTopTagsForArtist: jest.fn(),
     };
     const useCase = new GenerateDiscoverPlaylistUseCase(
       artistMix as unknown as GenerateArtistMixUseCase,
@@ -500,15 +508,29 @@ describe('GenerateDiscoverPlaylistUseCase discover_artist similarity depth', () 
 
     const run = async (
       popularity: PopularityMode = PopularityMode.BALANCED,
+      {
+        maxArtists,
+        heldArtists,
+        region,
+      }: {
+        maxArtists?: number;
+        heldArtists?: HeldArtists;
+        region?: MusicRegion;
+      } = {},
     ) => {
-      await useCase.execute({
-        kind: 'discover_artist',
-        artistId: sade.id,
-        artist: sade,
-        targetTrackCount: 50,
-        popularity,
-        orderMode: 'random',
-      });
+      await useCase.execute(
+        {
+          kind: 'discover_artist',
+          artistId: sade.id,
+          artist: sade,
+          targetTrackCount: 50,
+          maxArtists,
+          popularity,
+          orderMode: 'random',
+          ...(region ? { filters: { region } } : {}),
+        },
+        { heldArtists },
+      );
       const [mixInput] = artistMix.execute.mock.lastCall as [
         { artists: Array<{ name: string }>; popularity: PopularityMode },
       ];
@@ -517,7 +539,12 @@ describe('GenerateDiscoverPlaylistUseCase discover_artist similarity depth', () 
     const searched = () =>
       catalog.searchArtists.mock.calls.map(([name]) => name);
 
-    return { run, searched, discovery };
+    const held = (names: string[], fillsLimit: boolean): HeldArtists => ({
+      artists: names.map((name) => ({ id: artist(name).id, name })),
+      fillsLimit,
+    });
+
+    return { run, searched, discovery, held };
   }
 
   it('draws a bounded artist set from every similarity band of the 40 candidates', async () => {
@@ -590,6 +617,92 @@ describe('GenerateDiscoverPlaylistUseCase discover_artist similarity depth', () 
       expect(names).toEqual(first);
     }
     expect(results.map((input) => input.popularity)).toEqual(modes);
+  });
+
+  it('does not count held artists toward the maximum number of artists', async () => {
+    const context = setupArtistDiscover();
+    const kept = ['Similar 1', 'Similar 11'];
+
+    const mixInput = await context.run(PopularityMode.BALANCED, {
+      maxArtists: 3,
+      heldArtists: context.held(kept, false),
+    });
+
+    const names = mixInput.artists.map((artist) => artist.name);
+    expect(names).toEqual(expect.arrayContaining(kept));
+    expect(names).toHaveLength(kept.length + 3);
+  });
+
+  it('never mixes more artists than Discover allows, held ones included', async () => {
+    const candidates = Array.from({ length: 60 }, (_, index) => ({
+      name: `Similar ${index + 1}`,
+    }));
+    const context = setupArtistDiscover(new Set(), new Set(), candidates);
+
+    const mixInput = await context.run(PopularityMode.BALANCED, {
+      maxArtists: MAX_DISCOVER_ARTISTS,
+      heldArtists: context.held(['Similar 1', 'Similar 11'], false),
+    });
+
+    expect(mixInput.artists).toHaveLength(MAX_DISCOVER_ARTISTS);
+  });
+
+  it('mixes only the held artists once they fill the limit, without ranking or searching', async () => {
+    const context = setupArtistDiscover();
+    const kept = ['Similar 30', 'Similar 2'];
+
+    const mixInput = await context.run(PopularityMode.BALANCED, {
+      maxArtists: 2,
+      heldArtists: context.held(kept, true),
+    });
+
+    expect(mixInput.artists.map((artist) => artist.name)).toEqual(kept);
+    expect(context.discovery.getSimilarArtists).not.toHaveBeenCalled();
+    expect(context.searched()).toEqual([]);
+  });
+
+  it('keeps a held starting point out of the results', async () => {
+    const context = setupArtistDiscover();
+
+    const mixInput = await context.run(PopularityMode.BALANCED, {
+      maxArtists: 2,
+      heldArtists: context.held(['Sade', 'Similar 2'], true),
+    });
+
+    expect(mixInput.artists.map((artist) => artist.name)).toEqual([
+      'Similar 2',
+    ]);
+  });
+
+  it('applies artist filters to held artists', async () => {
+    const context = setupArtistDiscover();
+    context.discovery.getTopTagsForArtist.mockImplementation(
+      ({ name }: DiscoveryArtistIdentity) =>
+        Promise.resolve(
+          name === 'Similar 2' ? [{ name: 'argentina', count: 100 }] : [],
+        ),
+    );
+
+    const mixInput = await context.run(PopularityMode.BALANCED, {
+      maxArtists: 2,
+      region: 'argentina',
+      heldArtists: context.held(['Similar 30', 'Similar 2'], true),
+    });
+
+    expect(mixInput.artists.map((artist) => artist.name)).toEqual([
+      'Similar 2',
+    ]);
+  });
+
+  it('reports no songs when none of the held artists may add any', async () => {
+    const context = setupArtistDiscover();
+
+    await expect(
+      context.run(PopularityMode.BALANCED, {
+        maxArtists: 2,
+        heldArtists: context.held(['Sade'], true),
+      }),
+    ).rejects.toMatchObject({ code: 'NO_TRACKS_FOUND' });
   });
 });
 

@@ -25,11 +25,13 @@ import {
 } from '@/application/services/executed-recipe-constraints';
 import { GenerateArtistMixUseCase } from './generate-artist-mix.use-case';
 import { GenerateGenreMixUseCase } from './generate-genre-mix.use-case';
+import type { HeldArtists } from '@/domain/ai/ai-artist-limit';
 import { GenerateDiscoverPlaylistUseCase } from './generate-discover-playlist.use-case';
 
 export interface PlaylistGenerationOptions {
   onProgress?: ProgressReporter;
   acceptTrack?: TrackAcceptance;
+  heldArtists?: HeldArtists;
   onInterruption?: (interruption: SpotifyPreviewInterruption) => void;
 }
 
@@ -131,6 +133,7 @@ function generationOptions(
   const selected = {
     ...(options?.onProgress ? { onProgress: options.onProgress } : {}),
     ...(options?.acceptTrack ? { acceptTrack: options.acceptTrack } : {}),
+    ...(options?.heldArtists ? { heldArtists: options.heldArtists } : {}),
   };
   return Object.keys(selected).length > 0 ? selected : undefined;
 }

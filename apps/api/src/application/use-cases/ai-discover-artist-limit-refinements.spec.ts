@@ -211,15 +211,76 @@ describe('the artist limit after a refinement', () => {
     },
   );
 
-  it('keeps the playlist when the kept artists fill the limit and cannot complete it', async () => {
+  it('completes from the kept artists when they fill the limit and the seeds stay', async () => {
     const { journey, token, response } = await started();
-    const selected = positionsOfDistinctArtists(response.playlist.tracks, 4);
+    const current = response.playlist.tracks;
+    const selected = positionsOfDistinctArtists(current, LIMIT);
+    expect(selected).toHaveLength(LIMIT);
+
+    const refined = await applied(
+      journey,
+      token,
+      refinementOf({ targetTrackCount: { operation: 'set', value: 20 } }),
+      selected,
+    );
+    const { tracks } = refined.response.playlist;
+
+    for (const position of selected) {
+      expect(tracks[position - 1]).toEqual(current[position - 1]);
+    }
+    expect(refined.response.trackCount).toBe(20);
+    expect(new Set(artistsOf(tracks))).toEqual(
+      new Set(selected.map((position) => current[position - 1].artistName)),
+    );
+    expect(refined.recipe).toMatchObject({ maxArtists: LIMIT });
+  });
+
+  it.each([
+    ['swapped', { add: ['Delta'], remove: ['Alpha', 'Bravo'] }, ['Delta']],
+    ['added', { add: ['Delta'], remove: [] }, ['Delta']],
+    ['removed', { add: [], remove: ['Bravo'] }, ['Bravo']],
+  ])(
+    'asks to clarify when a seed is %s and the kept artists fill the limit',
+    async (_, artists, names) => {
+      const { journey, token, response } = await started();
+      const selected = positionsOfDistinctArtists(
+        response.playlist.tracks,
+        LIMIT,
+      );
+      expect(selected).toHaveLength(LIMIT);
+      const generations = journey.execute.mock.calls.length;
+
+      const { pending, state } = await journey.refine(
+        token,
+        refinementOf({ artists }),
+        selected,
+      );
+
+      expect(pending).toMatchObject({
+        status: 'needs_clarification',
+        clarification: { reason: 'conflicting_changes', names },
+      });
+      expect(journey.execute).toHaveBeenCalledTimes(generations);
+      expect(namesIn(state)).toEqual(namesOf(response.playlist.tracks));
+      expect(state.intent).toMatchObject({ artists: ['Alpha', 'Bravo'] });
+    },
+  );
+
+  it('keeps the playlist when the artists filling the limit cannot complete it', async () => {
+    const journey = createJourney(
+      intent({ artists: ['Alpha', 'Bravo'], maxArtists: LIMIT }),
+      { ...WIDE, chartSize: 3 },
+    );
+    const { token, response } = await journey.start();
+    const selected = positionsOfDistinctArtists(
+      response.playlist.tracks,
+      LIMIT,
+    );
+    expect(selected).toHaveLength(LIMIT);
 
     const { pending, state } = await journey.refine(
       token,
-      refinementOf({
-        artists: { add: ['Delta'], remove: ['Alpha', 'Bravo'] },
-      }),
+      refinementOf({ targetTrackCount: { operation: 'set', value: 20 } }),
       selected,
     );
 
