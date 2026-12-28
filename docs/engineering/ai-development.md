@@ -61,8 +61,8 @@ secrets, private data and irreversible actions out of reach.**
 - Using a locally configured credential *through* the app or a script that
   loads it itself, without printing, reading or pasting its value.
 - Taking and reviewing screenshots of Melofuse's own interface, local or
-  hosted, and synthetic captures such as `npm run visual:ai` and
-  `npm run docs:screenshots` output or `docs/media/`. This needs no special
+  hosted, and synthetic captures such as `npm run visual:ai` output or
+  `docs/media/`. This needs no special
   authorization. A capture must not expose a secret such as a token or a
   callback URL.
 - Local app instances, isolated browser contexts and public signed-out pages.
@@ -202,8 +202,8 @@ servers and their configuration are user-level. Review `.mcp.json` /
 `.cursor/mcp.json` if one is ever added; `.cursor/mcp.json` is git-ignored
 because it may hold tokens.
 
-Screenshot workflows (synthetic script and real Product Tour captures) are
-documented in [`docs/media/README.md`](../media/README.md).
+The Product Tour capture workflow is documented in
+[`docs/media/README.md`](../media/README.md).
 
 ## Owner verification checklist
 
