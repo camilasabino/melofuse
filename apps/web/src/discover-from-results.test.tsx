@@ -82,6 +82,7 @@ function stubRoutes(overrides: Parameters<typeof stubApi>[0] = {}) {
     return next.response
   }
   const api = stubApi({
+    'GET /api/genres/moods': () => jsonResponse({ presets: [] }),
     'GET /api/genres': () => jsonResponse({ genres: [{ id: 'jazz', name: 'Jazz' }] }),
     'GET /api/artists/search': () =>
       jsonResponse({ artists: [{ id: 'artist-1', name: 'Sade', imageUrl: null }] }),

@@ -1009,6 +1009,11 @@ export const AiUnsupportedConstraintCategorySchema = z.enum(
 export const AiSeedTypeSchema = z.enum(AI_SEED_TYPES);
 export const AiMoodSchema = z.enum(AI_MOODS);
 
+export const MoodGenrePresetSchema = z.object({
+  mood: AiMoodSchema,
+  genres: z.array(GenreSchema).min(1).max(MAX_GENRES),
+});
+
 export const AiTrackReferenceSchema = z.strictObject({
   title: z.string().min(1).max(200),
   artist: z.string().min(1).max(200).nullable(),
@@ -1491,6 +1496,7 @@ export type OkResponse = z.infer<typeof OkResponseSchema>;
 export type TrackDto = z.infer<typeof TrackSchema>;
 export type TrackSeedDto = z.infer<typeof TrackSeedSchema>;
 export type GenreDto = z.infer<typeof GenreSchema>;
+export type MoodGenrePresetDto = z.infer<typeof MoodGenrePresetSchema>;
 export type PlaylistSeedDto = z.infer<typeof PlaylistSeedSchema>;
 export type ReleaseRange = z.infer<typeof ReleaseRangeSchema>;
 export type SelectionFilters = z.infer<typeof SelectionFiltersSchema>;

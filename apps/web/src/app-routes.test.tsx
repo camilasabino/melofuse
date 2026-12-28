@@ -544,6 +544,7 @@ describe('Spotify Mode routing', () => {
     const user = userEvent.setup()
     const pending = pendingNdjsonResponse()
     stubApi({
+      'GET /api/genres/moods': () => jsonResponse({ presets: [] }),
       'GET /api/genres': () =>
         jsonResponse({ genres: [{ id: 'jazz', name: 'Jazz' }] }),
       'POST /api/previews/mix': () => pending.response,

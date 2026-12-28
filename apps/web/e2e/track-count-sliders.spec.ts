@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures/test";
-import { mockGuestSession } from "./fixtures/api-mocks";
+import { mockGenres, mockGuestSession } from "./fixtures/api-mocks";
 import { guestJazzPlaylist } from "./fixtures/playlists";
 
 const discoverPlaylist = {
@@ -139,9 +139,7 @@ test.describe("Track count sliders", () => {
     const generationGate = new Promise<void>((resolve) => {
       releaseGeneration = resolve;
     });
-    await page.route("**/api/genres", (route) =>
-      route.fulfill({ json: { genres: [{ id: "jazz", name: "Jazz" }] } }),
-    );
+    await mockGenres(page);
     await page.route("**/api/generate/mix", async (route) => {
       await generationGate;
       await route.fulfill({

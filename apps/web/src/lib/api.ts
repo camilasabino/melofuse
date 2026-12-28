@@ -37,6 +37,7 @@ import {
   type GenerateMixRequest,
   type GeneratedPlaylistDto,
   type GenreDto,
+  type MoodGenrePresetDto,
   type GenerationProgress,
   type AvailabilityCheckResult,
   type OkResponse,
@@ -555,6 +556,9 @@ export const api = {
     }),
 
   listGenres: () => request<{ genres: Genre[] }>("/api/genres"),
+
+  listMoodPresets: () =>
+    request<{ presets: MoodGenrePresetDto[] }>("/api/genres/moods"),
 
   searchGenres: (
     q: string,

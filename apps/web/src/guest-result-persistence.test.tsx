@@ -78,6 +78,7 @@ function stubGuestApi(overrides: Parameters<typeof stubApi>[0] = {}) {
   const api = stubApi({
     "GET /api/auth/me": () =>
       jsonResponse({ terms: ACCEPTED_TERMS, user: null }),
+    "GET /api/genres/moods": () => jsonResponse({ presets: [] }),
     "GET /api/genres": () =>
       jsonResponse({ genres: [{ id: "jazz", name: "Jazz" }] }),
     "POST /api/generate/mix": (_call, signal) => {
@@ -288,6 +289,7 @@ describe("Guest result persistence", () => {
     stubApi({
       "GET /api/auth/me": () =>
         jsonResponse({ terms: ACCEPTED_TERMS, user: testUser }),
+      "GET /api/genres/moods": () => jsonResponse({ presets: [] }),
       "GET /api/genres": () => jsonResponse({ genres: [] }),
       "GET /api/player/devices": () => jsonResponse({ devices: [] }),
     });
@@ -421,6 +423,7 @@ describe("Guest leave protection", () => {
     stubApi({
       "GET /api/auth/me": () =>
         jsonResponse({ terms: ACCEPTED_TERMS, user: testUser }),
+      "GET /api/genres/moods": () => jsonResponse({ presets: [] }),
       "GET /api/genres": () =>
         jsonResponse({ genres: [{ id: "jazz", name: "Jazz" }] }),
       "GET /api/player/devices": () => jsonResponse({ devices: [] }),

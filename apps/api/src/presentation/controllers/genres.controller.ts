@@ -18,6 +18,17 @@ export class GenresController {
     return { genres: this.catalog.listMain().map(toGenreDto) };
   }
 
+  @Get('moods')
+  @ApiOperation({ summary: 'List the genre presets of each mood' })
+  moods() {
+    return {
+      presets: this.catalog.listMoodPresets().map(({ mood, genres }) => ({
+        mood,
+        genres: genres.map(toGenreDto),
+      })),
+    };
+  }
+
   @Get('search')
   @ApiOperation({ summary: 'Search genres' })
   search(@Query(new ZodValidationPipe(SearchQuerySchema)) query: SearchQuery) {

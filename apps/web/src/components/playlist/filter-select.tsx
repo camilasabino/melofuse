@@ -17,6 +17,9 @@ type FilterSelectProps<T> = Readonly<{
   value: T
   options: ReadonlyArray<FilterSelectOption<T>>
   isActive: boolean
+  hideLabel?: boolean
+  placeholder?: string
+  panelClassName?: string
   onChange: (value: T) => void
 }>
 
@@ -27,6 +30,9 @@ export function FilterSelect<T>({
   value,
   options,
   isActive,
+  hideLabel,
+  placeholder,
+  panelClassName,
   onChange,
 }: FilterSelectProps<T>) {
   const baseId = useId()
@@ -63,7 +69,9 @@ export function FilterSelect<T>({
 
   return (
     <div className="space-y-2">
-      <Label htmlFor={triggerId}>{label}</Label>
+      <Label htmlFor={triggerId} className={cn(hideLabel && 'sr-only')}>
+        {label}
+      </Label>
       <div ref={popover.rootRef} className="relative w-full sm:max-w-xs">
         <button
           ref={popover.triggerRef}
@@ -82,7 +90,7 @@ export function FilterSelect<T>({
           )}
         >
           <Icon aria-hidden className="size-4 shrink-0 text-ink-secondary" />
-          <span className="flex-1 truncate">{selected?.label}</span>
+          <span className="flex-1 truncate">{selected?.label ?? placeholder}</span>
           <ChevronDown
             aria-hidden
             className={cn(
@@ -106,6 +114,7 @@ export function FilterSelect<T>({
             className={cn(
               popoverSurfaceClass,
               'w-max min-w-full py-1',
+              panelClassName,
             )}
           >
             {options.map((option) => {

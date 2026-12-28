@@ -39,6 +39,7 @@ const INDEPENDENT_ROUTES = [
   'GET /api/auth/me',
   'POST /api/auth/logout',
   'GET /api/genres',
+  'GET /api/genres/moods',
   'GET /api/genres/search',
   'GET /api/genres/explore',
   'DELETE /api/account',

@@ -342,6 +342,11 @@ export const es: Record<MessageKey, string> = {
     'No encontramos «{name}» en Spotify. Intenta buscarlo.',
   'errors.trackResolveNamed':
     'No encontramos la canción «{name}» en Spotify. Prueba con otra.',
+  'mood.label': 'Elegir por estado de ánimo',
+  'mood.replaceTitle': '¿Reemplazar tus géneros?',
+  'mood.replaceBody': 'Tus géneros actuales se reemplazarán por los de “{mood}”: {genres}.',
+  'mood.replaceConfirm': 'Reemplazar',
+  'mood.replaceCancel': 'Conservar los míos',
   'genre.searchPlaceholder': 'Buscar géneros…',
   'genre.loadError': 'No se pudieron cargar los géneros. Vuelve a intentarlo.',
   'genre.empty': 'No se encontraron géneros coincidentes.',
