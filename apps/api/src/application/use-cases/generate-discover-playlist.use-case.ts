@@ -30,10 +30,10 @@ import { GenerationStoppedError } from '@/domain/errors/generation-stopped.error
 import { isDiscoveryHalt } from '@/domain/errors/discovery-provider.error';
 import {
   DISCOVER_MIN_SIMILAR,
-  DISCOVER_SIMILAR_FETCH,
   buildDiscoverPlaylistDescription,
   buildDiscoverPlaylistName,
   discoverSeedPhrase,
+  discoverSimilarFetchPerSeed,
   discoverSimilarTargetForTracks,
   tracksPerSeedForDiscoverTarget,
 } from '@/domain/playlist/discover-playlist-name';
@@ -59,6 +59,7 @@ import {
 } from '@/application/services/generation-progress.tracker';
 import { ArtistFilterQualifier } from '@/application/services/artist-filter-qualifier';
 import { resolveSimilarArtistQueues } from '@/application/services/discover-similar-artist-resolution';
+import { isDiscoverArtistTimeSpent } from '@/application/services/discover-artist-time-budget';
 import {
   artistSelectionFilters,
   hasArtistSelectionFilters,
@@ -138,13 +139,9 @@ export class GenerateDiscoverPlaylistUseCase {
     this.quota.assertAvailable();
 
     const catalog = this.catalogs.forMarket(input.market);
-    const similarTarget = discoverSimilarTargetForTracks(
-      input.targetTrackCount,
-    );
-    const artistTarget = Math.min(
-      similarTarget,
-      input.maxArtists ?? similarTarget,
-    );
+    const artistTarget =
+      input.maxArtists ??
+      discoverSimilarTargetForTracks(input.targetTrackCount);
     const requestedSeedIds = [
       input.artistId,
       ...(input.additionalArtistIds ?? []),
@@ -160,7 +157,10 @@ export class GenerateDiscoverPlaylistUseCase {
 
     let similarQueues: SimilarArtistCandidate[][];
     try {
-      similarQueues = await this.collectSimilarArtists(seedNames);
+      similarQueues = await this.collectSimilarArtists(
+        seedNames,
+        discoverSimilarFetchPerSeed(artistTarget, seedNames.length),
+      );
     } catch (error) {
       if (isDiscoveryHalt(error) || error instanceof GenerationStoppedError) {
         throw error;
@@ -186,6 +186,7 @@ export class GenerateDiscoverPlaylistUseCase {
     }
 
     const artistQualifier = this.artistQualifier(input);
+    let stoppedForTime = false;
     const resolvedSimilar = await resolveSimilarArtistQueues({
       catalog,
       queues: similarQueues,
@@ -199,8 +200,24 @@ export class GenerateDiscoverPlaylistUseCase {
           preparationTotal,
         );
       },
+      isOutOfTime: (resolvedCount, msPerSearch) => {
+        stoppedForTime ||= isDiscoverArtistTimeSpent(
+          resolvedCount,
+          msPerSearch,
+        );
+        return stoppedForTime;
+      },
     });
     artistQualifier?.assertEnforceable();
+    if (stoppedForTime) {
+      this.logger.log(
+        JSON.stringify({
+          event: 'discover.artist_time_budget',
+          requested: artistTarget,
+          resolved: resolvedSimilar.length,
+        }),
+      );
+    }
 
     if (resolvedSimilar.length < DISCOVER_MIN_SIMILAR) {
       throw new BusinessRuleError(
@@ -308,14 +325,12 @@ export class GenerateDiscoverPlaylistUseCase {
 
   private async collectSimilarArtists(
     seedNames: string[],
+    fetchPerSeed: number,
   ): Promise<SimilarArtistCandidate[][]> {
     const answers: SimilarArtistCandidate[][] = [];
     for (const seedName of seedNames) {
       answers.push(
-        await this.discoveryCatalog.getSimilarArtists(
-          seedName,
-          DISCOVER_SIMILAR_FETCH,
-        ),
+        await this.discoveryCatalog.getSimilarArtists(seedName, fetchPerSeed),
       );
     }
     return similarArtistQueues(answers, seedNames);

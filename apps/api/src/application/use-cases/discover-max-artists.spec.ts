@@ -8,7 +8,12 @@ import { planCoverageFirstBoundedWork } from './artist-mix-work-policy';
 import { GenerationCancelledError } from '@/domain/errors/generation-cancelled.error';
 import { SpotifyQuotaStopError } from '@/domain/errors/spotify-quota-stop.error';
 import type { Track } from '@/domain/track/track.entity';
-import { createWorld, titles, type World } from './generation-harness.testing';
+import {
+  createWorld,
+  numbered,
+  titles,
+  type World,
+} from './generation-harness.testing';
 import { GeneratePlaylistUseCase } from './generate-playlist.use-case';
 
 const SEED = 'Sade';
@@ -345,5 +350,70 @@ describe('Discover by artist with a maximum of artists', () => {
     ).rejects.toThrow(GenerationCancelledError);
 
     expect(world.catalog.resolveTrack).not.toHaveBeenCalled();
+  });
+});
+
+describe('Discover by artist with more artists than the default', () => {
+  const MANY = numbered('Peer', 60);
+
+  beforeAll(() => {
+    Logger.overrideLogger(false);
+  });
+
+  it.each([13, 30, 50])(
+    'spreads 50 songs over %i artists with one similar lookup',
+    async (maxArtists) => {
+      const world = worldWith({ similar: MANY });
+
+      const playlist = await generate(world, {
+        targetTrackCount: 50,
+        maxArtists,
+      });
+
+      expect(playlist.tracks).toHaveLength(50);
+      expect(perArtist(playlist.tracks).size).toBe(maxArtists);
+      expect(searchedArtists(world)).toHaveLength(maxArtists);
+      expect(world.discovery.getSimilarArtists).toHaveBeenCalledTimes(1);
+      expect(world.discovery.getSimilarArtists).toHaveBeenCalledWith(SEED, 100);
+      expect(playlist.generation).toMatchObject({ maxArtists });
+    },
+  );
+
+  it('keeps 12 artists for 50 songs when no maximum is set', async () => {
+    const world = worldWith({ similar: MANY });
+
+    const playlist = await generate(world, { targetTrackCount: 50 });
+
+    expect(perArtist(playlist.tracks).size).toBe(12);
+    expect(world.discovery.getSimilarArtists).toHaveBeenCalledWith(SEED, 40);
+  });
+
+  it('fills the songs from fewer artists when not enough match', async () => {
+    const world = worldWith({ similar: MANY.slice(0, 20) });
+
+    const playlist = await generate(world, {
+      targetTrackCount: 50,
+      maxArtists: 50,
+    });
+
+    expect(playlist.tracks).toHaveLength(50);
+    expect(perArtist(playlist.tracks).size).toBe(20);
+  });
+
+  it('stays inside the bounded work plan with 50 artists', async () => {
+    const world = worldWith({ similar: MANY, songsPerArtist: 3 });
+
+    await generate(world, { targetTrackCount: 50, maxArtists: 50 });
+
+    const plan = planCoverageFirstBoundedWork({
+      totalNeeded: 50,
+      sourceCount: 50,
+    });
+    expect(world.catalog.resolveTrack.mock.calls.length).toBeLessThanOrEqual(
+      plan.maxTrackResolutions,
+    );
+    expect(world.catalog.searchTracks.mock.calls.length).toBeLessThanOrEqual(
+      plan.maxFallbackSearches,
+    );
   });
 });

@@ -122,6 +122,8 @@ export const en = {
   'discover.maxArtists.valueOne': 'Up to 1 artist',
   'discover.maxArtists.clamped':
     'Artist limit lowered to {count} to fit the song count.',
+  'discover.maxArtists.clampedByControl':
+    'Recipe asks for up to {requested} artists. Here the maximum is {count}; the saved recipe is unchanged.',
   'create.vocals': 'Vocals',
   'create.vocalsAny': 'Any',
   'create.femaleVocals': 'Female vocals',

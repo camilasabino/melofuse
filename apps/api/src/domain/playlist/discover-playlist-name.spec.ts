@@ -1,9 +1,10 @@
-import { MAX_ARTISTS, MAX_TRACKS } from '@/domain/constants';
+import { DEFAULT_DISCOVER_ARTISTS, MAX_TRACKS } from '@/domain/constants';
 import {
   DISCOVER_MIN_SIMILAR,
   buildDiscoverPlaylistDescription,
   buildDiscoverPlaylistName,
   discoverSeedPhrase,
+  discoverSimilarFetchPerSeed,
   discoverSimilarTargetForTracks,
   tracksPerSeedForDiscoverTarget,
 } from './discover-playlist-name';
@@ -75,10 +76,28 @@ describe('discover playlist naming helpers', () => {
     expect(tracksPerSeedForDiscoverTarget(1, 2)).toBe(1);
   });
 
+  it.each([
+    [2, 1, 40],
+    [12, 1, 40],
+    [12, 5, 40],
+    [13, 1, 100],
+    [50, 2, 100],
+    [50, 3, 66],
+    [50, 4, 50],
+    [50, 5, 40],
+  ])(
+    'asks for %i artists from %i seeds with %i similar each',
+    (artistTarget, seedCount, perSeed) => {
+      expect(discoverSimilarFetchPerSeed(artistTarget, seedCount)).toBe(
+        perSeed,
+      );
+    },
+  );
+
   it('keeps the previous per-artist share wherever floor(50 / artists) could fill the target', () => {
     for (
       let artists = DISCOVER_MIN_SIMILAR;
-      artists <= MAX_ARTISTS;
+      artists <= DEFAULT_DISCOVER_ARTISTS;
       artists++
     ) {
       const cap = Math.floor(MAX_TRACKS / artists);

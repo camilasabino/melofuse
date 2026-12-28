@@ -302,8 +302,8 @@ m("R08", "ratelimit", "No token is requested during a cooldown", SP + "spotify-c
   "      recordProviderError('spotify', 'local_cooldown');\n      throwIfSpotifyQuotaBlocked();",
   "      recordProviderError('spotify', 'local_cooldown');", RATE)
 m("R09", "ratelimit", "Discover Artist refuses during a cooldown before calling any provider", DISCOVER_UC,
-  "    this.quota.assertAvailable();\n\n    const catalog = this.catalogs.forMarket(input.market);\n    const similarTarget",
-  "    const catalog = this.catalogs.forMarket(input.market);\n    const similarTarget", ["spotify-quota-fail-fast", "generate-discover"])
+  "    this.quota.assertAvailable();\n\n    const catalog = this.catalogs.forMarket(input.market);\n    const artistTarget",
+  "    const catalog = this.catalogs.forMarket(input.market);\n    const artistTarget", ["spotify-quota-fail-fast", "generate-discover"])
 m("R10", "ratelimit", "A 429 in the Artist Mix search fallback is not a partial success", MIX_UC,
   "      for (const track of page) {\n        if (source.pool.offer(track)) {\n          onMatched?.();\n        }\n      }\n    } catch (error) {\n      if (isFatalCatalogError(error)) {",
   "      for (const track of page) {\n        if (source.pool.offer(track)) {\n          onMatched?.();\n        }\n      }\n    } catch (error) {\n      if (isFatalCatalogError(error) && source.pool.size === 0) {",

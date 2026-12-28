@@ -11,6 +11,7 @@ import {
 type StopScope = {
   signal: AbortSignal;
   outstanding: Set<Promise<void>>;
+  deadlineStartedAt?: number;
 };
 
 const scope = new AsyncLocalStorage<StopScope>();
@@ -50,6 +51,7 @@ export async function withinGenerationDeadline<T>(
     : expiry.signal;
   const outstanding = parent?.outstanding ?? new Set<Promise<void>>();
   const stoppedAt = watchStop(signal);
+  const deadlineStartedAt = parent?.deadlineStartedAt ?? performance.now();
   const timer = setTimeout(
     () => expiry.abort(new GenerationDeadlineExceededError()),
     budgetMs,
@@ -58,7 +60,9 @@ export async function withinGenerationDeadline<T>(
 
   let outcome: { value: T } | { error: unknown };
   try {
-    outcome = { value: await scope.run({ signal, outstanding }, work) };
+    outcome = {
+      value: await scope.run({ signal, outstanding, deadlineStartedAt }, work),
+    };
   } catch (error) {
     outcome = { error };
   } finally {
@@ -93,6 +97,12 @@ export function holdUntilSettled<T>(request: Promise<T>): Promise<T> {
     outstanding.add(settled);
   }
   return request;
+}
+
+/** Time spent under the current generation deadline, if one applies. */
+export function generationElapsedMs(): number | undefined {
+  const startedAt = scope.getStore()?.deadlineStartedAt;
+  return startedAt === undefined ? undefined : performance.now() - startedAt;
 }
 
 export function currentCancellationSignal(): AbortSignal | undefined {

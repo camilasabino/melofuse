@@ -40,6 +40,20 @@ describe('GenerateArtistMixSchema', () => {
     ).toThrow();
   });
 
+  it.each([
+    [50, true],
+    [51, false],
+  ])('takes %i derived artists: %s', (count, accepted) => {
+    const result = GenerateArtistMixSchema.safeParse({
+      kind: 'artist_mix',
+      artistIds: Array.from({ length: count }, (_, index) => `a${index}`),
+      tracksPerSeed: 1,
+      popularity: PopularityMode.BALANCED,
+    });
+
+    expect(result.success).toBe(accepted);
+  });
+
   it('requires the artist mix discriminator and track count', () => {
     expect(() =>
       GenerateArtistMixSchema.parse({

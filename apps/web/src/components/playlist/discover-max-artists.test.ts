@@ -16,14 +16,25 @@ describe('Discover artist limit bounds', () => {
   })
 
   it.each([
-    [null, 1, null, null],
-    [null, 30, null, null],
-    [5, 30, 5, null],
-    [12, 12, 12, null],
-    [12, 7, 7, 7],
-    [5, 2, 5, null],
-  ])('fits a limit of %j into %i songs', (value, songs, fitted, clampedTo) => {
-    expect(fitMaxArtists(value, songs)).toEqual({ value: fitted, clampedTo })
+    [null, 1, null],
+    [null, 30, null],
+    [5, 30, 5],
+    [12, 12, 12],
+    [5, 2, 5],
+  ])('keeps a limit of %j for %i songs', (value, songs, fitted) => {
+    expect(fitMaxArtists(value, songs)).toEqual({ value: fitted, clamp: null })
+  })
+
+  it.each([
+    [12, 7, 7, 'songs'],
+    [40, 7, 7, 'songs'],
+    [13, 13, 12, 'control'],
+    [40, 50, 12, 'control'],
+  ] as const)('explains why %i artists do not fit %i songs', (value, songs, limit, cause) => {
+    expect(fitMaxArtists(value, songs)).toEqual({
+      value: limit,
+      clamp: { limit, requested: value, cause },
+    })
   })
 
   it.each([

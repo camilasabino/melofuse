@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { MAX_ARTISTS, PopularityMode } from '@melofuse/contracts';
+import { DEFAULT_DISCOVER_ARTISTS, PopularityMode } from '@melofuse/contracts';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import {
   DiscoveryProviderError,
@@ -530,9 +530,9 @@ describe('GenerateDiscoverPlaylistUseCase discover_artist similarity depth', () 
       40,
     );
     const names = mixInput.artists.map((artist) => artist.name);
-    expect(names).toHaveLength(MAX_ARTISTS);
+    expect(names).toHaveLength(DEFAULT_DISCOVER_ARTISTS);
     expect(names).not.toEqual(
-      similar.slice(0, MAX_ARTISTS).map((artist) => artist.name),
+      similar.slice(0, DEFAULT_DISCOVER_ARTISTS).map((artist) => artist.name),
     );
     const bands = names.map(band);
     const count = (name: string) => bands.filter((b) => b === name).length;
@@ -548,9 +548,11 @@ describe('GenerateDiscoverPlaylistUseCase discover_artist similarity depth', () 
     const mixInput = await context.run();
 
     const names = mixInput.artists.map((artist) => artist.name);
-    expect(names).toHaveLength(MAX_ARTISTS);
+    expect(names).toHaveLength(DEFAULT_DISCOVER_ARTISTS);
     expect(names.some((name) => misses.has(name))).toBe(false);
-    expect(context.searched()).toHaveLength(MAX_ARTISTS + misses.size);
+    expect(context.searched()).toHaveLength(
+      DEFAULT_DISCOVER_ARTISTS + misses.size,
+    );
     expect(new Set(context.searched().map(band))).toEqual(
       new Set(['head', 'middle', 'tail']),
     );
@@ -563,9 +565,11 @@ describe('GenerateDiscoverPlaylistUseCase discover_artist similarity depth', () 
     const mixInput = await context.run();
 
     const names = mixInput.artists.map((artist) => artist.name);
-    expect(names).toHaveLength(MAX_ARTISTS);
+    expect(names).toHaveLength(DEFAULT_DISCOVER_ARTISTS);
     expect(names.some((name) => homonyms.has(name))).toBe(false);
-    expect(context.searched()).toHaveLength(MAX_ARTISTS + homonyms.size);
+    expect(context.searched()).toHaveLength(
+      DEFAULT_DISCOVER_ARTISTS + homonyms.size,
+    );
   });
 
   it('keeps the same artists for every popularity mode and passes it to the mix', async () => {

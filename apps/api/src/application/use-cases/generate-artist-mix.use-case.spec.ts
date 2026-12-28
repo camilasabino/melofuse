@@ -1,4 +1,4 @@
-import { PopularityMode } from '@melofuse/contracts';
+import { MAX_ARTISTS, PopularityMode } from '@melofuse/contracts';
 import { Artist } from '@/domain/artist/artist.entity';
 import { BusinessRuleError } from '@/domain/errors/business-rule.error';
 import { GeneratedPlaylist } from '@/domain/playlist/generated-playlist';
@@ -99,6 +99,23 @@ describe('GenerateArtistMixUseCase', () => {
     expect(result.tracks.map((track) => track.id.getValue())).toEqual([
       'track-1',
     ]);
+  });
+
+  it('holds a mix to its own artist limit, below what Discover derives', async () => {
+    const context = setup();
+
+    await expect(
+      context.useCase.execute({
+        kind: 'artist_mix',
+        artistIds: Array.from(
+          { length: MAX_ARTISTS + 1 },
+          (_, index) => `artist-${index + 1}`,
+        ),
+        tracksPerSeed: 1,
+        popularity: PopularityMode.BALANCED,
+      }),
+    ).rejects.toMatchObject({ code: 'TOO_MANY_ARTISTS' });
+    expect(context.forMarket).not.toHaveBeenCalled();
   });
 
   it('never uses a client-supplied Spotify link for cover artwork', async () => {

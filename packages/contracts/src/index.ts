@@ -11,6 +11,8 @@ export const PLAYLIST_NAME_MAX_LENGTH = 100;
 export const MAX_TRACKS = 50;
 export const MIN_DISCOVER_TRACKS = 1;
 export const MIN_DISCOVER_ARTISTS = 2;
+export const DEFAULT_DISCOVER_ARTISTS = 12;
+export const MAX_DISCOVER_ARTISTS = MAX_TRACKS;
 export const MAX_DISCOVER_ARTIST_SEEDS = 5;
 export const MAX_DISCOVER_TRACK_SEEDS = 5;
 export const TRANSFER_TOKEN_MAX_LENGTH = 48_000;
@@ -91,7 +93,7 @@ export const DiscoverMaxArtistsSchema = z
   .number()
   .int()
   .min(MIN_DISCOVER_ARTISTS)
-  .max(MAX_ARTISTS);
+  .max(MAX_DISCOVER_ARTISTS);
 
 export function discoverMaxArtistsBounds(
   targetTrackCount: number,
@@ -495,8 +497,7 @@ export const DiscoverArtistRequestSchema = PlaylistMetadataSchema.extend({
     if (request.maxArtists === undefined) {
       return;
     }
-    const bounds = discoverMaxArtistsBounds(request.targetTrackCount);
-    if (!bounds || request.maxArtists > bounds.max) {
+    if (request.maxArtists > request.targetTrackCount) {
       ctx.addIssue({
         code: "custom",
         path: ["maxArtists"],
