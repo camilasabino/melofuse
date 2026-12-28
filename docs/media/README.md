@@ -8,14 +8,16 @@ free of private account data. The social preview card lives in
 docs/media/
 ├── landing.webp                # landing, desktop viewport, 1280×800
 ├── mobile-landing.webp         # landing, mobile viewport, 390×844
-├── create-home.webp            # Create home (Spotify Mode)
+├── mobile-mix.webp             # Genre Mix, mobile viewport, 390×844
+├── mobile-fuselist.webp        # Fuselist, mobile viewport, 390×844
+├── create-home.webp            # Create home with Recently saved (Spotify Mode)
+├── creating.webp               # generation in progress
 ├── create-with-ai-review.webp  # Create with AI: interpreted request to confirm
 ├── create-with-ai-result.webp  # Create with AI: Fuselist (Spotify Mode)
+├── mix-console.webp            # Genre Mix form: channels and fader, 1280×1100
 ├── mix-artists.webp            # Mix Fuselist — artists
-├── mix-genres.webp             # Mix Fuselist — genres
-├── discover-artist.webp        # Discover Fuselist — artist seed
+├── discover-artist.webp        # Discover Fuselist — artist seeds
 ├── discover-track.webp         # Discover Fuselist — song seed
-├── playlist-preview.webp       # Fuselist playback (Connect device mode)
 ├── library.webp                # Library
 └── stats.webp                  # Stats
 ```
@@ -39,9 +41,15 @@ are in place.
 Shared sizing (real Product Tour and synthetic script):
 
 - Capture at 1280×800 (desktop) or 390×844 (mobile), in English, with browser
-  chrome/devtools hidden. Mix and Discover Fuselists and the Create with AI
-  result use 1280×1100, scrolled to the Fuselist title, so the track list and
-  explicit-content badges are visible.
+  chrome/devtools hidden. Mix and Discover Fuselists use 1280×1100, from the
+  top of the page, so the track list and explicit-content badges are visible.
+- In the real Product Tour, `mix-console.webp` also uses 1280×1100, and
+  `create-with-ai-result.webp` uses 1280×800 so it matches the review capture
+  beside it in the root README. Images that share a README row share a height.
+- The Spotify player follows the browser language, not the app's `?lang=`.
+  Capture with `Accept-Language: en-US`.
+- Keep the display's real device pixel ratio and downscale afterwards. Forcing
+  DPR 1 on a high-density screen makes the Spotify iframe render clipped.
 - Product Tour screenshots are plain, uncropped viewport or top-of-page
   captures, with no decorative frame.
 - Keep every screenshot under ~100 KB when practical; the whole set should stay
@@ -79,6 +87,10 @@ MELOFUSE_DOCS_SHOTS_ORIGIN=http://127.0.0.1:5177 \
 MELOFUSE_DOCS_SHOTS_USE_EXISTING=1 \
 npm run docs:screenshots
 ```
+
+By default the script writes into `docs/media/`, and it still produces
+`mix-genres.webp` and `playlist-preview.webp`, which are not part of the Product
+Tour. Use `--out` to keep it away from the real captures.
 
 The script lives in [`scripts/docs-screenshots/`](../../scripts/docs-screenshots/).
 It needs the repository dependencies (`npm ci`), Chromium for Playwright and
