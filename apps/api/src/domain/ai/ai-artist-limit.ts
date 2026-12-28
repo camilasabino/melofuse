@@ -2,7 +2,7 @@ import {
   MIN_DISCOVER_ARTISTS,
   discoverMaxArtistsBounds,
 } from '@melofuse/contracts';
-import { MAX_ARTISTS, MAX_TRACKS } from '@/domain/constants';
+import { MAX_DISCOVER_ARTISTS, MAX_TRACKS } from '@/domain/constants';
 import type { Track } from '@/domain/track/track.entity';
 import type { AiIntent } from './ai-intent';
 import { candidateTrackCountForDuration } from './ai-target-duration';
@@ -31,7 +31,7 @@ export function boundedArtistLimit(intent: AiIntent): number | null {
 
   return stated === null || !supportsArtistLimit(intent)
     ? null
-    : Math.min(stated, MAX_ARTISTS);
+    : Math.min(stated, MAX_DISCOVER_ARTISTS);
 }
 
 export function appliedArtistLimit(intent: AiIntent): number | null {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   appliedMaxArtists,
+  effectiveMaxArtists,
   fitMaxArtists,
   selectableArtistRange,
 } from '@/components/playlist/discover-max-artists'
@@ -10,7 +11,8 @@ describe('Discover artist limit bounds', () => {
     [1, null],
     [2, null],
     [3, { min: 2, max: 3 }],
-    [50, { min: 2, max: 12 }],
+    [30, { min: 2, max: 30 }],
+    [50, { min: 2, max: 50 }],
   ])('offers a range for %i songs only when there is a choice', (songs, range) => {
     expect(selectableArtistRange(songs)).toEqual(range)
   })
@@ -20,21 +22,31 @@ describe('Discover artist limit bounds', () => {
     [null, 30, null],
     [5, 30, 5],
     [12, 12, 12],
+    [40, 50, 40],
     [5, 2, 5],
   ])('keeps a limit of %j for %i songs', (value, songs, fitted) => {
     expect(fitMaxArtists(value, songs)).toEqual({ value: fitted, clamp: null })
   })
 
   it.each([
-    [12, 7, 7, 'songs'],
-    [40, 7, 7, 'songs'],
-    [13, 13, 12, 'control'],
-    [40, 50, 12, 'control'],
-  ] as const)('explains why %i artists do not fit %i songs', (value, songs, limit, cause) => {
+    [12, 7, 7],
+    [40, 7, 7],
+    [40, 20, 20],
+  ])('lowers a limit of %i to fit %i songs', (value, songs, limit) => {
     expect(fitMaxArtists(value, songs)).toEqual({
       value: limit,
-      clamp: { limit, requested: value, cause },
+      clamp: { limit, requested: value },
     })
+  })
+
+  it.each([
+    [null, 50, 12],
+    [null, 8, 8],
+    [null, 1, 1],
+    [40, 50, 40],
+    [40, 30, 30],
+  ])('shows %j as the limit for %i songs: %i', (value, songs, shown) => {
+    expect(effectiveMaxArtists(value, songs)).toBe(shown)
   })
 
   it.each([

@@ -525,19 +525,19 @@ describe("DiscoverPlaylistForm artist limit", () => {
   }
 
   const limitSlider = () =>
-    screen.queryByRole("spinbutton", { name: "Artist limit for this playlist" });
+    screen.queryByRole("slider", { name: "Artist limit" });
   const songs = (count: number) =>
     fireEvent.change(screen.getByRole("slider", { name: "How many songs" }), {
       target: { value: String(count) },
     });
-  const limit = (count: number) => {
+  const limit = (count: number) =>
     fireEvent.change(limitSlider()!, { target: { value: String(count) } });
-    fireEvent.keyDown(limitSlider()!, { key: "Enter" });
+  const trackOf = (input: HTMLElement) => {
+    const { style } = input.closest(".fader-slot") as HTMLElement;
+    return ["cells", "from", "to"].map((part) =>
+      style.getPropertyValue(`--fader-${part}`),
+    );
   };
-  const limitKey = (change: "Decrease" | "Increase") =>
-    screen.getByRole("button", {
-      name: `${change} the maximum number of artists`,
-    });
   const recipe = () =>
     screen
       .getByRole("heading", { name: "Your recipe" })
@@ -568,27 +568,65 @@ describe("DiscoverPlaylistForm artist limit", () => {
     );
     expect(screen.queryByRole("switch")).toBeNull();
     expect(limitSlider()).toHaveAttribute("aria-valuetext", "Up to 10 artists");
-    expect(limitKey("Increase")).toBeDisabled();
-    expect(limitKey("Decrease")).toBeEnabled();
+    expect(limitSlider()).toHaveAttribute("max", "10");
     expect(await submittedBody(user, calls)).not.toHaveProperty("maxArtists");
   });
 
   it.each([
-    [3, "3"],
-    [10, "10"],
-    [50, "12"],
-  ])("follows the song count by default with %i songs", (count, upperBound) => {
+    [3, "3", "3"],
+    [10, "10", "10"],
+    [30, "12", "30"],
+    [50, "12", "50"],
+  ])("shows the default for %i songs and lets it reach the song count", (count, shown, upperBound) => {
     stubDiscover();
     renderForm();
     songs(count);
 
-    expect(limitSlider()).toHaveValue(upperBound);
-    expect(limitSlider()).toHaveAttribute("aria-valuemax", upperBound);
-    expect(limitSlider()).toHaveAttribute("aria-valuemin", "2");
+    expect(limitSlider()).toHaveValue(shown);
+    expect(limitSlider()).toHaveAttribute("max", upperBound);
+    expect(limitSlider()).toHaveAttribute("min", "2");
     expect(limitSlider()).toHaveAttribute(
       "aria-valuetext",
-      `Up to ${upperBound} artists`,
+      `Up to ${shown} artists`,
     );
+  });
+
+  it("keeps both faders on one track of 50 and bounds only what can be chosen", () => {
+    stubDiscover();
+    renderForm();
+    const songSlider = screen.getByRole("slider", { name: "How many songs" });
+
+    for (const count of [10, 30, 50]) {
+      songs(count);
+
+      expect(trackOf(songSlider)).toEqual(["50", "0", "49"]);
+      expect(trackOf(limitSlider()!)).toEqual(["50", "1", String(count - 1)]);
+    }
+  });
+
+  it("steps the limit with the arrow keys inside its bounds", () => {
+    stubDiscover();
+    renderForm();
+
+    fireEvent.keyDown(limitSlider()!, { key: "ArrowRight" });
+    expect(limitSlider()).toHaveValue("10");
+    fireEvent.keyDown(limitSlider()!, { key: "ArrowLeft" });
+    expect(limitSlider()).toHaveValue("9");
+  });
+
+  it("sends as many artists as songs when asked", async () => {
+    const { calls } = stubDiscover();
+    const user = userEvent.setup();
+    renderForm();
+    await pickSade(user);
+    songs(50);
+    limit(50);
+
+    expect(limitSlider()).toHaveValue("50");
+    expect(await submittedBody(user, calls)).toMatchObject({
+      targetTrackCount: 50,
+      maxArtists: 50,
+    });
   });
 
   it("sends the chosen limit, keeps it while valid and shows it", async () => {
@@ -635,7 +673,7 @@ describe("DiscoverPlaylistForm artist limit", () => {
     [1, "Up to 1 artist"],
     [2, "Up to 2 artists"],
   ])(
-    "locks the counter on the applicable value for %i songs",
+    "locks the fader on the applicable value for %i songs",
     async (count, value) => {
       const { calls } = stubDiscover();
       const user = userEvent.setup();
@@ -648,8 +686,6 @@ describe("DiscoverPlaylistForm artist limit", () => {
       expect(limitSlider()).toBeDisabled();
       expect(limitSlider()).toHaveValue(String(count));
       expect(limitSlider()).toHaveAttribute("aria-valuetext", value);
-      expect(limitKey("Decrease")).toBeDisabled();
-      expect(limitKey("Increase")).toBeDisabled();
       for (const status of screen.getAllByRole("status")) {
         expect(status).toBeEmptyDOMElement();
       }
@@ -660,27 +696,26 @@ describe("DiscoverPlaylistForm artist limit", () => {
   afterEach(() => useLocaleStore.getState().setLocale("en"));
 
   it.each([
-    ["en", "How many songs", "Artist limit for this playlist", "Maximum 10, set by the song count.", "A lower limit gives each artist more room in the playlist.", "Decrease the maximum number of artists"],
-    ["es", "Cuántas canciones", "Límite de artistas en la playlist", "Máximo 10 por la cantidad de canciones.", "Con un límite más bajo, cada artista tiene más lugar en la playlist.", "Reducir la cantidad máxima de artistas"],
-    ["pt", "Quantas músicas", "Limite de artistas na playlist", "Máximo 10 pela quantidade de músicas.", "Com um limite menor, sobra mais espaço para cada artista na playlist.", "Diminuir a quantidade máxima de artistas"],
+    ["en", "How many songs", "Artist limit", "Maximum 10, set by the song count.", "Fewer artists, more room for each one."],
+    ["es", "Cuántas canciones", "Límite de artistas", "Máximo 10 por la cantidad de canciones.", "Menos artistas, más espacio para cada uno."],
+    ["pt", "Quantas músicas", "Limite de artistas", "Máximo 10 pela quantidade de músicas.", "Menos artistas, mais espaço para cada um."],
   ] as const)(
     "explains in %s when the song count caps the limit",
-    (locale, songsLabel, limitLabel, capped, hint, decrease) => {
+    (locale, songsLabel, limitLabel, capped, hint) => {
       stubDiscover();
       renderForm();
       act(() => useLocaleStore.getState().setLocale(locale));
-      const counter = screen.getByRole("spinbutton", { name: limitLabel });
+      const limitFader = screen.getByRole("slider", { name: limitLabel });
       const size = (count: number) =>
         fireEvent.change(screen.getByRole("slider", { name: songsLabel }), {
           target: { value: String(count) },
         });
 
-      expect(counter).toHaveAccessibleDescription(capped);
-      expect(screen.getByRole("button", { name: decrease })).toBeEnabled();
+      expect(limitFader).toHaveAccessibleDescription(capped);
 
       size(12);
 
-      expect(counter).toHaveAccessibleDescription(hint);
+      expect(limitFader).toHaveAccessibleDescription(hint);
     },
   );
 

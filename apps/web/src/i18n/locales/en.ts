@@ -109,21 +109,15 @@ export const en = {
   'create.region': 'Region',
   'create.regionAny': 'Any region',
   'create.regionHint': 'Applies to artists found for all selected genres.',
-  'discover.maxArtists.label': 'Artist limit for this playlist',
+  'discover.maxArtists.label': 'Artist limit',
   'discover.maxArtists.hint':
-    'A lower limit gives each artist more room in the playlist.',
+    'Fewer artists, more room for each one.',
   'discover.maxArtists.capped':
     'Maximum {count}, set by the song count.',
-  'discover.maxArtists.decrease':
-    'Decrease the maximum number of artists',
-  'discover.maxArtists.increase':
-    'Increase the maximum number of artists',
   'discover.maxArtists.value': 'Up to {count} artists',
   'discover.maxArtists.valueOne': 'Up to 1 artist',
   'discover.maxArtists.clamped':
     'Artist limit lowered to {count} to fit the song count.',
-  'discover.maxArtists.clampedByControl':
-    'Recipe asks for up to {requested} artists. Here the maximum is {count}; the saved recipe is unchanged.',
   'create.vocals': 'Vocals',
   'create.vocalsAny': 'Any',
   'create.femaleVocals': 'Female vocals',

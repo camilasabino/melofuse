@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { Controller } from 'react-hook-form'
-import { MAX_TRACKS, MIN_DISCOVER_TRACKS } from '@melofuse/contracts'
 import { DiscoverBackLink } from '@/components/playlist/discover-back-link'
+import { DISCOVER_SIZE_SCALE } from '@/components/playlist/discover-max-artists'
 import { DiscoverMaxArtistsControl } from '@/components/playlist/discover-max-artists-control'
 import { DiscoverSeedField } from '@/components/playlist/discover-seed-field'
 import { AdvancedOptions } from '@/components/playlist/generation-advanced'
@@ -213,8 +213,8 @@ function DiscoverSizeFields({ discover }: Readonly<{ discover: DiscoverForm }>) 
             <Fader
               id="discoverTargetTrackCount"
               label={t('discover.stepDetails')}
-              min={MIN_DISCOVER_TRACKS}
-              max={MAX_TRACKS}
+              min={DISCOVER_SIZE_SCALE.min}
+              max={DISCOVER_SIZE_SCALE.max}
               value={field.value}
               valueText={formatSongCount(field.value, t)}
               onChange={(next) => {

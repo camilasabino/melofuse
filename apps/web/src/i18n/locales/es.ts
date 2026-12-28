@@ -110,21 +110,15 @@ export const es: Record<MessageKey, string> = {
   'create.region': 'Región',
   'create.regionAny': 'Cualquier región',
   'create.regionHint': 'Se aplica a los artistas que encontremos para todos los géneros elegidos.',
-  'discover.maxArtists.label': 'Límite de artistas en la playlist',
+  'discover.maxArtists.label': 'Límite de artistas',
   'discover.maxArtists.hint':
-    'Con un límite más bajo, cada artista tiene más lugar en la playlist.',
+    'Menos artistas, más espacio para cada uno.',
   'discover.maxArtists.capped':
     'Máximo {count} por la cantidad de canciones.',
-  'discover.maxArtists.decrease':
-    'Reducir la cantidad máxima de artistas',
-  'discover.maxArtists.increase':
-    'Aumentar la cantidad máxima de artistas',
   'discover.maxArtists.value': 'Hasta {count} artistas',
   'discover.maxArtists.valueOne': 'Hasta 1 artista',
   'discover.maxArtists.clamped':
     'Bajamos el límite a {count} artistas para ajustarlo a la cantidad de canciones.',
-  'discover.maxArtists.clampedByControl':
-    'La receta pide hasta {requested} artistas. Acá el máximo es {count}; la receta guardada no cambia.',
   'create.vocals': 'Voces',
   'create.vocalsAny': 'Cualquiera',
   'create.femaleVocals': 'Voces femeninas',

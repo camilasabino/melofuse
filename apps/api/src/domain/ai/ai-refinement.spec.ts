@@ -1325,7 +1325,7 @@ describe('evaluateRefinement with a maximum number of artists', () => {
 
   it('treats two numbers above the product maximum as the same limit', () => {
     expect(
-      evaluate(interpreted(setLimit(20)), discover({ maxArtists: 15 })),
+      evaluate(interpreted(setLimit(80)), discover({ maxArtists: 60 })),
     ).toEqual({ status: 'unchanged' });
   });
 

@@ -98,7 +98,7 @@ export const DiscoverMaxArtistsSchema = z
 export function discoverMaxArtistsBounds(
   targetTrackCount: number,
 ): { min: number; max: number } | null {
-  const max = Math.min(MAX_ARTISTS, targetTrackCount);
+  const max = Math.min(MAX_DISCOVER_ARTISTS, targetTrackCount);
   return max < MIN_DISCOVER_ARTISTS
     ? null
     : { min: MIN_DISCOVER_ARTISTS, max };

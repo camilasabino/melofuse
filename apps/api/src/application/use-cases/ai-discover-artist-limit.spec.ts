@@ -66,7 +66,7 @@ describe('Create with AI with a maximum number of artists', () => {
     });
 
     it.each([
-      [20, 30, 12],
+      [80, 30, 30],
       [12, 8, 8],
     ])(
       'applies %i artists to %i songs as %i and says what was asked',
@@ -87,6 +87,19 @@ describe('Create with AI with a maximum number of artists', () => {
         );
       },
     );
+
+    it('keeps a limit above the default when the songs allow it', async () => {
+      const { journey, response, recipe } = await startedWith({
+        artists: ['Alpha'],
+        targetTrackCount: 30,
+        maxArtists: 20,
+      });
+
+      expect(requestOf(journey)).toMatchObject({ maxArtists: 20 });
+      expect(response.intent.maxArtists).toBe(20);
+      expect(response.intent).not.toHaveProperty('requestedMaxArtists');
+      expect(recipeLimit(recipe)).toBe(20);
+    });
 
     it('asks for at least two artists before generating', async () => {
       const journey = createJourney(

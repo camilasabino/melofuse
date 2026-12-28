@@ -167,9 +167,8 @@ afterEach(() => {
 })
 
 function chooseArtistLimit(count: number) {
-  const limit = screen.getByRole('spinbutton', { name: 'Artist limit for this playlist' })
+  const limit = screen.getByRole('slider', { name: 'Artist limit' })
   fireEvent.change(limit, { target: { value: String(count) } })
-  fireEvent.keyDown(limit, { key: 'Enter' })
 }
 
 describe('Discover from a Mix result', () => {
@@ -326,7 +325,7 @@ describe('Discover from a Mix result', () => {
     await discoverFrom(user, 'So What', 'Discover from Miles Davis')
     await seedChip('Miles Davis')
 
-    expect(screen.getByRole('spinbutton', { name: 'Artist limit for this playlist' })).toHaveValue('10')
+    expect(screen.getByRole('slider', { name: 'Artist limit' })).toHaveValue('10')
     expect(screen.queryByText(/Artist limit lowered/)).toBeNull()
   })
 
@@ -430,7 +429,7 @@ describe('Discover from a Discover result', () => {
     const chip = await seedChip('So What')
     await waitFor(() => expect(chip).toHaveFocus())
     expect(screen.getByRole('radio', { name: 'Song' })).toBeChecked()
-    expect(screen.queryByRole('spinbutton', { name: 'Artist limit for this playlist' })).toBeNull()
+    expect(screen.queryByRole('slider', { name: 'Artist limit' })).toBeNull()
     expect(screen.getByText(/Starting point changed to So What/)).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/create/discover')
     expect(router.state.location.search).toBe('')
@@ -449,7 +448,7 @@ describe('Discover from a Discover result', () => {
     expect(calls.slice(before)).toEqual([])
 
     await discoverFrom(user, 'So What', 'Discover from Miles Davis')
-    expect(screen.getByRole('spinbutton', { name: 'Artist limit for this playlist' })).toHaveValue('5')
+    expect(screen.getByRole('slider', { name: 'Artist limit' })).toHaveValue('5')
   })
 })
 

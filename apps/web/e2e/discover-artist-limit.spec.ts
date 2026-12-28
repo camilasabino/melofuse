@@ -13,8 +13,8 @@ const locales = [
     code: 'en',
     artist: 'Artist',
     create: 'Create playlist',
-    hint: 'A lower limit gives each artist more room in the playlist.',
-    counter: 'Artist limit for this playlist',
+    hint: 'Fewer artists, more room for each one.',
+    counter: 'Artist limit',
     songs: 'How many songs',
     value: 'Up to 12 artists',
     capped: 'Maximum 2, set by the song count.',
@@ -25,8 +25,8 @@ const locales = [
     code: 'es',
     artist: 'Artista',
     create: 'Crear playlist',
-    hint: 'Con un límite más bajo, cada artista tiene más lugar en la playlist.',
-    counter: 'Límite de artistas en la playlist',
+    hint: 'Menos artistas, más espacio para cada uno.',
+    counter: 'Límite de artistas',
     songs: 'Cuántas canciones',
     value: 'Hasta 12 artistas',
     capped: 'Máximo 2 por la cantidad de canciones.',
@@ -37,8 +37,8 @@ const locales = [
     code: 'pt',
     artist: 'Artista',
     create: 'Criar playlist',
-    hint: 'Com um limite menor, sobra mais espaço para cada artista na playlist.',
-    counter: 'Limite de artistas na playlist',
+    hint: 'Menos artistas, mais espaço para cada um.',
+    counter: 'Limite de artistas',
     songs: 'Quantas músicas',
     value: 'Até 12 artistas',
     capped: 'Máximo 2 pela quantidade de músicas.',
@@ -59,10 +59,6 @@ async function setup(page: Page, locale: string) {
   }, locale)
 }
 
-function limitKeys(page: Page): Locator {
-  return page.locator('.stepper button')
-}
-
 async function expectUnclipped(node: Locator) {
   await expect(node).toBeVisible()
   expect(
@@ -75,6 +71,10 @@ async function expectUnclipped(node: Locator) {
       )
     }),
   ).toBe(true)
+}
+
+async function boxOf(node: Locator) {
+  return (await node.boundingBox())!
 }
 
 async function fitsViewport(page: Page): Promise<boolean> {
@@ -107,13 +107,17 @@ test.describe('Discover artist limit', () => {
     await page.goto('/create/discover')
     await page.getByRole('combobox').fill('Sade')
     await page.getByRole('option').first().click()
-    const counter = page.getByRole('spinbutton', { name: 'Artist limit for this playlist' })
-    await expect(counter).toHaveValue('10')
-    await counter.focus()
+    const limit = page.getByRole('slider', { name: 'Artist limit' })
+    await expect(limit).toHaveValue('10')
+    await limit.focus()
+    await page.keyboard.press('Home')
+    await expect(limit).toHaveValue('2')
+    await page.keyboard.press('End')
+    await expect(limit).toHaveValue('10')
+    await page.keyboard.press('ArrowLeft')
     await page.keyboard.press('ArrowDown')
-    await page.keyboard.press('ArrowDown')
-    await expect(counter).toHaveValue('8')
-    await expect(counter).toHaveAttribute('aria-valuetext', 'Up to 8 artists')
+    await expect(limit).toHaveValue('8')
+    await expect(limit).toHaveAttribute('aria-valuetext', 'Up to 8 artists')
 
     await page.getByRole('button', { name: 'Create playlist' }).click()
     await expect.poll(() => posts.length).toBe(1)
@@ -126,17 +130,17 @@ test.describe('Discover artist limit', () => {
   })
 
   for (const copy of locales) {
-    for (const width of [320, 390]) {
+    for (const width of [320, 390, 768, 1440]) {
       test(`fits ${width}px in ${copy.code}`, async ({ page }) => {
         await setup(page, copy.code)
         await page.setViewportSize({ width, height: 900 })
         await page.goto('/create/discover')
 
-        const counter = page.getByRole('spinbutton', { name: copy.counter })
+        const limit = page.getByRole('slider', { name: copy.counter })
         const songs = page.getByRole('slider', { name: copy.songs })
-        const control = page.locator('.stepper')
+        const control = page.locator('.fader').filter({ has: limit })
         await songs.fill('50')
-        await expect(counter).toHaveValue('12')
+        await expect(limit).toHaveValue('12')
 
         for (const node of [
           control.getByText(copy.counter, { exact: true }),
@@ -144,48 +148,77 @@ test.describe('Discover artist limit', () => {
         ]) {
           await expectUnclipped(node)
         }
-        for (const target of await limitKeys(page).all()) {
-          const box = (await target.boundingBox())!
-          expect(box.width).toBeGreaterThanOrEqual(44)
-          expect(box.height).toBeGreaterThanOrEqual(44)
-        }
+        expect((await boxOf(limit)).height).toBeGreaterThanOrEqual(44)
         expect(await fitsViewport(page)).toBe(true)
 
-        await counter.fill('11')
-        await counter.press('Enter')
+        await limit.fill('11')
         await songs.fill('4')
         await expectVisibleNotice(page, copy.clamped)
 
         await songs.fill('2')
-        await expect(counter).toBeDisabled()
-        await expect(counter).toHaveValue('2')
-        for (const target of await limitKeys(page).all()) {
-          await expect(target).toBeDisabled()
-        }
+        await expect(limit).toBeDisabled()
+        await expect(limit).toHaveValue('2')
         await expect(control.getByText(copy.capped, { exact: true })).toBeVisible()
         expect(await fitsViewport(page)).toBe(true)
       })
     }
   }
+
+  for (const width of [390, 768, 1440]) {
+    test(`shares one track with the songs fader at ${width}px`, async ({ page }) => {
+      await setup(page, 'en')
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('/create/discover')
+
+      const limit = page.getByRole('slider', { name: 'Artist limit' })
+      const songs = page.getByRole('slider', { name: 'How many songs' })
+      const tracks = page.locator('.fader-lamps')
+      await songs.fill('25')
+
+      const songTrack = await boxOf(tracks.first())
+      const artistTrack = await boxOf(tracks.last())
+      expect(artistTrack.x).toBeCloseTo(songTrack.x, 0)
+      expect(artistTrack.width).toBeCloseTo(songTrack.width, 0)
+
+      const cell = songTrack.width / 50
+      const songGrip = await boxOf(songs)
+      const artistGrip = await boxOf(limit)
+      const gripRadius = 18
+      expect(artistGrip.x + artistGrip.width - gripRadius).toBeCloseTo(songTrack.x + 24.5 * cell, 0)
+      expect(artistGrip.width).toBeLessThan(songGrip.width * 0.6)
+
+      await page.mouse.click(songTrack.x + 45 * cell, artistGrip.y + artistGrip.height / 2)
+      await expect(limit).toHaveValue('12')
+      await page.mouse.click(songTrack.x + 19.5 * cell, artistGrip.y + artistGrip.height / 2)
+      await expect(limit).toHaveValue('20')
+      expect(await boxOf(tracks.last())).toEqual(artistTrack)
+    })
+  }
+
+  test('keeps the track and its unavailable stretch in forced colors', async ({ page }) => {
+    await setup(page, 'en')
+    await page.emulateMedia({ forcedColors: 'active' })
+    await page.goto('/create/discover')
+    const limit = page.getByRole('slider', { name: 'Artist limit' })
+
+    await expect(page.locator('.fader-lamps').last()).toBeVisible()
+    expect(await limit.evaluate((node) => getComputedStyle(node).appearance)).toBe('none')
+  })
 })
 
 test.describe('Discover artist limit by touch', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } })
 
-  test('steps once per tap and repeats while held', async ({ page }) => {
+  test('sets the limit from a tap on the track', async ({ page }) => {
     await setup(page, 'en')
     await page.goto('/create/discover')
-    const counter = page.getByRole('spinbutton', { name: 'Artist limit for this playlist' })
-    const less = page.getByRole('button', { name: 'Decrease the maximum number of artists' })
-    await less.scrollIntoViewIfNeeded()
+    const limit = page.getByRole('slider', { name: 'Artist limit' })
+    await page.getByRole('slider', { name: 'How many songs' }).fill('50')
+    await limit.scrollIntoViewIfNeeded()
+    const box = await boxOf(limit)
 
-    await less.tap()
-    await expect(counter).toHaveValue('9')
+    await page.touchscreen.tap(box.x + box.width - 2, box.y + box.height / 2)
 
-    await less.hover()
-    await page.mouse.down()
-    await expect(less).toBeDisabled()
-    await page.mouse.up()
-    await expect(counter).toHaveValue('2')
+    await expect(limit).toHaveValue('50')
   })
 })
