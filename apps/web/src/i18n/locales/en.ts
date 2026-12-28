@@ -932,6 +932,12 @@ export const en = {
     'Pin',
   'ai.refine.keepTrack':
     'Pin “{track}” in this position',
+  'ai.refine.badge.added':
+    'Added',
+  'ai.refine.badge.removed':
+    'Removed',
+  'ai.refine.badge.moved':
+    'Moved',
   'ai.refine.kept':
     'Pinned',
   'ai.refine.keptTrack':

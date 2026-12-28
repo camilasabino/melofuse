@@ -110,7 +110,7 @@ export function StatsPage() {
             type="button"
             size="sm"
             variant="ghost"
-            className="-ml-3.5 text-danger sm:ml-0"
+            className="-ml-3.5 text-danger"
             disabled={resetMutation.isPending}
             onClick={() => setConfirmOpen(true)}
           >

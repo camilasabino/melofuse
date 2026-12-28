@@ -50,7 +50,7 @@
   /* The height leaves room for the keys and the notes in the first screen. */
   .landing-hero {
     width: 100%;
-    max-width: clamp(32rem, (100svh - 21.5rem) * 1.567, 62rem);
+    max-width: clamp(32rem, (100svh - 24rem) * 1.567, 62rem);
     margin-block: 0.5rem 1.75rem;
     rotate: -1.4deg;
     filter: drop-shadow(0 28px 36px rgb(0 0 0 / 0.55));
@@ -98,7 +98,7 @@
   @media (min-width: 40rem) {
     .landing-hero {
       rotate: -2.2deg;
-      margin-block: 1rem 2rem;
+      margin-block: 1rem 2.5rem;
     }
 
     .landing-keys {
@@ -261,9 +261,9 @@
 
   .way-title {
     font-family: var(--font-hand);
-    font-size: clamp(2rem, 3vw, 2.625rem);
+    font-size: var(--text-title);
     font-weight: 400;
-    line-height: 0.95;
+    line-height: var(--text-title--line-height);
   }
 
   @media (min-width: 40rem) {
@@ -420,7 +420,7 @@
   @media (min-width: 74rem) {
     .way-picker {
       grid-template-columns: minmax(17.5rem, 0.42fr) minmax(0, 1fr);
-      gap: 2.125rem;
+      gap: 3rem;
     }
 
     .way-tabs {

@@ -36,6 +36,18 @@ test.describe('Discover selected seed', () => {
     )
   })
 
+  test('keeps the artwork clear of the remove key on the narrowest upright strip', async ({ page }) => {
+    await page.route(/\/api\/tracks\/search/, (route) =>
+      route.fulfill({ json: { tracks: [{ ...track, name: 'Glass Harbour' }] } }),
+    )
+    await page.setViewportSize({ width: 640, height: 900 })
+    await selectTrackSeed(page)
+
+    const artwork = (await page.locator('.preset-art > *').boundingBox())!
+    const remove = (await page.getByRole('button', { name: 'Remove Glass Harbour' }).boundingBox())!
+    expect(artwork.x + artwork.width).toBeLessThanOrEqual(remove.x + 1)
+  })
+
   for (const width of WIDTHS) {
     test(`shows the full title and credit at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 1000 })

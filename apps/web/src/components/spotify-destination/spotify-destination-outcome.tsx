@@ -84,7 +84,7 @@ export function SpotifyDestinationOutcome({
         <FieldError>{t('create.coverFailed')}</FieldError>
       ) : null}
       {spotifyUrl ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-x-3 gap-y-2">
           <a
             href={spotifyUrl}
             target="_blank"

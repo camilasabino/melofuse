@@ -46,7 +46,7 @@ export function RecipeReuseStatus({
         <p className="text-ink">{message}</p>
       </div>
       {phase === 'loading' ? null : (
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap gap-x-3 gap-y-2">
           {phase === 'error' && onRetry ? (
             <Button type="button" variant="secondary" size="sm" onClick={onRetry}>
               {t('reuse.retry')}

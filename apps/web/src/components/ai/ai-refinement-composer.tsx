@@ -117,7 +117,7 @@ export function AiRefinementComposer({
 
             {rateLimitError && !isPending ? <AiRateLimitNotice error={rateLimitError} /> : null}
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <Button
                 type="submit"
                 className="max-sm:w-full"

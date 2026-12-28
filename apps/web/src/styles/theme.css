@@ -171,7 +171,7 @@
   font-size: var(--text-headline);
   line-height: var(--text-headline--line-height);
   font-weight: 400;
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 
 @utility type-title {

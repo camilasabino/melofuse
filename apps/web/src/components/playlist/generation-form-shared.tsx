@@ -139,7 +139,7 @@ export function GenerationSubmitBar({
       </FieldError>
       <div
         data-action-dock={isDocked ? 'compact' : undefined}
-        className={isDocked ? 'form-dock' : 'space-y-2'}
+        className={isDocked ? 'form-dock' : 'grid gap-1.5'}
       >
         <Button
           type="submit"

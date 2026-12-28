@@ -20,6 +20,13 @@
       0 0 0 1px var(--color-divider);
   }
 
+  /* The last two labels are sentences. */
+  @container (max-width: 30rem) {
+    .stat-fact:nth-child(n + 3) {
+      grid-column: 1 / -1;
+    }
+  }
+
   .stat-fact dt {
     flex: 1 1 4.5rem;
     order: 1;

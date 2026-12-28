@@ -45,14 +45,14 @@ export function TrackTitle({
           title={name}
           onClick={(event: MouseEvent) => event.stopPropagation()}
           className={cn(
-            '-my-0.5 min-w-0 truncate rounded-sm py-0.5 underline-offset-4 hover:underline',
+            '-my-0.5 min-w-0 break-words rounded-sm py-0.5 underline-offset-4 hover:underline',
             focusRing,
           )}
         >
           {name}
         </a>
       ) : (
-        <span className="truncate" title={name}>
+        <span className="min-w-0 break-words" title={name}>
           {name}
         </span>
       )}

@@ -15,10 +15,10 @@ export function CompactActionDock({ children }: Readonly<{ children: ReactNode }
   const main = isDocked ? document.getElementById('main-content') : null
 
   if (!main) {
-    return <div className="space-y-2">{children}</div>
+    return <div className="grid gap-1">{children}</div>
   }
   return createPortal(
-    <div data-action-dock="compact" className="space-y-1.5">
+    <div data-action-dock="compact" className="grid gap-1">
       {children}
     </div>,
     main,

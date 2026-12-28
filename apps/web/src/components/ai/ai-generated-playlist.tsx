@@ -189,7 +189,7 @@ export function AiGeneratedPlaylist({
               )
             }
           >
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-3 pt-1">
               <GuestCover artwork={artwork} />
               <div className="min-w-0 space-y-1">
                 <p className="text-support text-ink-secondary">

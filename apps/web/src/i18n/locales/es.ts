@@ -945,6 +945,12 @@ export const es: Record<MessageKey, string> = {
     'Fijar',
   'ai.refine.keepTrack':
     'Fijar «{track}» en este lugar',
+  'ai.refine.badge.added':
+    'Agregada',
+  'ai.refine.badge.removed':
+    'Quitada',
+  'ai.refine.badge.moved':
+    'Movida',
   'ai.refine.kept':
     'Fijada',
   'ai.refine.keptTrack':

@@ -73,9 +73,9 @@ describe('GeneratedTrackList', () => {
     render(<GeneratedTrackList tracks={[collaboration]} />)
 
     expect(screen.getByText('Mercy (Live at Abbey Road)')).toBeVisible()
-    expect(
-      screen.getByText('Lead, Duffy, Third · Rockferry (Deluxe)'),
-    ).toBeVisible()
+    const credits = screen.getByTitle('Lead, Duffy, Third')
+    expect(credits).toBeVisible()
+    expect(credits.textContent?.trim()).toBe('Lead, Duffy, Third · Rockferry (Deluxe)')
   })
 
   it('marks only explicit tracks and never reports unknown classifications as clean', () => {
@@ -108,7 +108,8 @@ describe('GeneratedTrackList', () => {
     const link = within(row).getByRole('link')
     expect(link).toHaveTextContent(collaboration.name)
     expect(link).toHaveAttribute('title', collaboration.name)
-    expect(link).toHaveClass('truncate', 'hover:underline')
+    expect(link).toHaveClass('break-words', 'hover:underline')
+    expect(link).not.toHaveClass('truncate')
     expect(link).not.toHaveClass('underline')
     expect(row.querySelector('svg.lucide-external-link')).toBeNull()
   })
@@ -155,8 +156,8 @@ describe('InPagePlaylistPlayer track list', () => {
     expect(list.getAllByRole('link')).toHaveLength(2)
     expectNoNestedInteractives(container)
     expect(
-      list.getAllByText('Lead, Duffy, Third · Rockferry (Deluxe)'),
-    ).toHaveLength(2)
+      list.getAllByTitle('Lead, Duffy, Third').map((credits) => credits.textContent?.trim()),
+    ).toEqual(Array(2).fill('Lead, Duffy, Third · Rockferry (Deluxe)'))
     expect(list.getByRole('img', { name: 'Explicit content' })).toBeVisible()
 
     await user.click(list.getAllByRole('link')[1])
@@ -181,8 +182,8 @@ describe('PlaylistPreview device track list', () => {
     expect(links[0]).toHaveAttribute('href', collaboration.externalUrl)
     expectNoNestedInteractives(container)
     expect(
-      screen.getAllByText('Lead, Duffy, Third · Rockferry (Deluxe)'),
-    ).toHaveLength(2)
+      screen.getAllByTitle('Lead, Duffy, Third').map((credits) => credits.textContent?.trim()),
+    ).toEqual(Array(2).fill('Lead, Duffy, Third · Rockferry (Deluxe)'))
     expect(screen.getByRole('img', { name: 'Explicit content' })).toBeVisible()
 
     await user.click(links[0])

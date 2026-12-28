@@ -15,7 +15,7 @@ export const destinationCardClassName = panelVariants({
 })
 
 export const destinationKeyClassName =
-  'w-full @min-[40rem]/stage:w-auto @min-[56rem]/stage:w-full'
+  'w-full px-3 @min-[40rem]/stage:w-auto @min-[40rem]/stage:px-4.5 @min-[56rem]/stage:w-full @min-[56rem]/stage:px-3'
 
 export type SpotifySaveFailure = Readonly<{ error: unknown }>
 

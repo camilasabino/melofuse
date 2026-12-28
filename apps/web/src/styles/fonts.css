@@ -74,13 +74,15 @@
 }
 
 /* Two widths of one weight: keys and headings use the wide one, and digits a condensed one with
-   nothing but digits and their signs. */
+   nothing but digits and their signs. The overrides keep the line height and center the capitals. */
 @font-face {
   font-family: "Anybody";
   font-style: normal;
   font-display: swap;
   font-weight: 700 800;
   font-stretch: 108%;
+  ascent-override: 85%;
+  descent-override: 18%;
   src: url("../assets/fonts/anybody-latin-750-wide.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+2215;
 }
@@ -91,6 +93,8 @@
   font-display: swap;
   font-weight: 700 800;
   font-stretch: 108%;
+  ascent-override: 85%;
+  descent-override: 18%;
   src: url("../assets/fonts/anybody-latin-ext-750-wide.woff2") format("woff2");
   unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+02C7, U+02C9, U+02DD, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0;
 }
@@ -101,6 +105,8 @@
   font-display: swap;
   font-weight: 700 800;
   font-stretch: 85%;
+  ascent-override: 85%;
+  descent-override: 18%;
   src: url("../assets/fonts/anybody-digits-750-condensed.woff2") format("woff2");
   unicode-range: U+0020, U+0025, U+002B-003A, U+2212;
 }

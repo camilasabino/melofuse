@@ -68,7 +68,7 @@ export function ResultFlowActions({
 }>) {
   const t = useT()
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <CreateAnotherButton onClick={onCreateAnother} />
       {onAdjust ? (
         <Button

@@ -27,7 +27,7 @@ function StepButton({
         }
       }}
       className={cn(
-        'inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-control px-2 pb-1 text-support font-medium sm:px-3',
+        'inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-control px-2 pb-0.5 text-support font-medium @min-[26rem]/steps:px-3',
         iconSide === 'end' && 'flex-row-reverse',
         disabled
           ? 'cursor-not-allowed text-ink-secondary shadow-[inset_0_0_0_1px_var(--color-divider)]'
@@ -36,7 +36,7 @@ function StepButton({
       )}
     >
       <Icon aria-hidden className="size-4 fill-current" />
-      <span className="max-sm:sr-only @max-[56rem]/stage:group-data-docked/deck:sr-only">{label}</span>
+      <span className="sr-only @min-[26rem]/steps:not-sr-only">{label}</span>
     </button>
   )
 }
@@ -59,31 +59,33 @@ export function PlayerStepBar({
   const t = useT()
 
   return (
-    <div className="flex items-center gap-2 shadow-[inset_0_-1px_0_var(--color-divider)] px-2 py-1.25 @min-[36rem]/stage:group-data-docked/deck:shadow-none">
-      <StepButton
-        label={t('preview.previousTrack')}
-        disabled={number <= 1}
-        onClick={onPrevious}
-        icon={SkipBack}
-        iconSide="start"
-      />
-      <div className="min-w-0 flex-1 text-center text-fine text-ink-secondary">
-        {hint ? null : (
-          <p className="type-digits text-support whitespace-nowrap text-ink">
-            {t('preview.trackPosition', { number, total })}
+    <div className="@container/steps">
+      <div className="flex items-center gap-2 shadow-[inset_0_-1px_0_var(--color-divider)] px-2 py-1.25 @min-[36rem]/stage:group-data-docked/deck:shadow-none">
+        <StepButton
+          label={t('preview.previousTrack')}
+          disabled={number <= 1}
+          onClick={onPrevious}
+          icon={SkipBack}
+          iconSide="start"
+        />
+        <div className={cn('flex-1 text-center text-fine text-ink-secondary', hint && 'min-w-0')}>
+          {hint ? null : (
+            <p className="type-digits text-support whitespace-nowrap text-ink">
+              {t('preview.trackPosition', { number, total })}
+            </p>
+          )}
+          <p role="status" className={hint ? undefined : 'sr-only'}>
+            {hint ?? announcement}
           </p>
-        )}
-        <p role="status" className={hint ? undefined : 'sr-only'}>
-          {hint ?? announcement}
-        </p>
+        </div>
+        <StepButton
+          label={t('preview.nextTrack')}
+          disabled={number >= total}
+          onClick={onNext}
+          icon={SkipForward}
+          iconSide="end"
+        />
       </div>
-      <StepButton
-        label={t('preview.nextTrack')}
-        disabled={number >= total}
-        onClick={onNext}
-        icon={SkipForward}
-        iconSide="end"
-      />
     </div>
   )
 }
