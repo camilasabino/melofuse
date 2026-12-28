@@ -40,7 +40,6 @@
       "Read(**/cassettes/**)",
       "Read(**/provider-responses/**)",
       "Read(.superpowers/**)",
-      "Read(.impeccable/**)",
       "Read(**/.chrome-profile/**)",
       "Read(~/.claude/projects/**/*.jsonl)",
       "Read(~/.ssh/**)",
