@@ -82,6 +82,28 @@ async function renderPage(
   return stub
 }
 
+// Role queries over the whole Fuselist are slow in jsdom, so look inside the row.
+async function firstSongRow() {
+  const side = await screen.findByRole('list', { name: 'Side A' })
+  return within(within(side).getByText('Song 1').closest('li') as HTMLElement)
+}
+
+// Typing re-renders the whole Fuselist on every key; no test here depends on that.
+async function writeRefinement(
+  user: ReturnType<typeof userEvent.setup>,
+  textarea: HTMLElement,
+  text: string,
+) {
+  await user.click(textarea)
+  await user.paste(text)
+}
+
+function previewButton(textarea: HTMLElement) {
+  return within(textarea.closest('form') as HTMLElement).getByRole('button', {
+    name: 'Preview changes',
+  })
+}
+
 async function openComposer(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Fine-tune' }))
   return screen.getByRole('textbox', {
@@ -109,17 +131,20 @@ describe('Create with AI refinement', () => {
     storeAiSession()
     stubApi({ [SESSION_ROUTE]: () => jsonResponse(generatedAiSessionState()) })
     renderWithProviders(<AiPlaylistPage />, { route: '/create/ai' })
-    await user.click((await screen.findAllByRole('button', { name: /^Play.*Song 1/ }))[0])
+    await user.click(
+      (await firstSongRow()).getByRole('button', { name: /^Play.*Song 1/ }),
+    )
     player.clearCommands()
 
-    await openComposer(user)
-    const keep = screen.getAllByRole('checkbox', { name: /^Pin / })[0]
+    const textarea = await openComposer(user)
+    const keep = (await firstSongRow()).getByRole('checkbox', { name: /^Pin / })
     await user.click(keep)
 
     expect(keep).toBeChecked()
     expect(screen.getByRole('button', { name: 'Next song' })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    const composer = within(textarea.closest('form') as HTMLElement)
+    await user.click(composer.getByRole('button', { name: 'Cancel' }))
 
     expect(screen.queryByRole('checkbox', { name: /^Pin / })).toBeNull()
     expect(player.destroy).not.toHaveBeenCalled()
@@ -138,11 +163,14 @@ describe('Create with AI refinement', () => {
       [DISMISS_ROUTE]: () => jsonResponse(generatedAiSessionState()),
     })
     renderWithProviders(<AiPlaylistPage />, { route: '/create/ai' })
-    await user.click((await screen.findAllByRole('button', { name: /^Play.*Song 1/ }))[0])
+    await user.click(
+      (await firstSongRow()).getByRole('button', { name: /^Play.*Song 1/ }),
+    )
     player.clearCommands()
 
-    await user.type(await openComposer(user), AI_REFINEMENT_PROMPT)
-    await user.click(screen.getByRole('button', { name: 'Preview changes' }))
+    const textarea = await openComposer(user)
+    await writeRefinement(user, textarea, AI_REFINEMENT_PROMPT)
+    await user.click(previewButton(textarea))
     await screen.findByRole('heading', { name: 'Proposed changes' })
 
     expect(screen.getByRole('button', { name: 'Next song' })).toBeInTheDocument()
@@ -153,7 +181,9 @@ describe('Create with AI refinement', () => {
       expect(screen.queryByRole('heading', { name: 'Proposed changes' })).toBeNull(),
     )
 
-    expect(screen.getAllByRole('button', { name: /Song 1/ })[0]).toBeInTheDocument()
+    expect(
+      (await firstSongRow()).getByRole('button', { name: /^Play.*Song 1/ }),
+    ).toBeInTheDocument()
     expect(player.destroy).not.toHaveBeenCalled()
     expect(player.loadEntity).not.toHaveBeenCalled()
     expect(player.pause).not.toHaveBeenCalled()
@@ -217,8 +247,8 @@ describe('Create with AI refinement', () => {
     })
     const textarea = await openComposer(user)
 
-    await user.type(textarea, AI_REFINEMENT_PROMPT)
-    await user.click(screen.getByRole('button', { name: 'Preview changes' }))
+    await writeRefinement(user, textarea, AI_REFINEMENT_PROMPT)
+    await user.click(previewButton(textarea))
 
     expect(
       await screen.findByRole('link', { name: /Continue on Soundiiz/ }),
@@ -339,14 +369,14 @@ describe('Create with AI refinement', () => {
     })
     const textarea = await openComposer(user)
 
-    await user.click(screen.getByRole('button', { name: 'Preview changes' }))
+    await user.click(previewButton(textarea))
     expect(
       screen.getByText('Describe what you’d like to change first.'),
     ).toBeInTheDocument()
     expect(refinementCalls(calls)).toHaveLength(0)
 
-    await user.type(textarea, AI_REFINEMENT_PROMPT)
-    const submit = screen.getByRole('button', { name: 'Preview changes' })
+    await writeRefinement(user, textarea, AI_REFINEMENT_PROMPT)
+    const submit = previewButton(textarea)
     await user.click(submit)
     await user.click(submit)
 
@@ -411,8 +441,8 @@ describe('Create with AI refinement', () => {
       { title: 'Night run' },
     )
     const textarea = await openComposer(user)
-    await user.type(textarea, AI_REFINEMENT_PROMPT)
-    await user.click(screen.getByRole('button', { name: 'Preview changes' }))
+    await writeRefinement(user, textarea, AI_REFINEMENT_PROMPT)
+    await user.click(previewButton(textarea))
 
     const review = (
       await screen.findByRole('heading', { name: 'Proposed changes' })
@@ -536,8 +566,8 @@ describe('Create with AI refinement', () => {
     const textarea = await openComposer(user)
     expect(host()).toBe(player)
 
-    await user.type(textarea, AI_REFINEMENT_PROMPT)
-    await user.click(screen.getByRole('button', { name: 'Preview changes' }))
+    await writeRefinement(user, textarea, AI_REFINEMENT_PROMPT)
+    await user.click(previewButton(textarea))
     await screen.findByRole('heading', { name: 'Proposed changes' })
     expect(host()).toBe(player)
 
@@ -722,8 +752,8 @@ describe('Create with AI refinement', () => {
         [DISMISS_ROUTE]: () => jsonResponse(generatedAiSessionState()),
       })
       const textarea = await openComposer(user)
-      await user.type(textarea, prompt)
-      await user.click(screen.getByRole('button', { name: 'Preview changes' }))
+      await writeRefinement(user, textarea, prompt)
+      await user.click(previewButton(textarea))
 
       await waitFor(() =>
         expect(
