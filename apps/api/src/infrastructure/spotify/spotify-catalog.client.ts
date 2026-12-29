@@ -12,12 +12,14 @@ import {
 import { Artist } from '@/domain/artist/artist.entity';
 import { CatalogUnavailableError } from '@/domain/errors/catalog-unavailable.error';
 import { InvalidProviderResponseError } from '@/domain/errors/invalid-provider-response.error';
+import { SpotifyProviderError } from '@/domain/errors/spotify-provider.error';
 import {
   isFatalCatalogError,
   isSpotifyQuotaError,
 } from '@/domain/genre/catalog-resolve';
 import {
   CATALOG_MATCH_SEARCH_LIMIT,
+  type CatalogLookup,
   type CatalogProviderPort,
   type ResolveTrackOptions,
   type SearchTracksOptions,
@@ -49,7 +51,12 @@ import {
   serializeTrack,
   type CachedTrack,
 } from './spotify-track-cache';
-import { InFlightRequests } from './in-flight-requests';
+import {
+  InFlightRequests,
+  type ReadOutcome,
+  type ReadOutcomes,
+} from './in-flight-requests';
+import { lookupByIds } from './spotify-catalog-lookup';
 
 export interface CatalogTokenSource {
   getAccessToken(): Promise<string>;
@@ -282,73 +289,56 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
     }
   }
 
-  async getArtistsByIds(ids: string[]): Promise<Artist[]> {
-    if (ids.length === 0) {
-      return [];
-    }
+  async getArtistsByIds(
+    ids: string[],
+    options?: { omitAbsent?: boolean },
+  ): Promise<Artist[]> {
     for (const id of ids) {
       assertSpotifyResourceId('getArtist', id);
     }
 
-    const byId = new Map<string, Artist>();
-    const missing: string[] = [];
-
-    for (const id of ids) {
-      const cached = await this.getCachedArtist(id);
-      if (cached) {
-        byId.set(id, cached);
-      } else {
-        missing.push(id);
-      }
+    const { found, failed } = await this.lookupArtists(ids);
+    const failure = ids.map((id) => failed.get(id)).find(Boolean);
+    if (failure) {
+      throw failure;
     }
-
-    for (const id of missing) {
-      byId.set(
-        id,
-        await this.inFlight.share(`spotify:artist:${id}`, () =>
-          this.fetchArtist(id),
-        ),
-      );
+    // A batch answers null where a single read answers 404.
+    if (!options?.omitAbsent && ids.some((id) => !found.has(id))) {
+      throw new SpotifyProviderError('SPOTIFY_REQUEST_REJECTED', {
+        operation: 'getArtist',
+        category: 'rejected',
+        status: 404,
+      });
     }
-
-    return ids.map((id) => byId.get(id)).filter((a): a is Artist => Boolean(a));
+    return ids.flatMap((id) => found.get(id) ?? []);
   }
 
-  async getTracksByIds(ids: string[]): Promise<Track[]> {
-    if (ids.length === 0) {
-      return [];
-    }
-    for (const id of ids) {
-      assertSpotifyResourceId('getTrack', id);
-    }
+  lookupArtists(ids: readonly string[]): Promise<CatalogLookup<Artist>> {
+    return lookupByIds(
+      ids,
+      {
+        operation: 'getArtist',
+        namespace: 'artist',
+        cached: (id) => this.getCachedArtist(id),
+        readOne: (id) => this.fetchArtist(id),
+        readMany: (missing) => this.fetchArtists(missing),
+      },
+      this.inFlight,
+    );
+  }
 
-    const byId = new Map<string, Track>();
-    const missing: string[] = [];
-
-    for (const id of ids) {
-      const cached = await this.getCachedTrack(id);
-      if (cached) {
-        byId.set(id, cached);
-      } else if (!missing.includes(id)) {
-        missing.push(id);
-      }
-    }
-
-    for (const id of missing) {
-      if (byId.has(id)) {
-        continue;
-      }
-      byId.set(
-        id,
-        await this.inFlight.share(this.trackCacheKey(id), () =>
-          this.fetchTrack(id),
-        ),
-      );
-    }
-
-    return ids
-      .map((id) => byId.get(id))
-      .filter((track): track is Track => Boolean(track));
+  lookupTracks(ids: readonly string[]): Promise<CatalogLookup<Track>> {
+    return lookupByIds(
+      ids,
+      {
+        operation: 'getTrack',
+        namespace: `track:${this.market}`,
+        cached: (id) => this.getCachedTrack(id),
+        readOne: (id) => this.fetchTrack(id),
+        readMany: (missing) => this.fetchTracks(missing),
+      },
+      this.inFlight,
+    );
   }
 
   private async fetchArtist(id: string): Promise<Artist> {
@@ -364,8 +354,33 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
     }
     const artist = mapArtist(data);
     call.addSource({ artists: [artist.id.getValue()] });
-    await this.cacheArtist(artist);
+    await this.cacheArtist(artist, id);
     return artist;
+  }
+
+  private async fetchArtists(
+    ids: readonly string[],
+  ): Promise<ReadOutcomes<Artist>> {
+    const call = startSpotifyCall('getArtists', ids.length);
+    const data = await call.run(() =>
+      this.request<{ artists?: unknown }>('getArtists', {
+        method: 'GET',
+        url: '/artists',
+        params: { ids: ids.join(',') },
+      }),
+    );
+
+    const artists = this.readSlots(
+      'getArtists',
+      ids,
+      data?.artists,
+      isSpotifyArtist,
+      mapArtist,
+    );
+    const read = valuesOf(artists);
+    call.addSource({ artists: read.map(([, artist]) => artist.id.getValue()) });
+    await Promise.all(read.map(([id, artist]) => this.cacheArtist(artist, id)));
+    return artists;
   }
 
   private async fetchTrack(id: string): Promise<Track> {
@@ -382,8 +397,64 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
     }
     const track = mapTrack(data);
     call.addSource({ tracks: [track.id.getValue()] });
-    await this.cacheTrack(track);
+    await this.cacheTrack(track, id);
     return track;
+  }
+
+  private async fetchTracks(
+    ids: readonly string[],
+  ): Promise<ReadOutcomes<Track>> {
+    const call = startSpotifyCall('getTracks', ids.length);
+    const data = await call.run(() =>
+      this.request<{ tracks?: unknown }>('getTracks', {
+        method: 'GET',
+        url: '/tracks',
+        params: { ids: ids.join(','), ...this.marketParam() },
+      }),
+    );
+
+    const tracks = this.readSlots(
+      'getTracks',
+      ids,
+      data?.tracks,
+      isSpotifyTrack,
+      (item) => mapTrack(item),
+    );
+    const read = valuesOf(tracks);
+    call.addSource({ tracks: read.map(([, track]) => track.id.getValue()) });
+    await Promise.all(read.map(([id, track]) => this.cacheTrack(track, id)));
+    return tracks;
+  }
+
+  /** Slots answer in request order: a relinked item comes with another id. */
+  private readSlots<I, T>(
+    operation: string,
+    ids: readonly string[],
+    items: unknown,
+    isReadable: (item: unknown) => item is I,
+    map: (item: I) => T,
+  ): ReadOutcomes<T> {
+    if (!Array.isArray(items) || items.length !== ids.length) {
+      throw new InvalidProviderResponseError(operation);
+    }
+
+    const outcomes = new Map<string, ReadOutcome<T>>();
+    let unreadable = 0;
+    for (const [slot, item] of (items as unknown[]).entries()) {
+      if (item === null) {
+        continue;
+      }
+      if (isReadable(item)) {
+        outcomes.set(ids[slot], { value: map(item) });
+      } else {
+        unreadable += 1;
+        outcomes.set(ids[slot], {
+          error: new InvalidProviderResponseError(operation),
+        });
+      }
+    }
+    this.warnUnreadable(operation, unreadable);
+    return outcomes;
   }
 
   private readSearchResults<T>(
@@ -527,21 +598,39 @@ export class SpotifyCatalogClient implements CatalogProviderPort {
     );
   }
 
-  private async cacheArtist(artist: Artist): Promise<void> {
-    await this.cache?.setJson(
-      `spotify:artist:${artist.id.getValue()}`,
-      serializeArtist(artist),
-      ARTIST_CACHE_TTL_MS,
-    );
+  private async cacheArtist(
+    artist: Artist,
+    requestedId = artist.id.getValue(),
+  ): Promise<void> {
+    const value = serializeArtist(artist);
+    for (const id of new Set([value.id, requestedId])) {
+      await this.cache?.setJson(
+        `spotify:artist:${id}`,
+        value,
+        ARTIST_CACHE_TTL_MS,
+      );
+    }
   }
 
-  private async cacheTrack(track: Track): Promise<void> {
-    await this.cache?.setJson(
-      this.trackCacheKey(track.id.getValue()),
-      serializeTrack(track),
-      TRACK_CACHE_TTL_MS,
-    );
+  private async cacheTrack(
+    track: Track,
+    requestedId = track.id.getValue(),
+  ): Promise<void> {
+    const value = serializeTrack(track);
+    for (const id of new Set([value.id, requestedId])) {
+      await this.cache?.setJson(
+        this.trackCacheKey(id),
+        value,
+        TRACK_CACHE_TTL_MS,
+      );
+    }
   }
+}
+
+function valuesOf<T>(outcomes: ReadOutcomes<T>): [string, T][] {
+  return [...outcomes].flatMap(([id, outcome]): [string, T][] =>
+    'value' in outcome ? [[id, outcome.value]] : [],
+  );
 }
 
 function resolveMissCause(

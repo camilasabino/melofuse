@@ -36,6 +36,7 @@ import {
   holdUntilSettled,
   unlessStopped,
 } from '@/application/services/generation-cancellation';
+import { lookupOf } from '@/domain/repositories/catalog-lookup.testing';
 import { CancelAiAttemptUseCase } from './cancel-ai-attempt.use-case';
 import { GenerateAiPlaylistUseCase } from './generate-ai-playlist.use-case';
 import {
@@ -268,7 +269,8 @@ function createWorld(initial: AiSession | null = session()) {
       ),
     ),
     getArtistsByIds: jest.fn(() => Promise.resolve<Artist[]>([])),
-    getTracksByIds: jest.fn(() => Promise.resolve([])),
+    lookupArtists: jest.fn(() => Promise.resolve(lookupOf<Artist>([]))),
+    lookupTracks: jest.fn(() => Promise.resolve(lookupOf<Track>([]))),
   } satisfies CatalogProviderPort;
   const catalogs = { forMarket: jest.fn(() => catalog) };
   const generator = {

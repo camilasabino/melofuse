@@ -67,6 +67,10 @@ function createCache() {
   return { cache, store, setJson };
 }
 
+async function readTracks(client: SpotifyCatalogClient, ids: string[]) {
+  return [...(await client.lookupTracks(ids)).found.values()];
+}
+
 describe('SpotifyCatalogClient', () => {
   it('authenticates catalog calls with the application token only', async () => {
     const { api, raw, accessToken } = createApi();
@@ -285,23 +289,6 @@ describe('SpotifyCatalogClient', () => {
     expect(raw).toHaveBeenCalledTimes(1);
     expect(tokens.invalidate).not.toHaveBeenCalled();
   });
-
-  it('fetches uncached artists one by one through the single-artist endpoint', async () => {
-    const { api, raw } = createApi({ id: 'sade', name: 'Sade' });
-
-    await new SpotifyCatalogClient(api, createTokens(), 'AR').getArtistsByIds([
-      'sade',
-      'prince',
-    ]);
-
-    expect(raw.mock.calls.map(([, config]) => config.url)).toEqual([
-      '/artists/sade',
-      '/artists/prince',
-    ]);
-    for (const [, config] of raw.mock.calls) {
-      expect(config.params).toBeUndefined();
-    }
-  });
 });
 
 describe('SpotifyCatalogClient artist link-back', () => {
@@ -384,7 +371,7 @@ describe('SpotifyCatalogClient.searchTracks portable metadata', () => {
     const client = new SpotifyCatalogClient(api, createTokens(), 'AR', cache);
 
     const [searched] = await client.searchTracks('Stay');
-    const [byId] = await client.getTracksByIds(['track-1']);
+    const [byId] = await readTracks(client, ['track-1']);
 
     expect(byId).toEqual(searched);
     expect(raw).toHaveBeenCalledTimes(1);
@@ -395,12 +382,10 @@ describe('SpotifyCatalogClient.searchTracks portable metadata', () => {
     );
 
     raw.mockResolvedValueOnce({ data: spotifyTrack });
-    await new SpotifyCatalogClient(
-      api,
-      createTokens(),
-      'BR',
-      cache,
-    ).getTracksByIds(['track-1']);
+    await readTracks(
+      new SpotifyCatalogClient(api, createTokens(), 'BR', cache),
+      ['track-1'],
+    );
 
     expect(raw).toHaveBeenCalledTimes(2);
   });
@@ -418,7 +403,7 @@ describe('SpotifyCatalogClient.searchTracks portable metadata', () => {
     expect(store.has('spotify:track:AR:track-1')).toBe(false);
 
     await client.resolveTrack('The Kid LAROI', 'Stay');
-    const [byId] = await client.getTracksByIds(['track-1']);
+    const [byId] = await readTracks(client, ['track-1']);
 
     expect(byId.artistId.getValue()).toBe('kid-id');
   });
@@ -1081,10 +1066,16 @@ describe('SpotifyCatalogClient seed artwork cache', () => {
 
   function artistClient() {
     const { api, raw } = createApi();
-    raw.mockImplementation((_token: string, config: RawRequest) => {
-      const id = String(config.url).split('/').pop();
-      return Promise.resolve({ data: id === 'prince' ? prince : sade });
-    });
+    raw.mockImplementation((_token: string, config: RawRequest) =>
+      Promise.resolve({
+        data:
+          config.url === '/artists'
+            ? { artists: [sade, prince] }
+            : config.url === '/artists/prince'
+              ? prince
+              : sade,
+      }),
+    );
     const stored = rememberedCache();
     return {
       raw,
@@ -1093,18 +1084,13 @@ describe('SpotifyCatalogClient seed artwork cache', () => {
     };
   }
 
-  it('uses one single-artist request per cache miss and none when every id is cached', async () => {
+  it('reads the uncached artists in one request and none when every id is cached', async () => {
     const { raw, writes, client } = artistClient();
 
     const cold = await client.getArtistsByIds(['sade', 'prince']);
-    expect(raw.mock.calls.map(([, config]) => config.url)).toEqual([
-      '/artists/sade',
-      '/artists/prince',
+    expect(raw.mock.calls.map(([, config]) => config)).toEqual([
+      { method: 'GET', url: '/artists', params: { ids: 'sade,prince' } },
     ]);
-    for (const [, config] of raw.mock.calls) {
-      expect(config.params).toBeUndefined();
-      expect(config.url).not.toBe('/artists');
-    }
     expect(cold.map((artist) => artist.imageUrl)).toEqual([
       'https://i.scdn.co/image/sade',
       'https://i.scdn.co/image/prince',
@@ -1149,8 +1135,8 @@ describe('SpotifyCatalogClient seed artwork cache', () => {
     const { cache, writes } = rememberedCache();
     const client = new SpotifyCatalogClient(api, createTokens(), 'AR', cache);
 
-    const [cold] = await client.getTracksByIds(['track-1']);
-    const [warm] = await client.getTracksByIds(['track-1']);
+    const [cold] = await readTracks(client, ['track-1']);
+    const [warm] = await readTracks(client, ['track-1']);
 
     expect(raw).toHaveBeenCalledTimes(1);
     expect(raw.mock.calls[0][1]).toMatchObject({
@@ -1181,8 +1167,8 @@ describe('SpotifyCatalogClient seed artwork cache', () => {
     const { cache } = createCache();
     const client = new SpotifyCatalogClient(api, createTokens(), 'AR', cache);
 
-    const first = client.getTracksByIds(['track-1']);
-    const second = client.getTracksByIds(['track-1']);
+    const first = readTracks(client, ['track-1']);
+    const second = readTracks(client, ['track-1']);
     await new Promise((resolve) => setImmediate(resolve));
     expect(raw).toHaveBeenCalledTimes(1);
     release({ data: smooth });
@@ -1223,8 +1209,8 @@ describe('SpotifyCatalogClient seed artwork cache', () => {
       'AR',
       trackCache.cache,
     );
-    const [coldTrack] = await tracks.getTracksByIds(['track1']);
-    const [warmTrack] = await tracks.getTracksByIds(['track1']);
+    const [coldTrack] = await readTracks(tracks, ['track1']);
+    const [warmTrack] = await readTracks(tracks, ['track1']);
     expect(coldTrack.albumImageUrl).toBeUndefined();
     expect(warmTrack.albumImageUrl).toBeUndefined();
     expect(trackApi.raw).toHaveBeenCalledTimes(1);
@@ -1238,9 +1224,10 @@ describe('SpotifyCatalogClient seed artwork cache', () => {
       createTokens(),
       'AR',
     );
-    await expect(
-      limitedClient.getTracksByIds(['track-1']),
-    ).rejects.toMatchObject({ code: 'SPOTIFY_RATE_LIMITED' });
+    const throttled = await limitedClient.lookupTracks(['track-1']);
+    expect(throttled.failed.get('track-1')).toMatchObject({
+      code: 'SPOTIFY_RATE_LIMITED',
+    });
     expect(limited.raw).toHaveBeenCalledTimes(1);
 
     const missing = createApi();
@@ -1250,9 +1237,10 @@ describe('SpotifyCatalogClient seed artwork cache', () => {
       createTokens(),
       'AR',
     );
-    await expect(missingClient.getTracksByIds(['gone'])).rejects.toThrow(
-      'Spotify getTrack failed',
-    );
+    const absent = await missingClient.lookupTracks(['gone']);
+    expect(absent.failed.get('gone')).toMatchObject({
+      message: 'Spotify getTrack failed',
+    });
     expect(missing.raw).toHaveBeenCalledTimes(1);
   });
 });

@@ -43,17 +43,19 @@ const idle = {
   cacheMisses: 0,
   errors: {},
 };
-const idleSpotify = { ...idle, operations: {} };
+const idleSpotify = { ...idle, quotaUnits: 0, operations: {} };
 const noResolutions = { artist: {}, track: {} };
 
 function operation(counters: {
   requests?: number;
+  quotaUnits?: number;
   contributed?: number;
   cacheHits?: number;
   cacheMisses?: number;
 }) {
   return {
     requests: 0,
+    quotaUnits: counters.requests ?? 0,
     contributed: 0,
     cacheHits: 0,
     cacheMisses: 0,
@@ -281,7 +283,7 @@ describe('measureGeneration', () => {
     expect(metrics()).toEqual([
       expect.objectContaining({
         kind: 'ai_generation',
-        spotify: { ...idleSpotify, requests: 1 },
+        spotify: { ...idleSpotify, requests: 1, quotaUnits: 1 },
       }),
     ]);
   });
@@ -312,7 +314,7 @@ describe('measureGeneration', () => {
       }),
       expect.objectContaining({
         kind: 'artist_mix',
-        spotify: { ...idleSpotify, requests: 2 },
+        spotify: { ...idleSpotify, requests: 2, quotaUnits: 2 },
         lastfm: idle,
       }),
     ]);
@@ -529,8 +531,9 @@ describe('Spotify instrumentation', () => {
     expect(metrics()).toEqual([
       expect.objectContaining({
         spotify: {
-          ...idle,
+          ...idleSpotify,
           requests: 1,
+          quotaUnits: 1,
           cacheMisses: 1,
           operations: {
             searchTracks: operation({ requests: 1, cacheMisses: 1 }),
@@ -539,9 +542,113 @@ describe('Spotify instrumentation', () => {
       }),
       expect.objectContaining({
         spotify: {
-          ...idle,
+          ...idleSpotify,
           cacheHits: 1,
           operations: { searchTracks: operation({ cacheHits: 1 }) },
+        },
+      }),
+    ]);
+  });
+
+  it('tells the requests sent from the quota units they cost', async () => {
+    const catalog = catalogWith([
+      { status: 503 },
+      {
+        status: 200,
+        data: {
+          tracks: [trackItem('1', 'Mercy', 'Duffy'), null, null],
+        },
+      },
+      { status: 200, data: trackItem('4', 'Rockferry', 'Duffy') },
+    ]);
+
+    await measureGeneration('discover_track', async () => {
+      await catalog.lookupTracks(['1', '2', '3']);
+      await catalog.lookupTracks(['1', '4']);
+      deliver('1');
+    });
+
+    expect(metrics()).toEqual([
+      expect.objectContaining({
+        spotify: {
+          ...idleSpotify,
+          requests: 3,
+          quotaUnits: 7,
+          retries: 1,
+          cacheHits: 1,
+          cacheMisses: 4,
+          errors: { '503': 1 },
+          operations: {
+            getTracks: operation({
+              requests: 2,
+              quotaUnits: 6,
+              contributed: 1,
+            }),
+            getTrack: operation({ requests: 1, cacheHits: 1, cacheMisses: 4 }),
+          },
+        },
+      }),
+    ]);
+  });
+
+  it('charges the rejected batch and each single read that follows it', async () => {
+    const catalog = catalogWith([
+      { status: 400 },
+      { status: 200, data: trackItem('1', 'Mercy', 'Duffy') },
+      { status: 503 },
+      { status: 200, data: trackItem('2', 'Serious', 'Duffy') },
+      { status: 200, data: trackItem('3', 'Stepping Stone', 'Duffy') },
+    ]);
+
+    await measureGeneration('discover_track', () =>
+      catalog.lookupTracks(['1', '2', '3']),
+    );
+
+    expect(metrics()).toEqual([
+      expect.objectContaining({
+        spotify: {
+          ...idleSpotify,
+          requests: 5,
+          quotaUnits: 7,
+          retries: 1,
+          cacheMisses: 3,
+          errors: { '400': 1, '503': 1 },
+          operations: {
+            getTracks: operation({ requests: 1, quotaUnits: 3 }),
+            getTrack: operation({ requests: 4, cacheMisses: 3 }),
+          },
+        },
+      }),
+    ]);
+  });
+
+  it('charges a re-authenticated batch for every id again', async () => {
+    const catalog = catalogWith([
+      { status: 401 },
+      { status: 200, data: { tracks: [null, null, null] } },
+    ]);
+
+    await measureGeneration('discover_track', () =>
+      catalog.lookupTracks(['1', '2', '3']),
+    );
+
+    expect(metrics()).toEqual([
+      expect.objectContaining({
+        spotify: {
+          ...idleSpotify,
+          requests: 2,
+          quotaUnits: 6,
+          retries: 1,
+          cacheMisses: 3,
+          errors: { '401': 1 },
+          operations: {
+            getTracks: operation({
+              requests: 2,
+              quotaUnits: 6,
+              cacheMisses: 0,
+            }),
+            getTrack: operation({ cacheMisses: 3 }),
+          },
         },
       }),
     ]);
@@ -556,8 +663,9 @@ describe('Spotify instrumentation', () => {
       expect.objectContaining({
         outcome: 'success',
         spotify: {
-          ...idle,
+          ...idleSpotify,
           requests: 2,
+          quotaUnits: 2,
           retries: 1,
           cacheMisses: 1,
           errors: { '503': 1 },
@@ -577,8 +685,9 @@ describe('Spotify instrumentation', () => {
     expect(metrics()).toEqual([
       expect.objectContaining({
         spotify: {
-          ...idle,
+          ...idleSpotify,
           requests: 2,
+          quotaUnits: 2,
           retries: 1,
           cacheMisses: 1,
           errors: { '401': 1 },
@@ -607,8 +716,9 @@ describe('Spotify instrumentation', () => {
         outcome: 'failure',
         errorCode: 'SPOTIFY_RATE_LIMITED',
         spotify: {
-          ...idle,
+          ...idleSpotify,
           requests: 1,
+          quotaUnits: 1,
           cacheMisses: 1,
           errors: { '429': 1 },
           operations: {
@@ -620,7 +730,7 @@ describe('Spotify instrumentation', () => {
         outcome: 'failure',
         errorCode: 'SPOTIFY_RATE_LIMITED',
         spotify: {
-          ...idle,
+          ...idleSpotify,
           cacheMisses: 1,
           errors: { local_cooldown: 1 },
           operations: { searchTracks: operation({ cacheMisses: 1 }) },

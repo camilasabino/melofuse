@@ -60,6 +60,7 @@ type Rule = {
 };
 
 const SEARCH_MAX_LIMIT = 10;
+const BATCH_MAX_IDS = 50;
 const API_BASE_URL = 'https://api.spotify.com/v1';
 const DEFAULT_MARKET = 'GB';
 
@@ -217,6 +218,28 @@ export function createFakeSpotifyCatalog(input: FakeSpotifyCatalogInput = {}) {
       };
     }
 
+    const batch = String(params.ids).split(',');
+    if (path === '/artists') {
+      return {
+        body: {
+          artists: batch.map((id) => {
+            const artist = artistsById.get(id);
+            return artist ? artistJson(artist) : null;
+          }),
+        },
+      };
+    }
+    if (path === '/tracks') {
+      return {
+        body: {
+          tracks: batch.map((id) => {
+            const track = tracksById.get(id);
+            return track ? trackJson(track) : null;
+          }),
+        },
+      };
+    }
+
     const [, kind, id] = path.split('/');
     const artist = kind === 'artists' ? artistsById.get(id) : undefined;
     const track = kind === 'tracks' ? tracksById.get(id) : undefined;
@@ -251,10 +274,15 @@ export function createFakeSpotifyCatalog(input: FakeSpotifyCatalogInput = {}) {
     if (path === '/search') {
       return searchViolation(params, market);
     }
-    if (/^\/artists\/[^/]+$/.test(path)) {
+    const batched = path === '/artists' || path === '/tracks';
+    const ids = typeof params.ids === 'string' ? params.ids.split(',') : [];
+    if (batched && (ids.length === 0 || ids.length > BATCH_MAX_IDS)) {
+      return `batch of ${ids.length} ids`;
+    }
+    if (/^\/artists(\/[^/]+)?$/.test(path)) {
       return null;
     }
-    if (/^\/tracks\/[^/]+$/.test(path)) {
+    if (/^\/tracks(\/[^/]+)?$/.test(path)) {
       return params.market === market
         ? null
         : `track lookup for market ${String(params.market)}, expected ${market}`;
@@ -450,7 +478,7 @@ function requestLabel(path: string, params: Record<string, unknown>): string {
     return `search:${String(params.type)}:${String(params.q)}`;
   }
   const [, kind, id] = path.split('/');
-  return `${kind}:${id}`;
+  return `${kind}:${id ?? String(params.ids)}`;
 }
 
 type TrackQuery = {

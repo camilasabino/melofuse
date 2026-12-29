@@ -100,6 +100,7 @@ export function buildOutboundHttpLog(input: {
   url: string;
   status: string | number;
   durationMs: number;
+  itemCount?: number;
 }): Record<string, unknown> {
   return {
     type: 'outbound_http',
@@ -107,8 +108,16 @@ export function buildOutboundHttpLog(input: {
     url: input.url,
     status: input.status,
     durationMs: input.durationMs,
+    ...(input.itemCount === undefined ? {} : { itemCount: input.itemCount }),
     requestId: currentRequestId(),
   };
+}
+
+function requestedItemCount(
+  config: InternalAxiosRequestConfig,
+): number | undefined {
+  const ids = (config.params as Record<string, unknown> | undefined)?.ids;
+  return typeof ids === 'string' ? ids.split(',').length : undefined;
 }
 
 function logOutbound(
@@ -125,6 +134,7 @@ function logOutbound(
       url: contentFreeOutboundUrl(resolveOutboundUrl(config)),
       status,
       durationMs: Math.max(0, Date.now() - startedAt),
+      itemCount: requestedItemCount(config),
     }),
   );
 

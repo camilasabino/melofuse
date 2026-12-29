@@ -147,8 +147,9 @@ export function bindCatalogWorkBudget(
   trancheOf: () => CoverageFirstResolveTranche,
 ): CatalogProviderPort {
   return {
-    getArtistsByIds: (ids) => catalog.getArtistsByIds(ids),
-    getTracksByIds: (ids) => catalog.getTracksByIds(ids),
+    getArtistsByIds: (ids, options) => catalog.getArtistsByIds(ids, options),
+    lookupArtists: (ids) => catalog.lookupArtists(ids),
+    lookupTracks: (ids) => catalog.lookupTracks(ids),
     searchArtists: (query, limit) => catalog.searchArtists(query, limit),
     resolveTrack: async (artistName, trackName, options) => {
       if (!budget.consumeResolve(trancheOf())) {
@@ -172,8 +173,9 @@ export function tallyCatalogResolutions(
   tally: CatalogResolutionTally,
 ): CatalogProviderPort {
   return {
-    getArtistsByIds: (ids) => catalog.getArtistsByIds(ids),
-    getTracksByIds: (ids) => catalog.getTracksByIds(ids),
+    getArtistsByIds: (ids, options) => catalog.getArtistsByIds(ids, options),
+    lookupArtists: (ids) => catalog.lookupArtists(ids),
+    lookupTracks: (ids) => catalog.lookupTracks(ids),
     searchArtists: (query, limit) => catalog.searchArtists(query, limit),
     searchTracks: (query, options) => catalog.searchTracks(query, options),
     resolveTrack: async (artistName, trackName, options) => {

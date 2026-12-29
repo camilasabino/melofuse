@@ -62,6 +62,7 @@ type GenerationCounters = {
   providers: ProviderMetrics;
   resolutions: Resolutions;
   spend: GenerationSpend;
+  spotifyQuotaUnits: number;
   delivered: DeliveredTrack[];
   seedCount?: number;
   interruption?: {
@@ -92,6 +93,7 @@ export async function measureGeneration<T>(
     providers: { spotify: emptyCounters(), lastfm: emptyCounters() },
     resolutions: { artist: {}, track: {} },
     spend: new GenerationSpend(),
+    spotifyQuotaUnits: 0,
     delivered: [],
   };
   const startedAt = Date.now();
@@ -156,9 +158,14 @@ export function asFallback<T>(
   return name ? currentFallback.run(name, run) : run();
 }
 
-export function startSpotifyCall(operation: SpotifyOperation) {
+/** Spotify charges one quota unit per item, however many a request names. */
+export function startSpotifyCall(operation: SpotifyOperation, quotaUnits = 1) {
   const spend = scope.getStore()?.spend;
-  const call = spend?.startCall(operation, currentFallback.getStore() ?? null);
+  const call = spend?.startCall(
+    operation,
+    currentFallback.getStore() ?? null,
+    quotaUnits,
+  );
   const capture = capturedCall.getStore();
   if (capture) {
     capture.call = call;
@@ -261,6 +268,7 @@ export function recordProviderRequest(provider: MeteredProvider): void {
 
   if (provider === 'spotify') {
     const call = currentCall.getStore();
+    counters.spotifyQuotaUnits += call?.quotaUnits ?? 1;
     if (call) {
       call.requests += 1;
     }
@@ -310,7 +318,11 @@ function measurements(counters: GenerationCounters, succeeded: boolean) {
   const { operations, fallbacks } = counters.spend.report(delivered);
 
   return {
-    spotify: { ...counters.providers.spotify, operations },
+    spotify: {
+      ...counters.providers.spotify,
+      quotaUnits: counters.spotifyQuotaUnits,
+      operations,
+    },
     lastfm: counters.providers.lastfm,
     resolutions: counters.resolutions,
     fallbacks,

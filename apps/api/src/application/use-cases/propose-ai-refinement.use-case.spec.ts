@@ -45,6 +45,7 @@ import {
   unlessStopped,
 } from '@/application/services/generation-cancellation';
 import { GENERATION_DEADLINE_MS } from '@/application/services/generation-deadline.policy';
+import { lookupOf } from '@/domain/repositories/catalog-lookup.testing';
 import type {
   GeneratePlaylistUseCase,
   PlaylistGenerationRequest,
@@ -307,7 +308,8 @@ function createWorld(
     searchTracks: jest.fn(() => Promise.resolve([])),
     resolveTrack: jest.fn(() => Promise.resolve(null)),
     getArtistsByIds: jest.fn(() => Promise.resolve([])),
-    getTracksByIds: jest.fn(() => Promise.resolve([])),
+    lookupArtists: jest.fn(() => Promise.resolve(lookupOf<Artist>([]))),
+    lookupTracks: jest.fn(() => Promise.resolve(lookupOf<Track>([]))),
   };
   const catalogs = { forMarket: jest.fn(() => catalog) };
   const discovery = {
@@ -865,7 +867,7 @@ describe('ProposeAiRefinementUseCase', () => {
         kind: 'ai_refinement',
         outcome: 'success',
         durationMs: expect.any(Number) as number,
-        spotify: { ...noProviderActivity, operations: {} },
+        spotify: { ...noProviderActivity, quotaUnits: 0, operations: {} },
         lastfm: noProviderActivity,
         resolutions: { artist: {}, track: {} },
         fallbacks: {},

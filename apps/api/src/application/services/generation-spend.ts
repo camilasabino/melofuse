@@ -1,5 +1,11 @@
 export type SpotifyOperation =
-  'searchArtists' | 'searchTracks' | 'resolveTrack' | 'getArtist' | 'getTrack';
+  | 'searchArtists'
+  | 'searchTracks'
+  | 'resolveTrack'
+  | 'getArtist'
+  | 'getArtists'
+  | 'getTrack'
+  | 'getTracks';
 
 export type FallbackName =
   | 'artist_search_page'
@@ -10,6 +16,7 @@ export type FallbackName =
 export type SpotifyCall = {
   readonly operation: SpotifyOperation;
   readonly fallback: FallbackName | null;
+  readonly quotaUnits: number;
   requests: number;
   contributed: boolean;
 };
@@ -26,6 +33,7 @@ export type DeliveredTrack = {
 
 type OperationCounters = {
   requests: number;
+  quotaUnits: number;
   contributed: number;
   cacheHits: number;
   cacheMisses: number;
@@ -55,8 +63,15 @@ export class GenerationSpend {
   startCall(
     operation: SpotifyOperation,
     fallback: FallbackName | null,
+    quotaUnits: number,
   ): SpotifyCall {
-    const call = { operation, fallback, requests: 0, contributed: false };
+    const call = {
+      operation,
+      fallback,
+      quotaUnits,
+      requests: 0,
+      contributed: false,
+    };
     this.calls.push(call);
     return call;
   }
@@ -103,6 +118,7 @@ export class GenerationSpend {
       const contributed = call.contributed ? 1 : 0;
       const counters = operationCounters(report, call.operation);
       counters.requests += call.requests;
+      counters.quotaUnits += call.requests * call.quotaUnits;
       counters.contributed += contributed;
       if (call.fallback) {
         const fallback = fallbackCounters(report, call.fallback);
@@ -139,6 +155,7 @@ function operationCounters(
 ): OperationCounters {
   return (report.operations[operation] ??= {
     requests: 0,
+    quotaUnits: 0,
     contributed: 0,
     cacheHits: 0,
     cacheMisses: 0,

@@ -575,10 +575,11 @@ describe('the catalog token while a cooldown is active', () => {
       (world) => world.catalog.getArtistsByIds([world.artistId('Zephyrine')]),
     ],
     [
-      'getTracksByIds',
+      'getArtistsByIds of several artists',
       (world) =>
-        world.catalog.getTracksByIds([
-          world.track('Zephyrine', 'Amber Lantern').id,
+        world.catalog.getArtistsByIds([
+          world.artistId('Zephyrine'),
+          world.artistId('Quillon'),
         ]),
     ],
   ];

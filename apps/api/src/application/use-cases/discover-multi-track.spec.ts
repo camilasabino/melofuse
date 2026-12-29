@@ -104,7 +104,7 @@ afterEach(() => {
 });
 
 describe('Discover from several songs', () => {
-  it('asks once per seed for the track and its similar songs', async () => {
+  it('asks once for every seed track and once per seed for its similar songs', async () => {
     const world = setup({
       seeds: [SADE, MAXWELL, SEAL],
       answers: {
@@ -119,7 +119,7 @@ describe('Discover from several songs', () => {
     expect(world.catalog.searchTracks).not.toHaveBeenCalled();
     expect(
       world.spotify.requests.filter((label) => label.startsWith('tracks:')),
-    ).toEqual(world.snapshots.map(({ id }) => `tracks:${id}`));
+    ).toEqual([`tracks:${world.snapshots.map(({ id }) => id).join(',')}`]);
     expect(world.discovery.getSimilarTracks).toHaveBeenCalledTimes(3);
     expect(world.discovery.getSimilarArtists).not.toHaveBeenCalled();
     expect(world.resolveTrack).toHaveBeenCalledTimes(12);
@@ -159,7 +159,14 @@ describe('Discover from several songs', () => {
         [SEAL.title]: lane('Delta', 8),
       },
     });
-    world.spotify.on(`tracks:${world.snapshots[1].id}`, { status: 404 });
+    world.spotify.on(({ path }) => path === '/tracks', {
+      body: {
+        tracks: world.snapshots.map((seed, index) => {
+          const track = world.spotify.tracks().find(({ id }) => id === seed.id);
+          return track && index !== 1 ? world.spotify.trackJson(track) : null;
+        }),
+      },
+    });
 
     const playlist = await world.run(9);
 
@@ -170,6 +177,51 @@ describe('Discover from several songs', () => {
       expect(countBy(playlist.tracks, prefix)).toBe(3);
     }
   });
+
+  it('keeps every selected song when Spotify rejects the id of one', async () => {
+    const world = setup({
+      seeds: [SADE, MAXWELL],
+      answers: {
+        [SADE.title]: lane('Alpha', 8),
+        [MAXWELL.title]: lane('Bravo', 8),
+      },
+    });
+    const [first, second] = world.snapshots;
+    world.spotify.on(({ path }) => path === '/tracks', { status: 400 });
+    world.spotify.on(`tracks:${second.id}`, { status: 400 });
+
+    const playlist = await world.run(8);
+
+    expect(playlist.seeds.map((seed) => seed.id)).toEqual([
+      first.id,
+      second.id,
+    ]);
+    expect(
+      world.spotify.requests.filter((label) => label.startsWith('tracks:')),
+    ).toEqual([
+      `tracks:${first.id},${second.id}`,
+      `tracks:${first.id}`,
+      `tracks:${second.id}`,
+    ]);
+  });
+
+  it.each([
+    ['a rate limit', 429, 'SPOTIFY_RATE_LIMITED'],
+    ['an outage', 503, 'SPOTIFY_UNAVAILABLE'],
+  ])(
+    'stops on %s while reading the seeds, even with usable selections',
+    async (_case, status, code) => {
+      const world = setup({ seeds: [SADE, MAXWELL], answers: {} });
+      world.spotify.on(({ path }) => path === '/tracks', { status });
+
+      const failure = await world.run().catch((error: unknown) => error);
+
+      expect([failure, (failure as Error).cause]).toContainEqual(
+        expect.objectContaining({ code }),
+      );
+      expect(world.discovery.getSimilarTracks).not.toHaveBeenCalled();
+    },
+  );
 
   it('keeps disjoint seeds within one song when one starts with misses', async () => {
     const world = setup({
