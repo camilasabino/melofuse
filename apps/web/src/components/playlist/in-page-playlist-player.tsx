@@ -40,6 +40,7 @@ const embedAllow =
 
 const FULL_EMBED_HEIGHT_PX = 152
 const COMPACT_EMBED_HEIGHT_PX = 80
+const EMBED_INSET_PX = 4
 const NARROW_SCREEN_QUERY = '(max-width: 639px)'
 
 // Read once per player: a new height would recreate the embed and stop playback.
@@ -93,7 +94,7 @@ export function InPagePlaylistPlayer({
   const [isDocked, setIsDocked] = useState(false)
   const playerHeight = useMeasuredHeight(
     playerRef,
-    embedHeight + PLAYER_STEP_BAR_HEIGHT_PX,
+    EMBED_INSET_PX + embedHeight + PLAYER_STEP_BAR_HEIGHT_PX,
     isDocked,
   )
   useDocked(playerRef, deckEndRef, playerHeight, setIsDocked)
@@ -207,15 +208,17 @@ export function InPagePlaylistPlayer({
 
     return (
       <div className="fuselist-player">
-        <iframe
-          title={t('preview.publishedPlayer')}
-          src={playlistEmbedSrc(playlistEmbedId)}
-          width="100%"
-          height={352}
-          allow={embedAllow}
-          loading="lazy"
-          className="block border-0"
-        />
+        <div className="embed-seat">
+          <iframe
+            title={t('preview.publishedPlayer')}
+            src={playlistEmbedSrc(playlistEmbedId)}
+            width="100%"
+            height={352}
+            allow={embedAllow}
+            loading="lazy"
+            className="block border-0"
+          />
+        </div>
       </div>
     )
   }
@@ -267,15 +270,14 @@ export function InPagePlaylistPlayer({
         tabIndex={-1}
         data-player-deck=""
         data-docked={isDocked || undefined}
-        className={cn('fuselist-player group/deck', focusRing)}
+        className={cn('fuselist-player', focusRing)}
       >
         {/*
           Spotify owns the embed chrome (logo, overflow menu, Play on Spotify).
           Melofuse does not intercept those controls. Official iFrame API options
           only cover uri/url, width, height, and theme — not hiding native links.
         */}
-        {/* A dark color scheme makes the browser paint white behind the iframe's rounded corners. */}
-        <div className="relative bg-pit [color-scheme:normal]">
+        <div className="embed-seat">
           <div
             ref={embed.containerRef}
             className="w-full"

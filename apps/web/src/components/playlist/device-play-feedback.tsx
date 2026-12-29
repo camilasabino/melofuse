@@ -35,7 +35,7 @@ export function DevicePlayFeedback({
       {error ? (
         <div className="space-y-2 pt-3">
           <p className="text-support text-warning">{error}</p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-start gap-2">
             <OpenSpotifyLink href={openSpotifyHref} />
             {onRetry ? (
               <Button

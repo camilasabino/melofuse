@@ -144,7 +144,7 @@ export function DeviceTargetControl({
         {isEmpty ? (
           <p className="text-support text-warning">{t('preview.deviceEmpty')}</p>
         ) : null}
-        <div className="flex flex-wrap items-end gap-2">
+        <div className={cn('flex flex-wrap gap-2', hasDevices ? 'items-end' : 'items-start')}>
           {hasDevices ? (
             <div className="min-w-[12rem] flex-1 sm:max-w-xs">
               <Label htmlFor={selectId}>{t('preview.deviceLabel')}</Label>

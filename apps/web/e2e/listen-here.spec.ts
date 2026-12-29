@@ -190,7 +190,7 @@ test.describe('Listen here continuity', () => {
       await page.evaluate(() => scrollTo(0, 600))
       await expect
         .poll(measure)
-        .toEqual({ height: 80, spansList: true, listTop: resting.listTop })
+        .toEqual({ height: 88, spansList: true, listTop: resting.listTop })
       await expect(page.getByRole('button', { name: 'Next song' })).toBeInViewport({ ratio: 1 })
 
       await page.getByRole('button', { name: 'Edit title' }).focus()

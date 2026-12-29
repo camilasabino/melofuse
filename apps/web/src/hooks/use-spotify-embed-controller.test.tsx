@@ -216,6 +216,7 @@ describe('useSpotifyEmbedController when Spotify does not answer', () => {
 
     expect(player.createController).toHaveBeenCalledTimes(2)
     expect(player.createController.mock.lastCall?.[1].uri).toBe(NEXT_URI)
+    expect(player.createController.mock.calls.map(([, options]) => options.theme)).toEqual(['dark', 'dark'])
     expect(embed().status).toBe('ready')
     expect(player.play).toHaveBeenCalledTimes(1)
   })

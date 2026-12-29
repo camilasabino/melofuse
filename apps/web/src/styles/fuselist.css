@@ -26,6 +26,8 @@
   .fuselist {
     --fuselist-gap: 0.875rem;
     --deck-pad: 0.75rem;
+    --embed-inset: 0.25rem;
+    --docked-height: calc(5rem + 2 * var(--embed-inset));
     --player-top: var(--app-header-height);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -73,7 +75,7 @@
 
   .fuselist-well {
     height: var(--player-height);
-    border-radius: var(--radius-card);
+    border-radius: var(--radius-panel);
   }
 
   .fuselist-player {
@@ -81,9 +83,25 @@
     grid-row: player / keep;
     align-self: start;
     margin: 0.5rem var(--deck-pad) 0;
-    border-radius: var(--radius-card);
+    border-radius: var(--radius-panel);
     background: var(--color-pit);
     box-shadow: 0 0 0 1px var(--color-control);
+  }
+
+  /* The corners and the surface are the ones Spotify draws in its dark embed, so the cover and
+     the player trade places without a jump. A dark color scheme makes the browser paint white
+     behind the iframe's rounded corners. */
+  .embed-seat {
+    --embed-radius: 0.75rem;
+    --embed-surface: #1f1f1f;
+    position: relative;
+    margin: var(--embed-inset);
+    border-radius: var(--embed-radius);
+    color-scheme: normal;
+  }
+
+  .embed-seat:not(:last-child) {
+    margin-bottom: 0;
   }
 
   /* Stands in for the embed until Spotify says it is ready: the frame may hold an error page before that. */
@@ -91,7 +109,8 @@
     container: embed-cover / size;
     position: absolute;
     inset: 0;
-    background: var(--color-pit);
+    border-radius: var(--embed-radius);
+    background: var(--embed-surface);
   }
 
   .fuselist-deck-end {
@@ -238,9 +257,13 @@
     .fuselist-player[data-docked] {
       display: grid;
       grid-column: 1 / -1;
-      grid-template-columns: minmax(0, 1fr) var(--steps-width, 12rem);
+      grid-template-columns: minmax(18rem, 1fr) minmax(0, var(--steps-width, 12rem));
       align-items: center;
       margin-inline: 0;
+    }
+
+    .fuselist-player[data-docked] .embed-seat {
+      margin: var(--embed-inset);
     }
 
     .fuselist-player[data-docked]:has([role='status']:not(.sr-only)) {
@@ -257,13 +280,13 @@
 
     .fuselist-shelf[data-docked] {
       z-index: 9;
-      height: calc(5rem + var(--player-top) - var(--app-header-height) + 0.75rem);
+      height: calc(var(--docked-height) + var(--player-top) - var(--app-header-height) + 0.75rem);
     }
   }
 
   @container stage (min-width: 56rem) {
     .fuselist-player[data-docked] {
-      grid-template-columns: minmax(0, 1fr) var(--steps-width, 26rem);
+      grid-template-columns: minmax(18rem, 1fr) minmax(0, var(--steps-width, 26rem));
     }
 
     .fuselist-player[data-docked]:has([role='status']:not(.sr-only)) {
