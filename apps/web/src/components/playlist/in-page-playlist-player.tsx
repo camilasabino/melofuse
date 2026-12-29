@@ -13,6 +13,7 @@ import {
   PLAYER_STEP_BAR_HEIGHT_PX,
   PlayerStepBar,
 } from '@/components/playlist/player-step-bar'
+import { PlayerEmbedCover } from '@/components/playlist/player-embed-cover'
 import { PlayerTrackRow } from '@/components/playlist/player-track-row'
 import { PLAIN_INK, type SongInk } from '@/components/playlist/song-ink'
 import { TrackSheet } from '@/components/playlist/track-sheet'
@@ -26,8 +27,13 @@ import { usePinned } from '@/hooks/use-pinned'
 import { useSpotifyEmbedController } from '@/hooks/use-spotify-embed-controller'
 import { useTrackSheet } from '@/hooks/use-track-sheet'
 import { useT } from '@/i18n/use-t'
-import { spotifyEmbedSrc, trackEmbedEntity } from '@/lib/spotify-iframe-api'
-import { cn } from '@/lib/utils'
+import {
+  forgetResumedTrack,
+  readResumedTrackId,
+  reloadPageKeepingTrack,
+} from '@/lib/player-reload'
+import { playlistEmbedSrc, trackEmbedEntity } from '@/lib/spotify-iframe-api'
+import { cn, focusRing } from '@/lib/utils'
 
 const embedAllow =
   'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture'
@@ -35,8 +41,6 @@ const embedAllow =
 const FULL_EMBED_HEIGHT_PX = 152
 const COMPACT_EMBED_HEIGHT_PX = 80
 const NARROW_SCREEN_QUERY = '(max-width: 639px)'
-
-type Notice = 'loading' | 'unavailable' | null
 
 // Read once per player: a new height would recreate the embed and stop playback.
 function embedHeightForScreen(): number {
@@ -72,10 +76,10 @@ export function InPagePlaylistPlayer({
   const ownListening = useListeningPosition()
   const memory = listening ?? ownListening
   const { position, remember } = memory
-  const [loadedTrack, setLoadedTrack] = useState<TrackDto | null>(
-    () => list.find((track) => track.id === position.trackId) ?? list[0] ?? null,
-  )
-  const [notice, setNotice] = useState<Notice>(null)
+  const [loadedTrack, setLoadedTrack] = useState<TrackDto | null>(() => {
+    const trackId = readResumedTrackId() ?? position.trackId
+    return list.find((track) => track.id === trackId) ?? list[0] ?? null
+  })
   const current = loadedTrack ?? list[0] ?? null
   const selectedIndex = current ? list.indexOf(current) : -1
   const previousList = useRef(list)
@@ -103,7 +107,6 @@ export function InPagePlaylistPlayer({
 
   function select(track: TrackDto) {
     setLoadedTrack(track)
-    setNotice(null)
     remember({ trackId: track.id })
     const index = list.indexOf(track)
     sheet.reveal(index)
@@ -119,25 +122,17 @@ export function InPagePlaylistPlayer({
       return
     }
 
+    // The frame is about to be covered and made inert, which would drop a focus held inside it.
+    if (embed.containerRef.current?.contains(document.activeElement)) {
+      playerRef.current?.focus({ preventScroll: true })
+    }
     select(next)
     embed.load(next.id)
   }
 
-  function start(track: TrackDto, command: (trackId: string) => boolean) {
+  function start(track: TrackDto, command: (trackId: string) => void) {
     select(track)
-
-    if (!active || embed.status === 'fallback') {
-      return
-    }
-    if (embed.status !== 'ready') {
-      embed.loadPaused(track.id)
-      setNotice('loading')
-      return
-    }
-
-    if (!command(track.id)) {
-      setNotice('unavailable')
-    }
+    command(track.id)
   }
 
   function stepTo(index: number) {
@@ -153,6 +148,7 @@ export function InPagePlaylistPlayer({
 
   useLayoutEffect(() => {
     revealCuedTrack()
+    forgetResumedTrack()
   }, [])
 
   const isPlaying = embed.phase === 'playing'
@@ -213,7 +209,7 @@ export function InPagePlaylistPlayer({
       <div className="fuselist-player">
         <iframe
           title={t('preview.publishedPlayer')}
-          src={spotifyEmbedSrc('playlist', playlistEmbedId)}
+          src={playlistEmbedSrc(playlistEmbedId)}
           width="100%"
           height={352}
           allow={embedAllow}
@@ -224,23 +220,29 @@ export function InPagePlaylistPlayer({
     )
   }
 
-  const showFallback =
-    embed.status === 'fallback' || embed.status === 'unavailable'
+  const coverState = embed.status === 'ready' ? null : embed.status
 
   let hint: string | null = null
   if (embed.phase === 'blocked') {
     hint = t('preview.embedPlayHint')
-  } else if (notice === 'unavailable') {
-    hint = t('preview.embedUnavailable')
-  } else if (notice === 'loading' && embed.status === 'loading') {
-    hint = t('preview.embedLoading')
+  } else if (embed.isBuffering) {
+    hint = t('preview.embedBuffering')
   }
 
   let announcement = ''
-  if (embed.phase === 'playing') {
+  if (coverState === 'failed' || coverState === 'needs-reload') {
+    announcement = t('preview.embedFailed')
+  } else if (coverState === 'stalled') {
+    announcement = t('preview.embedSlow')
+  } else if (embed.phase === 'playing') {
     announcement = t('preview.announcePlaying', { track: current.name })
   } else if (embed.phase === 'paused') {
     announcement = t('preview.announcePaused', { track: current.name })
+  }
+
+  function retry() {
+    playerRef.current?.focus({ preventScroll: true })
+    embed.retry()
   }
 
   const deckStyle = {
@@ -260,9 +262,12 @@ export function InPagePlaylistPlayer({
       <div ref={deckEndRef} aria-hidden className="fuselist-deck-end" />
       <div
         ref={playerRef}
+        role="group"
+        aria-label={t('preview.embedPlayer')}
+        tabIndex={-1}
         data-player-deck=""
         data-docked={isDocked || undefined}
-        className="fuselist-player group/deck"
+        className={cn('fuselist-player group/deck', focusRing)}
       >
         {/*
           Spotify owns the embed chrome (logo, overflow menu, Play on Spotify).
@@ -273,19 +278,17 @@ export function InPagePlaylistPlayer({
         <div className="relative bg-pit [color-scheme:normal]">
           <div
             ref={embed.containerRef}
-            className={cn('w-full', showFallback && 'hidden')}
+            className="w-full"
             style={{ minHeight: embedHeight }}
+            inert={coverState !== null}
             data-spotify-embed-host=""
           />
-          {showFallback ? (
-            <iframe
-              key={current.id}
-              title={current.name}
-              src={spotifyEmbedSrc('track', current.id)}
-              width="100%"
-              height={embedHeight}
-              allow={embedAllow}
-              className="block border-0"
+          {coverState ? (
+            <PlayerEmbedCover
+              track={current}
+              state={coverState}
+              onRetry={retry}
+              onReload={() => reloadPageKeepingTrack(current.id)}
             />
           ) : null}
         </div>

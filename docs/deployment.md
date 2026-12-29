@@ -2383,6 +2383,18 @@ Listen here moves on to the following kept one. A queue already started on a
 device is not modified: Spotify keeps the sequence it received, and starting
 playback again sends the kept songs.
 
+Every song in Listen here is a new request from the embed's frame to Spotify,
+and the iFrame API reports no load errors. The web app keeps the frame covered
+until the embed says `ready`, on the first load, on every song change and on
+every retry, because an error page is visible before anything can detect it. A frame that finishes loading without saying
+it is recreated once. A frame that is still loading is left alone, because slow
+networks take that long: after a few seconds the app also offers a retry and a
+link to the song in Spotify. It gives up 30 seconds after the load was asked for,
+the automatic retry included, and replaces the frame with
+those two actions, or with a page reload if Spotify's loader can no longer be
+requested again. Buffering never restarts the embed, and a start that the
+browser blocks is a different case that asks for one more tap.
+
 Connect needs the signed-in user's token and the existing scopes
 `user-read-playback-state` and `user-modify-playback-state`. Unsaved previews
 start playback with track `uris`; a published playlist may use a playlist

@@ -15,14 +15,22 @@ const SPOTIFY_IFRAME_API_STUB = `
   var api = {
     createController: function (element, options, callback) {
       var listeners = {}
+      function sayReady() {
+        setTimeout(function () {
+          ;(listeners.ready || []).forEach(function (handler) { handler({}) })
+        }, 0)
+      }
       var controller = {
-        loadEntity: function () {},
+        loadEntity: sayReady,
         loadUri: function () {},
         play: function () {},
         pause: function () {},
         destroy: function () {},
         addListener: function (event, cb) {
           ;(listeners[event] = listeners[event] || []).push(cb)
+          if (event === 'ready') {
+            sayReady()
+          }
         },
         removeListener: function (event, cb) {
           if (!listeners[event]) {

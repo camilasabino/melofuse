@@ -42,8 +42,6 @@ export type SpotifyIFrameAPI = {
   ) => void
 }
 
-type SpotifyEmbedKind = 'track' | 'playlist'
-
 type SpotifyIFrameWindow = Window & {
   onSpotifyIframeApiReady?: (api: SpotifyIFrameAPI) => void
   __melofuseSpotifyIFrameAPI?: SpotifyIFrameAPI
@@ -54,8 +52,8 @@ export function trackEmbedEntity(trackId: string): string {
   return `spotify:track:${trackId}`
 }
 
-export function spotifyEmbedSrc(kind: SpotifyEmbedKind, id: string): string {
-  return `https://open.spotify.com/embed/${kind}/${encodeURIComponent(id)}?utm_source=generator&theme=0`
+export function playlistEmbedSrc(id: string): string {
+  return `https://open.spotify.com/embed/playlist/${encodeURIComponent(id)}?utm_source=generator&theme=0`
 }
 
 export function createSpotifyEmbedController(
@@ -77,6 +75,18 @@ export function createSpotifyEmbedController(
   })
 }
 
+function findApiScript(): HTMLScriptElement | null {
+  return document.querySelector<HTMLScriptElement>(
+    `script[src="${SPOTIFY_IFRAME_API_SRC}"]`,
+  )
+}
+
+// Spotify's loader refuses to run twice: with its script already in the page, only a reload fetches the API again.
+export function isSpotifyIFrameAPIStuck(): boolean {
+  const win = window as SpotifyIFrameWindow
+  return !win.__melofuseSpotifyIFrameAPI && findApiScript() !== null
+}
+
 export function loadSpotifyIFrameAPI(
   timeoutMs = IFRAME_API_TIMEOUT_MS,
 ): Promise<SpotifyIFrameAPI> {
@@ -96,12 +106,17 @@ export function loadSpotifyIFrameAPI(
     (resolve, reject) => {
       let settled = false
 
+      const timeout = window.setTimeout(() => {
+        fail(new Error('Timed out loading the Spotify iFrame API.'))
+      }, timeoutMs)
+
       function finish(api: SpotifyIFrameAPI) {
+        win.__melofuseSpotifyIFrameAPI = api
         if (settled) {
           return
         }
         settled = true
-        win.__melofuseSpotifyIFrameAPI = api
+        window.clearTimeout(timeout)
         resolve(api)
       }
 
@@ -110,6 +125,7 @@ export function loadSpotifyIFrameAPI(
           return
         }
         settled = true
+        window.clearTimeout(timeout)
         win.__melofuseSpotifyIFrameAPIPromise = undefined
         reject(error)
       }
@@ -120,22 +136,16 @@ export function loadSpotifyIFrameAPI(
         finish(api)
       }
 
-      const existing = document.querySelector<HTMLScriptElement>(
-        `script[src="${SPOTIFY_IFRAME_API_SRC}"]`,
-      )
-      if (!existing) {
+      if (!findApiScript()) {
         const script = document.createElement('script')
         script.src = SPOTIFY_IFRAME_API_SRC
         script.async = true
         script.onerror = () => {
+          script.remove()
           fail(new Error('Failed to load the Spotify iFrame API script.'))
         }
         document.body.appendChild(script)
       }
-
-      window.setTimeout(() => {
-        fail(new Error('Timed out loading the Spotify iFrame API.'))
-      }, timeoutMs)
     },
   )
 
