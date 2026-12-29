@@ -60,7 +60,7 @@ export function PlayerStepBar({
 
   return (
     <div className="@container/steps">
-      <div className="flex items-center gap-2 shadow-[inset_0_-1px_0_var(--color-divider)] px-2 py-1.25 @min-[36rem]/stage:group-data-docked/deck:shadow-none">
+      <div className="flex items-center gap-2 px-2 py-1.25">
         <StepButton
           label={t('preview.previousTrack')}
           disabled={number <= 1}

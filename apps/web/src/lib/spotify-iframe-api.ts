@@ -37,6 +37,7 @@ export type SpotifyIFrameAPI = {
       url?: string
       width?: number | string
       height?: number | string
+      theme?: 'dark'
     },
     callback: (controller: SpotifyEmbedController) => void,
   ) => void
@@ -64,6 +65,7 @@ export function createSpotifyEmbedController(
     url?: string
     width?: number | string
     height?: number | string
+    theme?: 'dark'
   },
 ): Promise<SpotifyEmbedController> {
   return new Promise((resolve, reject) => {

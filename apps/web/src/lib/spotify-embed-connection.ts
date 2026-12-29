@@ -122,6 +122,7 @@ export function connectSpotifyEmbed({
     container.replaceChildren()
   }
 
+  // The reference lists `theme` only for loadUri(), which ignores it: the controller's option is what every later load keeps.
   async function connect() {
     disconnect()
     const id = connectionId
@@ -140,6 +141,7 @@ export function connectSpotifyEmbed({
         uri: requested,
         width: '100%',
         height,
+        theme: 'dark',
       })
       if (id !== connectionId) {
         created.destroy()
