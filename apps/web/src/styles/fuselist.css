@@ -7,6 +7,19 @@
   }
 }
 
+/* The full embed has room for a cassette and two lines; the compact and docked ones do not. */
+@custom-variant tall-cover {
+  @container embed-cover (height >= 8rem) {
+    @slot;
+  }
+}
+
+@custom-variant low-cover {
+  @container embed-cover (height < 8rem) {
+    @slot;
+  }
+}
+
 /* One grid for the whole Fuselist, so the player can stay pinned over the full list
    and keep its place in the document in every state. */
 @layer components {
@@ -71,6 +84,14 @@
     border-radius: var(--radius-card);
     background: var(--color-pit);
     box-shadow: 0 0 0 1px var(--color-control);
+  }
+
+  /* Stands in for the embed until Spotify says it is ready: the frame may hold an error page before that. */
+  .embed-cover {
+    container: embed-cover / size;
+    position: absolute;
+    inset: 0;
+    background: var(--color-pit);
   }
 
   .fuselist-deck-end {

@@ -43,8 +43,12 @@ const CONTROLLABLE_EMBED_STUB = `
   }
   window.onSpotifyIframeApiReady({
     createController: function (element, options, callback) {
+      var onReady = function () {}
       callback({
-        loadEntity: record('load'),
+        loadEntity: function (uri) {
+          record('load')(uri)
+          onReady({})
+        },
         loadUri: record('loadUri'),
         play: record('play'),
         pause: record('pause'),
@@ -52,6 +56,10 @@ const CONTROLLABLE_EMBED_STUB = `
         destroy: function () {},
         addListener: function (event, listener) {
           if (event === 'playback_update') { listeners.push(listener) }
+          if (event === 'ready') {
+            onReady = listener
+            setTimeout(function () { onReady({}) }, 0)
+          }
         },
         removeListener: function (event, listener) {
           listeners = listeners.filter(function (other) { return other !== listener })

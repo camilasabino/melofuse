@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import type { TrackDto } from '@melofuse/contracts'
 import { TrackTitle } from '@/components/brand/explicit-badge'
 import type { TrackRowAction } from '@/components/playlist/curated-tracks'
+import { EqualizerBars } from '@/components/playlist/equalizer-bars'
 import {
   TrackCredits,
 } from '@/components/playlist/track-credits'
@@ -13,34 +14,12 @@ import { useT } from '@/i18n/use-t'
 import type { PlaybackPhase } from '@/lib/embed-playback'
 import { cn, focusRing, formatDuration } from '@/lib/utils'
 
-const EQUALIZER_BARS = [
-  'h-2 [animation-delay:-0.6s]',
-  'h-3 [animation-delay:-0.3s]',
-  'h-1.5',
-]
-
-function PlayingBars() {
-  return (
-    <span className="flex h-3 items-end gap-0.5">
-      {EQUALIZER_BARS.map((bar) => (
-        <span
-          key={bar}
-          className={cn(
-            'w-0.5 origin-bottom animate-equalizer bg-current motion-reduce:animate-none',
-            bar,
-          )}
-        />
-      ))}
-    </span>
-  )
-}
-
 function RowMarker({ phase }: Readonly<{ phase: PlaybackPhase | null }>) {
   switch (phase) {
     case 'starting':
       return <Spinner size="sm" className="text-current" />
     case 'playing':
-      return <PlayingBars />
+      return <EqualizerBars />
     case 'cued':
     case 'paused':
     case 'blocked':

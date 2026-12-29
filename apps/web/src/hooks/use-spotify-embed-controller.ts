@@ -9,24 +9,19 @@ import {
   type EmbedPlayback,
   type PlaybackPhase,
   type PlaybackReport,
-  type StartCommand,
 } from '@/lib/embed-playback'
+import { createNamedTimers } from '@/lib/named-timers'
 import {
-  createSpotifyEmbedController,
-  loadSpotifyIFrameAPI,
-  trackEmbedEntity,
-  type SpotifyEmbedController,
-} from '@/lib/spotify-iframe-api'
-
-export type EmbedControllerStatus =
-  | 'loading'
-  | 'ready'
-  | 'fallback'
-  | 'unavailable'
+  connectSpotifyEmbed,
+  type EmbedConnectionStatus,
+  type SpotifyEmbedConnection,
+} from '@/lib/spotify-embed-connection'
+import { trackEmbedEntity } from '@/lib/spotify-iframe-api'
 
 export const SILENT_START_WAIT_MS = 10_000
 export const STALLED_START_WAIT_MS = 2_000
 export const END_SILENCE_GRACE_MS = 500
+export const SLOW_BUFFERING_MS = 3_000
 
 type UseSpotifyEmbedControllerOptions = Readonly<{
   enabled: boolean
@@ -35,7 +30,11 @@ type UseSpotifyEmbedControllerOptions = Readonly<{
   onEnded?: (trackUri: string) => void
 }>
 
-type Timer = 'silentStart' | 'stalledStart' | 'silentEnd'
+type Timer = 'silentStart' | 'stalledStart' | 'silentEnd' | 'slowBuffering'
+
+function isUnavailable(status: EmbedConnectionStatus): boolean {
+  return status === 'failed' || status === 'needs-reload'
+}
 
 export function useSpotifyEmbedController({
   enabled,
@@ -44,44 +43,51 @@ export function useSpotifyEmbedController({
   onEnded,
 }: UseSpotifyEmbedControllerOptions) {
   const containerRef = useRef<HTMLDivElement | null>(null)
-  const controllerRef = useRef<SpotifyEmbedController | null>(null)
+  const connectionRef = useRef<SpotifyEmbedConnection | null>(null)
   const loadedUriRef = useRef<string | null>(null)
   const playbackRef = useRef<EmbedPlayback>(CUED_PLAYBACK)
-  const timersRef = useRef<Partial<Record<Timer, number>>>({})
+  const startsOnRetryRef = useRef(false)
+  const [timers] = useState(() => createNamedTimers<Timer>())
   const onEndedRef = useRef(onEnded)
   onEndedRef.current = onEnded
   const [phase, setPhase] = useState<PlaybackPhase>(CUED_PLAYBACK.phase)
-  const statusRef = useRef<EmbedControllerStatus>(
-    enabled && seedTrackId ? 'loading' : 'unavailable',
-  )
-  const [status, setStatus] = useState<EmbedControllerStatus>(
-    statusRef.current,
-  )
-
-  function updateStatus(next: EmbedControllerStatus) {
-    statusRef.current = next
-    setStatus(next)
-  }
+  const [isBuffering, setIsBuffering] = useState(false)
+  const statusRef = useRef<EmbedConnectionStatus>('loading')
+  const [status, setStatus] = useState<EmbedConnectionStatus>('loading')
 
   function apply(next: EmbedPlayback) {
     playbackRef.current = next
     setPhase(next.phase)
   }
 
-  function cancel(...timers: Timer[]) {
-    for (const timer of timers) {
-      window.clearTimeout(timersRef.current[timer])
-      delete timersRef.current[timer]
-    }
+  function stopWatching() {
+    timers.cancelAll()
+    setIsBuffering(false)
   }
 
-  function schedule(timer: Timer, delayMs: number, run: () => void) {
-    cancel(timer)
-    timersRef.current[timer] = window.setTimeout(run, delayMs)
+  function finish(trackUri: string) {
+    stopWatching()
+    apply(endedPlayback(playbackRef.current))
+    onEndedRef.current?.(trackUri)
   }
 
-  function cancelTimers() {
-    cancel('silentStart', 'stalledStart', 'silentEnd')
+  function requestStart() {
+    const { current } = playbackRef
+    apply(startRequested(current, startCommand(current)))
+  }
+
+  function start() {
+    const command = startCommand(playbackRef.current)
+    stopWatching()
+    requestStart()
+    timers.schedule('silentStart', SILENT_START_WAIT_MS, markBlocked)
+    connectionRef.current?.send(command)
+  }
+
+  function open(trackUri: string) {
+    stopWatching()
+    loadedUriRef.current = trackUri
+    connectionRef.current?.open(trackUri)
   }
 
   function markBlocked() {
@@ -90,30 +96,57 @@ export function useSpotifyEmbedController({
     }
   }
 
-  function finish(trackUri: string) {
-    cancelTimers()
-    apply(endedPlayback(playbackRef.current))
-    onEndedRef.current?.(trackUri)
+  function handleStatus(next: EmbedConnectionStatus) {
+    statusRef.current = next
+    setStatus(next)
+    if (isUnavailable(next)) {
+      stopWatching()
+      startsOnRetryRef.current = playbackRef.current.phase === 'starting'
+      apply(CUED_PLAYBACK)
+    }
+  }
+
+  function handleReady() {
+    if (playbackRef.current.phase === 'starting') {
+      start()
+    }
   }
 
   function watchStart(report: PlaybackReport) {
     const isWaiting = playbackRef.current.phase === 'starting'
     if (!isWaiting || report.isBuffering || !report.isPaused) {
-      cancel('silentStart', 'stalledStart')
+      timers.cancel('silentStart', 'stalledStart')
       return
     }
 
-    cancel('silentStart')
-    if (timersRef.current.stalledStart === undefined) {
-      schedule('stalledStart', STALLED_START_WAIT_MS, markBlocked)
+    timers.cancel('silentStart')
+    if (!timers.isPending('stalledStart')) {
+      timers.schedule('stalledStart', STALLED_START_WAIT_MS, markBlocked)
+    }
+  }
+
+  // Spotify keeps its own buffer, so a slow song is only announced: restarting it would discard what it has.
+  function watchBuffering(report: PlaybackReport, hasMoved: boolean) {
+    const { phase: current } = playbackRef.current
+    const isHeldUp =
+      report.isBuffering &&
+      (current === 'starting' || (current === 'playing' && !report.isPaused))
+    if (!isHeldUp) {
+      timers.cancel('slowBuffering')
+      setIsBuffering(false)
+      return
+    }
+
+    if (hasMoved || !timers.isPending('slowBuffering')) {
+      timers.schedule('slowBuffering', SLOW_BUFFERING_MS, () => setIsBuffering(true))
     }
   }
 
   function watchEnd(trackUri: string, report: PlaybackReport) {
-    cancel('silentEnd')
+    timers.cancel('silentEnd')
     if (playbackRef.current.isEnding) {
       const remainingMs = report.duration - report.position
-      schedule('silentEnd', remainingMs + END_SILENCE_GRACE_MS, () => {
+      timers.schedule('silentEnd', remainingMs + END_SILENCE_GRACE_MS, () => {
         finish(trackUri)
       })
     }
@@ -125,9 +158,9 @@ export function useSpotifyEmbedController({
       return
     }
 
-    const hadEnded = playbackRef.current.phase === 'ended'
-    const next = playbackAfter(playbackRef.current, update.report)
-    if (next.phase === 'ended' && !hadEnded) {
+    const previous = playbackRef.current
+    const next = playbackAfter(previous, update.report)
+    if (next.phase === 'ended' && previous.phase !== 'ended') {
       playbackRef.current = next
       finish(update.trackUri)
       return
@@ -135,71 +168,50 @@ export function useSpotifyEmbedController({
 
     apply(next)
     watchStart(update.report)
+    watchBuffering(update.report, next.position !== previous.position)
     watchEnd(update.trackUri, update.report)
   }
 
-  function requestStart(command: StartCommand): boolean {
-    cancelTimers()
-    apply(startRequested(playbackRef.current, command))
-    schedule('silentStart', SILENT_START_WAIT_MS, markBlocked)
-    try {
-      controllerRef.current?.[command]()
-    } catch {
-      cancelTimers()
-      apply(CUED_PLAYBACK)
-      return false
-    }
-    return true
-  }
-
-  function isReady(): boolean {
-    return controllerRef.current !== null && statusRef.current === 'ready'
-  }
-
   function loadPaused(trackId: string) {
-    cancelTimers()
+    connectionRef.current?.send('pause')
     apply(CUED_PLAYBACK)
-    loadedUriRef.current = trackEmbedEntity(trackId)
-    try {
-      controllerRef.current?.pause()
-      controllerRef.current?.loadEntity(loadedUriRef.current)
-    } catch {
+    open(trackEmbedEntity(trackId))
+  }
+
+  function load(trackId: string) {
+    apply(startRequested(CUED_PLAYBACK, 'play'))
+    open(trackEmbedEntity(trackId))
+  }
+
+  function press(trackId: string) {
+    if (loadedUriRef.current !== trackEmbedEntity(trackId)) {
+      load(trackId)
       return
     }
-  }
-
-  function load(trackId: string): boolean {
-    if (!isReady()) {
-      return false
+    if (isUnavailable(statusRef.current)) {
+      startsOnRetryRef.current = true
+      retry()
+      return
     }
-
-    cancelTimers()
-    apply(CUED_PLAYBACK)
-    loadedUriRef.current = trackEmbedEntity(trackId)
-    try {
-      controllerRef.current?.loadEntity(loadedUriRef.current)
-    } catch {
-      return false
-    }
-    return requestStart('play')
-  }
-
-  function press(trackId: string): boolean {
-    if (!isReady()) {
-      return false
-    }
-    if (loadedUriRef.current !== trackEmbedEntity(trackId)) {
-      return load(trackId)
+    if (statusRef.current !== 'ready') {
+      requestStart()
+      return
     }
     if (playbackRef.current.phase === 'playing') {
-      try {
-        controllerRef.current?.pause()
-      } catch {
-        return false
-      }
-      return true
+      connectionRef.current?.send('pause')
+      return
     }
-    return requestStart(startCommand(playbackRef.current))
+    start()
+  }
+
+  function retry() {
+    if (statusRef.current !== 'stalled' && !isUnavailable(statusRef.current)) {
+      return
+    }
+    if (isUnavailable(statusRef.current) && startsOnRetryRef.current) {
+      requestStart()
+    }
+    connectionRef.current?.retry()
   }
 
   function isPlaying(): boolean {
@@ -208,77 +220,29 @@ export function useSpotifyEmbedController({
   }
 
   useEffect(() => {
-    if (!enabled || !seedTrackId) {
-      updateStatus('unavailable')
-      return
-    }
-
     const container = containerRef.current
-    if (!container) {
-      updateStatus('fallback')
+    if (!enabled || !seedTrackId || !container) {
       return
     }
 
-    let cancelled = false
-    updateStatus('loading')
-
-    const element = document.createElement('div')
-    container.replaceChildren(element)
-
-    function onPlaybackUpdate(event?: { data?: Record<string, unknown> }) {
-      if (!cancelled) {
-        handlePlaybackUpdate(event?.data)
-      }
-    }
-
-    void loadSpotifyIFrameAPI()
-      .then((api) =>
-        createSpotifyEmbedController(api, element, {
-          uri: trackEmbedEntity(seedTrackId),
-          width: '100%',
-          height,
-        }),
-      )
-      .then((controller) => {
-        if (cancelled) {
-          controller.destroy()
-          return
-        }
-        controllerRef.current = controller
-        const seedUri = trackEmbedEntity(seedTrackId)
-        loadedUriRef.current ??= seedUri
-        if (loadedUriRef.current !== seedUri) {
-          controller.loadEntity(loadedUriRef.current)
-        }
-        controller.addListener('ready', () => {
-          if (!cancelled) {
-            updateStatus('ready')
-          }
-        })
-        controller.addListener('playback_update', onPlaybackUpdate)
-        updateStatus('ready')
-      })
-      .catch(() => {
-        if (!cancelled) {
-          controllerRef.current = null
-          updateStatus('fallback')
-        }
-      })
+    const seedUri = trackEmbedEntity(seedTrackId)
+    loadedUriRef.current = seedUri
+    const connection = connectSpotifyEmbed({
+      container,
+      uri: seedUri,
+      height,
+      onStatus: handleStatus,
+      onReady: handleReady,
+      onPlaybackUpdate: handlePlaybackUpdate,
+    })
+    connectionRef.current = connection
 
     return () => {
-      cancelled = true
+      connectionRef.current = null
+      connection.close()
       loadedUriRef.current = null
-      cancelTimers()
+      stopWatching()
       apply(CUED_PLAYBACK)
-      const controller = controllerRef.current
-      controllerRef.current = null
-      try {
-        controller?.removeListener('playback_update', onPlaybackUpdate)
-        controller?.destroy()
-      } catch {
-        // Controller may already be gone after a failed init.
-      }
-      container.replaceChildren()
     }
   }, [enabled, height, seedTrackId])
 
@@ -286,9 +250,11 @@ export function useSpotifyEmbedController({
     containerRef,
     status,
     phase,
+    isBuffering,
     press,
     load,
     loadPaused,
+    retry,
     isPlaying,
   }
 }

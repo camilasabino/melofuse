@@ -1,8 +1,13 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { TrackDto } from '@melofuse/contracts'
 import { InPagePlaylistPlayer } from '@/components/playlist/in-page-playlist-player'
 import { STALLED_START_WAIT_MS } from '@/hooks/use-spotify-embed-controller'
 import { useLocaleStore } from '@/i18n/use-locale'
+import {
+  READY_AFTER_LOAD_MS,
+  RECOVERY_PAUSE_MS,
+} from '@/lib/spotify-embed-connection'
+import * as reload from '@/lib/runtime-recovery/reload-page'
 import * as iframeApi from '@/lib/spotify-iframe-api'
 import {
   FAKE_DURATION_MS,
@@ -248,21 +253,6 @@ describe('InPagePlaylistPlayer iFrame API', () => {
     expect(openLinks[0]).not.toHaveTextContent('Open in Spotify')
   })
 
-  it('falls back to a static iframe when the API fails', async () => {
-    vi.spyOn(iframeApi, 'loadSpotifyIFrameAPI').mockRejectedValue(
-      new Error('offline'),
-    )
-    const { container } = render(<InPagePlaylistPlayer tracks={tracks} />)
-
-    await waitFor(() => {
-      const iframe = container.querySelector('iframe')
-      expect(iframe?.getAttribute('src')).toContain(
-        '/embed/track/track1id0000000000001',
-      )
-      expect(iframe?.getAttribute('src')).not.toContain('autoplay=1')
-    })
-  })
-
   it('keeps the latest rapid selection', async () => {
     const player = await renderPlayer()
 
@@ -376,6 +366,183 @@ describe('InPagePlaylistPlayer previous and next', () => {
 
     expect(host).toHaveStyle({ minHeight: height })
     expect(player.destroy).not.toHaveBeenCalled()
+  })
+})
+
+describe('InPagePlaylistPlayer while the Spotify frame is not ready', () => {
+  const list = [1, 2, 3].map(numbered)
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    sessionStorage.clear()
+    iframeApi.resetSpotifyIFrameAPIForTests()
+  })
+
+  async function renderCovered(options?: Parameters<typeof installFakeSpotifyEmbed>[0]) {
+    const player = installFakeSpotifyEmbed(options)
+    const view = render(<InPagePlaylistPlayer tracks={list} />)
+    await act(async () => {})
+    return {
+      ...player,
+      view,
+      cover: () => view.container.querySelector('[data-embed-cover]'),
+      host: () => view.container.querySelector<HTMLElement>('[data-spotify-embed-host]')!,
+    }
+  }
+
+  it('covers the first load until the embed says it is ready', async () => {
+    const player = await renderCovered({ answers: false })
+
+    expect(player.cover()).toHaveAttribute('data-embed-cover', 'loading')
+    expect(player.host()).toHaveAttribute('inert')
+    player.loadFrame()
+    expect(player.cover()).not.toBeNull()
+
+    player.sayReady()
+    expect(player.cover()).toBeNull()
+    expect(player.host()).not.toHaveAttribute('inert')
+  })
+
+  it('covers the frame before asking it for another song', async () => {
+    const player = await renderCovered()
+    expect(player.cover()).toBeNull()
+    player.setAnswering(false)
+
+    for (const name of ['Next song', 'Previous song']) {
+      fireEvent.click(screen.getByRole('button', { name }))
+      expect(player.cover()).toHaveAttribute('data-embed-cover', 'loading')
+      player.loadFrame()
+      expect(player.cover()).not.toBeNull()
+      player.sayReady()
+      expect(player.cover()).toBeNull()
+    }
+    expect(player.loadEntity).toHaveBeenCalledTimes(2)
+  })
+
+  it('moves a focus held in the frame to the player when the next song loads on its own', async () => {
+    const player = await renderCovered()
+    fireEvent.click(row('Play', 'Listed song 1'))
+    const frame = player.host().firstElementChild as HTMLElement
+    frame.tabIndex = -1
+    player.report(list[0].uri, { position: 700 })
+    frame.focus()
+
+    player.report(list[0].uri, { position: FAKE_DURATION_MS })
+
+    expect(screen.getByRole('group', { name: 'Spotify player' })).toHaveFocus()
+  })
+
+  it('offers a page reload that keeps the selected song when the loader cannot run again', async () => {
+    const reloadPage = vi.spyOn(reload, 'reloadPage').mockImplementation(() => {})
+    installFakeSpotifyEmbed()
+    vi.spyOn(iframeApi, 'loadSpotifyIFrameAPI').mockRejectedValue(new Error('cdn'))
+    vi.spyOn(iframeApi, 'isSpotifyIFrameAPIStuck').mockReturnValue(true)
+    const view = render(<InPagePlaylistPlayer tracks={list} />)
+    await act(async () => {})
+
+    expect(view.container.querySelector('[data-embed-cover]')).toHaveAttribute(
+      'data-embed-cover',
+      'needs-reload',
+    )
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+    expect(screen.getByRole('link', { name: /^Open in Spotify/ })).toHaveAttribute(
+      'href',
+      list[0].externalUrl,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Next song' }))
+    await act(async () => {})
+    fireEvent.click(screen.getByRole('button', { name: 'Reload page' }))
+    view.unmount()
+
+    expect(reloadPage).toHaveBeenCalledTimes(1)
+    await renderCovered()
+    expect(screen.getByText('2 of 3')).toBeVisible()
+    expect(sessionStorage).toHaveLength(0)
+  })
+})
+
+describe('InPagePlaylistPlayer when the Spotify player does not load', () => {
+  const list = [1, 2, 3].map(numbered)
+
+  afterEach(() => {
+    act(() => useLocaleStore.getState().setLocale('en'))
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    iframeApi.resetSpotifyIFrameAPIForTests()
+  })
+
+  async function renderFailedPlayer() {
+    const player = await renderPlayer(list)
+    vi.useFakeTimers()
+    const settle = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms))
+    player.setAnswering(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Next song' }))
+    player.clearCommands()
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      player.loadFrame()
+      await settle(READY_AFTER_LOAD_MS)
+      await settle(RECOVERY_PAUSE_MS)
+    }
+    const cover = () => player.view.container.querySelector('[data-embed-cover]')
+    const host = () => player.view.container.querySelector('[data-spotify-embed-host]')
+    return { player, settle, cover, host }
+  }
+
+  it('replaces the frame with ways out and keeps the song and its place', async () => {
+    const { cover, host } = await renderFailedPlayer()
+
+    expect(cover()).toHaveAttribute('data-embed-cover', 'failed')
+    expect(host()).toBeEmptyDOMElement()
+    expect(host()).toHaveAttribute('inert')
+    expect(screen.getByRole('status')).toHaveTextContent('The Spotify player didn’t load.')
+    expect(screen.queryByText(/Tap the song again/)).toBeNull()
+    expect(screen.getByRole('link', { name: /^Open in Spotify/ })).toHaveAttribute(
+      'href',
+      list[1].externalUrl,
+    )
+    expect(screen.getByRole('button', { current: true })).toHaveTextContent('Listed song 2')
+    expect(screen.getByText('2 of 3')).toBeVisible()
+  })
+
+  it('plays the same song after a retry and keeps the focus in the player', async () => {
+    const { player, settle, cover } = await renderFailedPlayer()
+    player.setAnswering(true)
+    player.clearCommands()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(screen.getByRole('group', { name: 'Spotify player' })).toHaveFocus()
+    await settle()
+
+    expect(cover()).toBeNull()
+    expect(player.createController.mock.lastCall?.[1].uri).toBe(list[1].uri)
+    expect(player.play).toHaveBeenCalledTimes(1)
+    player.report(list[1].uri, { position: 700 })
+    expect(row('Pause', 'Listed song 2')).toBeVisible()
+  })
+
+  it('still moves to the next song', async () => {
+    const { player, settle, cover } = await renderFailedPlayer()
+    player.setAnswering(true)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next song' }))
+    await settle()
+
+    expect(cover()).toBeNull()
+    expect(player.createController.mock.lastCall?.[1].uri).toBe(list[2].uri)
+    expect(screen.getByText('3 of 3')).toBeVisible()
+  })
+
+  it.each([
+    ['es', 'No se cargó el reproductor de Spotify.', 'Reintentar', 'Abrir en Spotify'],
+    ['pt', 'O player do Spotify não carregou.', 'Tentar de novo', 'Abrir no Spotify'],
+  ] as const)('explains the failure in %s', async (locale, message, retry, open) => {
+    const { cover } = await renderFailedPlayer()
+    act(() => useLocaleStore.getState().setLocale(locale))
+
+    expect(cover()).toHaveTextContent(message)
+    expect(screen.getByRole('button', { name: retry })).toBeVisible()
+    expect(screen.getByRole('link', { name: new RegExp(`^${open}`) })).toBeVisible()
   })
 })
 
