@@ -49,14 +49,11 @@ export function LandingPage() {
         {showConnect ? <ConnectSpotifyButton compact /> : null}
       </BrandPageHeader>
 
-      {authError ? (
-        <div className={cn(shellGutter, 'relative z-20 w-full')}>
-          <AuthErrorNotice error={authError} onDismiss={dismissAuthError} />
-        </div>
-      ) : null}
-
-      <main tabIndex={-1} className="relative z-10 flex-1 outline-none">
+      <main tabIndex={-1} className="landing-main relative z-10 flex-1 outline-none">
         <section className={cn(shellGutter, 'landing-stage')}>
+          {authError ? (
+            <AuthErrorNotice error={authError} onDismiss={dismissAuthError} />
+          ) : null}
           <LandingHero />
           <LandingActions capabilities={capabilities} />
           <div className="landing-notes">

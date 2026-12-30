@@ -79,6 +79,65 @@ for (const { name, width, height } of VIEWPORTS) {
   })
 }
 
+const FIRST_SCREENS = [
+  ...VIEWPORTS,
+  { name: 'short desktop', width: 1280, height: 600 },
+  { name: 'short phone', width: 375, height: 667 },
+] as const
+
+for (const { name, width, height } of FIRST_SCREENS) {
+  test.describe(`First screen on ${name}`, () => {
+    test.use({ viewport: { width, height } })
+
+    for (const locale of LOCALES) {
+      test(`holds the whole hero and nothing of the next section in ${locale}`, async ({
+        page,
+      }) => {
+        await openLanding(page, locale)
+
+        const notes = (await page.locator('.landing-notes').boundingBox())!
+        expect(notes.y + notes.height).toBeLessThanOrEqual(height)
+        expect((await ways(page).boundingBox())!.y).toBeGreaterThanOrEqual(height)
+        expect(await overflowsSideways(page)).toBe(false)
+        expect(await clippedLabels(page)).toEqual([])
+      })
+    }
+  })
+}
+
+test.describe('Landing after a failed Spotify connection', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('fits the notice and the whole hero in the first screen', async ({ page }) => {
+    await mockGuestSession(page)
+    await page.goto('/?auth_error=connection_failed')
+    await expect(page.locator('.landing-keys').first().getByRole('link')).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+
+    await expect(page.getByRole('status').filter({ hasText: 'connect to Spotify' })).toBeInViewport({
+      ratio: 1,
+    })
+    const notes = (await page.locator('.landing-notes').boundingBox())!
+    expect(notes.y + notes.height).toBeLessThanOrEqual(844)
+    expect((await ways(page).boundingBox())!.y).toBeGreaterThanOrEqual(844)
+  })
+})
+
+test.describe('Landing on a very short screen', () => {
+  test.use({ viewport: { width: 844, height: 390 } })
+
+  test('keeps the entries in view and scrolls to the rest', async ({ page }) => {
+    await openLanding(page)
+
+    const keys = (await page.locator('.landing-keys').first().boundingBox())!
+    expect(keys.y + keys.height).toBeLessThanOrEqual(390)
+
+    const notes = page.locator('.landing-notes')
+    await notes.scrollIntoViewIfNeeded()
+    await expect(notes).toBeInViewport({ ratio: 1 })
+  })
+})
+
 test.describe('Landing on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 

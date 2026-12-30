@@ -40,18 +40,65 @@
     );
   }
 
-  .landing-stage {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-    padding-block: 0.75rem 3rem;
+  /* Between sections; the gaps inside a section stay well under it. */
+  .landing-main {
+    --section-space: clamp(4rem, 11svh, 5.5rem);
+    --hero-end: clamp(1rem, 16svh - 6rem, 4rem);
   }
 
-  /* The height leaves room for the keys and the notes in the first screen. */
+  /* lvh keeps the next section below the fold once mobile toolbars retract; the bottom padding
+     keeps the content inside the svh area while they are still showing. */
+  .landing-stage {
+    --header-height: 4.25rem;
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100lvh - var(--header-height));
+    padding-bottom: calc(100lvh - 100svh + var(--hero-end));
+  }
+
+  /* Spacers above and below the keys share the height the width-bound cassette leaves over,
+     up to a cap; the rest stays around the whole group. */
+  .landing-stage::before,
+  .landing-stage::after {
+    content: '';
+    flex: 1 1 0;
+  }
+
+  .landing-stage::before {
+    order: 1;
+    max-height: 5svh;
+  }
+
+  .landing-stage::after {
+    order: 3;
+    max-height: 3svh;
+  }
+
+  /* The cassette takes the height the keys and the notes leave, so longer copy shrinks it
+     instead of pushing them off the first screen. */
   .landing-hero {
+    --cassette-ratio: calc(1000 / 638);
+    --full-height: calc(min(100cqi, 56rem) / var(--cassette-ratio));
+    container-type: size;
+    display: grid;
+    flex: 1000 0 0;
+    place-items: center;
     width: 100%;
-    max-width: clamp(32rem, (100svh - 24rem) * 1.567, 62rem);
-    margin-block: 0.5rem 1.75rem;
+    min-height: min(11rem, var(--full-height));
+    max-height: var(--full-height);
+    margin-top: clamp(1.25rem, 16svh - 6rem, 4rem);
+  }
+
+  .landing-stage > .landing-keys {
+    order: 2;
+    margin-top: clamp(1.5rem, 16svh - 5.75rem, 4rem);
+  }
+
+  .landing-cassette {
+    width: min(100cqw, 100cqh * var(--cassette-ratio));
     rotate: -1.4deg;
     filter: drop-shadow(0 28px 36px rgb(0 0 0 / 0.55));
   }
@@ -61,6 +108,8 @@
     font-size: 8.9cqi;
     font-weight: 400;
     line-height: 0.88;
+    /* Lifts the descenders clear of the label writing area, which clips them. */
+    padding-bottom: 0.25em;
     text-wrap: balance;
   }
 
@@ -79,26 +128,42 @@
   .landing-notes {
     display: grid;
     gap: 0.75rem;
-    margin-top: 1.25rem;
+  }
+
+  .landing-stage > .landing-notes {
+    order: 4;
+    margin-top: clamp(0.75rem, 8svh - 2.75rem, 2rem);
   }
 
   .landing-closing {
     display: grid;
     justify-items: center;
     gap: 2rem;
-    padding-block: 2rem 3.5rem;
+    padding-block: var(--section-space);
   }
 
+  /* The first screen already ends in free space, which counts towards this gap. */
   .landing-ways {
     display: grid;
-    gap: 1rem;
-    padding-block: 1rem 2rem;
+    gap: 1.25rem;
+    padding-top: calc(var(--section-space) - var(--hero-end));
   }
 
   @media (min-width: 40rem) {
-    .landing-hero {
+    .landing-main {
+      --section-space: clamp(4.5rem, 11svh, 6.5rem);
+    }
+
+    .landing-stage {
+      --header-height: 5.25rem;
+    }
+
+    .landing-stage::before {
+      max-height: 3.5svh;
+    }
+
+    .landing-cassette {
       rotate: -2.2deg;
-      margin-block: 1rem 2.5rem;
     }
 
     .landing-keys {
@@ -115,8 +180,17 @@
     }
 
     .landing-ways {
-      gap: 1.375rem;
-      padding-block: 2rem 3rem;
+      gap: 2rem;
+    }
+
+    .landing-ways > p {
+      margin-top: -0.5rem;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .landing-main {
+      --section-space: clamp(5rem, 13svh, 8rem);
     }
   }
 
