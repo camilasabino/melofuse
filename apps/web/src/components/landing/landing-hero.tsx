@@ -6,7 +6,12 @@ export function LandingHero() {
 
   return (
     <div className="landing-hero">
-      <Cassette label="foam" rightReelShare={0.22} turning>
+      <Cassette
+        label="foam"
+        rightReelShare={0.22}
+        turning
+        className="landing-cassette"
+      >
         <h1 className="landing-tagline">{t('brand.tagline')}</h1>
       </Cassette>
     </div>

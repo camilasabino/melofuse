@@ -173,6 +173,53 @@ test.describe('Mixer', () => {
     expect(Math.abs((await line()) - (box.y + 17))).toBeLessThanOrEqual(2)
   })
 
+  for (const { artists, max, upright } of [
+    { artists: 1, max: '50', upright: true },
+    { artists: 5, max: '10', upright: true },
+    { artists: 12, max: '4', upright: false },
+  ]) {
+    test(`keeps the cap on both ends of a scale of ${max}`, async ({ page }) => {
+      await openMix(page, 1440)
+      await pasteArtists(page, artists)
+      const fader = page.getByRole('slider', { name: 'Songs per artist' })
+      const throwColumn = mixer(page).locator('.mixer-throw')
+      const gaps = async () => {
+        const grip = (await fader.boundingBox())!
+        const track = (await throwColumn.locator('.fader-lamps').boundingBox())!
+        const value = await fader.inputValue()
+        const mark = (await throwColumn
+          .locator('.fader-marks > span')
+          .getByText(value, { exact: true })
+          .boundingBox())!
+        const [halfGrip, halfCap] = [18, 13]
+
+        if (upright) {
+          const cap = grip.y + (value === '1' ? grip.height - halfGrip : halfGrip)
+          return [
+            value === '1' ? cap - (track.y + track.height) : cap - halfCap - track.y,
+            cap - (mark.y + mark.height / 2),
+          ]
+        }
+        const cap = grip.x + (value === '1' ? halfGrip : grip.width - halfGrip)
+        return [
+          cap - (value === '1' ? track.x : track.x + track.width),
+          cap - (mark.x + mark.width / 2),
+        ]
+      }
+
+      for (const [key, value] of [
+        ['Home', '1'],
+        ['End', max],
+      ]) {
+        await fader.press(key)
+        await expect(fader).toHaveValue(value)
+        for (const gap of await gaps()) {
+          expect(Math.abs(gap)).toBeLessThanOrEqual(2)
+        }
+      }
+    })
+  }
+
   test('mixes with the keyboard alone', async ({ page }) => {
     const posts: unknown[] = []
     page.on('request', (request) => {

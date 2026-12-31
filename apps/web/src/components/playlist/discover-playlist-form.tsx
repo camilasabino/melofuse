@@ -1,7 +1,10 @@
 import { useId } from 'react'
 import { Controller } from 'react-hook-form'
 import { DiscoverBackLink } from '@/components/playlist/discover-back-link'
-import { DISCOVER_SIZE_SCALE } from '@/components/playlist/discover-max-artists'
+import {
+  DISCOVER_SIZE_MARKS,
+  DISCOVER_SIZE_SCALE,
+} from '@/components/playlist/discover-max-artists'
 import { DiscoverMaxArtistsControl } from '@/components/playlist/discover-max-artists-control'
 import { DiscoverSeedField } from '@/components/playlist/discover-seed-field'
 import { AdvancedOptions } from '@/components/playlist/generation-advanced'
@@ -215,6 +218,7 @@ function DiscoverSizeFields({ discover }: Readonly<{ discover: DiscoverForm }>) 
               label={t('discover.stepDetails')}
               min={DISCOVER_SIZE_SCALE.min}
               max={DISCOVER_SIZE_SCALE.max}
+              marks={DISCOVER_SIZE_MARKS}
               value={field.value}
               valueText={formatSongCount(field.value, t)}
               onChange={(next) => {

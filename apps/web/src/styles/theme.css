@@ -110,6 +110,17 @@
 :root {
   --cap-hi: #f5f7ff;
   --cap-lo: #a5adc9;
+  /* Progress bar, the thin line, then what can be dragged: track, lamps and one cap for both directions. */
+  --meter-h: 0.375rem;
+  --meter-radius: 2px;
+  --line-h: 2px;
+  --line-ink: color-mix(in srgb, var(--color-control) 55%, transparent);
+  --track-h: 0.5rem;
+  --lamp-h: 0.75rem;
+  --cap-along: 26px;
+  --cap-across: 38px;
+  --grip-along: 36px;
+  --grip-across: 46px;
   --type-control-size: 0.9375rem;
   --type-control-line-height: 1.2;
 }

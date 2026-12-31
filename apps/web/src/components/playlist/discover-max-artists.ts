@@ -15,6 +15,33 @@ type Translate = (
 
 /* The song and artist faders share one track, so their positions compare. */
 export const DISCOVER_SIZE_SCALE = { min: MIN_DISCOVER_TRACKS, max: MAX_TRACKS } as const
+export const DISCOVER_SIZE_MARKS = [MIN_DISCOVER_TRACKS, 10, 20, 30, 40, MAX_TRACKS] as const
+
+/* Closest two marks can sit, in songs, before their digits touch. */
+const MARK_CLEARANCE = 3
+const NARROW_MARK_CLEARANCE = 5
+
+/* Both limits and the round counts of the song fader. A limit wins over a mark that crowds it. */
+export function maxArtistsMarks({ min, max }: Readonly<{ min: number; max: number }>): {
+  marks: number[]
+  crowded: number[]
+} {
+  const roundCounts = DISCOVER_SIZE_MARKS.filter((mark) => mark > MIN_DISCOVER_TRACKS)
+  const marks = [max]
+  const crowded: number[] = []
+
+  for (const mark of [min, ...roundCounts]) {
+    const clearance = Math.min(...marks.map((kept) => Math.abs(kept - mark)))
+    if (clearance >= MARK_CLEARANCE) {
+      marks.push(mark)
+      if (clearance < NARROW_MARK_CLEARANCE) {
+        crowded.push(mark)
+      }
+    }
+  }
+
+  return { marks: marks.sort((a, b) => a - b), crowded }
+}
 
 export function selectableArtistRange(
   songs: number,

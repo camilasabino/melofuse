@@ -1,14 +1,13 @@
-import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'react'
+import { type ReactNode, useLayoutEffect, useRef } from 'react'
 import type { RankedSeedUsage } from '@/lib/api'
 import { ChevronDown } from 'lucide-react'
 import { Handwritten } from '@/components/brand/handwritten'
-import { seedInk } from '@/components/playlist/song-ink'
+import { RankingGroup, type SeedLeading } from '@/components/playlist/ranking-group'
 import { Button } from '@/components/ui/button'
 import { ErrorState } from '@/components/ui/feedback'
 import { Spinner } from '@/components/ui/spinner'
 import { useT } from '@/i18n/use-t'
-import { barWidthPercent, competitionRanks } from '@/lib/usage-stats'
-import { cn, focusRing } from '@/lib/utils'
+import { type RevealedTies, tiedGroups } from '@/lib/usage-stats'
 
 export type RankingPagination = Readonly<{
   items: RankedSeedUsage[]
@@ -17,6 +16,8 @@ export type RankingPagination = Readonly<{
   isLoading: boolean
   hasFailed: boolean
   showMore: () => void
+  revealed: RevealedTies
+  reveal: (useCount: number, names: number) => void
 }>
 
 type PaginationCopy = Readonly<{
@@ -24,70 +25,8 @@ type PaginationCopy = Readonly<{
   retryLabel: string
   errorMessage: string
   shownMessage: (shown: number, total: number) => string
+  tiedLabel: (count: number) => string
 }>
-
-const MAX_METER_BLOCKS = 20
-
-function RankBarRow({
-  item,
-  position,
-  rank,
-  max,
-  isFocusable,
-  leading,
-  displayName,
-}: Readonly<{
-  item: RankedSeedUsage
-  position: number
-  rank: number
-  max: number
-  isFocusable: boolean
-  leading: (item: RankedSeedUsage, position: number) => ReactNode
-  displayName: (item: RankedSeedUsage) => ReactNode
-}>) {
-  const t = useT()
-  const countLabel =
-    item.useCount === 1
-      ? t('stats.useCountOne')
-      : t('stats.useCountMany', { count: item.useCount })
-
-  return (
-    <li
-      tabIndex={isFocusable ? -1 : undefined}
-      style={{ '--rank-ink': seedInk(position) } as CSSProperties}
-      className={cn(
-        'flex items-center gap-3 py-2.5 focus-visible:rounded-control',
-        focusRing,
-      )}
-    >
-      <span className="type-digits min-w-5 shrink-0 text-[1.0625rem] text-(--rank-ink)">
-        {rank}
-      </span>
-      {leading(item, position)}
-      <div className="min-w-0 flex-1 space-y-1.5">
-        <div className="flex items-baseline justify-between gap-3">
-          <span
-            className="min-w-0 line-clamp-2 type-control font-semibold text-ink [overflow-wrap:anywhere]"
-            title={item.name}
-          >
-            {displayName(item)}
-          </span>
-          <span className="type-caption shrink-0 tabular-nums text-ink-secondary">
-            {countLabel}
-          </span>
-        </div>
-        <div
-          aria-hidden
-          className="level-meter"
-          data-blocks={max <= MAX_METER_BLOCKS ? max : undefined}
-          style={{ '--blocks': max } as CSSProperties}
-        >
-          <span style={{ width: `${barWidthPercent(item.useCount, max)}%` }} />
-        </div>
-      </div>
-    </li>
-  )
-}
 
 export function RankingList({
   title,
@@ -102,7 +41,7 @@ export function RankingList({
   title: string
   items: RankedSeedUsage[]
   empty: string
-  leading: (item: RankedSeedUsage, position: number) => ReactNode
+  leading: SeedLeading
   displayName: (item: RankedSeedUsage) => ReactNode
   footer?: ReactNode
   pagination?: RankingPagination
@@ -111,7 +50,7 @@ export function RankingList({
   const t = useT()
   const listRef = useRef<HTMLOListElement>(null)
   const firstNewRow = useRef<number | null>(null)
-  const ranks = competitionRanks(items)
+  const groups = tiedGroups(items)
   const max = items.reduce(
     (highest, item) => Math.max(highest, item.useCount),
     0,
@@ -127,10 +66,8 @@ export function RankingList({
 
     firstNewRow.current = null
     if (!hasMore && document.activeElement === document.body) {
-      const row = listRef.current?.children[Math.min(index, items.length - 1)]
-      if (row instanceof HTMLElement) {
-        row.focus()
-      }
+      const entries = [...(listRef.current?.querySelectorAll<HTMLElement>('[data-start]') ?? [])]
+      entries.findLast((entry) => Number(entry.dataset.start) <= index)?.focus()
     }
   }, [hasMore, isLoading, items.length])
 
@@ -143,14 +80,16 @@ export function RankingList({
         <p className="type-caption text-ink-secondary">{empty}</p>
       ) : (
         <ol ref={listRef} className="divide-y divide-divider">
-          {items.map((item, index) => (
-            <RankBarRow
-              key={item.seedKey || item.name}
-              item={item}
-              position={index}
-              rank={ranks[index]}
+          {groups.map((group, position) => (
+            <RankingGroup
+              key={group.useCount}
+              group={group}
+              position={position}
               max={max}
               isFocusable={pagination !== undefined}
+              revealed={pagination?.revealed.get(group.useCount)}
+              tiedLabel={copy.tiedLabel}
+              onReveal={(names) => pagination?.reveal(group.useCount, names)}
               leading={leading}
               displayName={displayName}
             />

@@ -72,6 +72,14 @@ const TWELVE_GENRES = [4, 4, 4, 3, 3, 3, 2, 2, 2, 1, 1, 1]
 
 type Seed = ReturnType<typeof seeds>[number]
 
+/* The API never ends a ranking page inside a tie. */
+function rankingPage(list: Seed[], offset: number) {
+  const end = offset + 10
+  const last = list[end - 1]
+  const tieEnd = last ? list.findLastIndex((seed) => seed.useCount === last.useCount) + 1 : end
+  return list.slice(offset, tieEnd)
+}
+
 function stubRankings({
   artists = seeds('Artist', SIXTEEN_ARTISTS),
   genres = seeds('Genre', TWELVE_GENRES),
@@ -92,8 +100,8 @@ function stubRankings({
         genreMixCount: world.genres.length > 0 ? 1 : 0,
         uniqueArtists: world.artists.length,
         uniqueGenres: world.genres.length,
-        topArtists: world.artists.slice(0, 10),
-        topGenres: world.genres.slice(0, 10),
+        topArtists: rankingPage(world.artists, 0),
+        topGenres: rankingPage(world.genres, 0),
       }),
     'GET /api/stats/rankings': ({ url }) => {
       if (!world.hasRankingsEndpoint) {
@@ -109,7 +117,7 @@ function stubRankings({
       const list = url.includes('kind=artist') ? world.artists : world.genres
       const offset = offsetOf(url)
       return jsonResponse({
-        items: list.slice(offset, offset + 10),
+        items: rankingPage(list, offset),
         total: list.length,
       })
     },
@@ -159,9 +167,22 @@ async function rankingSection(title: string) {
   return within(heading.closest('section')!)
 }
 
-function ranksOf(rows: HTMLElement[]) {
-  return rows.map((row) => Number(row.firstElementChild?.textContent))
+type Section = Awaited<ReturnType<typeof rankingSection>>
+
+/* A seed is a row of its own, or one name inside a tie. */
+function seedRows(section: Section) {
+  return section.getAllByRole('listitem').filter((row) => row.querySelector('li') === null)
 }
+
+function ranks(section: Section) {
+  return section
+    .getAllByRole('listitem')
+    .filter((row) => row.parentElement?.tagName === 'OL')
+    .map((row) => Number(row.firstElementChild?.textContent))
+}
+
+const descending = (length: number) =>
+  Array.from({ length }, (_, index) => length - index)
 
 describe('StatsPage rankings', () => {
   beforeEach(() => {
@@ -172,15 +193,16 @@ describe('StatsPage rankings', () => {
     vi.unstubAllGlobals()
   })
 
-  it('shows ten rows of each ranking without asking for more', async () => {
+  it('opens each ranking with ten rows and the rest of the last tie', async () => {
     const { requested } = stubRankings()
     renderPage()
 
     const artists = await rankingSection('Top artists')
     const genres = await rankingSection('Top genres')
 
-    expect(artists.getAllByRole('listitem')).toHaveLength(10)
-    expect(genres.getAllByRole('listitem')).toHaveLength(10)
+    expect(seedRows(artists)).toHaveLength(12)
+    expect(seedRows(genres)).toHaveLength(12)
+    expect(genres.queryByRole('button')).toBeNull()
     expect(requested('/api/stats/rankings')).toEqual([])
   })
 
@@ -193,7 +215,7 @@ describe('StatsPage rankings', () => {
     expect(genres.queryByRole('button')).toBeNull()
   })
 
-  it('reaches every artist, ranking ties across pages, without touching genres', async () => {
+  it('reaches every artist without touching genres', async () => {
     const { requested } = stubRankings()
     const user = userEvent.setup()
     const { container } = renderPage()
@@ -201,23 +223,19 @@ describe('StatsPage rankings', () => {
     const genres = await rankingSection('Top genres')
 
     await user.click(
-      artists.getByRole('button', { name: 'Show more artists' }),
+      artists.getByRole('button', { name: 'Show more positions: artists' }),
     )
 
-    await waitFor(() =>
-      expect(artists.getAllByRole('listitem')).toHaveLength(16),
-    )
-    expect(ranksOf(artists.getAllByRole('listitem'))).toEqual([
-      1, 2, 2, 4, 5, 6, 6, 8, 9, 10, 10, 10, 13, 13, 13, 13,
-    ])
+    await waitFor(() => expect(seedRows(artists)).toHaveLength(16))
+    expect(ranks(artists)).toEqual([1, 2, 4, 5, 6, 8, 9, 10, 13])
     expect(artists.queryByRole('button')).toBeNull()
     expect(artists.getByRole('status')).toHaveTextContent(
-      '16 of 16 artists shown',
+      '16 of 16 artists loaded',
     )
-    expect(genres.getAllByRole('listitem')).toHaveLength(10)
+    expect(seedRows(genres)).toHaveLength(12)
     expect(genres.getByRole('status')).toBeEmptyDOMElement()
     expect(requested('/api/stats/rankings')).toEqual([
-      '/api/stats/rankings?kind=artist&offset=10',
+      '/api/stats/rankings?kind=artist&offset=12',
     ])
     await waitFor(() =>
       expect(
@@ -227,34 +245,35 @@ describe('StatsPage rankings', () => {
     expect(requested('/api/stats/artist-images')).toEqual([
       '/api/stats/artist-images',
       '/api/stats/artist-images?offset=10',
+      '/api/stats/artist-images?offset=12',
     ])
   })
 
   it('keeps focus on the button while rows remain, then moves it to the first new row', async () => {
-    stubRankings({ genres: seeds('Genre', Array<number>(23).fill(1)) })
+    stubRankings({ genres: seeds('Genre', descending(23)) })
     const user = userEvent.setup()
     renderPage()
     const genres = await rankingSection('Top genres')
-    const button = genres.getByRole('button', { name: 'Show more genres' })
+    const button = genres.getByRole('button', { name: 'Show more positions: genres' })
 
     await user.click(button)
     await waitFor(() =>
-      expect(genres.getAllByRole('listitem')).toHaveLength(20),
+      expect(seedRows(genres)).toHaveLength(20),
     )
 
     expect(button).toHaveFocus()
 
     await user.keyboard('{Enter}')
     await waitFor(() =>
-      expect(genres.getAllByRole('listitem')).toHaveLength(23),
+      expect(seedRows(genres)).toHaveLength(23),
     )
 
-    expect(genres.getAllByRole('listitem')[20]).toHaveFocus()
+    expect(seedRows(genres)[20]).toHaveFocus()
   })
 
   it('keeps the loaded rows when a page fails, and retries it', async () => {
     const { world } = stubRankings({
-      genres: seeds('Genre', Array<number>(23).fill(1)),
+      genres: seeds('Genre', descending(23)),
     })
     const user = userEvent.setup()
     renderPage()
@@ -264,13 +283,13 @@ describe('StatsPage rankings', () => {
     for (const rowsBefore of [10, 20]) {
       world.failingPages = 1
       await user.click(
-        genres.getByRole('button', { name: 'Show more genres' }),
+        genres.getByRole('button', { name: 'Show more positions: genres' }),
       )
 
       expect(await genres.findByRole('alert')).toHaveTextContent(
         'Couldn’t load more genres.',
       )
-      expect(genres.getAllByRole('listitem')).toHaveLength(rowsBefore)
+      expect(seedRows(genres)).toHaveLength(rowsBefore)
       expect(artists.queryByRole('alert')).toBeNull()
 
       await user.click(
@@ -279,7 +298,7 @@ describe('StatsPage rankings', () => {
         }),
       )
       await waitFor(() =>
-        expect(genres.getAllByRole('listitem').length).toBeGreaterThan(
+        expect(seedRows(genres).length).toBeGreaterThan(
           rowsBefore,
         ),
       )
@@ -288,20 +307,142 @@ describe('StatsPage rankings', () => {
   })
 
   it('keeps the first ten and offers no more when the API has no rankings endpoint', async () => {
-    const { world } = stubRankings()
+    const { world } = stubRankings({ genres: seeds('Genre', descending(12)) })
     world.hasRankingsEndpoint = false
     const user = userEvent.setup()
     renderPage()
     const genres = await rankingSection('Top genres')
 
     await user.click(
-      genres.getByRole('button', { name: 'Show more genres' }),
+      genres.getByRole('button', { name: 'Show more positions: genres' }),
     )
 
     await waitFor(() => expect(genres.queryByRole('button')).toBeNull())
-    expect(genres.getAllByRole('listitem')).toHaveLength(10)
+    expect(seedRows(genres)).toHaveLength(10)
     expect(genres.queryByRole('alert')).toBeNull()
-    expect(genres.getAllByRole('listitem')[9]).toHaveFocus()
+    expect(seedRows(genres)[9]).toHaveFocus()
+  })
+
+  it('folds a large tie under one rank, count and bar', async () => {
+    stubRankings({ genres: seeds('Genre', [5, ...Array<number>(9).fill(2)]) })
+    const user = userEvent.setup()
+    renderPage()
+    const genres = await rankingSection('Top genres')
+
+    expect(ranks(genres)).toEqual([1, 2])
+    expect(seedRows(genres)).toHaveLength(7)
+    expect(genres.getByText('9 genres')).toBeVisible()
+    expect(genres.getAllByText('2 playlists')).toHaveLength(1)
+
+    const more = genres.getByRole('button', { name: 'Show 3 more at position 2' })
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+    await user.click(more)
+
+    expect(seedRows(genres)).toHaveLength(10)
+    const fewer = genres.getByRole('button', { name: 'Show fewer at position 2' })
+    expect(fewer).toHaveAttribute('aria-expanded', 'true')
+    expect(fewer).toHaveFocus()
+    await user.click(fewer)
+
+    expect(seedRows(genres)).toHaveLength(7)
+  })
+
+  it('shows a tie whole when folding would hide one or two names', async () => {
+    stubRankings({ genres: seeds('Genre', Array<number>(8).fill(2)) })
+    renderPage()
+
+    const genres = await rankingSection('Top genres')
+
+    expect(seedRows(genres)).toHaveLength(8)
+    expect(genres.queryByRole('button')).toBeNull()
+  })
+
+  it('counts a tie whole from the start, and offers no positions when none follow', async () => {
+    const { requested } = stubRankings({ genres: seeds('Genre', Array<number>(16).fill(1)) })
+    renderPage()
+    const genres = await rankingSection('Top genres')
+
+    expect(genres.getByText('16 genres')).toBeVisible()
+    expect(seedRows(genres)).toHaveLength(6)
+    expect(genres.getAllByRole('button')).toHaveLength(1)
+    expect(
+      genres.getByRole('button', { name: 'Show 10 more at position 1' }),
+    ).toBeVisible()
+    expect(requested('/api/stats/rankings')).toEqual([])
+  })
+
+  it('keeps the names of a tie and the next positions under separate controls', async () => {
+    const { requested } = stubRankings({
+      genres: seeds('Genre', [5, ...Array<number>(12).fill(3), 2, 1]),
+    })
+    const user = userEvent.setup()
+    renderPage()
+    const genres = await rankingSection('Top genres')
+
+    await user.click(genres.getByRole('button', { name: 'Show 6 more at position 2' }))
+
+    expect(seedRows(genres)).toHaveLength(13)
+    expect(ranks(genres)).toEqual([1, 2])
+    expect(requested('/api/stats/rankings')).toEqual([])
+
+    await user.click(genres.getByRole('button', { name: 'Show fewer at position 2' }))
+    await user.click(genres.getByRole('button', { name: 'Show more positions: genres' }))
+
+    await waitFor(() => expect(ranks(genres)).toEqual([1, 2, 14, 15]))
+    expect(genres.getByText('12 genres')).toBeVisible()
+    expect(seedRows(genres)).toHaveLength(9)
+    expect(requested('/api/stats/rankings')).toEqual([
+      '/api/stats/rankings?kind=genre&offset=13',
+    ])
+    await waitFor(() =>
+      expect(genres.getByText('Genre 14').closest('li')).toHaveFocus(),
+    )
+  })
+
+  it('opens a very large tie in batches, and folds it at any point', async () => {
+    stubRankings({ genres: seeds('Genre', Array<number>(30).fill(1)) })
+    const user = userEvent.setup()
+    renderPage()
+    const genres = await rankingSection('Top genres')
+    const toggle = genres.getByRole('button', { name: 'Show 12 more at position 1' })
+
+    await user.click(toggle)
+    expect(seedRows(genres)).toHaveLength(18)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(genres.getByRole('button', { name: 'Show fewer at position 1' }))
+    expect(seedRows(genres)).toHaveLength(6)
+    expect(toggle).toHaveFocus()
+
+    await user.click(toggle)
+    await user.click(toggle)
+    expect(seedRows(genres)).toHaveLength(30)
+    expect(toggle).toHaveAccessibleName('Show fewer at position 1')
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(toggle).toHaveFocus()
+  })
+
+  it('asks for the photos of a tie only as its names appear', async () => {
+    const { requested } = stubRankings({ artists: seeds('Artist', Array<number>(40).fill(1)) })
+    const user = userEvent.setup()
+    const { container } = renderPage()
+    const artists = await rankingSection('Top artists')
+
+    await waitFor(() =>
+      expect(requested('/api/stats/artist-images')).toEqual(['/api/stats/artist-images']),
+    )
+
+    await user.click(artists.getByRole('button', { name: 'Show 12 more at position 1' }))
+
+    await waitFor(() =>
+      expect(
+        container.querySelector('img[src="https://i.scdn.co/image/Artist18"]'),
+      ).not.toBeNull(),
+    )
+    expect(requested('/api/stats/artist-images')).toEqual([
+      '/api/stats/artist-images',
+      '/api/stats/artist-images?offset=10',
+    ])
   })
 
   it('leaves the empty state after a reset, asking for no further pages', async () => {
@@ -310,11 +451,9 @@ describe('StatsPage rankings', () => {
     renderPage()
     const artists = await rankingSection('Top artists')
     await user.click(
-      artists.getByRole('button', { name: 'Show more artists' }),
+      artists.getByRole('button', { name: 'Show more positions: artists' }),
     )
-    await waitFor(() =>
-      expect(artists.getAllByRole('listitem')).toHaveLength(16),
-    )
+    await waitFor(() => expect(seedRows(artists)).toHaveLength(16))
     const pagesBeforeReset = requested('/api/stats/rankings')
     const imagesBeforeReset = requested('/api/stats/artist-images')
 
@@ -338,7 +477,7 @@ describe('StatsPage rankings', () => {
     world.artists = []
     world.genres = []
     await user.click(
-      artists.getByRole('button', { name: 'Show more artists' }),
+      artists.getByRole('button', { name: 'Show more positions: artists' }),
     )
 
     expect(

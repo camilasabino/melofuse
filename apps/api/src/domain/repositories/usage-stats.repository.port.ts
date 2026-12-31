@@ -19,6 +19,13 @@ export type {
 } from '@melofuse/contracts';
 export type UserUsageStatsSnapshot = UserUsageStats;
 
+export type UsageRankingPageRequest = {
+  offset: number;
+  limit: number;
+  /** Exceeds the limit when needed, so a page never ends inside a tie. */
+  completeTies?: boolean;
+};
+
 export interface UsageStatsRepositoryPort {
   recordCreation(input: {
     userId: string;
@@ -34,7 +41,7 @@ export interface UsageStatsRepositoryPort {
   listRanking(
     userId: string,
     kind: UsageRankingKind,
-    page: { offset: number; limit: number },
+    page: UsageRankingPageRequest,
   ): Promise<UsageRankingPage>;
 
   resetStats(userId: string): Promise<void>;

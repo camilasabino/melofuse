@@ -3,9 +3,29 @@ import type { BoardSeed } from '@/components/playlist/board-seed'
 import { EjectButton } from '@/components/playlist/eject-button'
 import { SeedName } from '@/components/playlist/seed-name'
 import { seedInk } from '@/components/playlist/song-ink'
+import { FaderMarks, FaderSlot } from '@/components/ui/fader'
 import { clampToRange, RangeInput } from '@/components/ui/range-input'
 
 const MAX_UPRIGHT_CHANNELS = 5
+const MAX_MARK_INTERVALS = 5
+const MARK_STEPS = [1, 2, 3, 4, 5, 10] as const
+const MAX_SEGMENTS = 12
+const SEGMENT_SIZES = [1, 2, 5] as const
+
+/* Both limits plus round counts, leaving out one that would crowd the top limit. */
+function faderMarks(max: number) {
+  const step = MARK_STEPS.find((size) => max / size <= MAX_MARK_INTERVALS) ?? 10
+  const rounds = Array.from(
+    { length: Math.floor(max / step) },
+    (_, index) => (index + 1) * step,
+  ).filter((mark) => mark > 1 && max - mark > step / 2)
+
+  return [1, ...rounds, max]
+}
+
+function songsPerSegment(max: number) {
+  return SEGMENT_SIZES.find((size) => max / size <= MAX_SEGMENTS) ?? 5
+}
 
 type MixerFader = Readonly<{
   id: string
@@ -47,6 +67,7 @@ export function Mixer({
             '--slots': capacity - seeds.length,
             '--songs': songs,
             '--songs-max': fader.max,
+            '--segment-songs': songsPerSegment(fader.max),
           } as CSSProperties
         }
       >
@@ -79,17 +100,25 @@ export function Mixer({
         <output htmlFor={fader.id} aria-live="off" className="mixer-value">
           {fader.valueText}
         </output>
-        <RangeInput
-          id={fader.id}
-          min={1}
-          max={fader.max}
-          value={fader.value}
-          valueText={fader.valueText}
-          describedBy={hintId}
-          onChange={fader.onChange}
-          onBlur={fader.onBlur}
-          className="mixer-fader"
-        />
+        <div className="mixer-throw">
+          <FaderSlot min={1} max={fader.max} value={songs}>
+            <RangeInput
+              id={fader.id}
+              min={1}
+              max={fader.max}
+              value={fader.value}
+              valueText={fader.valueText}
+              describedBy={hintId}
+              onChange={fader.onChange}
+              onBlur={fader.onBlur}
+              className="fader-input"
+            />
+          </FaderSlot>
+          <FaderMarks
+            marks={faderMarks(fader.max)}
+            scale={{ min: 1, max: fader.max }}
+          />
+        </div>
       </div>
       <p className="flex flex-wrap gap-x-2.5">
         <label htmlFor={fader.id} className="type-label text-ink">

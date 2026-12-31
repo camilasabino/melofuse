@@ -2,15 +2,52 @@ import type { RankedSeedUsage, UserUsageStats } from '@melofuse/contracts'
 
 export const USAGE_STATS_QUERY_KEY = ['usage-stats'] as const
 
-export function competitionRanks(
-  items: readonly Pick<RankedSeedUsage, 'useCount'>[],
-): number[] {
-  const ranks: number[] = []
+export type TiedGroup<T> = Readonly<{
+  /* Competition ranking: the position after a tie skips the places it took. */
+  rank: number
+  useCount: number
+  start: number
+  members: T[]
+}>
+
+export function tiedGroups<T extends Pick<RankedSeedUsage, 'useCount'>>(
+  items: readonly T[],
+): TiedGroup<T>[] {
+  const groups: TiedGroup<T>[] = []
   for (const [index, item] of items.entries()) {
-    const isTied = index > 0 && items[index - 1].useCount === item.useCount
-    ranks.push(isTied ? ranks[index - 1] : index + 1)
+    const last = groups.at(-1)
+    if (last?.useCount === item.useCount) {
+      last.members.push(item)
+    } else {
+      groups.push({ rank: index + 1, useCount: item.useCount, start: index, members: [item] })
+    }
   }
-  return ranks
+  return groups
+}
+
+/* Fills whole rows at two and three columns. */
+export const TIE_PREVIEW = 6
+export const TIE_STEP = 12
+/* A toggle that would hide fewer names than this is not worth its own row. */
+const SMALLEST_FOLD = 3
+
+export function shownInTie(size: number, revealed = TIE_PREVIEW): number {
+  return size - revealed < SMALLEST_FOLD ? size : revealed
+}
+
+export type RevealedTies = ReadonlyMap<number, number>
+
+export function shownSeedKeys(
+  items: readonly RankedSeedUsage[],
+  revealed: RevealedTies,
+): Set<string> {
+  return new Set(
+    tiedGroups(items).flatMap(({ useCount, members }) =>
+      members
+        .slice(0, shownInTie(members.length, revealed.get(useCount)))
+        .map(({ seedKey }) => seedKey),
+    ),
+  )
 }
 
 export function uniqueBySeedKey(

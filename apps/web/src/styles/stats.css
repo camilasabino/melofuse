@@ -48,26 +48,42 @@
     width: 1.8125rem;
   }
 
-  /* One block per Fuselist: the mask cuts the bar where --blocks says. */
+  /* As thick as the unlit stretch of a fader. */
   .level-meter {
-    height: 0.8125rem;
-    background: var(--color-pit);
-  }
-
-  .level-meter[data-blocks] {
-    --block: calc((100% + 3px) / var(--blocks));
-    mask-image: repeating-linear-gradient(
-      90deg,
-      #000 0 calc(var(--block) - 3px),
-      transparent calc(var(--block) - 3px) var(--block)
-    );
+    height: var(--track-h);
+    background: var(--line-ink);
   }
 
   .level-meter > span {
     display: block;
     height: 100%;
+    min-width: var(--line-h);
     background: var(--rank-ink);
     transition: width 200ms steps(5);
+  }
+
+  .tie-group {
+    display: grid;
+    grid-template-columns: minmax(1.25rem, auto) minmax(0, 1fr);
+    gap: 0.625rem 0.75rem;
+    container-type: inline-size;
+  }
+
+  .tie-members {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(8.25rem, 100%), 1fr));
+    gap: 0.625rem 0.75rem;
+  }
+
+  .tie-body {
+    grid-column: 1 / -1;
+  }
+
+  /* With room to spare the names stay under the bar, clear of the position. */
+  @container (min-width: 24rem) {
+    .tie-body {
+      grid-column: 2;
+    }
   }
 
   .stats-loading {
@@ -125,8 +141,7 @@
 }
 
 @media (forced-colors: active) {
-  .stat-fact,
-  .level-meter {
+  .stat-fact {
     border: 1px solid;
   }
 
@@ -136,6 +151,6 @@
 
   .level-meter {
     forced-color-adjust: none;
-    background: Canvas;
+    background: GrayText;
   }
 }

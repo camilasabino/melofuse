@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   barWidthPercent,
-  competitionRanks,
+  shownInTie,
+  tiedGroups,
   isUsageStatsEmpty,
   uniqueBySeedKey,
 } from '@/lib/usage-stats'
@@ -47,15 +48,39 @@ describe('barWidthPercent', () => {
   })
 })
 
-describe('competitionRanks', () => {
-  const ranksOf = (...counts: number[]) =>
-    competitionRanks(counts.map((useCount) => ({ useCount })))
+describe('tiedGroups', () => {
+  const groupsOf = (...counts: number[]) =>
+    tiedGroups(counts.map((useCount) => ({ useCount }))).map(
+      ({ rank, start, members }) => ({ rank, start, size: members.length }),
+    )
 
-  it('shares a rank between tied rows and skips the taken positions', () => {
-    expect(ranksOf(5, 3, 3, 1)).toEqual([1, 2, 2, 4])
-    expect(ranksOf(2, 2, 2)).toEqual([1, 1, 1])
-    expect(ranksOf(3, 2, 1)).toEqual([1, 2, 3])
-    expect(ranksOf()).toEqual([])
+  it('puts tied rows under one rank and skips the taken positions', () => {
+    expect(groupsOf(5, 3, 3, 1)).toEqual([
+      { rank: 1, start: 0, size: 1 },
+      { rank: 2, start: 1, size: 2 },
+      { rank: 4, start: 3, size: 1 },
+    ])
+    expect(groupsOf(2, 2, 2)).toEqual([{ rank: 1, start: 0, size: 3 }])
+    expect(groupsOf()).toEqual([])
+  })
+
+  it('keeps the order of the tied rows', () => {
+    const [group] = tiedGroups([
+      { useCount: 2, name: 'b' },
+      { useCount: 2, name: 'a' },
+    ])
+
+    expect(group.members.map(({ name }) => name)).toEqual(['b', 'a'])
+  })
+})
+
+describe('shownInTie', () => {
+  it('previews a large tie, and never hides just one or two names', () => {
+    expect(shownInTie(4)).toBe(4)
+    expect(shownInTie(8)).toBe(8)
+    expect(shownInTie(9)).toBe(6)
+    expect(shownInTie(20, 18)).toBe(20)
+    expect(shownInTie(21, 18)).toBe(18)
   })
 })
 

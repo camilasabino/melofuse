@@ -9,6 +9,7 @@ import {
   RankingList,
   type RankingPagination,
 } from '@/components/playlist/ranking-list'
+import type { SeedLeading } from '@/components/playlist/ranking-group'
 import { seedInk } from '@/components/playlist/song-ink'
 import { EmptyState } from '@/components/ui/feedback'
 import { TapeCounter } from '@/components/ui/tape-counter'
@@ -36,10 +37,17 @@ function StatFact({
   )
 }
 
-function ArtistAvatarFallback() {
+type LeadingSize = Parameters<SeedLeading>[2]
+
+const LEADING_SIZES: Record<LeadingSize, string> = { row: 'size-11', tile: 'size-9' }
+
+function ArtistAvatarFallback({ size }: Readonly<{ size: LeadingSize }>) {
   return (
     <span
-      className="flex size-11 shrink-0 items-center justify-center rounded-art bg-selected-strong text-ink"
+      className={cn(
+        'flex shrink-0 items-center justify-center rounded-art bg-selected-strong text-ink',
+        LEADING_SIZES[size],
+      )}
       aria-hidden
     >
       <Music2 className="size-4" strokeWidth={1.75} />
@@ -49,18 +57,19 @@ function ArtistAvatarFallback() {
 
 function ArtistAvatar({
   imageUrl,
-}: Readonly<{ imageUrl: string | undefined }>) {
+  size,
+}: Readonly<{ imageUrl: string | undefined; size: LeadingSize }>) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
 
   if (!imageUrl || imageUrl === failedUrl) {
-    return <ArtistAvatarFallback />
+    return <ArtistAvatarFallback size={size} />
   }
 
   return (
     <SpotifyArtwork
       src={imageUrl}
       loading="lazy"
-      className="size-11 lg:rounded-art"
+      className={cn('lg:rounded-art', LEADING_SIZES[size])}
       onError={() => setFailedUrl(imageUrl)}
     />
   )
@@ -91,9 +100,9 @@ function ArtistName({
   )
 }
 
-function genreRankLeading(item: RankedSeedUsage, position: number) {
-  return <GenreIcon name={item.name} ink={seedInk(position)} className="size-11" />
-}
+const genreRankLeading: SeedLeading = (item, position, size) => (
+  <GenreIcon name={item.name} ink={seedInk(position)} className={LEADING_SIZES[size]} />
+)
 
 export function UsageStatsView({
   stats,
@@ -155,9 +164,12 @@ export function UsageStatsView({
             errorMessage: t('stats.moreArtistsError'),
             shownMessage: (shown, total) =>
               t('stats.artistsShown', { shown, total }),
+            tiedLabel: (count) => t('stats.tiedArtists', { count }),
           }}
           empty={t('stats.topEmpty')}
-          leading={(item) => <ArtistAvatar imageUrl={artistImages[item.seedKey]} />}
+          leading={(item, _position, size) => (
+            <ArtistAvatar imageUrl={artistImages[item.seedKey]} size={size} />
+          )}
           displayName={(item) => (
             <ArtistName
               name={item.name}
@@ -177,6 +189,7 @@ export function UsageStatsView({
             errorMessage: t('stats.moreGenresError'),
             shownMessage: (shown, total) =>
               t('stats.genresShown', { shown, total }),
+            tiedLabel: (count) => t('stats.tiedGenres', { count }),
           }}
           empty={t('stats.topEmpty')}
           leading={genreRankLeading}
