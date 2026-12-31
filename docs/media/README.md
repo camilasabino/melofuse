@@ -1,25 +1,27 @@
 # Melofuse product media
 
-Screenshots used in the root `README.md`. Keep this set small, current, and
+Screenshots used in the root `README.md` and `README.es.md`. Keep this set small, current, and
 free of private account data. The social preview card lives in
 [`docs/brand/`](../brand/) and is described at the end of this file.
 
+Each screen has one file per README language, `<name>.en.webp` and
+`<name>.es.webp`, unless noted.
+
 ```text
 docs/media/
-├── landing.webp                # landing, desktop viewport, 1280×800
-├── mobile-landing.webp         # landing, mobile viewport, 390×844
-├── mobile-mix.webp             # Genre Mix, mobile viewport, 390×844
-├── mobile-fuselist.webp        # Fuselist, mobile viewport, 390×844
-├── create-home.webp            # Create home with Recently saved (Spotify Mode)
-├── creating.webp               # generation in progress
-├── create-with-ai-review.webp  # Create with AI: interpreted request to confirm
-├── create-with-ai-result.webp  # Create with AI: Fuselist (Spotify Mode)
-├── mix-console.webp            # Genre Mix form: channels and fader, 1280×1100
-├── mix-artists.webp            # Mix Fuselist — artists
-├── discover-artist.webp        # Discover Fuselist — artist seeds
-├── discover-track.webp         # Discover Fuselist — song seed
-├── library.webp                # Library
-└── stats.webp                  # Stats
+├── landing.*.webp                 # signed-out landing
+├── create-hub.*.webp              # Create home with Recently saved
+├── mix-genres.*.webp              # Genre Mix form: genres, mood picker and mixing desk
+├── mix-artists.*.webp             # Artist Mix form: mixing desk and suggestions
+├── discover-artists.*.webp        # Discover form from artists, advanced options open
+├── generation-progress.*.webp     # generation in progress
+├── playlist-playback.*.webp       # Fuselist with the Spotify player and Save to Spotify
+├── create-with-ai-review.*.webp   # Create with AI: interpreted request to confirm
+├── library.*.webp                 # Library
+├── stats.*.webp                   # Stats
+├── mix-genres.mobile.en.webp      # Genre Mix, phone (English only)
+├── create-hub.mobile.es.webp      # Create home, phone (Spanish only)
+└── playlist-playback.mobile.*.webp # Fuselist, phone
 ```
 
 Product Tour images in this folder are the README assets, and they are real
@@ -36,20 +38,18 @@ capability is enabled again, or label it clearly as temporarily restricted.
 Real captures may be taken and reviewed by an agent as described in
 [`docs/engineering/ai-development.md`](../engineering/ai-development.md).
 
-- Capture at 1280×800 (desktop) or 390×844 (mobile), in English, with browser
-  chrome/devtools hidden. Mix and Discover Fuselists use 1280×1100, from the
-  top of the page, so the track list and explicit-content badges are visible.
-- In the real Product Tour, `mix-console.webp` also uses 1280×1100, and
-  `create-with-ai-result.webp` uses 1280×800 so it matches the review capture
-  beside it in the root README. Images that share a README row share a height.
-- The Spotify player follows the browser language, not the app's `?lang=`.
-  Capture with `Accept-Language: en-US`.
-- Keep the display's real device pixel ratio and downscale afterwards. Forcing
-  DPR 1 on a high-density screen makes the Spotify iframe render clipped.
-- Product Tour screenshots are plain, uncropped viewport or top-of-page
-  captures, with no decorative frame.
-- Keep every screenshot under ~100 KB when practical; the whole set should stay
-  well under 1 MB. Real catalog artwork may need a lower `cwebp` quality.
+- Desktop images are 1896×1090 crops of the browser window, without browser
+  chrome. Phone images come from a Galaxy S24 Plus emulation (384×854 CSS
+  pixels), without the emulator frame.
+- Capture each language with the app and the browser set to it: the Spotify
+  player follows the browser language, not the app's `?lang=`.
+- Keep the display's real device pixel ratio. Forcing DPR 1 on a high-density
+  screen makes the Spotify iframe render clipped.
+- Screenshots are plain captures with no decorative frame. Images that share a
+  README row share a shape.
+- Aim for about 100 KB per file. Catalog artwork makes some desktop captures
+  heavier; the current ones were delivered already optimized and are kept
+  without re-encoding.
 
 Replacing a file does not remove earlier versions from Git history: previous
 images remain retrievable from past commits, and rewriting history is an owner

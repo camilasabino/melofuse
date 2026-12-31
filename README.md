@@ -5,6 +5,10 @@
 <h1 align="center">Melofuse</h1>
 
 <p align="center">
+  <strong>English</strong> · <a href="README.es.md">Español</a>
+</p>
+
+<p align="center">
   Fuse the music you love into new playlists.
 </p>
 
@@ -45,8 +49,8 @@
 </p>
 
 <p align="center">
-  <a href="docs/media/landing.webp">
-    <img src="docs/media/landing.webp" alt="Melofuse landing page: an orange cassette reading “Fuse the music you love into new playlists”" width="900" />
+  <a href="docs/media/landing.en.webp">
+    <img src="docs/media/landing.en.webp" alt="Melofuse landing page: an orange cassette reading “Fuse the music you love into new playlists”, above the Connect Spotify button" width="900" />
   </a>
 </p>
 
@@ -127,32 +131,32 @@ the model does not choose tracks. Details:
 [`docs/engineering/ai-data-handling.md`](docs/engineering/ai-data-handling.md).
 
 <p align="center">
-  <a href="docs/media/create-with-ai-review.webp"><img src="docs/media/create-with-ai-review.webp" alt="Create with AI: the request beside what Melofuse understood, ready to create" width="49%" /></a>
-  <a href="docs/media/create-with-ai-result.webp"><img src="docs/media/create-with-ai-result.webp" alt="Create with AI: the resulting Fuselist as a cassette, with Side A and Side B" width="49%" /></a>
+  <a href="docs/media/create-with-ai-review.en.webp">
+    <img src="docs/media/create-with-ai-review.en.webp" alt="Create with AI: a request for 24 songs by Gal Costa and Jorge Ben Jor beside what Melofuse understood, ready to create" width="900" />
+  </a>
 </p>
 
 ## Product tour
 
 <p align="center">
-  <a href="docs/media/create-home.webp"><img src="docs/media/create-home.webp" alt="Create home: Mix, Discover and Create with AI as three cassettes, above the recently saved playlists" width="49%" /></a>
-  <a href="docs/media/creating.webp"><img src="docs/media/creating.webp" alt="A playlist being created: tape winding between two reels, with the progress and the chosen artists" width="49%" /></a>
+  <a href="docs/media/create-hub.en.webp"><img src="docs/media/create-hub.en.webp" alt="Create home: Mix, Discover and Create with AI as three cassettes, above the recently saved playlists" width="49%" /></a>
+  <a href="docs/media/mix-genres.en.webp"><img src="docs/media/mix-genres.en.webp" alt="Genre Mix: popular genres and a mood picker above the chosen genres as channels on a mixing desk, with one fader for songs per genre" width="49%" /></a>
 </p>
 <p align="center">
-  <a href="docs/media/mix-console.webp"><img src="docs/media/mix-console.webp" alt="Genre Mix: Funk, Soul, Disco and Jazz as channels on a mixing desk, with one fader for songs per genre" width="49%" /></a>
-  <a href="docs/media/mix-artists.webp"><img src="docs/media/mix-artists.webp" alt="Artist Mix Fuselist with the Spotify player and its tracks split into Side A and Side B" width="49%" /></a>
+  <a href="docs/media/mix-artists.en.webp"><img src="docs/media/mix-artists.en.webp" alt="Artist Mix: Prince, Michael Jackson and Whitney Houston as channels on a mixing desk, with suggested artists below" width="49%" /></a>
+  <a href="docs/media/discover-artists.en.webp"><img src="docs/media/discover-artists.en.webp" alt="Discover from two artists, with song count and artist limit faders and the advanced order and filter options open" width="49%" /></a>
 </p>
 <p align="center">
-  <a href="docs/media/discover-artist.webp"><img src="docs/media/discover-artist.webp" alt="Discover Fuselist built from three artists" width="49%" /></a>
-  <a href="docs/media/discover-track.webp"><img src="docs/media/discover-track.webp" alt="Discover Fuselist built from one song, with its recipe" width="49%" /></a>
+  <a href="docs/media/generation-progress.en.webp"><img src="docs/media/generation-progress.en.webp" alt="A playlist being created: tape winding between two reels, with the progress and the chosen artists" width="49%" /></a>
+  <a href="docs/media/playlist-playback.en.webp"><img src="docs/media/playlist-playback.en.webp" alt="Artist Mix Fuselist with the Spotify player, Save to Spotify, and its tracks split into Side A and Side B" width="49%" /></a>
 </p>
 <p align="center">
-  <a href="docs/media/library.webp"><img src="docs/media/library.webp" alt="Library: saved recipes with their cassette covers, ready to reuse" width="49%" /></a>
-  <a href="docs/media/stats.webp"><img src="docs/media/stats.webp" alt="Stats: the artists and genres you start from most" width="49%" /></a>
+  <a href="docs/media/library.en.webp"><img src="docs/media/library.en.webp" alt="Library: saved recipes with their cassette covers, ready to reuse" width="49%" /></a>
+  <a href="docs/media/stats.en.webp"><img src="docs/media/stats.en.webp" alt="Stats: the artists and genres you start from most" width="49%" /></a>
 </p>
 <p align="center">
-  <a href="docs/media/mobile-landing.webp"><img src="docs/media/mobile-landing.webp" alt="Landing page on a phone" width="30%" /></a>
-  <a href="docs/media/mobile-mix.webp"><img src="docs/media/mobile-mix.webp" alt="Genre Mix on a phone, with the Create playlist button fixed at the bottom" width="30%" /></a>
-  <a href="docs/media/mobile-fuselist.webp"><img src="docs/media/mobile-fuselist.webp" alt="A Fuselist on a phone, with the player and Save to Spotify" width="30%" /></a>
+  <a href="docs/media/mix-genres.mobile.en.webp"><img src="docs/media/mix-genres.mobile.en.webp" alt="Genre Mix on a phone, with the Create playlist button fixed at the bottom" width="30%" /></a>
+  <a href="docs/media/playlist-playback.mobile.en.webp"><img src="docs/media/playlist-playback.mobile.en.webp" alt="A Fuselist on a phone, with the player, Side A and Save to Spotify" width="30%" /></a>
 </p>
 
 Product Tour screenshots show Spotify Mode on the hosted app (allowlisted
