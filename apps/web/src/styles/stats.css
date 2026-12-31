@@ -62,6 +62,30 @@
     transition: width 200ms steps(5);
   }
 
+  .tie-group {
+    display: grid;
+    grid-template-columns: minmax(1.25rem, auto) minmax(0, 1fr);
+    gap: 0.625rem 0.75rem;
+    container-type: inline-size;
+  }
+
+  .tie-members {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(8.25rem, 100%), 1fr));
+    gap: 0.625rem 0.75rem;
+  }
+
+  .tie-body {
+    grid-column: 1 / -1;
+  }
+
+  /* With room to spare the names stay under the bar, clear of the position. */
+  @container (min-width: 24rem) {
+    .tie-body {
+      grid-column: 2;
+    }
+  }
+
   .stats-loading {
     animation: shelf-wait 1.4s steps(6) infinite alternate;
   }

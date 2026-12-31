@@ -4,6 +4,10 @@ import { api, type RankedSeedUsage } from '@/lib/api'
 import { USAGE_STATS_QUERY_KEY } from '@/lib/usage-stats'
 
 const ARTIST_IMAGES_STALE_TIME_MS = 5 * 60_000
+/* What the API answers per request, even when a ranking page is longer. */
+const ARTIST_IMAGES_PAGE_SIZE = 10
+
+type ArtistPage = Readonly<{ offset: number; items: RankedSeedUsage[] }>
 
 function mergeArtwork(results: UseQueryResult<ArtistImages>[]) {
   const images: Record<string, string> = {}
@@ -15,12 +19,27 @@ function mergeArtwork(results: UseQueryResult<ArtistImages>[]) {
   return { images, urls }
 }
 
+function imagePages({ offset, items }: ArtistPage): ArtistPage[] {
+  return Array.from(
+    { length: Math.ceil(items.length / ARTIST_IMAGES_PAGE_SIZE) },
+    (_, index) => {
+      const start = index * ARTIST_IMAGES_PAGE_SIZE
+      return {
+        offset: offset + start,
+        items: items.slice(start, start + ARTIST_IMAGES_PAGE_SIZE),
+      }
+    },
+  )
+}
+
 export function useStatsArtistArtwork(
-  pages: readonly { offset: number; items: RankedSeedUsage[] }[],
+  pages: readonly ArtistPage[],
+  shown: ReadonlySet<string>,
 ) {
   return useQueries({
     queries: pages
-      .filter((page) => page.items.length > 0)
+      .flatMap(imagePages)
+      .filter((page) => page.items.some((item) => shown.has(item.seedKey)))
       .map(({ offset, items }) => ({
         queryKey: [
           ...USAGE_STATS_QUERY_KEY,

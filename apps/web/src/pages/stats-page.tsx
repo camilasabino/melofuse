@@ -12,7 +12,7 @@ import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useT } from '@/i18n/use-t'
 import { useStatsArtistArtwork } from '@/hooks/use-stats-artist-artwork'
 import { useUsageRanking } from '@/hooks/use-usage-ranking'
-import { isUsageStatsEmpty, USAGE_STATS_QUERY_KEY } from '@/lib/usage-stats'
+import { isUsageStatsEmpty, shownSeedKeys, USAGE_STATS_QUERY_KEY } from '@/lib/usage-stats'
 
 function StatsLoading({ label }: Readonly<{ label: string }>) {
   return (
@@ -54,10 +54,10 @@ export function StatsPage() {
     data?.topGenres ?? [],
     data?.uniqueGenres ?? 0,
   )
-  const artwork = useStatsArtistArtwork([
-    { offset: 0, items: data?.topArtists ?? [] },
-    ...artistRanking.pages,
-  ])
+  const artwork = useStatsArtistArtwork(
+    [{ offset: 0, items: data?.topArtists ?? [] }, ...artistRanking.pages],
+    shownSeedKeys(artistRanking.items, artistRanking.revealed),
+  )
 
   const resetMutation = useMutation({
     mutationFn: () => api.resetUsageStats(),
