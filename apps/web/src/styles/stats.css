@@ -95,7 +95,24 @@
   }
 
   .stats-loading .panel-face {
-    height: 18rem;
+    display: grid;
+    gap: 1.25rem;
+    padding: 4rem 1rem 1.25rem;
+    background-image:
+      linear-gradient(var(--color-divider), var(--color-divider)),
+      linear-gradient(#2c3884, var(--color-panel) 72px, #161d4d);
+    background-position: 1rem 1.25rem, 0 0;
+    background-repeat: no-repeat;
+    background-size: 9rem 1.5rem, auto;
+  }
+
+  .stats-loading .panel-face > span {
+    height: 2.75rem;
+    border-radius: var(--radius-art);
+    background:
+      linear-gradient(var(--color-divider), var(--color-divider)) 0 0 / 2.75rem 100% no-repeat,
+      linear-gradient(var(--color-divider), var(--color-divider)) 3.5rem 50% / calc(100% - 3.5rem)
+        var(--track-h) no-repeat;
   }
 
   .ranking-pair {
@@ -121,6 +138,10 @@
 
     .stat-fact dt {
       font-size: var(--text-body);
+    }
+
+    .stats-loading .stat-fact {
+      min-height: 4.25rem;
     }
 
     .stat-fact .tape-counter {

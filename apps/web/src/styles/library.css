@@ -80,7 +80,7 @@
 
   .spine-title {
     overflow: hidden;
-    font-size: 1.5625rem;
+    font-size: var(--text-hand-lg);
     line-height: 1.02;
     overflow-wrap: break-word;
     text-wrap: wrap;
@@ -93,7 +93,7 @@
     }
 
     .spine-title {
-      font-size: 1.4375rem;
+      font-size: var(--text-hand-md);
     }
   }
 
@@ -235,13 +235,38 @@
     animation-delay: 300ms;
   }
 
+  .toolbar-loading,
+  .range-loading {
+    animation: shelf-wait 1.4s steps(6) infinite alternate;
+  }
+
+  .toolbar-loading {
+    height: 8.375rem;
+    margin-bottom: 1.5rem;
+    background: linear-gradient(var(--color-panel), var(--color-panel)) 0 0 / 100% 3rem no-repeat;
+  }
+
+  .range-loading {
+    width: 11rem;
+    height: 1.25rem;
+    border-radius: var(--radius-label);
+    background: var(--color-panel);
+  }
+
+  @media (min-width: 40rem) {
+    .toolbar-loading {
+      height: 5.25rem;
+      background-size: 28rem 3rem;
+    }
+  }
+
   /* A pit of keys under the shelf; the current page wears the metal cap. */
   .pager {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.25rem;
-    margin-inline: auto;
+    margin: 1.5rem auto 0;
     padding: 0.25rem;
     border-radius: var(--radius-card);
     background: var(--color-pit);
@@ -408,7 +433,9 @@
   .tape-spine,
   .tape-case,
   .resume-strip,
-  .shelf-loading > li {
+  .shelf-loading > li,
+  .toolbar-loading,
+  .range-loading {
     border: 1px solid;
   }
 

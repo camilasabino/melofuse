@@ -188,7 +188,7 @@ function TrackSides({
 
 function SideName({
   side,
-  className = 'text-[1.5625rem] leading-none',
+  className = 'text-hand-lg leading-none',
 }: Readonly<{ side: SideId; className?: string }>) {
   const t = useT()
   return (

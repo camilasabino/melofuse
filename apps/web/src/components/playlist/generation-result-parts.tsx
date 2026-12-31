@@ -33,7 +33,7 @@ export function FillStatusMessages({
   return (
     <p className={cn(
         'text-support leading-relaxed',
-        isShortFill ? 'notice p-4 ps-6 text-warning' : 'text-ink-secondary',
+        isShortFill ? 'notice text-warning' : 'text-ink-secondary',
       )}>
       {isShortFill ? `${count} ${t(guidanceKey)}` : count}
     </p>
@@ -68,7 +68,7 @@ export function ResultFlowActions({
 }>) {
   const t = useT()
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:key-row">
       <CreateAnotherButton onClick={onCreateAnother} />
       {onAdjust ? (
         <Button

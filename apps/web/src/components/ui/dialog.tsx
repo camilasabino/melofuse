@@ -192,7 +192,7 @@ export function ConfirmDialog({
           {workingLabel}
         </output>
       ) : null}
-      <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
+      <div className="key-row mt-6 flex flex-wrap justify-end gap-3">
         {cancelLabel ? (
           <Button
             ref={cancelRef}

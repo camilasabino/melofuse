@@ -200,7 +200,7 @@ export function GenerationSettingsCollapse({
   const regionId = useId()
 
   return (
-    <div className="space-y-6">
+    <div className="grid grid-cols-1 gap-(--workspace-gap)">
       {active ? (
         <button
           type="button"
@@ -238,7 +238,7 @@ export function GenerationSettingsCollapse({
       <div
         id={regionId}
         hidden={collapsed}
-        className={cn(active && !collapsed && 'animate-fade-in space-y-6')}
+        className={cn(active && !collapsed && 'animate-fade-in space-y-(--workspace-gap)')}
       >
         {active && note ? (
           <p

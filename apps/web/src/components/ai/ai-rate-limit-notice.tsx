@@ -14,7 +14,7 @@ export function AiRateLimitNotice({ error, children }: AiRateLimitNoticeProps) {
   const t = useT()
 
   return (
-    <div className="notice grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 py-3.5 pl-5.5 pr-4">
+    <div className="notice grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
       <Hourglass aria-hidden className="mt-0.5 size-5 text-ink-secondary" />
       <div className="min-w-0 space-y-3">
         <div role="alert" className="space-y-1">

@@ -114,7 +114,7 @@ export function PlaylistTitleField({
 
       <div>
         {status || !isLocked ? (
-          <div className="flex min-h-11 items-center justify-between gap-3">
+          <div className="key-row flex min-h-11 justify-between gap-3">
             <div className="min-w-0">{status}</div>
             {showsInput ? (
               <form id={formId} onSubmit={finishEditing} className="shrink-0">

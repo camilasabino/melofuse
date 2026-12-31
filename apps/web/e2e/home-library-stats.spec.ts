@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { mockAuthenticatedSession } from './fixtures/api-mocks'
+import { mockAuthenticatedSession, mockEmptyLibrary } from './fixtures/api-mocks'
 import {
   mockSavedCreations,
   mockUnsavedPreview,
@@ -38,7 +38,7 @@ test.beforeEach(async ({ page }) => {
 test.describe('on a phone', () => {
   test.use({ viewport: PHONE })
 
-  test('Home shows unfinished work and a whole first cassette without scrolling', async ({
+  test('Home shows unfinished work and the three cassettes whole without scrolling', async ({
     page,
   }) => {
     await mockUnsavedPreview(page)
@@ -64,8 +64,8 @@ test.describe('on a phone', () => {
       expect(box.ratio).toBeCloseTo(CASSETTE_RATIO, 1)
       expect(box.cropped).toBe(false)
     }
-    const first = await cassettes.first().boundingBox()
-    expect((first?.y ?? 0) + (first?.height ?? 0)).toBeLessThanOrEqual(PHONE.height)
+    const last = await cassettes.last().boundingBox()
+    expect((last?.y ?? 0) + (last?.height ?? 0)).toBeLessThanOrEqual(PHONE.height)
   })
 
   test('Library leads the open case with Reuse', async ({ page }) => {
@@ -106,6 +106,29 @@ test('Home opens the chosen creation in its Library spine, without asking Spotif
     savedCreations.length,
   )
   expect(requests.filter((host) => /spotify|scdn/.test(host))).toEqual([])
+})
+
+test('a short page does not scroll under the pinned header', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await mockEmptyLibrary(page)
+  await page.goto('/library')
+  await expect(page.getByRole('heading', { name: 'No saved recipes yet' })).toBeVisible()
+
+  const spare = await page.evaluate(
+    () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+  )
+  expect(spare).toBe(0)
+})
+
+test('a ghost button lines up with the face of the key beside it', async ({ page }) => {
+  await page.goto('/library')
+  await page.getByRole('button', { name: 'Select', exact: true }).click()
+  await page.locator('.tape-spine').first().click()
+
+  const ghost = await page.getByRole('button', { name: /^Remove 1 from Melofuse/ }).boundingBox()
+  const key = await page.getByRole('button', { name: /^Remove 1 from Spotify/ }).boundingBox()
+  expect(ghost?.y).toBeCloseTo(key?.y ?? 0, 0)
+  expect(ghost?.height).toBeCloseTo(key?.height ?? 0, 0)
 })
 
 for (const language of ['es', 'pt']) {

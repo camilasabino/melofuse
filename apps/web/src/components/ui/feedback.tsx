@@ -32,7 +32,7 @@ export function EmptyState({
       )}
     >
       {illustrated ? (
-        <div aria-hidden className="w-full max-w-72 max-sm:mx-auto sm:max-w-none">
+        <div aria-hidden className="w-full max-w-72 sm:max-w-none">
           <Cassette label="raw" rightReelShare={0} />
         </div>
       ) : null}
@@ -71,7 +71,7 @@ export function ErrorState({
   return (
     <div
       className={cn(
-        'notice notice-danger grid max-w-3xl grid-cols-[auto_minmax(0,1fr)] gap-x-3 py-3.5 pl-5.5 pr-4',
+        'notice notice-danger grid grid-cols-[auto_minmax(0,1fr)] gap-x-3',
         className,
       )}
     >

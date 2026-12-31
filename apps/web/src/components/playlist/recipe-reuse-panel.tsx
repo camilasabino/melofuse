@@ -10,7 +10,7 @@ import type { RecipeExclusionsDraft, UnavailableGenre } from '@/lib/recipe-reuse
 export function RecipeReuseBanner({ onLeave }: Readonly<{ onLeave: () => void }>) {
   const t = useT()
   return (
-    <div className="notice flex flex-wrap items-center justify-between gap-x-3 py-1.5 pl-5 pr-2">
+    <div className="notice notice-row flex flex-wrap items-center justify-between gap-x-3">
       <p className="flex items-center gap-2.5 text-ink">
         <History aria-hidden className="size-4.5 shrink-0 text-ink-secondary" />
         {t('reuse.loaded')}
@@ -46,7 +46,7 @@ export function RecipeReuseStatus({
         <p className="text-ink">{message}</p>
       </div>
       {phase === 'loading' ? null : (
-        <div className="mt-4 flex flex-wrap gap-x-3 gap-y-2">
+        <div className="key-row mt-4 flex flex-wrap gap-x-3 gap-y-2">
           {phase === 'error' && onRetry ? (
             <Button type="button" variant="secondary" size="sm" onClick={onRetry}>
               {t('reuse.retry')}

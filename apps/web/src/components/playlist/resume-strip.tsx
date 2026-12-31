@@ -9,7 +9,7 @@ import { cn, focusRing } from '@/lib/utils'
 export const resumeKeyClass = buttonVariants({
   variant: 'secondary',
   size: 'sm',
-  className: 'max-sm:max-w-28 max-sm:px-2.5',
+  className: 'mb-0 max-sm:max-w-28 max-sm:px-2.5',
 })
 
 function DismissButton({ onDismiss }: Readonly<{ onDismiss: () => void }>) {

@@ -39,9 +39,9 @@ export function DocumentPage({
       </BrandPageHeader>
       <main
         tabIndex={-1}
-        className={cn(shellGutter, 'flex-1 space-y-8 pb-16 pt-2 outline-none')}
+        className={cn(shellGutter, 'flex-1 space-y-(--page-gap) pb-16 pt-2 outline-none')}
       >
-        <header className="space-y-3">
+        <header className="space-y-(--title-gap)">
           <h1 className="tape type-headline">
             <Handwritten>{title}</Handwritten>
           </h1>
@@ -51,7 +51,7 @@ export function DocumentPage({
         {contents ? (
           <div className="grid items-start gap-6 lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:gap-10">
             <DocumentContents sections={contents} />
-            <div className="min-w-0 max-w-3xl space-y-8">{children}</div>
+            <div className="min-w-0 max-w-3xl space-y-(--page-gap)">{children}</div>
           </div>
         ) : (
           children

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { SpotifyArtwork } from '@/components/brand/spotify-artwork'
 import { cn } from '@/lib/utils'
 
@@ -15,60 +15,30 @@ type SeedStackProps = Readonly<{
   label: string
   size?: number
   max?: number
-  ringClassName?: string
   className?: string
 }>
 
-export function SeedStack({
-  seeds,
-  label,
-  size = 40,
-  max = 5,
-  ringClassName = 'ring-canvas',
-  className,
-}: SeedStackProps) {
+const tileClass =
+  'relative flex shrink-0 items-center justify-center overflow-hidden rounded-art bg-selected-strong text-ink'
+
+export function SeedStack({ seeds, label, size = 40, max = 5, className }: SeedStackProps) {
   const visible = seeds.slice(0, max)
   const overflow = seeds.length - visible.length
-  const disc = cn(
-    'relative flex shrink-0 items-center justify-center overflow-hidden rounded-full ring-3',
-    ringClassName,
-  )
-  const tile =
-    'relative flex shrink-0 items-center justify-center overflow-hidden rounded-[4px]'
-  const isGenreStack = seeds.every((seed) => seed.artwork === 'genre')
-  const discStyle = (index: number): CSSProperties => {
-    const overlaps = index > 0 && !isGenreStack && visible[index]?.artwork !== 'album'
-    return {
-      width: size,
-      height: size,
-      marginLeft: overlaps ? -size * 0.3 : 0,
-    }
-  }
 
   return (
     <div
       role="img"
       aria-label={label}
-      className={cn('inline-flex shrink-0 items-center', isGenreStack && 'gap-1', className)}
+      className={cn('inline-flex shrink-0 items-center gap-1', className)}
     >
-      {visible.map((seed, index) => (
-        <SeedDisc
-          key={seed.id}
-          seed={seed}
-          className={seedClassName(seed, disc, tile)}
-          style={discStyle(index)}
-          initialSize={size * 0.4}
-        />
+      {visible.map((seed) => (
+        <SeedTile key={seed.id} seed={seed} size={size} />
       ))}
       {overflow > 0 ? (
         <span
           aria-hidden
-          className={
-            isGenreStack
-              ? cn(tile, 'type-digits bg-selected-strong text-ink')
-              : cn(disc, 'bg-raised font-semibold tabular-nums text-ink-secondary')
-          }
-          style={{ ...discStyle(visible.length), fontSize: size * 0.32 }}
+          className={cn(tileClass, 'type-digits')}
+          style={{ width: size, height: size, fontSize: size * 0.32 }}
         >
           +{overflow}
         </span>
@@ -77,34 +47,21 @@ export function SeedStack({
   )
 }
 
-// A die-cut sticker is its own shape: any box, ring or clipping would cut its paper edge.
-function seedClassName(seed: StackSeed, disc: string, tile: string): string {
-  if (seed.artwork === 'genre') {
-    return 'flex shrink-0'
-  }
-  return cn(seed.artwork === 'album' ? tile : disc, 'bg-selected-strong')
-}
-
-function SeedDisc({
-  seed,
-  className,
-  style,
-  initialSize,
-}: Readonly<{
-  seed: StackSeed
-  className: string
-  style: CSSProperties
-  initialSize: number
-}>) {
+function SeedTile({ seed, size }: Readonly<{ seed: StackSeed; size: number }>) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
   const imageUrl = seed.imageUrl && seed.imageUrl !== failedUrl ? seed.imageUrl : null
 
   return (
-    <span aria-hidden className={className} style={style}>
+    <span
+      aria-hidden
+      // A die-cut sticker is its own shape: any box or clipping would cut its paper edge.
+      className={seed.artwork === 'genre' ? 'flex shrink-0' : tileClass}
+      style={{ width: size, height: size }}
+    >
       <SeedVisual
         seed={seed}
         imageUrl={imageUrl}
-        initialSize={initialSize}
+        initialSize={size * 0.4}
         onError={() => setFailedUrl(imageUrl)}
       />
     </span>
@@ -122,24 +79,13 @@ function SeedVisual({
   initialSize: number
   onError: () => void
 }>) {
-  if (imageUrl && seed.artwork === 'album') {
+  if (imageUrl) {
     return (
       <SpotifyArtwork
         src={imageUrl}
         loading="lazy"
         onError={onError}
-        className="size-full lg:rounded-[4px]"
-      />
-    )
-  }
-  if (imageUrl) {
-    return (
-      <img
-        src={imageUrl}
-        alt=""
-        loading="lazy"
-        onError={onError}
-        className="size-full object-cover"
+        className="size-full lg:rounded-art"
       />
     )
   }
@@ -147,10 +93,7 @@ function SeedVisual({
     return seed.icon
   }
   return (
-    <span
-      className="font-semibold text-ink"
-      style={{ fontSize: initialSize }}
-    >
+    <span className="font-semibold" style={{ fontSize: initialSize }}>
       {seed.name.trim().slice(0, 1).toUpperCase()}
     </span>
   )

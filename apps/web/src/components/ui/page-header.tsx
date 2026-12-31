@@ -3,7 +3,6 @@ import { Handwritten } from '@/components/brand/handwritten'
 import type { CreationMethodId } from '@/lib/creation-methods'
 
 type PageHeaderProps = Readonly<{
-  eyebrow?: string
   title: string
   description?: string
   way?: CreationMethodId
@@ -11,15 +10,13 @@ type PageHeaderProps = Readonly<{
 }>
 
 export function PageHeader({
-  eyebrow,
   title,
   description,
   way,
   headingRef,
 }: PageHeaderProps) {
   return (
-    <header className="space-y-3">
-      {eyebrow ? <p className="text-eyebrow text-ink-secondary">{eyebrow}</p> : null}
+    <header className="space-y-(--title-gap)">
       <h1
         ref={headingRef}
         tabIndex={headingRef ? -1 : undefined}

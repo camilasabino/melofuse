@@ -106,7 +106,10 @@ function SimilarSuggestionsList({
         return (
           <li
             key={`${artist.mbid ?? artist.name}`}
-            className="flex min-w-0 max-w-full items-center gap-0.5"
+            className={cn(
+              'paper-strip flex min-w-0 max-w-full items-stretch [--color-focus:var(--color-print)]',
+              resolvePending && 'opacity-60',
+            )}
           >
             <button
               type="button"
@@ -114,9 +117,9 @@ function SimilarSuggestionsList({
               onClick={() => onResolve(artist.name)}
               aria-label={t('create.addSuggestion', { name: artist.name })}
               className={cn(
-                'paper-strip inline-flex min-h-11 min-w-0 items-center gap-2.5 px-4 pb-1 pt-1.5 text-left text-[1.375rem] leading-none',
-                'disabled:cursor-wait disabled:opacity-60',
+                'inline-flex min-h-11 min-w-0 items-center gap-2.5 pb-1 pl-4 pr-3 pt-1.5 text-left text-hand-md leading-none disabled:cursor-wait',
                 focusRing,
+                'focus-visible:-outline-offset-3',
               )}
             >
               <Handwritten className="truncate">{artist.name}</Handwritten>
@@ -126,7 +129,11 @@ function SimilarSuggestionsList({
                 <Plus aria-hidden className="size-4 shrink-0" />
               )}
             </button>
-            <LastFmArtistLink name={artist.name} url={artist.url} />
+            <LastFmArtistLink
+              name={artist.name}
+              url={artist.url}
+              className="rounded-none border-l border-print/25 text-print hover:bg-print/10 hover:text-print focus-visible:-outline-offset-3"
+            />
           </li>
         )
       })}

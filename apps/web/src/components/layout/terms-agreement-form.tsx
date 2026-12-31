@@ -74,7 +74,7 @@ export function TermsAgreementForm({
           {t('terms.checkbox')}
         </label>
       </div>
-      <ul className="flex flex-wrap gap-x-6 pl-8.5 text-support">
+      <ul className="-mt-1.5 flex flex-wrap gap-x-6 pl-8.5 text-support">
         {(
           [
             ['/terms', 'terms.readTerms'],
@@ -99,7 +99,7 @@ export function TermsAgreementForm({
           {t(failed === 'version' ? 'terms.errorVersion' : 'terms.saveError')}
         </p>
       ) : null}
-      <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+      <div className="flex gap-x-3 gap-y-1.5 max-sm:flex-col-reverse sm:justify-end sm:key-row">
         {secondaryAction}
         <Button type="submit" size="sm" disabled={!checked} loading={busy}>
           {busy ? t('terms.working') : acceptLabel}

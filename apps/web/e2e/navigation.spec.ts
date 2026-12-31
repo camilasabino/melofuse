@@ -218,6 +218,35 @@ test.describe('Brand on the landing', () => {
   }
 })
 
+const ISLAND_INSET_PX = 59
+
+test.describe('Edge-to-edge phone', () => {
+  for (const { name, path, guest } of [
+    { name: 'app', path: '/create/mix', guest: false },
+    { name: 'public', path: '/', guest: true },
+  ]) {
+    test(`keeps the ${name} header brand below the top safe area`, async ({ page }) => {
+      await page.setViewportSize({ width: 393, height: 852 })
+      if (guest) {
+        await mockGuestSession(page)
+      } else {
+        await mockAuthenticatedSession(page)
+      }
+      await mockEmptyLibrary(page)
+      await mockEmptyUsageStats(page)
+      const devtools = await page.context().newCDPSession(page)
+      await devtools.send('Emulation.setSafeAreaInsetsOverride', {
+        insets: { top: ISLAND_INSET_PX },
+      })
+      await page.goto(path)
+
+      const brand = page.locator('header').first().getByRole('link', { name: 'Melofuse' })
+      await expect(brand).toBeVisible()
+      expect((await brand.boundingBox())!.y).toBeGreaterThanOrEqual(ISLAND_INSET_PX)
+    })
+  }
+})
+
 test.describe('Navigation by keyboard', () => {
   test('reaches the destinations and the account menu with a visible focus ring', async ({
     page,

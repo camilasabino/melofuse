@@ -216,7 +216,7 @@ export function CuratedTracks({
             {removedLabel ? (
               <p className="me-auto text-support text-ink-secondary">{removedLabel}</p>
             ) : null}
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="key-row flex flex-wrap gap-1.5">
               {lastRemoved ? (
                 <>
                   <Button

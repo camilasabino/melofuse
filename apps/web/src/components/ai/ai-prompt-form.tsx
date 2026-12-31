@@ -73,7 +73,12 @@ export function AiPromptForm({
           aria-invalid={validationError ? true : undefined}
           aria-describedby={validationError ? `${errorId} ${hintId}` : hintId}
         />
-        <div className="notepad-foot flex flex-wrap items-center justify-between gap-x-5 gap-y-3 empty:hidden">
+        <div
+          className={cn(
+            'notepad-foot flex flex-wrap items-center justify-between gap-x-5 gap-y-3 empty:hidden',
+            !isDocked && 'key-row [--key-drop:7px]',
+          )}
+        >
           <div className="min-w-0 space-y-1">
             <FieldError>
               {validationError ? <span id={errorId}>{validationError}</span> : null}

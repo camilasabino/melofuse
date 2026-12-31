@@ -190,7 +190,7 @@ export function AppShell() {
 
         <PrimaryNav sections={sections} className="app-rack-nav" />
 
-        <div className="app-rack-tools">
+        <div className="app-rack-tools max-rack:key-row">
           {capabilities.isResolved && capabilities.mode === 'guest' ? (
             <ConnectSpotifyButton compact variant="secondary" className="rack:w-full" />
           ) : null}
@@ -207,14 +207,14 @@ export function AppShell() {
         </div>
       </header>
 
-      <div className="flex min-w-0 flex-col max-rack:min-h-[calc(100svh-7rem)] pb-(--dock-height)">
+      <div className="flex min-w-0 flex-col max-rack:min-h-[calc(100svh-var(--app-header-height))] pb-(--dock-height)">
         <main
           id="main-content"
           data-app-content=""
           tabIndex={-1}
           className={cn(
             usesShellWidth(location.pathname) ? shellGutter : pageGutter,
-            'relative z-10 flex-1 py-5 outline-none sm:py-7',
+            'relative z-10 flex-1 pb-(--page-end) pt-5 outline-none sm:pt-7',
           )}
         >
           {capabilities.mode === 'spotify' && reconnectRequired ? (

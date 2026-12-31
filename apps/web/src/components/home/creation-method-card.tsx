@@ -9,24 +9,26 @@ type CreationMethodCardProps = Readonly<{
   interactive: boolean
 }>
 
+const cardClass = 'grid items-center gap-3 max-sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'
+
 export function CreationMethodCard({ method, interactive }: CreationMethodCardProps) {
   const t = useT()
 
   const content = (
     <>
       <CreationCassette id={method.id}>{t(method.labelKey)}</CreationCassette>
-      <span className="block text-lede text-ink">{t(method.descriptionKey)}</span>
+      <span className="text-body text-ink sm:text-lede">{t(method.descriptionKey)}</span>
     </>
   )
 
   if (!interactive) {
-    return <div className="space-y-2.5 opacity-50 sm:space-y-3">{content}</div>
+    return <div className={cn(cardClass, 'opacity-50')}>{content}</div>
   }
 
   return (
     <Link
       to={method.to}
-      className={cn('group block space-y-2.5 rounded-panel sm:space-y-3', focusRing)}
+      className={cn(cardClass, 'group rounded-panel', focusRing)}
     >
       {content}
     </Link>

@@ -10,7 +10,7 @@ export function SpotifyAccessActions() {
   const { mode } = useCapabilities()
 
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+    <div className="key-row flex flex-wrap gap-x-5 gap-y-3 [--key-drop:7px]">
       {mode === 'guest' ? (
         <ConnectSpotifyButton size="lg" variant="secondary" />
       ) : null}

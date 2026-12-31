@@ -89,7 +89,7 @@ export function DeviceTrackList({
               <span className="sr-only">{t('preview.rowPlay')} </span>
               <span
                 className={cn(
-                  'type-digits flex w-6 shrink-0 items-center justify-end text-[1.0625rem] text-(--song-ink,var(--color-ink-secondary))',
+                  'type-digits flex w-6 shrink-0 items-center justify-end text-digits text-(--song-ink,var(--color-ink-secondary))',
                   dimmedWhenDisabled,
                 )}
               >

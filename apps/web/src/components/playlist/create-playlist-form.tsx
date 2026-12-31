@@ -49,14 +49,14 @@ export function MixPlaylistForm() {
   const ready = mix.reuseStatus === null
 
   return (
-    <PageContainer className="max-sm:space-y-5 sm:space-y-6">
+    <PageContainer rhythm="workspace">
       <PageHeader
         way="mix"
         title={t('create.title')}
         description={settingsCollapse.collapsed ? undefined : t('create.subtitle')}
       />
 
-      <div className="space-y-6">
+      <div className="space-y-(--workspace-gap)">
         <GenerationRunResult
           feature="mix"
           mode={mix.submittedMode}

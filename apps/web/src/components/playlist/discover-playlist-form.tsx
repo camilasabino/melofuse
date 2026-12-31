@@ -46,8 +46,8 @@ export function DiscoverPlaylistForm() {
   const ready = discover.reuseStatus === null
 
   return (
-    <PageContainer className="max-sm:space-y-5 sm:space-y-6">
-      <div className="space-y-3">
+    <PageContainer rhythm="workspace">
+      <div className="space-y-(--title-gap)">
         <DiscoverBackLink origin={discover.seedOrigin} />
         <PageHeader
           way="discover"
@@ -60,7 +60,7 @@ export function DiscoverPlaylistForm() {
         </p>
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-(--workspace-gap)">
         <GenerationRunResult
           feature="discover"
           mode={discover.submittedMode}

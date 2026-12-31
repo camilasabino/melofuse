@@ -19,7 +19,7 @@ export function AiUnmetConstraints({
   return (
     <section
       aria-labelledby="ai-unmet-title"
-      className="notice space-y-1.5 py-3.5 pl-5.5 pr-4"
+      className="notice space-y-1.5"
     >
       <h3 id="ai-unmet-title" className="flex items-start gap-2.5 type-label">
         <Info aria-hidden className="size-5 shrink-0 text-ink-secondary" />

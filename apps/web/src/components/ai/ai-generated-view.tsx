@@ -289,7 +289,7 @@ export function AiGeneratedView({
       </p>
 
       {canRefine && !draft.isOpen ? (
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-card bg-panel px-4 py-3 shadow-[0_0_0_1px_var(--color-divider)]">
+        <div className="key-row flex flex-wrap justify-between gap-x-6 gap-y-3 rounded-card bg-panel px-4 py-3 shadow-[0_0_0_1px_var(--color-divider)]">
           <div className="min-w-0 flex-[1_1_16rem] space-y-1">
             {settlement === 'applied' ? (
               <p className="flex items-center gap-2 font-medium text-ink">
