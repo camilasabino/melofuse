@@ -3,7 +3,7 @@ import type { RankedSeedUsage, UserUsageStats } from '@melofuse/contracts'
 export const USAGE_STATS_QUERY_KEY = ['usage-stats'] as const
 
 export type TiedGroup<T> = Readonly<{
-  /* Competition ranking: the position after a tie skips the places it took. */
+  /* Dense ranking: a tie takes one position, however many rows it holds. */
   rank: number
   useCount: number
   start: number
@@ -19,7 +19,7 @@ export function tiedGroups<T extends Pick<RankedSeedUsage, 'useCount'>>(
     if (last?.useCount === item.useCount) {
       last.members.push(item)
     } else {
-      groups.push({ rank: index + 1, useCount: item.useCount, start: index, members: [item] })
+      groups.push({ rank: groups.length + 1, useCount: item.useCount, start: index, members: [item] })
     }
   }
   return groups

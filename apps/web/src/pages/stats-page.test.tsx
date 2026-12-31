@@ -222,12 +222,14 @@ describe('StatsPage rankings', () => {
     const artists = await rankingSection('Top artists')
     const genres = await rankingSection('Top genres')
 
+    expect(ranks(artists)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+
     await user.click(
       artists.getByRole('button', { name: 'Show more positions: artists' }),
     )
 
     await waitFor(() => expect(seedRows(artists)).toHaveLength(16))
-    expect(ranks(artists)).toEqual([1, 2, 4, 5, 6, 8, 9, 10, 13])
+    expect(ranks(artists)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
     expect(artists.queryByRole('button')).toBeNull()
     expect(artists.getByRole('status')).toHaveTextContent(
       '16 of 16 artists loaded',
@@ -388,7 +390,7 @@ describe('StatsPage rankings', () => {
     await user.click(genres.getByRole('button', { name: 'Show fewer at position 2' }))
     await user.click(genres.getByRole('button', { name: 'Show more positions: genres' }))
 
-    await waitFor(() => expect(ranks(genres)).toEqual([1, 2, 14, 15]))
+    await waitFor(() => expect(ranks(genres)).toEqual([1, 2, 3, 4]))
     expect(genres.getByText('12 genres')).toBeVisible()
     expect(seedRows(genres)).toHaveLength(9)
     expect(requested('/api/stats/rankings')).toEqual([
