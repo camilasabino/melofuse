@@ -131,30 +131,30 @@ describe('locale contracts', () => {
     expect(en['ai.suggestion.artists']).toBe(
       '24 songs by Gal Costa and Jorge Ben Jor, a mix of hits and deep cuts',
     )
-    expect(en['ai.suggestion.genres']).toBe('20 cumbia songs from Colombia, no live versions')
-    expect(en['ai.suggestion.discoverArtist']).toBe('Music like Fela Kuti from the ’70s and ’80s')
-    expect(en['ai.suggestion.discoverTrack']).toBe('15 songs like Teardrop by Massive Attack')
+    expect(en['ai.suggestion.genres']).toBe('1 hour of reggaeton, no live versions')
+    expect(en['ai.suggestion.discoverArtist']).toBe('Music like Fleetwood Mac from the ’70s and ’80s')
+    expect(en['ai.suggestion.discoverTrack']).toBe('15 songs like Lebanese Blonde by Thievery Corporation')
 
     expect(es['ai.suggestion.artists']).toBe(
       '24 canciones de Gal Costa y Jorge Ben Jor, con hits y temas menos conocidos',
     )
     expect(es['ai.suggestion.genres']).toBe(
-      '20 canciones de cumbia colombiana, sin versiones en vivo',
+      '1 hora de reguetón, sin versiones en vivo',
     )
-    expect(es['ai.suggestion.discoverArtist']).toBe('Música parecida a Fela Kuti de los 70 y los 80')
+    expect(es['ai.suggestion.discoverArtist']).toBe('Música parecida a Fleetwood Mac de los 70 y los 80')
     expect(es['ai.suggestion.discoverTrack']).toBe(
-      '15 canciones parecidas a Teardrop de Massive Attack',
+      '15 canciones parecidas a Lebanese Blonde de Thievery Corporation',
     )
 
     expect(pt['ai.suggestion.artists']).toBe(
       '24 músicas de Gal Costa e Jorge Ben Jor, misturando sucessos e faixas menos conhecidas',
     )
-    expect(pt['ai.suggestion.genres']).toBe('20 músicas de cúmbia colombiana, sem versões ao vivo')
+    expect(pt['ai.suggestion.genres']).toBe('1 hora de reggaeton, sem versões ao vivo')
     expect(pt['ai.suggestion.discoverArtist']).toBe(
-      'Músicas parecidas com as de Fela Kuti, dos anos 70 e 80',
+      'Músicas parecidas com as do Fleetwood Mac, dos anos 70 e 80',
     )
     expect(pt['ai.suggestion.discoverTrack']).toBe(
-      '15 músicas parecidas com Teardrop, do Massive Attack',
+      '15 músicas parecidas com Lebanese Blonde, do Thievery Corporation',
     )
 
     expect(exampleKeys).toHaveLength(4)
@@ -170,20 +170,20 @@ describe('locale contracts', () => {
       expect(locale['ai.suggestion.artists']).toMatch(/Gal Costa/)
       expect(locale['ai.suggestion.artists']).toMatch(/Jorge Ben Jor/)
       expect(locale['ai.suggestion.artists']).toMatch(/\b24\b/)
-      expect(locale['ai.suggestion.genres']).toMatch(/c[uú]mbia/i)
-      expect(locale['ai.suggestion.genres']).toMatch(/\b20\b/)
+      expect(locale['ai.suggestion.genres']).toMatch(/reggaeton|reguetón/i)
+      expect(locale['ai.suggestion.genres']).toMatch(/\b1 (hour|hora)\b/)
       expect(locale['ai.suggestion.genres']).toMatch(/live|vivo/)
-      expect(locale['ai.suggestion.discoverArtist']).toMatch(/Fela Kuti/)
+      expect(locale['ai.suggestion.discoverArtist']).toMatch(/Fleetwood Mac/)
       expect(locale['ai.suggestion.discoverArtist']).toMatch(/70/)
       expect(locale['ai.suggestion.discoverArtist']).toMatch(/80/)
-      expect(locale['ai.suggestion.discoverTrack']).toMatch(/Teardrop/)
-      expect(locale['ai.suggestion.discoverTrack']).toMatch(/Massive Attack/)
+      expect(locale['ai.suggestion.discoverTrack']).toMatch(/Lebanese Blonde/)
+      expect(locale['ai.suggestion.discoverTrack']).toMatch(/Thievery Corporation/)
       expect(locale['ai.suggestion.discoverTrack']).toMatch(/\b15\b/)
       expect(examples.join('\n')).not.toMatch(/Oasis|Maná|Coldplay|Roberto Carlos/)
       expect(locale['ai.suggestion.artists']).not.toMatch(/vivo|live|voces|vocals|vozes/i)
-      expect(locale['ai.suggestion.genres']).not.toMatch(/Gal Costa|Fela Kuti|Teardrop|Oasis/)
+      expect(locale['ai.suggestion.genres']).not.toMatch(/Gal Costa|Fleetwood Mac|Lebanese Blonde|Oasis/)
       expect(locale['ai.suggestion.discoverArtist']).not.toMatch(/\b15\b|\b20\b|\b24\b|vivo|live|voces|vocals|vozes/i)
-      expect(locale['ai.suggestion.discoverTrack']).not.toMatch(/vivo|live|voces|vocals|vozes|Fela/i)
+      expect(locale['ai.suggestion.discoverTrack']).not.toMatch(/vivo|live|voces|vocals|vozes|Fleetwood/i)
 
       for (const example of examples) {
         expect(example.trim().length).toBeGreaterThan(0)
