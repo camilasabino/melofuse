@@ -18,6 +18,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { useLibraryList } from "@/hooks/use-library-list";
 import { useOpenedFromHome } from "@/hooks/use-opened-from-home";
 import { useT } from "@/i18n/use-t";
+import { appHeaderHeight } from "@/lib/app-header";
 import { MIX_PATH } from "@/lib/app-routes";
 import { cn } from "@/lib/utils";
 
@@ -252,13 +253,13 @@ function LibraryPlaylistList({
   function changePage(target: number) {
     onPageChange(target);
     const top = topRef.current;
-    if (top && top.getBoundingClientRect().top < 0) {
+    if (top && top.getBoundingClientRect().top < appHeaderHeight()) {
       top.scrollIntoView({ block: "start" });
     }
   }
 
   return (
-    <div ref={topRef} className="scroll-mt-4 space-y-2.5">
+    <div ref={topRef} className="scroll-below-header-[1rem] space-y-2.5">
       <p aria-live="polite" className="type-caption tabular-nums text-ink-secondary">
         {rangeText(t, firstShown, lastShown, total)}
       </p>

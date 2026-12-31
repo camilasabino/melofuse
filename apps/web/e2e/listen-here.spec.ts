@@ -125,16 +125,15 @@ test.describe('Listen here continuity', () => {
       await expect
         .poll(() =>
           page.evaluate(() => {
-            const tabs = document.querySelector('header nav') as HTMLElement
             const header = document.querySelector('header') as HTMLElement
             const player = document.querySelector('[data-player-deck]') as HTMLElement
             return {
-              tabsTop: Math.round(tabs.getBoundingClientRect().top),
+              headerTop: Math.round(header.getBoundingClientRect().top),
               gap: Math.round(player.getBoundingClientRect().top - header.getBoundingClientRect().bottom),
             }
           }),
         )
-        .toEqual({ tabsTop: 0, gap: 0 })
+        .toEqual({ headerTop: 0, gap: 0 })
       const deck = await page.locator('[data-player-deck]').boundingBox()
       expect(deck!.width).toBeGreaterThanOrEqual(MINIMUM_PLAYER_WIDTH_PX)
     })

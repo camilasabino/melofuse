@@ -31,7 +31,7 @@ export function DevicePlayFeedback({
 
   // The live region stays mounted while empty so screen readers announce changes.
   return (
-    <output ref={feedbackRef} className="block scroll-mt-24 scroll-mb-3">
+    <output ref={feedbackRef} className="block scroll-below-header-[6rem] scroll-mb-3">
       {error ? (
         <div className="space-y-2 pt-3">
           <p className="text-support text-warning">{error}</p>

@@ -242,7 +242,11 @@ export function LibraryItem({
   }
 
   return (
-    <li ref={itemRef} data-way={libraryWay(playlist.kind)}>
+    <li
+      ref={itemRef}
+      data-way={libraryWay(playlist.kind)}
+      className="max-rack:scroll-below-header-[0px]"
+    >
       <div
         className="tape-spine h-auto"
         data-open={expanded || undefined}

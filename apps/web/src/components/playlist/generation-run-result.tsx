@@ -52,7 +52,7 @@ export function GenerationRunResult({
     <div
       ref={regionRef}
       tabIndex={-1}
-      className="scroll-mt-24 outline-none empty:hidden"
+      className="scroll-below-header-[6rem] outline-none empty:hidden"
     >
       <ResumePreviewOffer feature={feature} />
       <RecipeOutcomeNotes

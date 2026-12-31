@@ -203,16 +203,17 @@ test.describe('Discover from a result', () => {
 
       const reopened = page.locator('form')
       await expect(reopened).toBeFocused()
+      const pinnedHeader = viewport.width >= 1024 ? 0 : (await boxOf(page.locator('.app-rack'))).height
       await expect
         .poll(async () => {
           const isAtPageEnd = await page.evaluate(
             () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1,
           )
-          return isAtPageEnd || (await boxOf(reopened)).y <= 100
+          return isAtPageEnd || (await boxOf(reopened)).y <= Math.max(100, pinnedHeader + 16)
         })
         .toBe(true)
       await expect(page.locator('.creation-board .board-search')).toBeInViewport({ ratio: 1 })
-      expect((await boxOf(reopened)).y).toBeGreaterThanOrEqual(0)
+      expect((await boxOf(reopened)).y).toBeGreaterThanOrEqual(pinnedHeader)
     })
   }
 

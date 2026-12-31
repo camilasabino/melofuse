@@ -80,7 +80,7 @@ export function SpotifySavePanel({
     <section
       ref={panelRef}
       aria-labelledby={headingId}
-      className={destinationCardClassName}
+      className={cn(destinationCardClassName, 'max-rack:scroll-below-header-[0px]')}
     >
       <h3 id={headingId} className="text-body font-semibold text-ink">
         {t('ai.destination.spotifyTitle')}

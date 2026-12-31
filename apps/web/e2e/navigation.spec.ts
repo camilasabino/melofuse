@@ -105,15 +105,26 @@ for (const viewport of RACK_VIEWPORTS) {
 
 for (const viewport of TAB_VIEWPORTS) {
   test.describe(`Tabs at ${viewport.width} px`, () => {
-    test('keeps only the tabs pinned and leaves Stats inside Library', async ({ page }) => {
+    test('keeps the header pinned and leaves Stats inside Library', async ({ page }) => {
       await openMix(page, viewport)
       await expect(mainMenu(page).getByRole('link')).toHaveCount(4)
 
+      const header = page.locator('.app-rack')
+      const resting = (await header.boundingBox())!
       await page.evaluate(() => window.scrollTo(0, 600))
-      await expect
-        .poll(async () => Math.round((await mainMenu(page).boundingBox())!.y))
-        .toBe(0)
-      await expect(page.getByRole('link', { name: 'Melofuse home' })).not.toBeInViewport()
+      await expect.poll(async () => (await header.boundingBox())!.y).toBe(0)
+      expect((await header.boundingBox())!.height).toBe(resting.height)
+      for (const control of [
+        page.getByRole('button', { name: /^Account menu/ }),
+        page.getByRole('button', { name: /^Language/ }),
+      ]) {
+        await expect(control).toBeInViewport({ ratio: 1 })
+        await control.click()
+        const menu = page.getByRole('menu')
+        await expect(menu).toBeInViewport({ ratio: 1 })
+        expect((await menu.boundingBox())!.y).toBeGreaterThanOrEqual(0)
+        await page.keyboard.press('Escape')
+      }
 
       await mainMenu(page).getByRole('link', { name: 'Library', exact: true }).click()
       const sections = page.getByRole('navigation', { name: 'Library sections' })
@@ -247,7 +258,7 @@ test.describe('Navigation by keyboard', () => {
     await expect(page.getByRole('button', { name: 'Account menu: Camila' })).toBeFocused()
   })
 
-  test('brings the logo row back when the keyboard reaches it on narrow screens', async ({
+  test('reaches the pinned logo row with the keyboard on narrow screens', async ({
     page,
   }) => {
     await openMix(page, { width: 390, height: 844 })

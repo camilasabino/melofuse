@@ -12,9 +12,35 @@
 @import "./styles/landing.css";
 @import "./styles/pages.css";
 
+/* Registered so scripts read it in pixels. */
+@property --app-header-height {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 :root {
-  --app-header-height: 3.75rem;
+  --app-tools-height: 4rem;
+  --app-tabs-height: 3.75rem;
   --dock-height: 0px;
+}
+
+/* Below the side rack the whole app header stays pinned over the content. */
+@media not all and (min-width: 56.3125rem) {
+  :root:has(.app-rack) {
+    --app-header-height: calc(
+      env(safe-area-inset-top, 0px) + var(--app-tools-height) + var(--app-tabs-height)
+    );
+  }
+
+  :root:has(.app-rack):not(:has(.app-rack-nav)) {
+    --app-header-height: calc(env(safe-area-inset-top, 0px) + var(--app-tools-height));
+  }
+}
+
+/* For what scrolls into view without being focusable: clears the header, or keeps a wider gap. */
+@utility scroll-below-header-* {
+  scroll-margin-top: max(--value([length]), calc(var(--app-header-height) + 0.75rem));
 }
 
 /* The main key only renders this dock while its panel is not beside the content. */
@@ -58,14 +84,7 @@
   }
 }
 
-/* The side rack replaces the pinned tabs, so nothing sits above the content. */
-@media (min-width: 56.3125rem) {
-  :root {
-    --app-header-height: 0px;
-  }
-}
-
-/* Keeps focused controls from scrolling behind the pinned navigation or the dock. */
+/* Keeps focused controls from scrolling behind the pinned header or the dock. */
 @layer base {
   [data-app-content] :is(a[href], button, input, select, textarea, [tabindex]) {
     scroll-margin-top: calc(var(--app-header-height) + 0.75rem);
@@ -217,11 +236,11 @@
     animation: progress-indeterminate 1.35s steps(16) infinite;
   }
 
-  /* One header, two shapes: a side rack on wide screens; below, a logo row that scrolls
-     away and tabs that stay pinned. */
+  /* One header, two shapes: a side rack on wide screens; below, a logo row over the tabs,
+     both pinned. */
   .app-rack {
     position: sticky;
-    top: -4rem;
+    top: 0;
     z-index: 30;
     display: flex;
     flex-wrap: wrap;
@@ -229,16 +248,19 @@
     justify-content: space-between;
     column-gap: 0.5rem;
     background: var(--color-rack);
-    padding-inline: 0.75rem;
+    padding: env(safe-area-inset-top, 0px) 0.75rem 0;
     box-shadow: 0 1px 0 var(--color-divider);
   }
 
   .app-rack > :first-child {
-    height: 4rem;
+    height: var(--app-tools-height);
   }
 
-  .app-rack:has(> :not(nav) :focus-visible, > a:focus-visible) {
-    top: 0;
+  /* An open header menu also covers the generation status that floats at the bottom. */
+  @media not all and (min-width: 56.3125rem) {
+    .app-rack:has([aria-expanded='true']) {
+      z-index: 45;
+    }
   }
 
   @media (min-width: 40rem) {
@@ -251,7 +273,7 @@
     order: 1;
     width: 100%;
     min-width: 0;
-    height: var(--app-header-height);
+    height: var(--app-tabs-height);
     padding-top: 0.5rem;
   }
 
@@ -263,7 +285,6 @@
 
   @media (min-width: 56.3125rem) {
     .app-rack {
-      top: 0;
       flex-flow: column nowrap;
       align-items: stretch;
       justify-content: flex-start;

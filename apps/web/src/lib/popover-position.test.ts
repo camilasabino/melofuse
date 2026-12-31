@@ -89,4 +89,20 @@ describe('computePopoverPosition', () => {
     expect(position.maxHeight).toBe(500 - 8 - 8)
     expect(position.top).toBe(8)
   })
+
+  it('does not open upwards into the pinned header', () => {
+    const input = {
+      trigger: box(100, 420),
+      anchor,
+      panel: { width: 100, height: 390 },
+      viewport,
+      align: 'start',
+    } as const
+
+    expect(computePopoverPosition(input).placement).toBe('top-start')
+    const position = computePopoverPosition({ ...input, topInset: 124 })
+
+    expect(position.placement).toBe('bottom-start')
+    expect(position.maxHeight).toBe(800 - 456 - 8 - 8)
+  })
 })

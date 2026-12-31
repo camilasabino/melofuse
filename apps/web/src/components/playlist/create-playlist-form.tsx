@@ -96,7 +96,7 @@ export function MixPlaylistForm() {
                 ref={formRef}
                 tabIndex={-1}
                 onSubmit={(event) => void mix.submit(event)}
-                className="scroll-mt-24 outline-none"
+                className="scroll-below-header-[6rem] outline-none"
               >
                 <fieldset disabled={isGenerating} className="min-w-0">
                   <GenerationWorkspace
