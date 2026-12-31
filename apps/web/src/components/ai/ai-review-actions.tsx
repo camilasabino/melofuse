@@ -26,7 +26,12 @@ export function AiReviewActions({
           <ErrorState message={requestError} messageRole="alert" />
         </AiRequestNotice>
       ) : null}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div
+        className={cn(
+          'flex flex-wrap items-center gap-x-3 gap-y-2',
+          isDocked ? 'justify-center' : 'key-row [--key-drop:7px]',
+        )}
+      >
         <div
           data-action-dock={isDocked ? 'compact' : undefined}
           className={cn(isDocked ? 'form-dock' : 'contents')}
@@ -44,7 +49,6 @@ export function AiReviewActions({
         <Button
           type="button"
           variant="ghost"
-          className={cn(isDocked && '-ml-4.5')}
           onClick={onStartOver}
         >
           {t('ai.startOver')}

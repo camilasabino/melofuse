@@ -20,7 +20,7 @@ describe('SeedStack', () => {
     expect(stack).toHaveTextContent('+2')
   })
 
-  it('omits the overflow disc when every seed fits', () => {
+  it('omits the overflow count when every seed fits', () => {
     render(<SeedStack seeds={seeds.slice(0, 2)} label="Seeds" />)
 
     expect(screen.getByRole('img', { name: 'Seeds' }).children).toHaveLength(2)
@@ -52,42 +52,26 @@ describe('SeedStack', () => {
     expect(container.querySelector('img')).toBeNull()
   })
 
-  it('shows album artwork whole, square and without ring or overlap', () => {
+  it.each(['album', undefined] as const)('shows %s artwork whole, square and apart', (artwork) => {
     const { container } = render(
       <SeedStack
         seeds={[
-          { id: 'a', name: 'First song', imageUrl: 'https://i.scdn.co/image/a', artwork: 'album' },
-          { id: 'b', name: 'Second song', imageUrl: 'https://i.scdn.co/image/b', artwork: 'album' },
+          { id: 'a', name: 'Sade', imageUrl: 'https://i.scdn.co/image/a', artwork },
+          { id: 'b', name: 'Prince', imageUrl: 'https://i.scdn.co/image/b', artwork },
         ]}
-        label="Tracks"
+        label="Seeds"
       />,
     )
 
+    expect(screen.getByRole('img', { name: 'Seeds' })).toHaveClass('gap-1')
     const images = container.querySelectorAll('img')
     expect(images).toHaveLength(2)
     for (const image of images) {
-      expect(image).toHaveClass('aspect-square', 'object-contain', 'rounded-[4px]')
+      expect(image).toHaveClass('aspect-square', 'object-contain')
       expect(image).not.toHaveClass('object-cover')
-      expect(image.parentElement).not.toHaveClass('rounded-full', 'ring-3')
-      expect(image.parentElement).toHaveStyle({ marginLeft: '0px' })
+      expect(image.parentElement).toHaveClass('rounded-art')
+      expect(image.parentElement).not.toHaveClass('rounded-full')
     }
-  })
-
-  it('keeps artist photos as overlapping circles', () => {
-    const { container } = render(
-      <SeedStack
-        seeds={[
-          { id: 'a', name: 'Sade', imageUrl: 'https://i.scdn.co/image/a' },
-          { id: 'b', name: 'Prince', imageUrl: 'https://i.scdn.co/image/b' },
-        ]}
-        label="Artists"
-      />,
-    )
-
-    const images = container.querySelectorAll('img')
-    expect(images[1]).toHaveClass('object-cover')
-    expect(images[1].parentElement).toHaveClass('rounded-full', 'ring-3')
-    expect(images[1].parentElement).toHaveStyle({ marginLeft: '-12px' })
   })
 
   it('shows genre stickers apart, without box, and counts the rest on a square', () => {
@@ -105,12 +89,9 @@ describe('SeedStack', () => {
     expect(stack).toHaveClass('gap-1')
     expect(tiles).toHaveLength(4)
     for (const tile of tiles) {
-      expect(tile).not.toHaveClass('rounded-full', 'ring-3', 'overflow-hidden', 'bg-selected-strong')
-      expect(tile).toHaveStyle({ marginLeft: '0px' })
+      expect(tile).not.toHaveClass('rounded-art', 'overflow-hidden', 'bg-selected-strong')
     }
     expect(counter).toHaveTextContent('+2')
-    expect(counter).toHaveClass('rounded-[4px]')
-    expect(counter).not.toHaveClass('rounded-full', 'ring-3')
-    expect(counter).toHaveStyle({ marginLeft: '0px' })
+    expect(counter).toHaveClass('rounded-art')
   })
 })

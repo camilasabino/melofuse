@@ -118,7 +118,7 @@ function PasteArtists({
       <p id={hintId} className="type-caption text-ink-secondary">
         {t('create.pasteHint')}
       </p>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="key-row flex flex-wrap gap-3">
         <Button
           type="button"
           variant="secondary"

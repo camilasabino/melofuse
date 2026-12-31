@@ -51,7 +51,7 @@ export function GeneratedTrackList({
             className,
           )}
         >
-          <span className="type-digits w-6 shrink-0 text-right text-[1.0625rem] text-(--song-ink,var(--color-ink-secondary))">
+          <span className="type-digits w-6 shrink-0 text-right text-digits text-(--song-ink,var(--color-ink-secondary))">
             {number}
           </span>
           <div className="min-w-0 flex-1">

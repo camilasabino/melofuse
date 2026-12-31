@@ -353,7 +353,7 @@ export function SpotifyPreviewResult({
   }
 
   const interruptionNotice = interruptedStatus ? (
-    <div className="notice space-y-3 p-4 ps-6">
+    <div className="notice space-y-3">
       <div
         id={interruptionNoticeId}
         role="status"
@@ -397,7 +397,7 @@ export function SpotifyPreviewResult({
           />
         ) : null}
         {session.generationError ? (
-          <p role="alert" className="notice notice-danger p-4 ps-6 text-support leading-relaxed">
+          <p role="alert" className="notice notice-danger text-support leading-relaxed">
             {interruption
               ? getApiErrorMessage(session.generationError, t, 'spotifyPreview.regenerationFailed')
               : t('spotifyPreview.regenerationFailed')}

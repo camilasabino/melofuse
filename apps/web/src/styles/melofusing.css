@@ -82,7 +82,7 @@
       linear-gradient(90deg, rgb(0 0 0 / 0.12), transparent 5% 95%, rgb(0 0 0 / 0.12)),
       var(--ink);
     color: var(--color-print);
-    font-size: 1.3125rem;
+    font-size: var(--text-hand-sm);
     line-height: 1.1;
     overflow-wrap: anywhere;
   }

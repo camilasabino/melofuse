@@ -95,8 +95,6 @@ export function LibraryRecipePanel({
             ) : undefined
           }
           stackLabel={stackLabel}
-          ringClassName="ring-surface"
-          wrapNames={generation.kind === 'discover_artist'}
         />
       )}
       <FactRows items={buildLibraryRecipeItems(query.data, t)} />

@@ -8,7 +8,8 @@ export function BrandPageHeader({ children }: Readonly<{ children?: ReactNode }>
     <header
       className={cn(
         shellGutter,
-        'relative z-20 flex items-center justify-between gap-3 py-3 sm:py-5',
+        'relative z-20 flex items-center justify-between gap-3 pb-3 sm:pb-5',
+        'pt-[calc(env(safe-area-inset-top,0px)+0.75rem)] sm:pt-[calc(env(safe-area-inset-top,0px)+1.25rem)]',
       )}
     >
       <Link

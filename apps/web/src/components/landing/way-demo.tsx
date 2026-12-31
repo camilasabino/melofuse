@@ -88,7 +88,7 @@ function DiscoverDemo() {
         <ul className="demo-picks">
           {picks.map(({ title, artist }) => (
             <li key={title}>
-              <Handwritten className="block text-[1.5625rem] leading-none sm:text-[1.875rem]">
+              <Handwritten className="block text-hand-lg leading-none sm:text-[1.875rem]">
                 {title}
               </Handwritten>
               <span className="block text-support font-medium">{artist}</span>

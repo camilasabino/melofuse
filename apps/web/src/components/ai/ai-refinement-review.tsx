@@ -54,7 +54,7 @@ export function AiRefinementReview(props: AiRefinementReviewProps) {
 const TONE_CLASS_NAMES = {
   answer: 'answer-sheet',
   question: 'question-note',
-  danger: 'notice notice-danger py-4 pl-6 pr-4',
+  danger: 'notice notice-lead notice-danger',
 } as const
 
 function ReviewPanel({
@@ -100,7 +100,7 @@ function ActionError({ error }: Readonly<{ error: string | null }>) {
 }
 
 function Actions({ children }: Readonly<{ children: ReactNode }>) {
-  return <div className="flex flex-wrap items-center gap-x-3 gap-y-2">{children}</div>
+  return <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:key-row">{children}</div>
 }
 
 function reviewSubtitleKey(

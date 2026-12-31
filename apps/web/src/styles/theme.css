@@ -70,6 +70,10 @@
 
   --text-headline: clamp(2.125rem, 3.7vw, 3.125rem);
   --text-headline--line-height: 1;
+  --text-hand-lg: 1.5625rem;
+  --text-hand-md: 1.4375rem;
+  --text-hand-sm: 1.3125rem;
+  --text-digits: 1.0625rem;
   --text-title: 2rem;
   --text-title--line-height: 1;
   --text-heading: 1.125rem;
@@ -82,8 +86,8 @@
   --text-label--line-height: 1.3;
   --text-support: 0.875rem;
   --text-support--line-height: calc(1.25 / 0.875);
-  --text-caption: 0.875rem;
-  --text-caption--line-height: 1.4;
+  --text-caption: var(--text-support);
+  --text-caption--line-height: var(--text-support--line-height);
   --text-fine: 0.8125rem;
   --text-fine--line-height: 1.35;
 
@@ -92,6 +96,7 @@
   --radius-control: 0.4375rem;
   --radius-card: 0.5rem;
   --radius-key: 0.5625rem;
+  --radius-well: 0.625rem;
   --radius-panel: 0.875rem;
 
   --shadow-panel: inset 0 1.5px 0 var(--color-control), inset 0 -3px 0 #0a0e2e, 0 20px 40px rgb(0 0 0 / 0.4);
@@ -121,8 +126,20 @@
   --cap-across: 38px;
   --grip-along: 36px;
   --grip-across: 46px;
-  --type-control-size: 0.9375rem;
+  --type-control-size: var(--text-label);
   --type-control-line-height: 1.2;
+  --title-gap: 0.75rem;
+  --page-gap: 1.5rem;
+  --workspace-gap: 1.25rem;
+  --page-end: 1.75rem;
+}
+
+@media (min-width: 40rem) {
+  :root {
+    --page-gap: 2rem;
+    --workspace-gap: 1.5rem;
+    --page-end: 2rem;
+  }
 }
 
 @media (prefers-contrast: more) {
@@ -174,6 +191,16 @@
   }
   100% {
     transform: translateX(280%);
+  }
+}
+
+/* A key draws its edge below its face. Whatever shares its row takes the same room below, so the
+   faces line up. Set --key-drop on the row when its key is a large one. */
+@utility key-row {
+  align-items: center;
+
+  &:has(> .key, > * > .key) > :not(.key, :has(> .key)) {
+    margin-bottom: calc(var(--key-drop, 5px) + 2px);
   }
 }
 
@@ -241,10 +268,4 @@
 @utility type-caption {
   font-size: var(--text-caption);
   line-height: var(--text-caption--line-height);
-}
-
-@utility text-eyebrow {
-  font-size: var(--text-label);
-  line-height: var(--text-label--line-height);
-  font-weight: 600;
 }

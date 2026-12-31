@@ -14,10 +14,7 @@ import {
 import { recipeMaxArtistsItems } from '@/components/playlist/discover-max-artists'
 import { artistLink } from '@/components/playlist/library-recipe-items'
 import { LinkedSeedNames, RecipeSeeds } from '@/components/playlist/recipe-panel'
-import {
-  RecipeSummary,
-  type RecipeSummaryItem,
-} from '@/components/playlist/recipe-summary'
+import { FactRows, type RecipeSummaryItem } from '@/components/playlist/recipe-summary'
 import { SeedSongList, type SeedSong } from '@/components/playlist/seed-song-list'
 import type { StackSeed } from '@/components/playlist/seed-stack'
 import { seedInk } from '@/components/playlist/song-ink'
@@ -204,10 +201,9 @@ export function PreviewRecipe({
             ) : undefined
           }
           stackLabel={stackLabel}
-          wrapNames={generation.kind === 'discover_artist'}
         />
       )}
-      <RecipeSummary items={items} layout="flow" />
+      <FactRows items={items} />
     </div>
   )
 }

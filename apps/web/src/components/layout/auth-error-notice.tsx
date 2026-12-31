@@ -39,7 +39,7 @@ export function AuthErrorNotice({
     <Notice
       icon={CircleAlert}
       role="status"
-      className="mx-auto"
+      className="mx-auto max-w-3xl"
       action={<AuthErrorRecovery error={error} />}
       dismiss={{ label: t('authError.dismiss'), onDismiss }}
     >

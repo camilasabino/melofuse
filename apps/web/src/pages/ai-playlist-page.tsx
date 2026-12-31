@@ -250,7 +250,7 @@ export function AiPlaylistPage() {
   ) : null
 
   return (
-    <PageContainer className="max-sm:space-y-5 sm:space-y-6">
+    <PageContainer rhythm="workspace">
       <PageHeader
         way="ai"
         title={t('ai.title')}

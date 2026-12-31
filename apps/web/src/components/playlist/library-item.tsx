@@ -257,7 +257,7 @@ export function LibraryItem({
           <ReuseLink
             playlist={playlist}
             variant="secondary"
-            className="relative z-1"
+            className="relative z-1 mb-0"
           />
         ) : null}
         <button

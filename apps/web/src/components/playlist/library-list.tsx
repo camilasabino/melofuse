@@ -46,15 +46,15 @@ function LibraryToolbar({
   const t = useT();
   const hintId = useId();
   return (
-    <div className="space-y-2">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-x-6 gap-y-2 sm:flex-row sm:items-start sm:justify-between">
         <SearchField
           value={search}
           onChange={onSearchChange}
           placeholder={t("library.searchPlaceholder")}
           clearLabel={t("library.clearSearch")}
-          className="min-w-0 flex-1 sm:max-w-md lg:max-w-lg"
+          className="min-w-0 sm:max-w-md sm:flex-1 lg:max-w-lg"
         />
+      <div className="sm:shrink-0">
         <div className="flex flex-wrap gap-x-2 max-sm:-ml-3.5">
           {showSelectionToggle ? (
             <Button size="sm" variant="ghost" onClick={onToggleSelecting}>
@@ -82,10 +82,13 @@ function LibraryToolbar({
             {t("library.refresh")}
           </Button>
         </div>
+        <p
+          id={hintId}
+          className="type-caption text-pretty text-ink-secondary sm:w-0 sm:min-w-full sm:px-3.5 sm:text-right"
+        >
+          {t("library.refreshHint")}
+        </p>
       </div>
-      <p id={hintId} className="type-caption text-ink-secondary sm:text-right">
-        {t("library.refreshHint")}
-      </p>
     </div>
   );
 }
@@ -146,10 +149,11 @@ function LibrarySelectionBar({
         </label>
       </div>
       {hasSelection ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="key-row flex flex-wrap gap-2">
           <Button
             size="sm"
             variant="ghost"
+            className="max-sm:-ml-3.5"
             onClick={() =>
               onAskConfirm(
                 toBulkPending({
@@ -312,10 +316,15 @@ function rangeText(
   return t("library.range", { from, to, total });
 }
 
-function ShelfLoading({ label }: Readonly<{ label: string }>) {
+function ShelfLoading({
+  label,
+  withToolbar = false,
+}: Readonly<{ label: string; withToolbar?: boolean }>) {
   return (
-    <div>
+    <div className="space-y-2.5">
       <output className="sr-only">{label}</output>
+      {withToolbar ? <div aria-hidden className="toolbar-loading" /> : null}
+      <div aria-hidden className="range-loading" />
       <ul aria-hidden className="shelf shelf-loading">
         {Array.from({ length: LOADING_SPINES }, (_, index) => (
           <li key={index} />
@@ -330,7 +339,7 @@ export function LibraryList() {
   const t = list.t;
 
   if (list.libraryQuery.isLoading) {
-    return <ShelfLoading label={t("library.loading")} />;
+    return <ShelfLoading withToolbar label={t("library.loading")} />;
   }
   if (list.libraryQuery.isError) {
     return (

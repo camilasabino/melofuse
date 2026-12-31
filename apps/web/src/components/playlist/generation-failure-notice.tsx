@@ -22,7 +22,7 @@ export function GenerationFailureNotice({
   return (
     <section
       aria-labelledby={titleId}
-      className="notice notice-danger animate-fade-up grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 p-5 ps-6 sm:p-6 sm:ps-7"
+      className="notice notice-lead notice-danger animate-fade-up grid grid-cols-[auto_minmax(0,1fr)] gap-x-3"
     >
       <CircleAlert aria-hidden className="mt-0.5 size-5 text-danger" />
       <div className="min-w-0 space-y-4">
@@ -38,7 +38,7 @@ export function GenerationFailureNotice({
           {children}
         </div>
         {explainsSpotifyLimit ? <SpotifyLimitExplanation /> : null}
-        <div className="flex flex-wrap gap-x-3 gap-y-2 empty:hidden">{actions}</div>
+        <div className="key-row flex flex-wrap gap-x-3 gap-y-2 empty:hidden">{actions}</div>
       </div>
     </section>
   )

@@ -159,7 +159,7 @@ export function RankingGroup({
         focusRing,
       )}
     >
-      <span className="type-digits min-w-5 shrink-0 text-[1.0625rem] text-(--rank-ink)">
+      <span className="type-digits min-w-5 shrink-0 text-digits text-(--rank-ink)">
         {rank}
       </span>
       {isTie ? (

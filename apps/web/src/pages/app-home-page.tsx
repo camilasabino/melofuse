@@ -37,7 +37,7 @@ export function AppHomePage() {
   const descriptionKey = homeDescriptionKey(capabilities, isRestricted)
 
   return (
-    <PageContainer className="space-y-6 sm:space-y-10">
+    <PageContainer>
       <div className="space-y-6">
         <PageHeader
           title={t('home.title')}
@@ -51,7 +51,7 @@ export function AppHomePage() {
       <ul
         aria-label={t('home.actionsLabel')}
         className={cn(
-          'grid gap-x-4 gap-y-7 xl:gap-x-7',
+          'grid gap-x-4 gap-y-5 xl:gap-x-7',
           CREATION_METHODS.length > 2
             ? 'sm:grid-cols-3'
             : 'sm:grid-cols-2',
@@ -78,7 +78,7 @@ function ConnectSpotifySection() {
   return (
     <section
       aria-labelledby={headingId}
-      className="flex max-w-3xl flex-wrap items-center gap-4 notice p-5 pl-6.5"
+      className="notice notice-lead flex flex-wrap items-center gap-4 sm:key-row"
     >
       <div className="w-full min-w-0 space-y-1 sm:flex-1">
         <h2 id={headingId} className="type-heading text-ink">

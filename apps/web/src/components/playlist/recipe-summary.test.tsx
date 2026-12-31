@@ -1,10 +1,10 @@
 import { render, screen } from '@testing-library/react'
-import { RecipeSummary } from './recipe-summary'
+import { FactRows } from './recipe-summary'
 
-describe('RecipeSummary', () => {
+describe('FactRows', () => {
   it('renders each recipe entry as a term and its description', () => {
     render(
-      <RecipeSummary
+      <FactRows
         items={[
           { label: 'Seeds', value: '3 artists' },
           { label: 'Songs', value: '36' },

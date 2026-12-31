@@ -72,7 +72,7 @@ export function PlayerTrackRow({
         </span>
         <span
           className={cn(
-            'type-digits flex w-6 shrink-0 items-center justify-end text-[1.0625rem]',
+            'type-digits flex w-6 shrink-0 items-center justify-end text-digits',
             selected
               ? 'text-(--song-ink,var(--color-seed-2))'
               : 'text-(--song-ink,var(--color-ink-secondary))',

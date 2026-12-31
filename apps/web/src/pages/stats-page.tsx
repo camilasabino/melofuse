@@ -14,6 +14,18 @@ import { useStatsArtistArtwork } from '@/hooks/use-stats-artist-artwork'
 import { useUsageRanking } from '@/hooks/use-usage-ranking'
 import { isUsageStatsEmpty, shownSeedKeys, USAGE_STATS_QUERY_KEY } from '@/lib/usage-stats'
 
+const LOADING_ROWS = 7
+
+function RankingLoading() {
+  return (
+    <div className="panel-face">
+      {Array.from({ length: LOADING_ROWS }, (_, index) => (
+        <span key={index} />
+      ))}
+    </div>
+  )
+}
+
 function StatsLoading({ label }: Readonly<{ label: string }>) {
   return (
     <div className="@container">
@@ -25,8 +37,8 @@ function StatsLoading({ label }: Readonly<{ label: string }>) {
           ))}
         </div>
         <div className="ranking-pair">
-          <div className="panel-face" />
-          <div className="panel-face" />
+          <RankingLoading />
+          <RankingLoading />
         </div>
       </div>
     </div>

@@ -43,49 +43,28 @@ export function RecipeSeeds({
   stackLabel,
   names,
   namesContent,
-  ringClassName = 'ring-panel',
-  wrapNames = false,
 }: Readonly<{
   seeds: readonly StackSeed[]
   stackLabel: string
   names: string
   namesContent?: ReactNode
-  ringClassName?: string
-  wrapNames?: boolean
 }>) {
   if (seeds.length === 0) {
     return null
   }
 
-  // Separate stickers are wider than overlapping discs, so the names drop below them.
-  const wraps = wrapNames || seeds.every((seed) => seed.artwork === 'genre')
-
   return (
-    <div className={cn('flex min-w-0 items-center gap-3', wraps && 'flex-wrap')}>
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
       <SeedStack
         seeds={seeds}
         label={stackLabel}
         size={40}
         max={4}
-        ringClassName={ringClassName}
       />
       {namesContent ? (
-        <p
-          className={cn(
-            'min-w-0 break-words font-semibold text-ink',
-            wraps && 'grow basis-40',
-          )}
-        >
-          {namesContent}
-        </p>
+        <p className="min-w-0 grow basis-40 break-words font-semibold text-ink">{namesContent}</p>
       ) : (
-        <p
-          className={cn(
-            'min-w-0 line-clamp-2 font-semibold text-ink',
-            wraps && 'grow basis-40',
-          )}
-          title={names}
-        >
+        <p className="line-clamp-2 min-w-0 grow basis-40 font-semibold text-ink" title={names}>
           {names}
         </p>
       )}

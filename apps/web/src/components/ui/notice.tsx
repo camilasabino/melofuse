@@ -23,7 +23,7 @@ export function Notice({
     <div
       role={role}
       className={cn(
-        'notice mb-6 grid min-h-14 w-full max-w-3xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 py-1.5 pl-5.5 pr-1.5 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]',
+        'notice notice-row mb-(--page-gap) grid min-h-14 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 sm:key-row sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]',
         className,
       )}
     >

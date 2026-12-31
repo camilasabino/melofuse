@@ -147,7 +147,7 @@ function GenreExploreSection({
                 onClick={() => onSelect(genre)}
                 aria-label={t('create.addSuggestion', { name: label(genre) })}
                 className={cn(
-                  'paper-strip inline-flex min-h-11 max-w-full items-center gap-2.5 px-4 pb-1 pt-1.5 text-left text-[1.375rem] leading-none',
+                  'paper-strip inline-flex min-h-11 max-w-full items-center gap-2.5 px-4 pb-1 pt-1.5 text-left text-hand-md leading-none',
                   'disabled:cursor-not-allowed disabled:opacity-40',
                   focusRing,
                 )}

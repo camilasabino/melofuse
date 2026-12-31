@@ -185,7 +185,7 @@ function StatList({ stats }: Readonly<{ stats: readonly DiffStat[] }>) {
             className={cn('size-4 shrink-0 text-ink-secondary', key === 'removed' && 'text-danger')}
           />
           <dt className="type-control text-ink-secondary">{label}</dt>
-          <dd className="type-digits text-[1.0625rem] text-ink">{value}</dd>
+          <dd className="type-digits text-digits text-ink">{value}</dd>
         </div>
       ))}
     </dl>
