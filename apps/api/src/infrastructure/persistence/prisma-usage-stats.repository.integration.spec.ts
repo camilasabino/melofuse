@@ -130,6 +130,30 @@ describeWithPostgres('usage stats writes against Postgres', () => {
       await expect(pageKeys(3, 3)).resolves.toEqual([['homonym-b', 'echo'], 5]);
     });
 
+    it('extends a page to the end of its last tie when asked to', async () => {
+      const page = async (offset: number, limit: number) => {
+        const { items, total } = await stats.listRanking(USER_ID, 'artist', {
+          offset,
+          limit,
+          completeTies: true,
+        });
+        return [items.map(({ seedKey }) => seedKey), total];
+      };
+
+      await expect(page(0, 1)).resolves.toEqual([['alpha'], 5]);
+      await expect(page(0, 2)).resolves.toEqual([
+        ['alpha', 'delta', 'homonym-a', 'homonym-b'],
+        5,
+      ]);
+      await expect(page(4, 2)).resolves.toEqual([['echo'], 5]);
+    });
+
+    it('opens the stats with whole ties', async () => {
+      const { topArtists } = await stats.getStats(USER_ID, { topLimit: 2 });
+
+      expect(topArtists).toHaveLength(4);
+    });
+
     it('returns an empty page past the end', async () => {
       await expect(pageKeys(5, 3)).resolves.toEqual([[], 5]);
       await expect(pageKeys(Number.MAX_SAFE_INTEGER, 3)).resolves.toEqual([

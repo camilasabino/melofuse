@@ -72,7 +72,7 @@ describe('thin application use cases', () => {
     ).rejects.toMatchObject({ code: 'USER_NOT_FOUND' });
   });
 
-  it('GetUsageRankingUseCase reads a fixed-size page of the user', async () => {
+  it('GetUsageRankingUseCase reads a page of the user without splitting a tie', async () => {
     const listRanking = jest.fn().mockResolvedValue({ items: [], total: 16 });
     const users = {
       findById: jest.fn().mockResolvedValue(makeUser()),
@@ -88,6 +88,7 @@ describe('thin application use cases', () => {
     expect(listRanking).toHaveBeenCalledWith('user-1', 'genre', {
       offset: 10,
       limit: 10,
+      completeTies: true,
     });
   });
 

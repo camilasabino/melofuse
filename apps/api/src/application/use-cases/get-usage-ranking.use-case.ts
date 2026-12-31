@@ -31,6 +31,7 @@ export class GetUsageRankingUseCase {
     return this.usage.listRanking(userId, kind, {
       offset,
       limit: STATS_PAGE_SIZE,
+      completeTies: true,
     });
   }
 }

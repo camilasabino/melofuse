@@ -6,6 +6,7 @@ import {
   type RankedSeedUsage,
   type UsageRankingKind,
   type UsageRankingPage,
+  type UsageRankingPageRequest,
   type UserUsageStatsSnapshot,
 } from '@/domain/repositories/usage-stats.repository.port';
 import { PrismaService } from './prisma.service';
@@ -75,7 +76,7 @@ export class PrismaUsageStatsRepository implements UsageStatsRepositoryPort {
   ): Promise<UserUsageStatsSnapshot> {
     const topLimit = Math.min(Math.max(options.topLimit ?? 10, 1), 40);
 
-    const firstPage = { offset: 0, limit: topLimit };
+    const firstPage = { offset: 0, limit: topLimit, completeTies: true };
 
     const [counters, artists, genres] = await Promise.all([
       this.prisma.userUsageStats.findUnique({ where: { userId } }),
@@ -96,21 +97,40 @@ export class PrismaUsageStatsRepository implements UsageStatsRepositoryPort {
   async listRanking(
     userId: string,
     kind: UsageRankingKind,
-    { offset, limit }: { offset: number; limit: number },
+    { offset, limit, completeTies = false }: UsageRankingPageRequest,
   ): Promise<UsageRankingPage> {
     const where = { userId, kind: SEED_KINDS[kind] };
 
     const [total, rows] = await Promise.all([
       this.prisma.seedUsage.count({ where }),
-      this.prisma.seedUsage.findMany({
-        where,
-        orderBy: [{ useCount: 'desc' }, { name: 'asc' }, { seedKey: 'asc' }],
-        skip: offset,
-        take: limit,
-      }),
+      this.findRanked(where, offset, limit),
     ]);
 
+    const end = offset + rows.length;
+    const last = rows.at(-1);
+    if (completeTies && last && end < total) {
+      const tieEnd = await this.prisma.seedUsage.count({
+        where: { ...where, useCount: { gte: last.useCount } },
+      });
+      if (tieEnd > end) {
+        rows.push(...(await this.findRanked(where, end, tieEnd - end)));
+      }
+    }
+
     return { items: rows.map((row) => toRanked(row)), total };
+  }
+
+  private findRanked(
+    where: { userId: string; kind: SeedKind },
+    skip: number,
+    take: number,
+  ) {
+    return this.prisma.seedUsage.findMany({
+      where,
+      orderBy: [{ useCount: 'desc' }, { name: 'asc' }, { seedKey: 'asc' }],
+      skip,
+      take,
+    });
   }
 
   async resetStats(userId: string): Promise<void> {
