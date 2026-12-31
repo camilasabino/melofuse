@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DiscoverPlaylistForm } from '@/components/playlist/discover-playlist-form'
 import { MixPlaylistForm } from '@/components/playlist/mix-playlist-form'
+import { loadGenerationResult } from '@/components/playlist/load-generation-result'
 import { useLocaleStore } from '@/i18n/use-locale'
 import { usePlaylistRunStore } from '@/stores/playlist-run-store'
 import { renderPlaylistCoverBase64 } from '@/lib/playlist-cover'
@@ -20,6 +21,10 @@ import { guestJazzPlaylist, jazzPreview } from '@/test/playlist-fixtures'
 vi.mock('@/lib/playlist-cover', () => ({
   renderPlaylistCoverBase64: vi.fn().mockResolvedValue('cover-data'),
 }))
+
+beforeAll(async () => {
+  await loadGenerationResult()
+})
 
 function expectBudget(songs: string, detail: string) {
   const recipe = screen

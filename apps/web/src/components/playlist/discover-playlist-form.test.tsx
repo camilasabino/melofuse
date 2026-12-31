@@ -2,6 +2,7 @@ import { useLocaleStore } from "@/i18n/use-locale";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DiscoverPlaylistForm } from "@/components/playlist/discover-playlist-form";
+import { loadGenerationResult } from "@/components/playlist/load-generation-result";
 import { renderPlaylistCoverBase64 } from "@/lib/playlist-cover";
 import { usePlaylistRunStore } from "@/stores/playlist-run-store";
 import {
@@ -23,6 +24,10 @@ import {
 vi.mock("@/lib/playlist-cover", () => ({
   renderPlaylistCoverBase64: vi.fn().mockResolvedValue("cover-data"),
 }));
+
+beforeAll(async () => {
+  await loadGenerationResult();
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
