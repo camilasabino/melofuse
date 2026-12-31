@@ -26,8 +26,6 @@ type PaginationCopy = Readonly<{
   shownMessage: (shown: number, total: number) => string
 }>
 
-const MAX_METER_BLOCKS = 20
-
 function RankBarRow({
   item,
   position,
@@ -76,12 +74,7 @@ function RankBarRow({
             {countLabel}
           </span>
         </div>
-        <div
-          aria-hidden
-          className="level-meter"
-          data-blocks={max <= MAX_METER_BLOCKS ? max : undefined}
-          style={{ '--blocks': max } as CSSProperties}
-        >
+        <div aria-hidden className="level-meter">
           <span style={{ width: `${barWidthPercent(item.useCount, max)}%` }} />
         </div>
       </div>

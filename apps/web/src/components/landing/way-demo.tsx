@@ -8,6 +8,7 @@ import {
   DISCOVER_EXAMPLE,
   MIX_EXAMPLE,
 } from '@/components/landing/landing-examples'
+import { DISCOVER_SIZE_MARKS } from '@/components/playlist/discover-max-artists'
 import { FactRows } from '@/components/playlist/recipe-summary'
 import { seedInk } from '@/components/playlist/song-ink'
 import { FaderPreview } from '@/components/ui/fader'
@@ -99,6 +100,7 @@ function DiscoverDemo() {
             label={t('discover.stepDetails')}
             min={MIN_DISCOVER_TRACKS}
             max={MAX_TRACKS}
+            marks={DISCOVER_SIZE_MARKS}
             value={songCount}
             valueText={formatSongCount(songCount, t)}
           />

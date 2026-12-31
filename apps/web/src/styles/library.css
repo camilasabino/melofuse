@@ -276,7 +276,6 @@
   .resume-strip > progress {
     position: absolute;
     inset: auto 0 0;
-    height: 0.3125rem;
     border-radius: 0;
   }
 

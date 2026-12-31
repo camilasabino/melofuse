@@ -117,7 +117,7 @@
      upright when every name fits its channel without breaking a word. */
   .mixer {
     --level: calc(var(--songs) / var(--songs-max));
-    --lamp: calc(100% / var(--songs-max));
+    --lamp: calc(100% * var(--segment-songs) / var(--songs-max));
     --lamp-gap: min(3px, calc(var(--lamp) * 0.3));
     --slot-empty: #0a0e2c;
     position: relative;
@@ -192,7 +192,7 @@
 
   .mixer-level {
     grid-area: level;
-    height: 0.75rem;
+    height: var(--lamp-h);
     background: linear-gradient(
       90deg,
       var(--seed) calc(var(--level) * 100%),
@@ -230,59 +230,77 @@
     font-weight: 750;
   }
 
-  .mixer-fader,
   .fader-input,
   .fader-cap {
     --cap: linear-gradient(
       90deg,
       var(--cap-hi),
-      #aeb5cf 42%,
-      var(--color-accent) 42% 58%,
-      #98a0bf 58%,
+      #aeb5cf calc(50% - 2px),
+      var(--color-accent) 0 calc(50% + 2px),
+      #98a0bf 0,
       #6d7595
     );
     /* The thumb is larger than the painted cap so touch dragging keeps its target. */
-    --cap-w: 28px;
-    --cap-h: 36px;
-    --grip-w: 36px;
-    --grip-h: 46px;
+    --cap-w: var(--cap-along);
+    --cap-h: var(--cap-across);
+    --grip-w: var(--grip-along);
+    --grip-h: var(--grip-across);
     --cap-edge-x: calc((var(--grip-w) - var(--cap-w)) / 2);
     --cap-edge-y: calc((var(--grip-h) - var(--cap-h)) / 2);
-    --cap-shadow: drop-shadow(0 7px 6px rgb(0 0 0 / 0.8));
+    --cap-shadow: drop-shadow(0 5px 5px rgb(0 0 0 / 0.75));
   }
 
-  .mixer-fader {
-    appearance: none;
-    align-self: center;
-    width: 100%;
+  /* Lamps as in Discover, in the ink of Mix, each standing for a few songs on long scales. */
+  .mixer-throw {
+    display: grid;
+    align-content: center;
+    gap: 0.25rem;
     min-width: 0;
-    height: 2.875rem;
-    margin: 0;
-    border-radius: var(--radius-control);
-    background: linear-gradient(var(--color-control), var(--color-control))
-      50% / calc(100% - var(--cap-edge-x) * 2) 8px no-repeat;
   }
 
-  .mixer-fader:disabled,
+  /* The ends of the travel are the first and the last song, however many cells the range has. */
+  .mixer-throw .fader-slot {
+    --fader-ink: var(--color-way-mix);
+    --fader-travel: calc(var(--fader-at) / max(var(--fader-cells) - 1, 1));
+  }
+
+  .mixer-throw .fader-lamps {
+    background:
+      linear-gradient(
+        90deg,
+        var(--fader-ink) calc(var(--fader-travel) * 100%),
+        transparent 0
+      ),
+      linear-gradient(var(--color-control), var(--color-control)) 0 50% / 100%
+        var(--track-h) no-repeat;
+    mask: repeating-linear-gradient(
+      90deg,
+      #000 0 calc(var(--lamp) - var(--lamp-gap)),
+      transparent 0 var(--lamp)
+    );
+  }
+
+  .mixer-throw .fader-input {
+    left: calc(var(--grip-w) / -2);
+    width: calc(100% + var(--grip-w));
+  }
+
+  .mixer-throw .fader-marks > span {
+    left: calc(var(--mark) * 100% / max(var(--fader-cells) - 1, 1));
+  }
+
   .fader-input:disabled {
     cursor: not-allowed;
   }
 
-  .mixer-fader:disabled {
-    opacity: 0.5;
-  }
-
-  .mixer-fader::-webkit-slider-runnable-track,
   .fader-input::-webkit-slider-runnable-track {
     height: 100%;
   }
 
-  .mixer-fader::-moz-range-track,
   .fader-input::-moz-range-track {
     background: transparent;
   }
 
-  .mixer-fader::-webkit-slider-thumb,
   .fader-input::-webkit-slider-thumb {
     appearance: none;
     width: var(--grip-w);
@@ -294,7 +312,6 @@
     filter: var(--cap-shadow);
   }
 
-  .mixer-fader::-moz-range-thumb,
   .fader-input::-moz-range-thumb {
     width: var(--grip-w);
     height: var(--grip-h);
@@ -303,6 +320,18 @@
     border-radius: calc(5px + var(--cap-edge-x)) / calc(5px + var(--cap-edge-y));
     background: var(--cap) padding-box;
     filter: var(--cap-shadow);
+  }
+
+  .fader-input:enabled:active {
+    cursor: grabbing;
+  }
+
+  .fader-input:enabled:hover::-webkit-slider-thumb {
+    filter: brightness(1.12) var(--cap-shadow);
+  }
+
+  .fader-input:enabled:hover::-moz-range-thumb {
+    filter: brightness(1.12) var(--cap-shadow);
   }
 
   /* Dimmed without transparency, so the lamps never show through the cap. */
@@ -323,9 +352,10 @@
   .mixer {
     @variant upright {
       --rise: clamp(11rem, 100dvh - 40rem, 18rem);
+      --throw: 5.25rem;
       grid-template-columns:
         minmax(0, calc(var(--channels) * 7.5rem)) minmax(0, 1fr)
-        4.75rem;
+        var(--throw);
       grid-template-rows: auto var(--rise) auto;
       gap: 0.5rem;
       padding: 0.625rem;
@@ -416,8 +446,11 @@
         grid-column: 1 / -1;
         align-self: end;
         height: 3px;
+        /* It stops under the cap, clear of the digits. */
+        margin-right: calc(var(--throw) / 2);
         margin-bottom: calc(
-          var(--rise) * (var(--level) - 0.5 / var(--songs-max)) - 1.5px
+          (var(--rise) - var(--cap-along) / 2) * (var(--songs) - 1) /
+            max(var(--songs-max) - 1, 1) - 1.5px
         );
         background: var(--color-paper);
         box-shadow: 0 0 10px rgb(255 255 255 / 0.5);
@@ -430,35 +463,81 @@
         font-size: 0;
       }
 
-      /* The grip is 34px tall and its travel is shortened so its center always meets the top lit lamp. */
-      .mixer-fader {
-        --cap: linear-gradient(
-          var(--cap-hi),
-          #aeb5cf 42%,
-          var(--color-accent) 42% 58%,
-          #98a0bf 58%,
-          #6d7595
-        );
-        --cap-w: 48px;
-        --cap-h: 26px;
-        --grip-w: 62px;
-        --grip-h: 34px;
+      .mixer-throw {
+        position: relative;
         z-index: 2;
+        display: block;
         grid-row: 2;
         grid-column: 3;
-        align-self: start;
-        justify-self: center;
-        writing-mode: vertical-lr;
-        direction: rtl;
-        width: 3.875rem;
-        height: calc(var(--rise) * (1 - 1 / var(--songs-max)) + 34px);
-        margin-top: calc(var(--rise) * 0.5 / var(--songs-max) - 17px);
-        background-size: 8px calc(100% - 18px);
       }
 
-      .mixer-fader::-webkit-slider-runnable-track {
-        width: 100%;
+      /* Half a cap short of the top, so at the last song the cap stays clear of the digits. */
+      .mixer-throw .fader-slot {
+        --fader-reach: calc(100% - var(--cap-along) / 2);
         height: 100%;
+        margin: 0;
+      }
+
+      .mixer-throw .fader-lamps {
+        inset: 0 auto 0 calc(50% - var(--lamp-h) / 2);
+        width: var(--lamp-h);
+        height: auto;
+        background:
+          linear-gradient(
+            0deg,
+            var(--fader-ink) calc(var(--fader-travel) * var(--fader-reach)),
+            transparent 0
+          ),
+          linear-gradient(var(--color-control), var(--color-control)) 50% 100% /
+            var(--track-h) 100% no-repeat;
+        mask: repeating-linear-gradient(
+          0deg,
+          #000 0 calc(var(--lamp) - var(--lamp-gap)),
+          transparent 0 var(--lamp)
+        );
+      }
+
+      .mixer-throw .fader-input {
+        --cap: linear-gradient(
+          var(--cap-hi),
+          #aeb5cf calc(50% - 2px),
+          var(--color-accent) 0 calc(50% + 2px),
+          #98a0bf 0,
+          #6d7595
+        );
+        --cap-w: var(--cap-across);
+        --cap-h: var(--cap-along);
+        --grip-w: var(--grip-across);
+        --grip-h: var(--grip-along);
+        top: auto;
+        bottom: calc(var(--grip-h) / -2);
+        left: calc(50% - var(--grip-w) / 2);
+        width: var(--grip-w);
+        height: calc(var(--fader-reach) + var(--grip-h));
+        writing-mode: vertical-lr;
+        direction: rtl;
+        /* A wider offset would draw the focus ring across the digits. */
+        outline-offset: 0;
+      }
+
+      .mixer-throw .fader-input::-webkit-slider-runnable-track {
+        width: 100%;
+      }
+
+      .mixer-throw .fader-marks {
+        position: absolute;
+        inset: 0 0 0 calc(50% + var(--grip-across) / 2 + 5px);
+        height: auto;
+        margin: 0;
+      }
+
+      .mixer-throw .fader-marks > span {
+        bottom: calc(
+          var(--mark) * (100% - var(--cap-along) / 2) /
+            max(var(--fader-cells) - 1, 1)
+        );
+        left: 0;
+        translate: 0 50%;
       }
     }
   }
@@ -658,30 +737,46 @@
      Past what can be selected they shrink to stubs. */
   .fader-slot {
     --cell: calc(100% / var(--fader-cells));
+    --fader-ink: var(--color-way-discover);
     position: relative;
     height: 2.875rem;
     margin-inline: 14px;
   }
 
   .fader-lamps {
-    --lamp-absent: color-mix(in srgb, var(--color-control) 55%, transparent);
     position: absolute;
-    inset: calc(50% - 6px) 0 auto;
-    height: 12px;
+    inset: calc(50% - var(--lamp-h) / 2) 0 auto;
+    height: var(--lamp-h);
     background:
       linear-gradient(
         90deg,
-        var(--color-way-discover) calc((var(--fader-at) + 1) * var(--cell)),
+        var(--fader-ink) calc((var(--fader-at) + 1) * var(--cell)),
         transparent 0
       ),
       linear-gradient(var(--color-control), var(--color-control)) 0 50% /
-        calc((var(--fader-to) + 1) * var(--cell)) 8px no-repeat,
-      linear-gradient(var(--lamp-absent), var(--lamp-absent)) 50% / 100% 2px no-repeat;
+        calc((var(--fader-to) + 1) * var(--cell)) var(--track-h) no-repeat,
+      linear-gradient(var(--line-ink), var(--line-ink)) 50% / 100% var(--line-h)
+        no-repeat;
     mask: repeating-linear-gradient(
       90deg,
       #000 0 calc(var(--cell) - min(3px, var(--cell) * 0.3)),
       transparent 0 var(--cell)
     );
+  }
+
+  /* Too narrow to tell single lamps apart: each one stands for five songs. */
+  @container size-field (width < 28rem) {
+    .fader .fader-lamps {
+      mask: repeating-linear-gradient(
+        90deg,
+        #000 0 calc(var(--cell) * 5 - 3px),
+        transparent 0 calc(var(--cell) * 5)
+      );
+    }
+
+    .fader .fader-marks > [data-crowded] {
+      display: none;
+    }
   }
 
   .fader-input {
@@ -704,7 +799,27 @@
     height: var(--cap-h);
     border-radius: 5px;
     background: var(--cap);
-    box-shadow: 0 7px 12px rgb(0 0 0 / 0.8);
+    box-shadow: 0 5px 10px rgb(0 0 0 / 0.75);
+  }
+
+  /* Each mark sits under the lamp it counts. */
+  .fader-marks {
+    position: relative;
+    height: 1lh;
+    margin-inline: 14px;
+    color: var(--color-ink-secondary);
+    font-size: var(--text-fine);
+    line-height: 1;
+  }
+
+  .fader-marks > span {
+    position: absolute;
+    left: calc((var(--mark) + 0.5) * 100% / var(--fader-cells));
+    translate: -50%;
+  }
+
+  .fader-marks > [data-out] {
+    color: color-mix(in srgb, var(--color-ink-secondary) 60%, transparent);
   }
 
   /* Room is reserved so the board keeps its height when the text changes. */
@@ -809,11 +924,6 @@
     border: 1px solid;
   }
 
-  .mixer-fader {
-    appearance: auto;
-    --cap-shadow: none;
-  }
-
   .mixer-level,
   .mixer-line,
   .mixer-slots {
@@ -827,9 +937,13 @@
   }
 
   .fader-lamps {
-    --color-way-discover: Highlight;
+    --fader-ink: Highlight;
     --color-control: CanvasText;
-    --lamp-absent: GrayText;
+    --line-ink: GrayText;
+  }
+
+  .fader-marks > [data-out] {
+    color: GrayText;
   }
 
   .fader-input {
@@ -840,11 +954,13 @@
     --cap: linear-gradient(GrayText, GrayText);
   }
 
-  .fader-input::-webkit-slider-thumb {
+  .fader-input::-webkit-slider-thumb,
+  .fader-input:enabled:hover::-webkit-slider-thumb {
     filter: none;
   }
 
-  .fader-input::-moz-range-thumb {
+  .fader-input::-moz-range-thumb,
+  .fader-input:enabled:hover::-moz-range-thumb {
     filter: none;
   }
 

@@ -2,6 +2,7 @@ import { DEFAULT_DISCOVER_ARTISTS } from '@melofuse/contracts'
 import {
   DISCOVER_SIZE_SCALE,
   effectiveMaxArtists,
+  maxArtistsMarks,
   maxArtistsValueText,
   type MaxArtistsClamp,
   selectableArtistRange,
@@ -23,7 +24,9 @@ export function DiscoverMaxArtistsControl({
   const t = useT()
   const range = selectableArtistRange(songs)
   const shown = effectiveMaxArtists(value, songs)
+  const min = range?.min ?? shown
   const max = range?.max ?? shown
+  const { marks, crowded } = maxArtistsMarks({ min, max })
   const help =
     max < DEFAULT_DISCOVER_ARTISTS
       ? t('discover.maxArtists.capped', { count: max })
@@ -37,9 +40,11 @@ export function DiscoverMaxArtistsControl({
       id="discoverMaxArtists"
       label={t('discover.maxArtists.label')}
       describedBy="discoverMaxArtists-hint"
-      min={range?.min ?? shown}
+      min={min}
       max={max}
       scale={DISCOVER_SIZE_SCALE}
+      marks={marks}
+      crowdedMarks={crowded}
       value={shown}
       valueText={maxArtistsValueText(shown, t)}
       disabled={!range}
