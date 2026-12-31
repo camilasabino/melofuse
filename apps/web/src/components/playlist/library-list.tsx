@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { ListChecks, Minus, RefreshCw, Trash2, X } from "lucide-react";
 import type { PlaylistSummary } from "@melofuse/contracts";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -11,6 +11,7 @@ import {
 import type { PendingLibraryConfirm } from "@/components/playlist/library-types";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
+import { Pagination } from "@/components/ui/pagination";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { panelVariants } from "@/components/ui/panel-styles";
 import { SearchField } from "@/components/ui/search-field";
@@ -18,6 +19,7 @@ import { useLibraryList } from "@/hooks/use-library-list";
 import { useOpenedFromHome } from "@/hooks/use-opened-from-home";
 import { useT } from "@/i18n/use-t";
 import { MIX_PATH } from "@/lib/app-routes";
+import { cn } from "@/lib/utils";
 
 const LOADING_SPINES = 5;
 
@@ -220,32 +222,51 @@ function LibraryConfirmDialog({
 function LibraryPlaylistList({
   playlists,
   total,
+  firstShown,
+  page,
+  pageCount,
+  stale,
   selecting,
   selectedIds,
   onToggleSelect,
   onAskConfirm,
-  hasNextPage,
-  fetchingNextPage,
-  onLoadMore,
+  onPageChange,
 }: Readonly<{
   playlists: PlaylistSummary[];
   total: number;
+  firstShown: number;
+  page: number;
+  pageCount: number;
+  stale: boolean;
   selecting: boolean;
   selectedIds: Set<string>;
   onToggleSelect: (id: string) => void;
   onAskConfirm: (confirm: PendingLibraryConfirm) => void;
-  hasNextPage: boolean;
-  fetchingNextPage: boolean;
-  onLoadMore: () => void;
+  onPageChange: (page: number) => void;
 }>) {
   const t = useT();
   const arrivalId = useOpenedFromHome();
+  const topRef = useRef<HTMLDivElement>(null);
+  const lastShown = firstShown + playlists.length - 1;
+
+  function changePage(target: number) {
+    onPageChange(target);
+    const top = topRef.current;
+    if (top && top.getBoundingClientRect().top < 0) {
+      top.scrollIntoView({ block: "start" });
+    }
+  }
+
   return (
-    <div className="space-y-2.5">
-      <p className="type-caption tabular-nums text-ink-secondary">
-        {t("library.showingCount", { shown: playlists.length, total })}
+    <div ref={topRef} className="scroll-mt-4 space-y-2.5">
+      <p aria-live="polite" className="type-caption tabular-nums text-ink-secondary">
+        {rangeText(t, firstShown, lastShown, total)}
       </p>
-      <ul className="shelf">
+      <ul
+        className={cn("shelf", stale && "opacity-60")}
+        aria-busy={stale}
+        inert={stale}
+      >
         {playlists.map((playlist) => (
           <LibraryItem
             key={playlist.id}
@@ -258,19 +279,36 @@ function LibraryPlaylistList({
           />
         ))}
       </ul>
-      {hasNextPage ? (
-        <div className="flex justify-center pt-2">
-          <Button
-            variant="secondary"
-            loading={fetchingNextPage}
-            onClick={onLoadMore}
-          >
-            {t("library.loadMore")}
-          </Button>
-        </div>
+      {pageCount > 1 ? (
+        <Pagination
+          page={page}
+          pageCount={pageCount}
+          onChange={changePage}
+          labels={{
+            navigation: t("library.pagination"),
+            previous: t("library.previousPage"),
+            next: t("library.nextPage"),
+            page: (number) => t("library.pageNumber", { page: number }),
+          }}
+        />
       ) : null}
     </div>
   );
+}
+
+function rangeText(
+  t: ReturnType<typeof useT>,
+  from: number,
+  to: number,
+  total: number,
+): string {
+  if (total === 1) {
+    return t("library.rangeOnly");
+  }
+  if (from === to) {
+    return t("library.rangeLast", { from, total });
+  }
+  return t("library.range", { from, to, total });
 }
 
 function ShelfLoading({ label }: Readonly<{ label: string }>) {
@@ -356,7 +394,9 @@ export function LibraryList() {
         />
       ) : null}
 
-      {list.playlists.length === 0 ? (
+      {list.playlists.length === 0 && list.isStale ? (
+        <ShelfLoading label={t("library.loading")} />
+      ) : list.playlists.length === 0 ? (
         <EmptyState
           illustrated={!list.debouncedSearch}
           title={t(emptyTitle)}
@@ -371,13 +411,15 @@ export function LibraryList() {
         <LibraryPlaylistList
           playlists={list.playlists}
           total={list.total}
+          firstShown={list.firstShown}
+          page={list.page}
+          pageCount={list.pageCount}
+          stale={list.isStale}
           selecting={list.selecting}
           selectedIds={list.selectedIds}
           onToggleSelect={list.toggleSelection}
           onAskConfirm={list.setPending}
-          hasNextPage={Boolean(list.libraryQuery.hasNextPage)}
-          fetchingNextPage={list.libraryQuery.isFetchingNextPage}
-          onLoadMore={() => void list.libraryQuery.fetchNextPage()}
+          onPageChange={list.goToPage}
         />
       )}
       {list.confirmCopy ? (

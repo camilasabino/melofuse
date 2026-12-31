@@ -1,10 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
-  useInfiniteQuery,
+  keepPreviousData,
   useMutation,
+  useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { BulkLibraryAction } from "@melofuse/contracts";
+import type {
+  BulkLibraryAction,
+  PlaylistLibraryPage,
+} from "@melofuse/contracts";
 import { api } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/api-error";
 import type { PendingLibraryConfirm } from "@/components/playlist/library-types";
@@ -20,12 +25,22 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useT } from "@/i18n/use-t";
 
 const PAGE_SIZE = 10;
+const LIBRARY_QUERY_KEY = ["playlists", "library"] as const;
+
+function pageFrom(params: URLSearchParams): number {
+  const page = Number(params.get("page"));
+  return Number.isInteger(page) && page > 0 ? page : 1;
+}
 
 export function useLibraryList() {
   const t = useT();
   const queryClient = useQueryClient();
-  const [search, setSearch] = useState("");
+  const [params, setParams] = useSearchParams();
+  const urlSearch = params.get("q") ?? "";
+  const [search, setSearch] = useState(urlSearch);
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
+  // A new search starts on the first page, before the URL has caught up.
+  const page = debouncedSearch === urlSearch ? pageFrom(params) : 1;
   const [pending, setPending] = useState<PendingLibraryConfirm | null>(null);
   const [selecting, setSelecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
@@ -33,33 +48,85 @@ export function useLibraryList() {
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [refreshSummary, setRefreshSummary] = useState<string | null>(null);
 
-  const libraryQueryKey = ["playlists", "library", debouncedSearch] as const;
+  const libraryQueryKey = [...LIBRARY_QUERY_KEY, debouncedSearch, page] as const;
 
-  const libraryQuery = useInfiniteQuery({
+  const libraryQuery = useQuery({
     queryKey: libraryQueryKey,
-    initialPageParam: 0,
-    queryFn: ({ pageParam }) =>
+    queryFn: () =>
       api.listPlaylists({
         limit: PAGE_SIZE,
-        offset: pageParam,
+        offset: (page - 1) * PAGE_SIZE,
         q: debouncedSearch || undefined,
       }),
-    getNextPageParam: (lastPage) => {
-      const next = lastPage.offset + lastPage.playlists.length;
-      return next < lastPage.total ? next : undefined;
-    },
+    placeholderData: keepPreviousData,
   });
 
   const playlists = useMemo(
-    () => libraryQuery.data?.pages.flatMap((page) => page.playlists) ?? [],
+    () => libraryQuery.data?.playlists ?? [],
     [libraryQuery.data],
   );
-  const total = libraryQuery.data?.pages[0]?.total ?? 0;
-  const isLibraryEmpty = !debouncedSearch && total === 0;
+  const total = libraryQuery.data?.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  // What is on screen still answers the previous page or search.
+  const isStale = libraryQuery.isPlaceholderData;
+  const isPastTheEnd = libraryQuery.isSuccess && !isStale && page > pageCount;
+  const isLibraryEmpty =
+    !debouncedSearch && !isStale && !isPastTheEnd && total === 0;
+  const firstShown = (libraryQuery.data?.offset ?? 0) + 1;
   const { selectedPlaylists, selectedRemovable, allVisibleSelected } =
     visibleSelectionState(playlists, selectedIds);
 
-  useEffect(() => setSelectedIds(new Set()), [debouncedSearch]);
+  const goToPage = useCallback(
+    (target: number) =>
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          if (target > 1) {
+            next.set("page", String(target));
+          } else {
+            next.delete("page");
+          }
+          return next;
+        },
+        { replace: true },
+      ),
+    [setParams],
+  );
+
+  useEffect(() => {
+    if (debouncedSearch === urlSearch) {
+      return;
+    }
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (debouncedSearch) {
+          next.set("q", debouncedSearch);
+        } else {
+          next.delete("q");
+        }
+        next.delete("page");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [debouncedSearch, urlSearch, setParams]);
+
+  useEffect(() => {
+    if (isPastTheEnd) {
+      goToPage(pageCount);
+    }
+  }, [isPastTheEnd, pageCount, goToPage]);
+
+  useEffect(() => setSelectedIds(new Set()), [debouncedSearch, page]);
+
+  /* Cached pages would show rows that have since moved to another page. */
+  function forgetOtherPages() {
+    queryClient.removeQueries({
+      queryKey: LIBRARY_QUERY_KEY,
+      type: "inactive",
+    });
+  }
 
   const remove = useMutation({
     mutationFn: async ({ id, spotify }: { id: string; spotify: boolean }) => {
@@ -70,6 +137,7 @@ export function useLibraryList() {
     },
     onSuccess: () => {
       setPending(null);
+      forgetOtherPages();
       void queryClient.invalidateQueries({ queryKey: ["playlists"] });
     },
     onError: (_error, variables) =>
@@ -96,6 +164,7 @@ export function useLibraryList() {
       setPending(null);
       setSelectedIds(new Set());
       setSelecting(false);
+      forgetOtherPages();
       void queryClient.invalidateQueries({ queryKey: ["playlists"] });
       if (result.failed > 0) {
         setPending({
@@ -129,11 +198,15 @@ export function useLibraryList() {
     setRefreshSummary(null);
     try {
       const result = await api.checkAvailability();
-      await queryClient.resetQueries({ queryKey: libraryQueryKey });
+      forgetOtherPages();
+      await queryClient.invalidateQueries({
+        queryKey: libraryQueryKey,
+        exact: true,
+      });
       const visibleIds = new Set(
-        (
-          queryClient.getQueryData(libraryQueryKey) as typeof libraryQuery.data
-        )?.pages.flatMap((page) => page.playlists.map((p) => p.id)) ?? [],
+        queryClient
+          .getQueryData<PlaylistLibraryPage>(libraryQueryKey)
+          ?.playlists.map((playlist) => playlist.id) ?? [],
       );
       setSelectedIds(
         (current) => new Set([...current].filter((id) => visibleIds.has(id))),
@@ -202,6 +275,11 @@ export function useLibraryList() {
     libraryQuery,
     playlists,
     total,
+    page,
+    pageCount,
+    goToPage,
+    firstShown,
+    isStale: isStale || isPastTheEnd,
     isLibraryEmpty,
     selectedPlaylists,
     selectedRemovable,

@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useLibraryList } from "./use-library-list";
 import { api } from "@/lib/api";
@@ -14,7 +15,11 @@ vi.mock("@/lib/api");
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient();
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      <MemoryRouter>{children}</MemoryRouter>
+    </QueryClientProvider>
+  );
 }
 
 describe("useLibraryList refreshLibrary", () => {
@@ -111,76 +116,6 @@ describe("useLibraryList refreshLibrary", () => {
 
     expect(result.current.refreshSummary).toBeNull();
     expect(result.current.refreshError).not.toBeNull();
-  });
-
-  it("rebuilds the query from the first page instead of replaying stale offsets after a shift-causing sync", async () => {
-    vi.mocked(api.listPlaylists).mockImplementation(async (options) => {
-      const offset = options?.offset ?? 0;
-      if (offset === 0) {
-        return {
-          ...emptyLibraryPage,
-          playlists: Array.from({ length: 10 }, (_, i) => ({
-            ...activePlaylist,
-            id: `initial-${i}`,
-          })),
-          total: 20,
-        };
-      }
-      return {
-        ...emptyLibraryPage,
-        offset,
-        playlists: Array.from({ length: 10 }, (_, i) => ({
-          ...activePlaylist,
-          id: `initial-${i + 10}`,
-        })),
-        total: 20,
-      };
-    });
-
-    const { result } = renderHook(() => useLibraryList(), { wrapper });
-    await waitFor(() =>
-      expect(result.current.libraryQuery.isSuccess).toBe(true),
-    );
-    await act(async () => {
-      await result.current.libraryQuery.fetchNextPage();
-    });
-    await waitFor(() =>
-      expect(result.current.libraryQuery.data?.pages.length).toBe(2),
-    );
-    expect(result.current.playlists.map((p) => p.id)).toContain("initial-19");
-
-    // Sync deletes `initial-0` (on the already-loaded first page). The
-    // dataset shifts by one: what used to be `initial-10` (only reachable
-    // through the stale second page's offset:10) now belongs on page one.
-    vi.mocked(api.listPlaylists).mockReset();
-    vi.mocked(api.listPlaylists).mockImplementation(async (options) => {
-      const offset = options?.offset ?? 0;
-      if (offset === 0) {
-        return {
-          ...emptyLibraryPage,
-          playlists: Array.from({ length: 10 }, (_, i) => ({
-            ...activePlaylist,
-            id: `initial-${i + 1}`,
-          })),
-          total: 19,
-        };
-      }
-      throw new Error(
-        `stale offset ${offset} requested — query was not rebuilt from page one`,
-      );
-    });
-
-    await act(async () => {
-      await result.current.refreshLibrary();
-    });
-
-    expect(result.current.libraryQuery.data?.pages.length).toBe(1);
-    const offsetsRequested = vi
-      .mocked(api.listPlaylists)
-      .mock.calls.map(([options]) => options?.offset ?? 0);
-    expect(offsetsRequested).toEqual([0]);
-    // The item shifted into page one by the deletion must not be skipped.
-    expect(result.current.playlists.map((p) => p.id)).toContain("initial-10");
   });
 
   it("drops the current selection to only ids still visible after sync removes rows", async () => {
