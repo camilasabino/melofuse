@@ -752,9 +752,9 @@ export const es: Record<MessageKey, string> = {
   'ai.suggestionsLabel': 'Prueba un ejemplo',
   'ai.suggestion.artists':
     '24 canciones de Gal Costa y Jorge Ben Jor, con hits y temas menos conocidos',
-  'ai.suggestion.genres': '20 canciones de cumbia colombiana, sin versiones en vivo',
-  'ai.suggestion.discoverArtist': 'Música parecida a Fela Kuti de los 70 y los 80',
-  'ai.suggestion.discoverTrack': '15 canciones parecidas a Teardrop de Massive Attack',
+  'ai.suggestion.genres': '1 hora de reguetón, sin versiones en vivo',
+  'ai.suggestion.discoverArtist': 'Música parecida a Fleetwood Mac de los 70 y los 80',
+  'ai.suggestion.discoverTrack': '15 canciones parecidas a Lebanese Blonde de Thievery Corporation',
   'ai.submit': 'Revisar pedido',
   'ai.submitting': 'Leyendo tu pedido…',
   'ai.interpreting': 'Leyendo tu pedido…',

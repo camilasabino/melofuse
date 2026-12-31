@@ -154,7 +154,7 @@ export function RankingGroup({
       data-start={start}
       style={{ '--rank-ink': seedInk(position) } as CSSProperties}
       className={cn(
-        'py-2.5 focus-visible:rounded-control',
+        'py-2.5 focus-visible:rounded-control max-rack:scroll-below-header-[0px]',
         isTie ? 'tie-group' : 'flex items-center gap-3',
         focusRing,
       )}

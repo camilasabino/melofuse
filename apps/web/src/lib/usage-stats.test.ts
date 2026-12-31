@@ -54,11 +54,11 @@ describe('tiedGroups', () => {
       ({ rank, start, members }) => ({ rank, start, size: members.length }),
     )
 
-  it('puts tied rows under one rank and skips the taken positions', () => {
+  it('puts tied rows under one rank and keeps the ranks consecutive', () => {
     expect(groupsOf(5, 3, 3, 1)).toEqual([
       { rank: 1, start: 0, size: 1 },
       { rank: 2, start: 1, size: 2 },
-      { rank: 4, start: 3, size: 1 },
+      { rank: 3, start: 3, size: 1 },
     ])
     expect(groupsOf(2, 2, 2)).toEqual([{ rank: 1, start: 0, size: 3 }])
     expect(groupsOf()).toEqual([])

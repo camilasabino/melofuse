@@ -300,7 +300,8 @@
     }
   }
 
-  @media (min-height: 31.3125rem) {
+  /* Below the side rack the header is taller, so pinning the player needs more height. */
+  @media (min-height: 35.3125rem), (min-width: 56.3125rem) and (min-height: 31.3125rem) {
     .fuselist-player {
       position: sticky;
       top: var(--player-top);

@@ -741,9 +741,9 @@ export const en = {
   'ai.suggestion.artists':
     '24 songs by Gal Costa and Jorge Ben Jor, a mix of hits and deep cuts',
   'ai.suggestion.genres':
-    '20 cumbia songs from Colombia, no live versions',
-  'ai.suggestion.discoverArtist': 'Music like Fela Kuti from the ’70s and ’80s',
-  'ai.suggestion.discoverTrack': '15 songs like Teardrop by Massive Attack',
+    '1 hour of reggaeton, no live versions',
+  'ai.suggestion.discoverArtist': 'Music like Fleetwood Mac from the ’70s and ’80s',
+  'ai.suggestion.discoverTrack': '15 songs like Lebanese Blonde by Thievery Corporation',
   'ai.submit': 'Review request',
   'ai.submitting': 'Reading your request…',
   'ai.interpreting': 'Reading your request…',

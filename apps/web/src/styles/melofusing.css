@@ -41,7 +41,7 @@
   /* The margin keeps Cancel on screen when the title takes the focus. */
   .melofusing-title {
     max-width: 10.5em;
-    scroll-margin-block: 6rem 10rem;
+    scroll-margin-block: max(6rem, calc(var(--app-header-height) + 0.75rem)) 10rem;
     color: var(--color-paper);
     font-family: 'Anybody Melofusing', 'Melofusing Fallback', var(--font-sans);
     font-size: clamp(1.75rem, 9.2cqi, 3.75rem);

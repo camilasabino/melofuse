@@ -8,6 +8,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
 import { useLocation } from 'react-router-dom'
+import { appHeaderHeight } from '@/lib/app-header'
 import {
   computePopoverPosition,
   type PopoverAlign,
@@ -108,6 +109,7 @@ export function usePopover<TPanel extends HTMLElement = HTMLDivElement>({
             height: window.innerHeight,
           },
           align,
+          topInset: appHeaderHeight(),
         }),
       )
     }

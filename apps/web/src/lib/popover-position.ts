@@ -12,6 +12,7 @@ export type PopoverPositionInput = Readonly<{
   align: PopoverAlign
   offset?: number
   margin?: number
+  topInset?: number
 }>
 
 export type PopoverPosition = Readonly<{
@@ -32,9 +33,10 @@ export function computePopoverPosition({
   align,
   offset = POPOVER_OFFSET,
   margin = POPOVER_VIEWPORT_MARGIN,
+  topInset = 0,
 }: PopoverPositionInput): PopoverPosition {
   const spaceBelow = viewport.height - trigger.bottom - offset - margin
-  const spaceAbove = trigger.top - offset - margin
+  const spaceAbove = trigger.top - topInset - offset - margin
   const side: PopoverSide =
     panel.height <= spaceBelow || spaceBelow >= spaceAbove ? 'bottom' : 'top'
   const maxHeight = Math.max(0, side === 'bottom' ? spaceBelow : spaceAbove)
